@@ -1240,14 +1240,23 @@
 
   async function loadEvents() {
     const listEl = document.getElementById('eventsList');
+    const subEl = document.querySelector('#eventsSection .sub');
     listEl.innerHTML = 'Loading…';
     try {
       const membership = await apiFetch('/v1/memberships/me');
-      if (!membership.data) {
-        listEl.innerHTML = '<p style="padding: var(--spacing-lg); color:var(--text-secondary); font-size:13.5px;">You\'re not in a cohort yet, so there\'s nothing scheduled to show.</p>';
+      let data;
+      if (membership.data) {
+        // Cohort member: full calendar, masterclasses + webinars.
+        subEl.textContent = 'Every masterclass and webinar in your cohort.';
+        ({ data } = await apiFetch(`/v1/sessions?cohortId=${encodeURIComponent(membership.data.cohort_id)}`));
+      } else if (currentUser.chapterId) {
+        // Community member: webinars only, open to the whole chapter.
+        subEl.textContent = 'Upcoming webinars open to the community.';
+        ({ data } = await apiFetch(`/v1/sessions?chapterId=${encodeURIComponent(currentUser.chapterId)}&scope=network`));
+      } else {
+        listEl.innerHTML = '<p style="padding: var(--spacing-lg); color:var(--text-secondary); font-size:13.5px;">Nothing to show yet.</p>';
         return;
       }
-      const { data } = await apiFetch(`/v1/sessions?cohortId=${encodeURIComponent(membership.data.cohort_id)}`);
       allCohortSessions = data;
       renderEventsList();
     } catch (error) {
