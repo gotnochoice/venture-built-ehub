@@ -374,6 +374,77 @@
   </div>
 </div>
 
+<!-- ONBOARDING: co-builder profile, shown once right after signup -->
+<div id="onboardingScreen" class="hidden">
+  <div class="auth-shell">
+    <div class="auth-visual">
+      <div class="auth-visual-brand">Venture Built <span>Club</span></div>
+      <div class="auth-visual-body">
+        <h2>Tell the community what you're building.</h2>
+        <p>This shows up in the Member Directory so other founders can find you - fill in what you can, skip anything you'd rather set later.</p>
+      </div>
+    </div>
+    <div class="auth-form-side">
+      <div class="auth-form-wrap">
+        <h1>Set up your profile</h1>
+        <p>Takes under a minute. You can always edit this later from the Member Directory.</p>
+        <div id="onboardError" class="auth-error hidden"></div>
+        <form id="onboardForm">
+          <div class="form-group">
+            <label for="onboardWhatBuilding">What are you building?</label>
+            <input type="text" id="onboardWhatBuilding" placeholder="e.g. A marketplace for campus services">
+          </div>
+          <div class="form-group">
+            <label for="onboardLookingFor">What are you looking for?</label>
+            <input type="text" id="onboardLookingFor" placeholder="e.g. A technical co-founder, or beta users">
+          </div>
+          <div class="form-group">
+            <label for="onboardSkills">Your skills</label>
+            <input type="text" id="onboardSkills" placeholder="Comma separated, e.g. React, Figma">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="onboardLookingForRole">Looking for (role)</label>
+              <select id="onboardLookingForRole" class="select-input">
+                <option value="">Not sure yet</option>
+                <option value="Product">Product</option>
+                <option value="Design">Design</option>
+                <option value="Engineering">Engineering</option>
+                <option value="Sales & Marketing">Sales & Marketing</option>
+                <option value="Operations">Operations</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="onboardStage">Stage</label>
+              <select id="onboardStage" class="select-input">
+                <option value="">No venture yet</option>
+                <option value="idea">Just an idea</option>
+                <option value="validating">Validating</option>
+                <option value="building">Building</option>
+                <option value="has_users">Has users</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="onboardAvailability">Availability</label>
+            <select id="onboardAvailability" class="select-input">
+              <option value="">Prefer not to say</option>
+              <option value="A few hours/week">A few hours/week</option>
+              <option value="Part-time">Part-time</option>
+              <option value="Full-time">Full-time</option>
+            </select>
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--text-secondary); margin-bottom:18px;">
+            <input type="checkbox" id="onboardOpenToCoBuild"> Open to co-build - show me as available in the directory
+          </label>
+          <button type="submit" class="btn-pill">Finish Setup</button>
+        </form>
+        <p class="auth-switch"><a href="#" id="skipOnboarding">Skip for now</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- PORTAL DASHBOARD -->
 <div id="portalScreen" class="hidden">
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
@@ -774,13 +845,45 @@
         currentUser = data.user;
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
-        showPortal();
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('onboardingScreen').classList.remove('hidden');
       } else {
         showError('registerError', data.error || 'Registration failed');
       }
     } catch (error) {
       showError('registerError', 'Could not reach the server. Please try again.');
     }
+  });
+
+  // ONBOARDING (co-builder profile, shown once right after signup)
+  document.getElementById('onboardForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideError('onboardError');
+    try {
+      const skills = document.getElementById('onboardSkills').value
+        .split(',').map(s => s.trim()).filter(Boolean);
+      await apiFetch('/v1/profile/me', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          whatBuilding: document.getElementById('onboardWhatBuilding').value.trim() || null,
+          lookingFor: document.getElementById('onboardLookingFor').value.trim() || null,
+          skills,
+          lookingForRole: document.getElementById('onboardLookingForRole').value || null,
+          stage: document.getElementById('onboardStage').value || null,
+          availability: document.getElementById('onboardAvailability').value || null,
+          openToCoBuild: document.getElementById('onboardOpenToCoBuild').checked,
+        }),
+      });
+      document.getElementById('onboardingScreen').classList.add('hidden');
+      showPortal();
+    } catch (error) {
+      showError('onboardError', error.message || 'Could not save your profile. Please try again.');
+    }
+  });
+  document.getElementById('skipOnboarding').addEventListener('click', (e) => {
+    e.preventDefault();
+    document.getElementById('onboardingScreen').classList.add('hidden');
+    showPortal();
   });
 
   function initials(first, last) {
