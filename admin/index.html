@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Venture Built Club eHub</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --color-forest: #0F3D2E;
+    --color-bright: #3EBD79;
+    --color-bright-dark: #2DA863;
+    --bg-page: #F7F8F6;
+    --bg-card: #FFFFFF;
+    --border-subtle: #E8EBE9;
+    --text-primary: #0A0A0A;
+    --text-secondary: #6B7268;
+    --error-bg: #FEF2F2;
+    --error-text: #B91C1C;
+    --error-border: #FCA5A5;
+    --success-bg: #F0FBF4;
+    --success-text: #15803D;
+    --success-border: #86EFAC;
+    --radius-md: 12px;
+    --radius-full: 999px;
+    --font-family: 'Montserrat', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-family); background: var(--bg-page); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
+  .hidden { display: none !important; }
+  button, input, select { font-family: inherit; }
+
+  /* LOGIN */
+  .login-shell { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .login-card { width: 100%; max-width: 380px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 32px; }
+  .login-card h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+  .login-card h1 span { color: var(--color-bright); }
+  .login-card > p { color: var(--text-secondary); font-size: 13.5px; margin-bottom: 24px; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; }
+  .field input, .field select { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border-subtle); border-radius: 9px; font-size: 14px; background: var(--bg-page); }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--color-bright); background: var(--color-white, #fff); }
+
+  .btn { padding: 11px 20px; border-radius: var(--radius-full); font-weight: 700; font-size: 13.5px; cursor: pointer; border: none; background: var(--color-bright); color: #000; transition: background 0.15s; }
+  .btn:hover { background: var(--color-bright-dark); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-outline { background: transparent; color: var(--color-forest); border: 1.5px solid var(--color-forest); }
+  .btn-outline:hover { background: var(--color-forest); color: #fff; }
+  .btn-sm { padding: 7px 14px; font-size: 12.5px; }
+  .btn-block { width: 100%; }
+
+  .alert { border-radius: 9px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; }
+  .alert-error { background: var(--error-bg); color: var(--error-text); border: 1px solid var(--error-border); }
+  .alert-success { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); }
+
+  /* NOT AUTHORIZED */
+  .not-authorized { min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  .not-authorized p { color: var(--text-secondary); margin-top: 8px; font-size: 14px; }
+
+  /* ADMIN SHELL */
+  header.topbar { background: var(--color-forest); color: #fff; padding: 16px 28px; display: flex; justify-content: space-between; align-items: center; }
+  .topbar-brand { font-weight: 800; font-size: 16px; }
+  .topbar-brand span { color: var(--color-bright); }
+  .topbar-user { font-size: 13px; display: flex; align-items: center; gap: 16px; }
+  .topbar-user a { color: rgba(255,255,255,0.7); text-decoration: none; cursor: pointer; }
+  .topbar-user a:hover { color: #fff; }
+
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 24px 80px; }
+  .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 24px; margin-bottom: 28px; }
+  .card h2 { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+  .card > .sub { color: var(--text-secondary); font-size: 13px; margin-bottom: 18px; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .inline-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 18px; }
+  .inline-form .field { margin-bottom: 0; flex: 1; min-width: 160px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-secondary); padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); }
+  td { padding: 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .empty-row td { color: var(--text-secondary); text-align: center; padding: 18px; }
+
+  .week-item { border: 1px solid var(--border-subtle); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+  .week-item-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; cursor: pointer; background: var(--bg-page); }
+  .week-item-head h3 { font-size: 14px; font-weight: 700; }
+  .week-item-head .fmt { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+  .week-item-body { padding: 14px; display: none; }
+  .week-item.open .week-item-body { display: block; }
+  .session-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-subtle); font-size: 13px; }
+  .session-row:last-of-type { border-bottom: none; }
+  .session-row .meta { color: var(--text-secondary); font-size: 12px; }
+  .session-row a { color: var(--color-forest); }
+
+  @media (max-width: 700px) {
+    .form-row { grid-template-columns: 1fr; }
+    main { padding: 24px 16px 60px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-shell">
+    <div class="login-card">
+      <h1>eHub <span>Admin</span></h1>
+      <p>Sign in with your chapter admin or super admin account.</p>
+      <div id="loginError" class="alert alert-error hidden"></div>
+      <form id="loginForm">
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" required>
+        </div>
+        <button type="submit" class="btn btn-block">Sign In</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- NOT AUTHORIZED -->
+<div id="notAuthorizedScreen" class="hidden">
+  <div class="not-authorized">
+    <div>
+      <h1>Not authorized</h1>
+      <p>This account doesn't have chapter admin or super admin access.</p>
+      <p><a href="#" id="logoutFromNotAuthorized" style="color: var(--color-forest); font-weight:700;">Log out</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="adminScreen" class="hidden">
+  <header class="topbar">
+    <div class="topbar-brand">Venture Built <span>eHub Admin</span></div>
+    <div class="topbar-user">
+      <span id="adminUserLabel"></span>
+      <a href="#" id="logoutBtn">Log Out</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- CHAPTERS -->
+    <div class="card">
+      <h2>Chapters</h2>
+      <div class="sub">Create a chapter and the campus it belongs to. Super admin only.</div>
+      <div id="chapterFormAlert"></div>
+      <form id="chapterForm" class="inline-form">
+        <div class="field"><label>University</label><input type="text" id="universityName" placeholder="e.g. Obafemi Awolowo University" required></div>
+        <div class="field"><label>Chapter name</label><input type="text" id="chapterName" placeholder="e.g. OAU Chapter" required></div>
+        <div class="field"><label>Slug</label><input type="text" id="chapterSlug" placeholder="e.g. oau" required></div>
+        <button type="submit" class="btn btn-sm">Create Chapter</button>
+      </form>
+      <table>
+        <thead><tr><th>Chapter</th><th>University</th></tr></thead>
+        <tbody id="chaptersTableBody"><tr class="empty-row"><td colspan="2">Loading…</td></tr></tbody>
+      </table>
+    </div>
+
+    <!-- COHORTS -->
+    <div class="card">
+      <h2>Cohorts</h2>
+      <div class="sub">Pick a chapter, then create or manage its cohorts.</div>
+      <div class="field" style="max-width:320px; margin-bottom:18px;">
+        <label>Chapter</label>
+        <select id="cohortChapterSelect"></select>
+      </div>
+      <div id="cohortFormAlert"></div>
+      <form id="cohortForm" class="inline-form">
+        <div class="field"><label>Cohort name</label><input type="text" id="cohortName" placeholder="e.g. Cohort 1" required></div>
+        <div class="field"><label>Capacity <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="number" id="cohortCapacity" min="1"></div>
+        <button type="submit" class="btn btn-sm">Create Cohort</button>
+      </form>
+      <table>
+        <thead><tr><th>Cohort</th><th>Status</th><th>Capacity</th><th></th></tr></thead>
+        <tbody id="cohortsTableBody"><tr class="empty-row"><td colspan="4">Select a chapter above.</td></tr></tbody>
+      </table>
+    </div>
+
+    <!-- WEEKS & SESSIONS -->
+    <div class="card">
+      <h2>Weeks &amp; Sessions</h2>
+      <div class="sub">Pick a cohort to see its curriculum and add session details (date, location, meeting link).</div>
+      <div class="field" style="max-width:320px; margin-bottom:18px;">
+        <label>Cohort</label>
+        <select id="weeksCohortSelect"><option value="">Select a cohort above first</option></select>
+      </div>
+      <div id="weeksListContainer"></div>
+    </div>
+
+    <!-- ADMIT STUDENT -->
+    <div class="card">
+      <h2>Admit a Student</h2>
+      <div class="sub">Look up a registered user by email, then admit them into a cohort.</div>
+      <div class="field" style="max-width:320px; margin-bottom:14px;">
+        <label>Cohort</label>
+        <select id="admitCohortSelect"><option value="">Select a cohort above first</option></select>
+      </div>
+      <div id="admitAlert"></div>
+      <div class="inline-form">
+        <div class="field"><label>Student email</label><input type="email" id="admitEmail" placeholder="student@example.com"></div>
+        <button type="button" class="btn btn-outline btn-sm" id="findUserBtn">Find</button>
+      </div>
+      <div id="foundUserBox"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+  const API_URL = '/api';
+  let currentUser = null;
+  let allChapters = [];
+  let allCohortsByChapter = {};
+  let foundUser = null;
+
+  function showError(elId, message) {
+    const el = document.getElementById(elId);
+    el.textContent = message;
+    el.classList.remove('hidden');
+  }
+  function hideError(elId) { document.getElementById(elId).classList.add('hidden'); }
+
+  function alertHtml(kind, message) {
+    return `<div class="alert alert-${kind}">${message}</div>`;
+  }
+
+  async function apiFetch(path, options = {}) {
+    const token = localStorage.getItem('adminToken');
+    const response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers || {}),
+      },
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+    return data;
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str ?? '';
+    return div.innerHTML;
+  }
+
+  // LOGIN
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideError('loginError');
+    try {
+      const data = await apiFetch('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value,
+        }),
+      });
+      localStorage.setItem('adminToken', data.token);
+      localStorage.setItem('adminUser', JSON.stringify(data.user));
+      currentUser = data.user;
+      enterApp();
+    } catch (error) {
+      showError('loginError', error.message || 'Login failed');
+    }
+  });
+
+  function enterApp() {
+    document.getElementById('loginScreen').classList.add('hidden');
+    if (!['super_admin', 'chapter_admin'].includes(currentUser.role)) {
+      document.getElementById('notAuthorizedScreen').classList.remove('hidden');
+      return;
+    }
+    document.getElementById('adminScreen').classList.remove('hidden');
+    document.getElementById('adminUserLabel').textContent =
+      `${currentUser.firstName || currentUser.email} · ${currentUser.role}`;
+    loadChapters();
+  }
+
+  function logout() {
+    localStorage.removeItem('adminToken');
+    localStorage.removeItem('adminUser');
+    location.reload();
+  }
+  document.getElementById('logoutBtn').addEventListener('click', (e) => { e.preventDefault(); logout(); });
+  document.getElementById('logoutFromNotAuthorized').addEventListener('click', (e) => { e.preventDefault(); logout(); });
+
+  // CHAPTERS
+  async function loadChapters() {
+    try {
+      const { data } = await apiFetch('/v1/chapters');
+      allChapters = data;
+      renderChaptersTable(data);
+      renderChapterSelects(data);
+    } catch (error) {
+      document.getElementById('chaptersTableBody').innerHTML =
+        `<tr class="empty-row"><td colspan="2">${escapeHtml(error.message)}</td></tr>`;
+    }
+  }
+
+  function renderChaptersTable(chapters) {
+    const body = document.getElementById('chaptersTableBody');
+    if (chapters.length === 0) {
+      body.innerHTML = '<tr class="empty-row"><td colspan="2">No chapters yet.</td></tr>';
+      return;
+    }
+    body.innerHTML = chapters.map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.university_name)}</td></tr>`).join('');
+  }
+
+  function renderChapterSelects(chapters) {
+    const options = chapters.length
+      ? chapters.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')
+      : '<option value="">No chapters yet</option>';
+    document.getElementById('cohortChapterSelect').innerHTML = options;
+    if (chapters.length) loadCohorts(chapters[0].id);
+  }
+
+  document.getElementById('chapterForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    document.getElementById('chapterFormAlert').innerHTML = '';
+    try {
+      await apiFetch('/v1/chapters', {
+        method: 'POST',
+        body: JSON.stringify({
+          universityName: document.getElementById('universityName').value,
+          name: document.getElementById('chapterName').value,
+          slug: document.getElementById('chapterSlug').value,
+        }),
+      });
+      document.getElementById('chapterForm').reset();
+      document.getElementById('chapterFormAlert').innerHTML = alertHtml('success', 'Chapter created.');
+      loadChapters();
+    } catch (error) {
+      document.getElementById('chapterFormAlert').innerHTML = alertHtml('error', error.message);
+    }
+  });
+
+  // COHORTS
+  document.getElementById('cohortChapterSelect').addEventListener('change', (e) => {
+    if (e.target.value) loadCohorts(e.target.value);
+  });
+
+  async function loadCohorts(chapterId) {
+    const body = document.getElementById('cohortsTableBody');
+    body.innerHTML = '<tr class="empty-row"><td colspan="4">Loading…</td></tr>';
+    try {
+      const { data } = await apiFetch(`/v1/cohorts?chapterId=${encodeURIComponent(chapterId)}`);
+      allCohortsByChapter[chapterId] = data;
+      renderCohortsTable(data);
+      renderCohortSelects(data);
+    } catch (error) {
+      body.innerHTML = `<tr class="empty-row"><td colspan="4">${escapeHtml(error.message)}</td></tr>`;
+    }
+  }
+
+  function renderCohortsTable(cohorts) {
+    const body = document.getElementById('cohortsTableBody');
+    if (cohorts.length === 0) {
+      body.innerHTML = '<tr class="empty-row"><td colspan="4">No cohorts in this chapter yet.</td></tr>';
+      return;
+    }
+    body.innerHTML = cohorts.map(c => `
+      <tr>
+        <td>${escapeHtml(c.name)}</td>
+        <td>${escapeHtml(c.status)}</td>
+        <td>${c.capacity ?? '—'}</td>
+        <td><button class="btn btn-outline btn-sm" data-clone-cohort="${c.id}">Clone 12-Week Curriculum</button></td>
+      </tr>
+    `).join('');
+
+    body.querySelectorAll('[data-clone-cohort]').forEach(btn => {
+      btn.addEventListener('click', () => cloneCurriculum(btn.dataset.cloneCohort, btn));
+    });
+  }
+
+  function renderCohortSelects(cohorts) {
+    const options = cohorts.length
+      ? cohorts.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')
+      : '<option value="">No cohorts in this chapter yet</option>';
+    document.getElementById('weeksCohortSelect').innerHTML = options;
+    document.getElementById('admitCohortSelect').innerHTML = options;
+    if (cohorts.length) loadWeeks(cohorts[0].id);
+  }
+
+  document.getElementById('cohortForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const chapterId = document.getElementById('cohortChapterSelect').value;
+    document.getElementById('cohortFormAlert').innerHTML = '';
+    if (!chapterId) {
+      document.getElementById('cohortFormAlert').innerHTML = alertHtml('error', 'Select a chapter first.');
+      return;
+    }
+    try {
+      const capacity = document.getElementById('cohortCapacity').value;
+      await apiFetch('/v1/cohorts', {
+        method: 'POST',
+        body: JSON.stringify({
+          chapterId,
+          name: document.getElementById('cohortName').value,
+          capacity: capacity ? parseInt(capacity, 10) : null,
+        }),
+      });
+      document.getElementById('cohortForm').reset();
+      document.getElementById('cohortFormAlert').innerHTML = alertHtml('success', 'Cohort created.');
+      loadCohorts(chapterId);
+    } catch (error) {
+      document.getElementById('cohortFormAlert').innerHTML = alertHtml('error', error.message);
+    }
+  });
+
+  async function cloneCurriculum(cohortId, btn) {
+    btn.disabled = true;
+    btn.textContent = 'Cloning…';
+    try {
+      const result = await apiFetch(`/v1/cohorts/${cohortId}/clone-curriculum`, { method: 'POST' });
+      btn.textContent = 'Cloned ✓';
+      document.getElementById('cohortFormAlert').innerHTML = alertHtml('success', result.message);
+      if (document.getElementById('weeksCohortSelect').value === cohortId) loadWeeks(cohortId);
+    } catch (error) {
+      btn.disabled = false;
+      btn.textContent = 'Clone 12-Week Curriculum';
+      document.getElementById('cohortFormAlert').innerHTML = alertHtml('error', error.message);
+    }
+  }
+
+  // WEEKS & SESSIONS
+  document.getElementById('weeksCohortSelect').addEventListener('change', (e) => {
+    if (e.target.value) loadWeeks(e.target.value);
+  });
+
+  const WEEK_FORMAT_LABEL = { masterclass: 'Masterclass', webinar: 'Webinar', grand_pitch: 'Grand Pitch' };
+  function weekLabel(week) {
+    return week.week_number === 99 ? 'Final' : `Week ${String(week.week_number).padStart(2, '0')}`;
+  }
+
+  async function loadWeeks(cohortId) {
+    const container = document.getElementById('weeksListContainer');
+    container.innerHTML = 'Loading…';
+    try {
+      const { data } = await apiFetch(`/v1/weeks?cohortId=${encodeURIComponent(cohortId)}`);
+      if (data.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-secondary); font-size:13.5px;">This cohort has no weeks yet — clone the curriculum into it above.</p>';
+        return;
+      }
+      container.innerHTML = data.map(week => `
+        <div class="week-item" data-week-id="${week.id}">
+          <div class="week-item-head">
+            <h3>${weekLabel(week)} · ${escapeHtml(week.title)}</h3>
+            <span class="fmt">${WEEK_FORMAT_LABEL[week.format] || week.format}</span>
+          </div>
+          <div class="week-item-body">
+            <div id="sessions-${week.id}">Loading sessions…</div>
+            <form class="inline-form add-session-form" data-week-id="${week.id}" style="margin-top:14px;">
+              <div class="field"><label>Title</label><input type="text" class="s-title" placeholder="${escapeHtml(week.title)}" required></div>
+              <div class="field"><label>Starts</label><input type="datetime-local" class="s-starts" required></div>
+              <div class="field"><label>Location <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" class="s-location" placeholder="In person / Online"></div>
+              <div class="field"><label>Meeting link <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="url" class="s-link" placeholder="https://meet.vbc.com/..."></div>
+              <button type="submit" class="btn btn-sm">Add Session</button>
+            </form>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.week-item-head').forEach(head => {
+        head.addEventListener('click', () => {
+          const item = head.closest('.week-item');
+          const wasOpen = item.classList.contains('open');
+          container.querySelectorAll('.week-item').forEach(w => w.classList.remove('open'));
+          if (!wasOpen) {
+            item.classList.add('open');
+            loadSessions(item.dataset.weekId);
+          }
+        });
+      });
+
+      container.querySelectorAll('.add-session-form').forEach(form => {
+        form.addEventListener('submit', (e) => { e.preventDefault(); addSession(form); });
+      });
+    } catch (error) {
+      container.innerHTML = `<p style="color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  async function loadSessions(weekId) {
+    const el = document.getElementById(`sessions-${weekId}`);
+    try {
+      const { data } = await apiFetch(`/v1/sessions?weekId=${encodeURIComponent(weekId)}`);
+      if (data.length === 0) {
+        el.innerHTML = '<p style="color:var(--text-secondary); font-size:13px;">No sessions scheduled yet.</p>';
+        return;
+      }
+      el.innerHTML = data.map(s => `
+        <div class="session-row">
+          <div>
+            <div>${escapeHtml(s.title)}</div>
+            <div class="meta">${new Date(s.starts_at).toLocaleString()}${s.location ? ' · ' + escapeHtml(s.location) : ''}</div>
+          </div>
+          ${s.meeting_link ? `<a href="${escapeHtml(s.meeting_link)}" target="_blank" rel="noopener">Join link</a>` : ''}
+        </div>
+      `).join('');
+    } catch (error) {
+      el.innerHTML = `<p style="color:var(--error-text); font-size:13px;">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  async function addSession(form) {
+    const weekId = form.dataset.weekId;
+    const btn = form.querySelector('button');
+    btn.disabled = true;
+    try {
+      await apiFetch('/v1/sessions', {
+        method: 'POST',
+        body: JSON.stringify({
+          weekId,
+          title: form.querySelector('.s-title').value,
+          startsAt: new Date(form.querySelector('.s-starts').value).toISOString(),
+          location: form.querySelector('.s-location').value || null,
+          meetingLink: form.querySelector('.s-link').value || null,
+        }),
+      });
+      form.reset();
+      loadSessions(weekId);
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ADMIT STUDENT
+  document.getElementById('findUserBtn').addEventListener('click', async () => {
+    const email = document.getElementById('admitEmail').value.trim();
+    document.getElementById('admitAlert').innerHTML = '';
+    document.getElementById('foundUserBox').innerHTML = '';
+    foundUser = null;
+    if (!email) return;
+    try {
+      const { data } = await apiFetch(`/v1/users?email=${encodeURIComponent(email)}`);
+      if (!data) {
+        document.getElementById('foundUserBox').innerHTML =
+          '<p style="color:var(--text-secondary); font-size:13.5px;">No registered user with that email yet. They need to sign up first.</p>';
+        return;
+      }
+      foundUser = data;
+      document.getElementById('foundUserBox').innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:var(--bg-page); border-radius:9px; margin-top:4px;">
+          <div>
+            <strong>${escapeHtml(data.first_name)} ${escapeHtml(data.last_name)}</strong>
+            <div style="font-size:12.5px; color:var(--text-secondary);">${escapeHtml(data.email)} · ${escapeHtml(data.role)}</div>
+          </div>
+          <button class="btn btn-sm" id="admitBtn">Admit</button>
+        </div>
+      `;
+      document.getElementById('admitBtn').addEventListener('click', admitStudent);
+    } catch (error) {
+      document.getElementById('admitAlert').innerHTML = alertHtml('error', error.message);
+    }
+  });
+
+  async function admitStudent() {
+    const cohortId = document.getElementById('admitCohortSelect').value;
+    document.getElementById('admitAlert').innerHTML = '';
+    if (!cohortId) {
+      document.getElementById('admitAlert').innerHTML = alertHtml('error', 'Select a cohort first.');
+      return;
+    }
+    if (!foundUser) return;
+    try {
+      await apiFetch('/v1/memberships', {
+        method: 'POST',
+        body: JSON.stringify({ cohortId, userId: foundUser.id }),
+      });
+      document.getElementById('admitAlert').innerHTML = alertHtml('success', `${foundUser.first_name} admitted into the cohort.`);
+      document.getElementById('foundUserBox').innerHTML = '';
+      document.getElementById('admitEmail').value = '';
+      foundUser = null;
+    } catch (error) {
+      document.getElementById('admitAlert').innerHTML = alertHtml('error', error.message);
+    }
+  }
+
+  // RESTORE SESSION
+  window.addEventListener('load', () => {
+    const user = localStorage.getItem('adminUser');
+    if (user) {
+      currentUser = JSON.parse(user);
+      enterApp();
+    }
+  });
+</script>
+
+</body>
+</html>
