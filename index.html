@@ -237,8 +237,25 @@
   .session-row { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-md); }
   .session-meta { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
   .session-actions { display: flex; align-items: center; gap: var(--spacing-sm); flex-shrink: 0; }
-  .session-join-link { font-size: 12px; font-weight: 700; color: var(--color-forest); text-decoration: none; }
+  .session-join-link { font-size: 12px; font-weight: 700; color: var(--color-forest); text-decoration: none; display: inline-block; margin-top: 4px; }
   .session-join-link:hover { text-decoration: underline; }
+
+  .assignment-block { padding: var(--spacing-md) 0; border-bottom: 1px solid var(--border-subtle); }
+  .assignment-block:last-child { border-bottom: none; }
+  .assignment-head { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-sm); margin-bottom: 4px; }
+  .assignment-head strong { font-size: 13.5px; color: var(--text-primary); }
+  .assignment-status { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--radius-full); white-space: nowrap; }
+  .assignment-status.status-none { background: var(--border-subtle); color: var(--text-secondary); }
+  .assignment-status.status-submitted, .assignment-status.status-in-review { background: rgba(62,189,121,0.15); color: var(--color-forest); }
+  .assignment-status.status-needs-revision { background: var(--error-bg); color: var(--error-text); }
+  .assignment-status.status-approved { background: var(--color-bright); color: var(--color-black); }
+  .assignment-brief { margin-bottom: var(--spacing-sm); }
+  .submission-form { margin-top: var(--spacing-sm); }
+  .submission-content { width: 100%; padding: var(--spacing-sm) var(--spacing-md); border: 1.5px solid var(--border-subtle); border-radius: 9px; font-size: 13px; font-family: inherit; resize: vertical; background: var(--bg-page); }
+  .submission-content:focus { outline: none; border-color: var(--color-bright); background: var(--color-white, #fff); }
+  .submission-row { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-sm); margin-top: var(--spacing-sm); }
+  .submission-row input[type="file"] { font-size: 11.5px; max-width: 160px; }
+  .submission-note { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
   .module-icon { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .module-icon.done { background: var(--color-bright); color: var(--color-black); }
   .module-icon.current { background: rgba(62,189,121,0.15); color: var(--color-forest); border: 2px solid var(--color-bright); }
@@ -842,6 +859,7 @@
   const WEEK_FORMAT_LABEL = { masterclass: 'Masterclass', webinar: 'Webinar', grand_pitch: 'Grand Pitch' };
   let curriculumLoaded = false;
   let currentWeeks = [];
+  let currentOpenWeekId = null;
 
   function weekLabel(week) {
     return week.week_number === 99 ? 'Final' : `Week ${String(week.week_number).padStart(2, '0')}`;
@@ -902,6 +920,7 @@
   }
 
   async function loadWeekDetail(weekId) {
+    currentOpenWeekId = weekId;
     document.querySelectorAll('.week-row').forEach(r => r.classList.toggle('active', r.dataset.weekId === weekId));
     const detailEl = document.getElementById('weekDetail');
     detailEl.innerHTML = 'Loading…';
@@ -912,7 +931,7 @@
         ? `<ul>${week.sessions.map(s => renderSessionRow(s)).join('')}</ul>`
         : '<p>No sessions scheduled yet.</p>';
       const assignmentsHtml = week.assignments.length
-        ? `<ul>${week.assignments.map(a => `<li>${escapeHtml(a.title)}</li>`).join('')}</ul>`
+        ? week.assignments.map(a => renderAssignmentBlock(a)).join('')
         : '<p>No assignment posted yet.</p>';
       const prepHtml = week.prep_material
         ? `<p>${escapeHtml(week.prep_material)}</p>`
@@ -930,8 +949,79 @@
       detailEl.querySelectorAll('.rsvp-btn').forEach(btn => {
         btn.addEventListener('click', () => rsvpToSession(btn.dataset.sessionId, btn.dataset.action, weekId));
       });
+      detailEl.querySelectorAll('.submission-form').forEach(form => {
+        form.addEventListener('submit', (e) => { e.preventDefault(); submitAssignment(form); });
+      });
     } catch (error) {
       detailEl.innerHTML = `<p>${escapeHtml(error.message || 'Could not load this week.')}</p>`;
+    }
+  }
+
+  const ASSIGNMENT_STATUS_LABEL = { submitted: 'Submitted ✓', in_review: 'In review', needs_revision: 'Needs revision', approved: 'Approved ✓' };
+  function renderAssignmentBlock(a) {
+    const status = a.my_submission_status;
+    const statusClass = status ? `status-${status.replace('_', '-')}` : 'status-none';
+    return `
+      <div class="assignment-block">
+        <div class="assignment-head">
+          <strong>${escapeHtml(a.title)}</strong>
+          <span class="assignment-status ${statusClass}">${ASSIGNMENT_STATUS_LABEL[status] || 'Not submitted'}</span>
+        </div>
+        ${a.brief ? `<p class="assignment-brief">${escapeHtml(a.brief)}</p>` : ''}
+        ${a.template_url ? `<a href="${escapeHtml(a.template_url)}" target="_blank" rel="noopener" class="session-join-link">Template</a>` : ''}
+        <form class="submission-form" data-assignment-id="${a.id}">
+          <textarea class="submission-content" rows="4" placeholder="Write your submission here...">${escapeHtml(a.my_submission_content || '')}</textarea>
+          <div class="submission-row">
+            <input type="file" class="submission-file" accept="application/pdf">
+            <button type="submit" class="list-item-action filled">${status ? 'Resubmit' : 'Submit'}</button>
+          </div>
+          ${a.my_submission_file_url ? `<a href="${escapeHtml(a.my_submission_file_url)}" target="_blank" rel="noopener" class="session-join-link">Your uploaded file</a>` : ''}
+          <div class="submission-note"></div>
+        </form>
+      </div>
+    `;
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function submitAssignment(form) {
+    const assignmentId = form.dataset.assignmentId;
+    const btn = form.querySelector('button[type="submit"]');
+    const noteEl = form.querySelector('.submission-note');
+    const content = form.querySelector('.submission-content').value.trim();
+    const file = form.querySelector('.submission-file').files[0];
+
+    btn.disabled = true;
+    noteEl.textContent = '';
+    try {
+      let fileUrl = null;
+      if (file) {
+        noteEl.textContent = 'Uploading file…';
+        const dataBase64 = await fileToBase64(file);
+        const uploadResult = await apiFetch('/upload', {
+          method: 'POST',
+          body: JSON.stringify({ filename: file.name, contentType: file.type, dataBase64 }),
+        });
+        fileUrl = uploadResult.url;
+      }
+      if (!content && !fileUrl) {
+        throw new Error('Write something or attach a file before submitting.');
+      }
+      await apiFetch('/v1/submissions', {
+        method: 'POST',
+        body: JSON.stringify({ assignmentId, content: content || null, fileUrl }),
+      });
+      loadWeekDetail(currentOpenWeekId);
+    } catch (error) {
+      noteEl.textContent = error.message || 'Could not submit.';
+      btn.disabled = false;
     }
   }
 

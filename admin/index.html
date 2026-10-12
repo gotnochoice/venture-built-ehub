@@ -458,6 +458,7 @@
             <span class="fmt">${WEEK_FORMAT_LABEL[week.format] || week.format}</span>
           </div>
           <div class="week-item-body">
+            <h4 style="font-size:12px; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-secondary); margin-bottom:8px;">Sessions</h4>
             <div id="sessions-${week.id}">Loading sessions…</div>
             <form class="inline-form add-session-form" data-week-id="${week.id}" style="margin-top:14px;">
               <div class="field"><label>Title</label><input type="text" class="s-title" placeholder="${escapeHtml(week.title)}" required></div>
@@ -465,6 +466,14 @@
               <div class="field"><label>Location <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" class="s-location" placeholder="In person / Online"></div>
               <div class="field"><label>Meeting link <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="url" class="s-link" placeholder="https://meet.vbc.com/..."></div>
               <button type="submit" class="btn btn-sm">Add Session</button>
+            </form>
+
+            <h4 style="font-size:12px; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-secondary); margin:20px 0 8px;">Assignments</h4>
+            <div id="assignments-${week.id}">Loading assignments…</div>
+            <form class="inline-form add-assignment-form" data-week-id="${week.id}" style="margin-top:14px;">
+              <div class="field"><label>Title</label><input type="text" class="a-title" placeholder="e.g. Team and co-builder status note" required></div>
+              <div class="field"><label>Brief <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" class="a-brief" placeholder="What students should turn in"></div>
+              <button type="submit" class="btn btn-sm">Add Assignment</button>
             </form>
           </div>
         </div>
@@ -478,12 +487,16 @@
           if (!wasOpen) {
             item.classList.add('open');
             loadSessions(item.dataset.weekId);
+            loadAssignments(item.dataset.weekId);
           }
         });
       });
 
       container.querySelectorAll('.add-session-form').forEach(form => {
         form.addEventListener('submit', (e) => { e.preventDefault(); addSession(form); });
+      });
+      container.querySelectorAll('.add-assignment-form').forEach(form => {
+        form.addEventListener('submit', (e) => { e.preventDefault(); addAssignment(form); });
       });
     } catch (error) {
       container.innerHTML = `<p style="color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
@@ -535,6 +548,82 @@
         : 'No one has RSVP’d yet.';
     } catch (error) {
       el.innerHTML = `<span style="color:var(--error-text);">${escapeHtml(error.message)}</span>`;
+    }
+  }
+
+  async function loadAssignments(weekId) {
+    const el = document.getElementById(`assignments-${weekId}`);
+    try {
+      const { data } = await apiFetch(`/v1/assignments?weekId=${encodeURIComponent(weekId)}`);
+      if (data.length === 0) {
+        el.innerHTML = '<p style="color:var(--text-secondary); font-size:13px;">No assignments posted yet.</p>';
+        return;
+      }
+      el.innerHTML = data.map(a => `
+        <div class="session-row">
+          <div>
+            <div>${escapeHtml(a.title)}</div>
+            ${a.brief ? `<div class="meta">${escapeHtml(a.brief)}</div>` : ''}
+          </div>
+          <a href="#" class="rsvp-roster-toggle" data-assignment-id="${a.id}">Submissions</a>
+        </div>
+        <div class="rsvp-roster hidden" id="subs-${a.id}"></div>
+      `).join('');
+
+      el.querySelectorAll('.rsvp-roster-toggle').forEach(link => {
+        link.addEventListener('click', (e) => { e.preventDefault(); toggleSubmissions(link.dataset.assignmentId); });
+      });
+    } catch (error) {
+      el.innerHTML = `<p style="color:var(--error-text); font-size:13px;">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  async function toggleSubmissions(assignmentId) {
+    const el = document.getElementById(`subs-${assignmentId}`);
+    if (!el.classList.contains('hidden')) {
+      el.classList.add('hidden');
+      return;
+    }
+    el.classList.remove('hidden');
+    el.innerHTML = 'Loading…';
+    try {
+      const { data } = await apiFetch(`/v1/submissions?assignmentId=${encodeURIComponent(assignmentId)}`);
+      if (data.length === 0) {
+        el.innerHTML = 'No submissions yet.';
+        return;
+      }
+      el.innerHTML = data.map(s => `
+        <div style="margin-bottom:8px;">
+          <strong>${escapeHtml(s.first_name)} ${escapeHtml(s.last_name)}</strong>
+          <span style="color:var(--text-secondary);"> · ${escapeHtml(s.status)}</span><br>
+          ${s.content ? escapeHtml(s.content) : ''}
+          ${s.file_url ? ` <a href="${escapeHtml(s.file_url)}" target="_blank" rel="noopener">file</a>` : ''}
+        </div>
+      `).join('');
+    } catch (error) {
+      el.innerHTML = `<span style="color:var(--error-text);">${escapeHtml(error.message)}</span>`;
+    }
+  }
+
+  async function addAssignment(form) {
+    const weekId = form.dataset.weekId;
+    const btn = form.querySelector('button');
+    btn.disabled = true;
+    try {
+      await apiFetch('/v1/assignments', {
+        method: 'POST',
+        body: JSON.stringify({
+          weekId,
+          title: form.querySelector('.a-title').value,
+          brief: form.querySelector('.a-brief').value || null,
+        }),
+      });
+      form.reset();
+      loadAssignments(weekId);
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      btn.disabled = false;
     }
   }
 
