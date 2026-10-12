@@ -30,17 +30,6 @@ ALTER TABLE profiles ADD COLUMN IF NOT EXISTS open_to_co_build BOOLEAN DEFAULT f
 -- explicit opt-in: only people who've turned this on show up as
 -- available in the directory's "open to co-build" filter
 
--- Resource Library fields on the existing `resources` table (see
--- schema.sql). That table already has title/description/type/file_url;
--- it's just missing chapter-scoping and a visibility tier, since every
--- other eHub resource is scoped and admin-controlled the same way.
-ALTER TABLE resources ADD COLUMN IF NOT EXISTS chapter_id UUID REFERENCES chapters(id);
-ALTER TABLE resources ADD COLUMN IF NOT EXISTS visibility VARCHAR(50) DEFAULT 'all';
--- all (every logged-in chapter member, community included) or
--- cohort (cohort_member/chapter_admin/super_admin only) - an admin
--- picks this per resource, e.g. a masterclass recording vs a public guide
-CREATE INDEX IF NOT EXISTS idx_resources_chapter ON resources(chapter_id);
-
 CREATE TABLE IF NOT EXISTS universities (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name VARCHAR(255) NOT NULL UNIQUE,
@@ -64,6 +53,17 @@ BEGIN
       FOREIGN KEY (chapter_id) REFERENCES chapters(id);
   END IF;
 END $$;
+
+-- Resource Library fields on the existing `resources` table (see
+-- schema.sql). That table already has title/description/type/file_url;
+-- it's just missing chapter-scoping and a visibility tier, since every
+-- other eHub resource is scoped and admin-controlled the same way.
+ALTER TABLE resources ADD COLUMN IF NOT EXISTS chapter_id UUID REFERENCES chapters(id);
+ALTER TABLE resources ADD COLUMN IF NOT EXISTS visibility VARCHAR(50) DEFAULT 'all';
+-- all (every logged-in chapter member, community included) or
+-- cohort (cohort_member/chapter_admin/super_admin only) - an admin
+-- picks this per resource, e.g. a masterclass recording vs a public guide
+CREATE INDEX IF NOT EXISTS idx_resources_chapter ON resources(chapter_id);
 
 CREATE TABLE IF NOT EXISTS cohorts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

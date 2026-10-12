@@ -30,6 +30,8 @@ This covers the first vertical slice of Phase 1: **a super admin can create a ch
 
 Shares the **same Supabase/Postgres instance** as the marketing site, so `users` stays one table and a login works across both properties. Set `DATABASE_URL` and `JWT_SECRET` in `.env.local` (see `.env.local.example`) to the same values the marketing site uses, then run `backend/ehub_schema.sql` once against it.
 
+To try the eHub without registering a real account first, run `backend/seed_demo.sql` after that — it creates a demo chapter + cohort (curriculum already cloned in) and two logins: `admin@venturebuilt.club` / `Admin123!` (super_admin) and `student@venturebuilt.club` / `Student123!` (pre-admitted cohort member). Safe to re-run; change or delete those two accounts before real members start signing up on the same database.
+
 ## Before writing any more Phase 1 code
 
 Read `docs/EHUB_REVIEW.md` if you haven't — the function-count and schema-migration decisions it covers are already reflected above, but the reasoning matters for whatever gets built next.
