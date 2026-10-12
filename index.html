@@ -132,7 +132,7 @@
   .hidden { display: none !important; }
 
   /* ============ LOGIN / SIGNUP ============ */
-  .auth-shell { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+  .auth-shell { display: grid; grid-template-columns: 1.35fr 1fr; min-height: 100vh; }
 
   .auth-visual {
     position: relative;
@@ -147,10 +147,11 @@
     flex-direction: column;
     justify-content: space-between;
     padding: var(--spacing-3xl);
+    overflow: hidden;
   }
   .auth-visual-brand { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
   .auth-visual-brand span { color: var(--color-bright); }
-  .auth-visual-body { max-width: 380px; }
+  .auth-visual-body { max-width: 420px; }
   .auth-visual-body h2 { font-size: 30px; font-weight: 800; line-height: 1.25; margin-bottom: var(--spacing-lg); letter-spacing: -0.01em; }
   .auth-visual-body p { font-size: 14.5px; line-height: 1.6; color: rgba(255,255,255,0.82); }
   .auth-stat { display: flex; gap: var(--spacing-2xl); padding-top: var(--spacing-xl); border-top: 1px solid rgba(255,255,255,0.18); }
