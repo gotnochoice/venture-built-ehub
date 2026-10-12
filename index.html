@@ -12,6 +12,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  // Applied before first paint so a saved dark-mode preference doesn't
+  // flash light for a frame.
+  (function () {
+    try {
+      if (localStorage.getItem('theme') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    } catch (e) {}
+  })();
+</script>
 <style>
   :root {
     --color-black: #0A0A0A;
@@ -49,7 +60,72 @@
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
+  :root[data-theme="dark"] {
+    --bg-page: #0A0A0A;
+    --bg-card: #141815;
+    --bg-elevated: #1C2220;
+    --border-subtle: rgba(255,255,255,0.08);
+    --text-primary: #F5F6F3;
+    --text-secondary: #9AA39B;
+    --color-bright-light: #60D18F;
+    --error-bg: #2A1414;
+    --error-text: #F87171;
+    --error-border: #7F1D1D;
+    --shadow-card: 0 1px 2px rgba(0,0,0,0.3);
+    --shadow-hover: 0 10px 24px rgba(0,0,0,0.45);
+    --shadow-elevated: 0 24px 64px rgba(0,0,0,0.6);
+  }
+  /* Elements that used the dark forest green as TEXT/border color read
+     fine on a white card but go near-invisible on a dark one - these
+     switch to the brand's bright green instead when dark mode is on. */
+  [data-theme="dark"] .auth-switch a,
+  [data-theme="dark"] .section-title .icon,
+  [data-theme="dark"] .stat-tile-value,
+  [data-theme="dark"] .list-item-action,
+  [data-theme="dark"] .chip,
+  [data-theme="dark"] .resource-badge,
+  [data-theme="dark"] .progress-track-top .pct,
+  [data-theme="dark"] .session-week-tag,
+  [data-theme="dark"] .session-join-link,
+  [data-theme="dark"] .assignment-status.status-submitted,
+  [data-theme="dark"] .assignment-status.status-in-review,
+  [data-theme="dark"] .module-icon.current {
+    color: var(--color-bright);
+  }
+  [data-theme="dark"] .list-item-action { border-color: var(--color-bright); }
+  [data-theme="dark"] .list-item-action:hover { background: var(--color-bright); color: var(--color-black); }
+  [data-theme="dark"] .chip { background: rgba(62,189,121,0.16); }
+  [data-theme="dark"] .resource-badge { background: rgba(62,189,121,0.14); }
+  [data-theme="dark"] .session-week-tag { background: rgba(62,189,121,0.16); }
+  [data-theme="dark"] .filter-pill.active { background: var(--color-bright); border-color: var(--color-bright); color: var(--color-black); }
+  [data-theme="dark"] .form-group input:focus,
+  [data-theme="dark"] .submission-content:focus { background: var(--bg-elevated); }
+  [data-theme="dark"] .week-row:hover { background: var(--bg-elevated); }
+  [data-theme="dark"] .module-icon.locked { background: var(--bg-elevated); }
+  [data-theme="dark"] .mobile-topbar { background: var(--bg-card); }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  .theme-toggle {
+    display: flex; align-items: center; gap: var(--spacing-md); padding: 11px var(--spacing-sm);
+    border-radius: 9px; font-size: 13px; font-weight: 500; cursor: pointer; border: none;
+    background: transparent; width: 100%; text-align: left; transition: background 0.15s, color 0.15s;
+  }
+  .theme-toggle .icon-sun { display: none; }
+  [data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+  [data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+  .sidebar .theme-toggle { color: rgba(255,255,255,0.5); }
+  .sidebar .theme-toggle:hover { background: rgba(255,255,255,0.06); color: var(--color-white); }
+
+  .auth-theme-toggle {
+    position: absolute; top: var(--spacing-xl); right: var(--spacing-xl); width: auto;
+    display: flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: var(--radius-full);
+    border: 1.5px solid var(--border-subtle); background: transparent; color: var(--text-secondary);
+    font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s var(--ease-out);
+  }
+  .auth-theme-toggle:hover { border-color: var(--color-bright); color: var(--text-primary); }
+  .auth-form-side { position: relative; }
   body { font-family: var(--font-family); background: var(--bg-page); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
   button, input { font-family: inherit; }
   .icon { width: 18px; height: 18px; flex-shrink: 0; }
@@ -321,6 +397,11 @@
     </div>
 
     <div class="auth-form-side">
+      <button type="button" class="auth-theme-toggle theme-toggle" id="authThemeToggle">
+        <svg class="icon icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <svg class="icon icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <span class="theme-toggle-label">Dark Mode</span>
+      </button>
       <div class="auth-form-wrap">
         <!-- SIGN IN -->
         <div id="signInView">
@@ -486,6 +567,11 @@
           <div class="sidebar-user-email" id="userEmail">user@example.com</div>
         </div>
       </div>
+      <button type="button" class="theme-toggle" id="sidebarThemeToggle">
+        <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <span class="theme-toggle-label">Dark Mode</span>
+      </button>
       <a href="#" class="sidebar-logout" id="logoutBtn">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
         Log Out
@@ -632,8 +718,8 @@
             <h3 style="font-size:14px; font-weight:700; margin-bottom:12px;">Your profile</h3>
             <form id="profileForm">
               <div class="form-row" style="margin-bottom:10px;">
-                <input type="text" id="profileWhatBuilding" placeholder="What are you building?">
-                <input type="text" id="profileLookingFor" placeholder="What are you looking for? (details)">
+                <input type="text" id="profileWhatBuilding" class="search-input" style="margin-bottom:0;" placeholder="What are you building?">
+                <input type="text" id="profileLookingFor" class="search-input" style="margin-bottom:0;" placeholder="What are you looking for? (details)">
               </div>
               <input type="text" id="profileSkills" class="search-input" style="margin-bottom:10px;" placeholder="Skills, comma separated e.g. React, Figma">
               <div class="form-row" style="margin-bottom:10px;">
@@ -1474,6 +1560,26 @@
       showPortal();
     }
   });
+
+  // THEME TOGGLE (light/dark, saved per browser)
+  function applyTheme(theme) {
+    if (theme === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+    try { localStorage.setItem('theme', theme); } catch (e) {}
+    document.querySelectorAll('.theme-toggle-label').forEach(label => {
+      label.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+    });
+  }
+  document.querySelectorAll('.theme-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      applyTheme(isDark ? 'light' : 'dark');
+    });
+  });
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
 </script>
 
 </body>

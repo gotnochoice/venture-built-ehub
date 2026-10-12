@@ -8,13 +8,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    try {
+      if (localStorage.getItem('theme') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    } catch (e) {}
+  })();
+</script>
 <style>
   :root {
     --color-forest: #0F3D2E;
     --color-bright: #3EBD79;
     --color-bright-dark: #2DA863;
+    --color-bright-light: #60D18F;
+    --color-white: #FFFFFF;
     --bg-page: #F7F8F6;
     --bg-card: #FFFFFF;
+    --bg-elevated: #EFF1EE;
     --border-subtle: #E8EBE9;
     --text-primary: #0A0A0A;
     --text-secondary: #6B7268;
@@ -28,13 +40,50 @@
     --radius-full: 999px;
     --font-family: 'Montserrat', sans-serif;
   }
+  :root[data-theme="dark"] {
+    --bg-page: #0A0A0A;
+    --bg-card: #141815;
+    --bg-elevated: #1C2220;
+    --border-subtle: rgba(255,255,255,0.08);
+    --text-primary: #F5F6F3;
+    --text-secondary: #9AA39B;
+    --error-bg: #2A1414;
+    --error-text: #F87171;
+    --error-border: #7F1D1D;
+    --success-bg: #122A1B;
+    --success-text: #60D18F;
+    --success-border: #1F6B42;
+  }
+  [data-theme="dark"] .btn-outline,
+  [data-theme="dark"] .session-row a,
+  [data-theme="dark"] a {
+    color: var(--color-bright);
+  }
+  [data-theme="dark"] .btn-outline { border-color: var(--color-bright); }
+  [data-theme="dark"] .btn-outline:hover { background: var(--color-bright); color: #000; }
+  [data-theme="dark"] .field input:focus, [data-theme="dark"] .field select:focus { background: var(--bg-elevated); }
+  [data-theme="dark"] .week-item-head { background: var(--bg-elevated); }
+
+  .theme-toggle {
+    display: flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: var(--radius-full);
+    border: 1.5px solid rgba(255,255,255,0.25); background: transparent; color: rgba(255,255,255,0.8);
+    font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .theme-toggle:hover { border-color: var(--color-bright); color: #fff; }
+  .theme-toggle .icon-sun { display: none; }
+  [data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+  [data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+  .theme-toggle-page { border-color: var(--border-subtle); color: var(--text-secondary); position: absolute; top: 24px; right: 24px; }
+  .theme-toggle-page:hover { color: var(--text-primary); }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: var(--font-family); background: var(--bg-page); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
   .hidden { display: none !important; }
   button, input, select { font-family: inherit; }
 
   /* LOGIN */
-  .login-shell { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .login-shell { position: relative; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
   .login-card { width: 100%; max-width: 380px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 32px; }
   .login-card h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
   .login-card h1 span { color: var(--color-bright); }
@@ -42,7 +91,7 @@
 
   .field { margin-bottom: 14px; }
   .field label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; }
-  .field input, .field select { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border-subtle); border-radius: 9px; font-size: 14px; background: var(--bg-page); }
+  .field input, .field select { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border-subtle); border-radius: 9px; font-size: 14px; background: var(--bg-page); color: var(--text-primary); }
   .field input:focus, .field select:focus { outline: none; border-color: var(--color-bright); background: var(--color-white, #fff); }
 
   .btn { padding: 11px 20px; border-radius: var(--radius-full); font-weight: 700; font-size: 13.5px; cursor: pointer; border: none; background: var(--color-bright); color: #000; transition: background 0.15s; }
@@ -107,6 +156,11 @@
 <!-- LOGIN -->
 <div id="loginScreen">
   <div class="login-shell">
+    <button type="button" class="theme-toggle theme-toggle-page" id="loginThemeToggle">
+      <svg class="icon icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      <svg class="icon icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      <span class="theme-toggle-label">Dark Mode</span>
+    </button>
     <div class="login-card">
       <h1>eHub <span>Admin</span></h1>
       <p>Sign in with your chapter admin or super admin account.</p>
@@ -142,6 +196,11 @@
   <header class="topbar">
     <div class="topbar-brand">Venture Built <span>eHub Admin</span></div>
     <div class="topbar-user">
+      <button type="button" class="theme-toggle" id="themeToggle">
+        <svg class="icon icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <svg class="icon icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <span class="theme-toggle-label">Dark Mode</span>
+      </button>
       <span id="adminUserLabel"></span>
       <a href="#" id="logoutBtn">Log Out</a>
     </div>
@@ -813,6 +872,26 @@
       enterApp();
     }
   });
+
+  // THEME TOGGLE (light/dark, saved per browser)
+  function applyTheme(theme) {
+    if (theme === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+    try { localStorage.setItem('theme', theme); } catch (e) {}
+    document.querySelectorAll('.theme-toggle-label').forEach(label => {
+      label.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+    });
+  }
+  document.querySelectorAll('.theme-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      applyTheme(isDark ? 'light' : 'dark');
+    });
+  });
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
 </script>
 
 </body>
