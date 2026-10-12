@@ -11,6 +11,7 @@
 // URL shape: /api/v1/<resource>[/<id>[/<sub-action>]]
 // e.g. /api/v1/chapters, /api/v1/cohorts/abc-123/clone-curriculum
 
+const { parse: parseUrl } = require('url');
 const { applyCors, respondError } = require('../../lib/auth');
 const chapters = require('../../lib/ehub/chapters');
 const cohorts = require('../../lib/ehub/cohorts');
@@ -35,10 +36,22 @@ const resourceHandlers = {
 module.exports = async (req, res) => {
   if (applyCors(req, res)) return;
 
-  const segments = Array.isArray(req.query.route)
-    ? req.query.route
-    : [req.query.route].filter(Boolean);
+  // Parsed straight from req.url rather than relying on Vercel's
+  // auto-populated req.query.route for this bracket file - on at
+  // least one real deployment that injection came back empty for
+  // every request regardless of the actual path, which made every
+  // resource 404 as "Unknown resource: (none)". Parsing it ourselves
+  // works no matter what Vercel does with the dynamic segment, and
+  // also means req.query carries the real querystring either way.
+  const parsed = parseUrl(req.url, true);
+  const pathname = (parsed.pathname || '')
+    .replace(/^\/+/, '')
+    .replace(/^api\//, '')
+    .replace(/^v1(\/|$)/, '')
+    .replace(/\/+$/, '');
+  const segments = pathname ? pathname.split('/') : [];
   const [resource, id, sub, subId] = segments;
+  req.query = { ...req.query, ...parsed.query };
 
   const handler = resourceHandlers[resource];
   if (!handler) {
