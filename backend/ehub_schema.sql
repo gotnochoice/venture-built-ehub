@@ -13,6 +13,23 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS chapter_id UUID;
 -- chapter_admin, super_admin, mentor. No column change needed, just
 -- documenting the new values here since it's free text, not an enum.
 
+-- Co-builder matching fields on the existing `profiles` table (see
+-- schema.sql). Based on how YC Co-Founder Matching, Entrepreneur First,
+-- and CoFoundersLab structure their own matching: time commitment and
+-- stage are the strongest real-world signals, skill area works best as
+-- a short fixed list rather than free text (docs/EHUB_REVIEW.md has
+-- the research this is based on).
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS availability VARCHAR(50);
+-- A few hours/week, Part-time, Full-time
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS stage VARCHAR(50);
+-- idea, validating, building, has_users
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS looking_for_role VARCHAR(50);
+-- Product, Design, Engineering, Sales & Marketing, Operations
+-- (looking_for stays as free text for extra detail alongside this)
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS open_to_co_build BOOLEAN DEFAULT false;
+-- explicit opt-in: only people who've turned this on show up as
+-- available in the directory's "open to co-build" filter
+
 CREATE TABLE IF NOT EXISTS universities (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name VARCHAR(255) NOT NULL UNIQUE,

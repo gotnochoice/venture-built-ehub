@@ -36,12 +36,23 @@ module.exports = async (req, res) => {
       [uuidv4(), userId]
     );
 
-    const token = generateToken({ id: userId, email, role: 'member', chapterId: null });
+    // Only one chapter is live today (see docs/EHUB_REVIEW.md - no
+    // chapter-switching UI yet), so every new signup is auto-assigned
+    // to it. This is what makes the directory/co-builder network open
+    // to the whole community, not just students admitted into a
+    // cohort. Revisit once a second chapter actually exists.
+    const chapterResult = await pool.query('SELECT id FROM chapters ORDER BY created_at ASC LIMIT 1');
+    const chapterId = chapterResult.rows[0]?.id || null;
+    if (chapterId) {
+      await pool.query('UPDATE users SET chapter_id = $1 WHERE id = $2', [chapterId, userId]);
+    }
+
+    const token = generateToken({ id: userId, email, role: 'community_member', chapterId });
 
     respondSuccess(res, 201, {
       message: 'User registered successfully',
       token,
-      user: { id: userId, email, firstName, lastName, role: 'member', chapterId: null }
+      user: { id: userId, email, firstName, lastName, role: 'community_member', chapterId }
     });
   } catch (error) {
     console.error(error);

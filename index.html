@@ -195,6 +195,7 @@
   .filter-pill.active { background: var(--color-forest); border-color: var(--color-forest); color: var(--color-white); }
 
   .search-input { width: 100%; padding: 13px var(--spacing-lg); border: 1.5px solid var(--border-subtle); border-radius: 10px; font-size: 14px; margin-bottom: var(--spacing-lg); background: var(--bg-card); }
+  .select-input { width: 100%; padding: 12px var(--spacing-lg); border: 1.5px solid var(--border-subtle); border-radius: 10px; font-size: 13.5px; background: var(--bg-card); color: var(--text-primary); }
   .search-input:focus { outline: none; border-color: var(--color-bright); box-shadow: 0 0 0 4px rgba(62,189,121,0.1); }
 
   /* Card grids: directory + resources */
@@ -561,9 +562,37 @@
             <form id="profileForm">
               <div class="form-row" style="margin-bottom:10px;">
                 <input type="text" id="profileWhatBuilding" placeholder="What are you building?">
-                <input type="text" id="profileLookingFor" placeholder="What are you looking for? e.g. Designer">
+                <input type="text" id="profileLookingFor" placeholder="What are you looking for? (details)">
               </div>
               <input type="text" id="profileSkills" class="search-input" style="margin-bottom:10px;" placeholder="Skills, comma separated e.g. React, Figma">
+              <div class="form-row" style="margin-bottom:10px;">
+                <select id="profileLookingForRole" class="select-input">
+                  <option value="">Looking for (role)...</option>
+                  <option value="Product">Product</option>
+                  <option value="Design">Design</option>
+                  <option value="Engineering">Engineering</option>
+                  <option value="Sales & Marketing">Sales & Marketing</option>
+                  <option value="Operations">Operations</option>
+                </select>
+                <select id="profileStage" class="select-input">
+                  <option value="">Stage...</option>
+                  <option value="idea">Just an idea</option>
+                  <option value="validating">Validating</option>
+                  <option value="building">Building</option>
+                  <option value="has_users">Has users</option>
+                </select>
+              </div>
+              <div class="form-row" style="margin-bottom:10px; align-items:center;">
+                <select id="profileAvailability" class="select-input">
+                  <option value="">Availability...</option>
+                  <option value="A few hours/week">A few hours/week</option>
+                  <option value="Part-time">Part-time</option>
+                  <option value="Full-time">Full-time</option>
+                </select>
+                <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--text-secondary);">
+                  <input type="checkbox" id="profileOpenToCoBuild"> Open to co-build (show me as available)
+                </label>
+              </div>
               <button type="submit" class="btn-pill" style="width:auto; padding:11px 22px;">Save Profile</button>
               <span id="profileSaveNote" style="font-size:12px; color:var(--text-secondary); margin-left:10px;"></span>
             </form>
@@ -571,7 +600,25 @@
 
           <div id="connectionRequests"></div>
 
-          <input type="text" class="search-input" id="directorySearch" placeholder="Search by name, skill, or what someone's looking for...">
+          <input type="text" class="search-input" id="directorySearch" placeholder="Search by name...">
+          <div class="filter-row" style="flex-wrap: wrap;">
+            <select id="filterLookingForRole" class="filter-pill" style="border-radius: var(--radius-full); padding: 8px 14px;">
+              <option value="">Looking for: Any</option>
+              <option value="Product">Product</option>
+              <option value="Design">Design</option>
+              <option value="Engineering">Engineering</option>
+              <option value="Sales & Marketing">Sales & Marketing</option>
+              <option value="Operations">Operations</option>
+            </select>
+            <select id="filterStage" class="filter-pill" style="border-radius: var(--radius-full); padding: 8px 14px;">
+              <option value="">Stage: Any</option>
+              <option value="idea">Just an idea</option>
+              <option value="validating">Validating</option>
+              <option value="building">Building</option>
+              <option value="has_users">Has users</option>
+            </select>
+            <button type="button" class="filter-pill" id="filterOpenToCoBuild">Open to co-build only</button>
+          </div>
           <div class="card-grid" id="directoryGrid">Loading…</div>
         </div>
 
@@ -1015,6 +1062,10 @@
         document.getElementById('profileWhatBuilding').value = profile.what_building || '';
         document.getElementById('profileLookingFor').value = profile.looking_for || '';
         document.getElementById('profileSkills').value = (profile.skills || []).join(', ');
+        document.getElementById('profileLookingForRole').value = profile.looking_for_role || '';
+        document.getElementById('profileStage').value = profile.stage || '';
+        document.getElementById('profileAvailability').value = profile.availability || '';
+        document.getElementById('profileOpenToCoBuild').checked = !!profile.open_to_co_build;
       }
     } catch (error) {
       // Non-fatal: profile editor just stays blank if this fails.
@@ -1036,6 +1087,10 @@
           whatBuilding: document.getElementById('profileWhatBuilding').value.trim() || null,
           lookingFor: document.getElementById('profileLookingFor').value.trim() || null,
           skills,
+          lookingForRole: document.getElementById('profileLookingForRole').value || null,
+          stage: document.getElementById('profileStage').value || null,
+          availability: document.getElementById('profileAvailability').value || null,
+          openToCoBuild: document.getElementById('profileOpenToCoBuild').checked,
         }),
       });
       note.textContent = 'Saved ✓';
@@ -1092,20 +1147,33 @@
     }
   }
 
-  async function fetchAndRenderDirectory(search) {
+  const STAGE_LABEL = { idea: 'Just an idea', validating: 'Validating', building: 'Building', has_users: 'Has users' };
+  const directoryFilters = { search: '', lookingForRole: '', stage: '', openToCoBuildOnly: false };
+
+  async function fetchAndRenderDirectory() {
     const grid = document.getElementById('directoryGrid');
     grid.innerHTML = 'Loading…';
     try {
-      const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+      const params = new URLSearchParams();
+      if (directoryFilters.search) params.set('search', directoryFilters.search);
+      if (directoryFilters.lookingForRole) params.set('lookingForRole', directoryFilters.lookingForRole);
+      if (directoryFilters.stage) params.set('stage', directoryFilters.stage);
+      if (directoryFilters.openToCoBuildOnly) params.set('openToCoBuildOnly', '1');
+      const qs = params.toString() ? `?${params.toString()}` : '';
       const { data } = await apiFetch(`/v1/directory${qs}`);
       if (data.length === 0) {
-        grid.innerHTML = '<p style="color:var(--text-secondary); font-size:13.5px;">No one else here yet.</p>';
+        grid.innerHTML = '<p style="color:var(--text-secondary); font-size:13.5px;">No one matches yet.</p>';
         return;
       }
       grid.innerHTML = data.map(person => {
         const initials = ((person.first_name?.[0] || '') + (person.last_name?.[0] || '')).toUpperCase() || '?';
         const meta = [person.year_level, person.department].filter(Boolean).join(' ');
         const chips = (person.skills || []).map(s => `<span class="chip">${escapeHtml(s)}</span>`).join('');
+        const tags = [
+          person.open_to_co_build ? '<span class="chip" style="background: rgba(62,189,121,0.22);">Open to co-build</span>' : '',
+          person.stage ? `<span class="chip">${escapeHtml(STAGE_LABEL[person.stage] || person.stage)}</span>` : '',
+          person.availability ? `<span class="chip">${escapeHtml(person.availability)}</span>` : '',
+        ].filter(Boolean).join('');
         return `
           <div class="person-card">
             <div class="person-card-top">
@@ -1116,7 +1184,8 @@
               </div>
             </div>
             ${person.what_building ? `<div class="meta" style="margin-bottom:6px;">Building: ${escapeHtml(person.what_building)}</div>` : ''}
-            ${person.looking_for ? `<div class="meta" style="margin-bottom:6px;">Looking for: ${escapeHtml(person.looking_for)}</div>` : ''}
+            ${person.looking_for_role ? `<div class="meta" style="margin-bottom:6px;">Looking for: ${escapeHtml(person.looking_for_role)}${person.looking_for ? ' — ' + escapeHtml(person.looking_for) : ''}</div>` : (person.looking_for ? `<div class="meta" style="margin-bottom:6px;">Looking for: ${escapeHtml(person.looking_for)}</div>` : '')}
+            ${tags ? `<div class="chip-row">${tags}</div>` : ''}
             ${chips ? `<div class="chip-row">${chips}</div>` : ''}
             <button class="list-item-action connect-btn" style="width:100%;" data-user-id="${person.id}" data-name="${escapeHtml(person.first_name)}">Connect</button>
           </div>
@@ -1133,8 +1202,21 @@
   let directorySearchTimer = null;
   document.getElementById('directorySearch').addEventListener('input', (e) => {
     clearTimeout(directorySearchTimer);
-    const value = e.target.value.trim();
-    directorySearchTimer = setTimeout(() => fetchAndRenderDirectory(value), 300);
+    directoryFilters.search = e.target.value.trim();
+    directorySearchTimer = setTimeout(fetchAndRenderDirectory, 300);
+  });
+  document.getElementById('filterLookingForRole').addEventListener('change', (e) => {
+    directoryFilters.lookingForRole = e.target.value;
+    fetchAndRenderDirectory();
+  });
+  document.getElementById('filterStage').addEventListener('change', (e) => {
+    directoryFilters.stage = e.target.value;
+    fetchAndRenderDirectory();
+  });
+  document.getElementById('filterOpenToCoBuild').addEventListener('click', (e) => {
+    directoryFilters.openToCoBuildOnly = !directoryFilters.openToCoBuildOnly;
+    e.target.classList.toggle('active', directoryFilters.openToCoBuildOnly);
+    fetchAndRenderDirectory();
   });
 
   async function connectToUser(userId, name, btn) {
