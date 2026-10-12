@@ -167,19 +167,18 @@
   .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: var(--spacing-sm); color: var(--text-primary); }
   .form-group input {
     width: 100%; padding: 13px var(--spacing-lg); border: 1.5px solid var(--border-subtle); border-radius: 10px;
-    font-size: 14.5px; background: var(--bg-page); transition: border-color 0.15s var(--ease-out), background 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
+    font-size: 14.5px; background: var(--bg-page); transition: border-color 0.15s var(--ease-out), background 0.15s var(--ease-out);
   }
   .form-group input::placeholder { color: #A8B0AB; }
-  .form-group input:focus { outline: none; border-color: var(--color-bright); background: var(--color-white); box-shadow: 0 0 0 4px rgba(62,189,121,0.12); }
+  .form-group input:focus { outline: none; border-color: var(--color-bright); background: var(--color-white); }
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md); }
 
   .btn-pill {
     width: 100%; padding: 14px var(--spacing-xl); background: var(--color-bright); color: var(--color-black);
     border: none; border-radius: var(--radius-full); font-weight: 700; font-size: 14.5px; cursor: pointer;
-    transition: transform 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out), background 0.15s var(--ease-out);
-    box-shadow: 0 8px 20px rgba(62,189,121,0.28);
+    transition: transform 0.15s var(--ease-out), background 0.15s var(--ease-out);
   }
-  .btn-pill:hover { background: var(--color-bright-dark); transform: translateY(-1px); box-shadow: 0 12px 24px rgba(62,189,121,0.35); }
+  .btn-pill:hover { background: var(--color-bright-dark); transform: translateY(-1px); }
   .btn-pill:active { transform: translateY(0) scale(0.98); }
 
   .auth-switch { text-align: center; font-size: 13.5px; color: var(--text-secondary); margin-top: var(--spacing-xl); }
@@ -273,7 +272,7 @@
 
   .search-input { width: 100%; padding: 13px var(--spacing-lg); border: 1.5px solid var(--border-subtle); border-radius: 10px; font-size: 14px; margin-bottom: var(--spacing-lg); background: var(--bg-card); }
   .select-input { width: 100%; padding: 12px var(--spacing-lg); border: 1.5px solid var(--border-subtle); border-radius: 10px; font-size: 13.5px; background: var(--bg-card); color: var(--text-primary); }
-  .search-input:focus { outline: none; border-color: var(--color-bright); box-shadow: 0 0 0 4px rgba(62,189,121,0.1); }
+  .search-input:focus { outline: none; border-color: var(--color-bright); }
 
   /* Card grids: directory + resources */
   .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--spacing-lg); }
