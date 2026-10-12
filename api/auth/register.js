@@ -36,12 +36,12 @@ module.exports = async (req, res) => {
       [uuidv4(), userId]
     );
 
-    const token = generateToken({ id: userId, email });
+    const token = generateToken({ id: userId, email, role: 'member', chapterId: null });
 
     respondSuccess(res, 201, {
       message: 'User registered successfully',
       token,
-      user: { id: userId, email, firstName, lastName }
+      user: { id: userId, email, firstName, lastName, role: 'member', chapterId: null }
     });
   } catch (error) {
     console.error(error);

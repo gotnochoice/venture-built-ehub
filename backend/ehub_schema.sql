@@ -1,0 +1,221 @@
+-- eHub schema (Phase 1+). Additive only — does not touch or replace any
+-- table in backend/schema.sql (events, progress_items, grants, etc. are
+-- left alone; see docs/EHUB_REVIEW.md for why).
+--
+-- Run this against the same database as the marketing site (shared
+-- `users` table). Safe to re-run: every statement is idempotent.
+
+-- Every user belongs to a home chapter (campus). Nullable so existing
+-- marketing-site accounts aren't broken by this migration.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS chapter_id UUID;
+-- role already exists as VARCHAR(50) DEFAULT 'member' (see schema.sql).
+-- eHub extends the allowed values to: community_member, cohort_member,
+-- chapter_admin, super_admin, mentor. No column change needed, just
+-- documenting the new values here since it's free text, not an enum.
+
+CREATE TABLE IF NOT EXISTS universities (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(255) NOT NULL UNIQUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS chapters (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  university_id UUID NOT NULL REFERENCES universities(id) ON DELETE CASCADE,
+  name VARCHAR(255) NOT NULL,
+  slug VARCHAR(100) NOT NULL UNIQUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'fk_users_chapter'
+  ) THEN
+    ALTER TABLE users ADD CONSTRAINT fk_users_chapter
+      FOREIGN KEY (chapter_id) REFERENCES chapters(id);
+  END IF;
+END $$;
+
+CREATE TABLE IF NOT EXISTS cohorts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  chapter_id UUID NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+  name VARCHAR(255) NOT NULL,
+  capacity INTEGER, -- nullable until the club decides a number
+  status VARCHAR(50) DEFAULT 'applications_open', -- applications_open, running, graduated
+  starts_on DATE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- The master curriculum. Chapters/cohorts never edit this directly —
+-- a cohort gets its own copy by cloning these rows into `weeks`.
+CREATE TABLE IF NOT EXISTS curriculum_weeks (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  week_number INTEGER NOT NULL UNIQUE, -- 1-12, 99 = Grand Pitch
+  title VARCHAR(255) NOT NULL,
+  format VARCHAR(50) NOT NULL, -- masterclass, webinar, grand_pitch
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- A cohort's own instantiated copy of the curriculum, created by
+-- cloning curriculum_weeks. This is what students actually see.
+CREATE TABLE IF NOT EXISTS weeks (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  cohort_id UUID NOT NULL REFERENCES cohorts(id) ON DELETE CASCADE,
+  week_number INTEGER NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  format VARCHAR(50) NOT NULL, -- masterclass, webinar, grand_pitch
+  prep_material TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(cohort_id, week_number)
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  week_id UUID REFERENCES weeks(id) ON DELETE CASCADE,
+  chapter_id UUID REFERENCES chapters(id), -- set when scope = chapter
+  cohort_id UUID REFERENCES cohorts(id),   -- set when scope = chapter
+  format VARCHAR(50) NOT NULL, -- masterclass, webinar
+  scope VARCHAR(50) NOT NULL,  -- chapter (in person), network (online, open)
+  title VARCHAR(255) NOT NULL,
+  starts_at TIMESTAMP NOT NULL,
+  ends_at TIMESTAMP,
+  location VARCHAR(255),
+  meeting_link VARCHAR(500),
+  recording_url VARCHAR(500),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS rsvps (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  session_id UUID NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status VARCHAR(50) DEFAULT 'going', -- going, waitlist, cancelled
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(session_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS attendance (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  session_id UUID NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  checked_in_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(session_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS assignments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  week_id UUID NOT NULL REFERENCES weeks(id) ON DELETE CASCADE,
+  title VARCHAR(255) NOT NULL,
+  brief TEXT,
+  template_url VARCHAR(500),
+  pitch_section VARCHAR(100), -- Team, Problem, Solution, Market, Business model, Traction and economics, The ask
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ventures (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  cohort_id UUID NOT NULL REFERENCES cohorts(id) ON DELETE CASCADE,
+  name VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS venture_members (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  venture_id UUID NOT NULL REFERENCES ventures(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role VARCHAR(100),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(venture_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS submissions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  assignment_id UUID NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+  venture_id UUID REFERENCES ventures(id),
+  submitted_by UUID NOT NULL REFERENCES users(id),
+  content TEXT,
+  file_url VARCHAR(500),
+  status VARCHAR(50) DEFAULT 'submitted', -- submitted, in_review, needs_revision, approved
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS reviews (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  submission_id UUID NOT NULL REFERENCES submissions(id) ON DELETE CASCADE,
+  reviewed_by UUID NOT NULL REFERENCES users(id), -- admin today; peer/mentor later without a schema change
+  rubric_scores JSONB,
+  comment TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS memberships (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  cohort_id UUID NOT NULL REFERENCES cohorts(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status VARCHAR(50) DEFAULT 'applied', -- applied, admitted, waitlisted, declined, graduated
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(cohort_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS connections (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  requester_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  recipient_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  message TEXT,
+  status VARCHAR(50) DEFAULT 'pending', -- pending, accepted, declined
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(requester_id, recipient_id)
+);
+
+-- Phase 3 (schema designed now per the spec's full ERD, no endpoints yet)
+CREATE TABLE IF NOT EXISTS pitch_entries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  venture_id UUID NOT NULL REFERENCES ventures(id) ON DELETE CASCADE,
+  cohort_id UUID NOT NULL REFERENCES cohorts(id) ON DELETE CASCADE,
+  status VARCHAR(50) DEFAULT 'pending', -- pending, selected, finalist, not_this_round
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS pitch_scores (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  pitch_entry_id UUID NOT NULL REFERENCES pitch_entries(id) ON DELETE CASCADE,
+  scored_by UUID NOT NULL REFERENCES users(id),
+  rubric_scores JSONB,
+  comment TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_chapters_university ON chapters(university_id);
+CREATE INDEX IF NOT EXISTS idx_cohorts_chapter ON cohorts(chapter_id);
+CREATE INDEX IF NOT EXISTS idx_weeks_cohort ON weeks(cohort_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_week ON sessions(week_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_chapter ON sessions(chapter_id);
+CREATE INDEX IF NOT EXISTS idx_rsvps_session ON rsvps(session_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_session ON attendance(session_id);
+CREATE INDEX IF NOT EXISTS idx_assignments_week ON assignments(week_id);
+CREATE INDEX IF NOT EXISTS idx_submissions_assignment ON submissions(assignment_id);
+CREATE INDEX IF NOT EXISTS idx_submissions_venture ON submissions(venture_id);
+CREATE INDEX IF NOT EXISTS idx_submissions_status ON submissions(status);
+CREATE INDEX IF NOT EXISTS idx_reviews_submission ON reviews(submission_id);
+CREATE INDEX IF NOT EXISTS idx_memberships_cohort ON memberships(cohort_id);
+CREATE INDEX IF NOT EXISTS idx_memberships_user ON memberships(user_id);
+CREATE INDEX IF NOT EXISTS idx_users_chapter ON users(chapter_id);
+
+-- Seed the master curriculum from EHUB_SPEC.md section 4. Safe to re-run.
+INSERT INTO curriculum_weeks (week_number, title, format) VALUES
+  (1,  'Kickoff and co-builders', 'masterclass'),
+  (2,  'Problem validation', 'masterclass'),
+  (3,  'Solution and MVP', 'masterclass'),
+  (4,  'Founder: first version', 'webinar'),
+  (5,  'Market sizing', 'masterclass'),
+  (6,  'Operator: reading a market', 'webinar'),
+  (7,  'Founder: first 10 customers', 'webinar'),
+  (8,  'Business model and users', 'masterclass'),
+  (9,  'Unit economics and models', 'masterclass'),
+  (10, 'Fundraising 101', 'masterclass'),
+  (11, 'Founder: how raising goes', 'webinar'),
+  (12, 'Investor: pitch teardown', 'webinar'),
+  (99, 'Grand Pitch', 'grand_pitch')
+ON CONFLICT (week_number) DO NOTHING;

@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
 
     const pool = getPool();
     const result = await pool.query(
-      'SELECT id, email, password_hash, first_name, last_name, role FROM users WHERE email = $1',
+      'SELECT id, email, password_hash, first_name, last_name, role, chapter_id FROM users WHERE email = $1',
       [email]
     );
     const user = result.rows[0];
@@ -31,7 +31,7 @@ module.exports = async (req, res) => {
       return respondError(res, 401, 'Invalid credentials');
     }
 
-    const token = generateToken({ id: user.id, email: user.email, role: user.role });
+    const token = generateToken({ id: user.id, email: user.email, role: user.role, chapterId: user.chapter_id });
 
     respondSuccess(res, 200, {
       message: 'Login successful',
@@ -41,7 +41,8 @@ module.exports = async (req, res) => {
         email: user.email,
         firstName: user.first_name,
         lastName: user.last_name,
-        role: user.role
+        role: user.role,
+        chapterId: user.chapter_id
       }
     });
   } catch (error) {
