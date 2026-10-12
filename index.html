@@ -236,6 +236,9 @@
   .wd-block li:last-child { border-bottom: none; }
   .session-row { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-md); }
   .session-meta { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
+  .session-week-tag { font-size: 10.5px; font-weight: 700; color: var(--color-forest); background: rgba(62,189,121,0.12); padding: 2px 7px; border-radius: var(--radius-full); margin-right: 6px; }
+  .connection-request { padding: var(--spacing-md) var(--spacing-lg); }
+  .connection-request + .connection-request { border-top: 1px solid var(--border-subtle); }
   .session-actions { display: flex; align-items: center; gap: var(--spacing-sm); flex-shrink: 0; }
   .session-join-link { font-size: 12px; font-weight: 700; color: var(--color-forest); text-decoration: none; display: inline-block; margin-top: 4px; }
   .session-join-link:hover { text-decoration: underline; }
@@ -398,10 +401,6 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8l7-5 7 5M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8"/></svg>
           Resources
         </a>
-        <a href="#" class="sidebar-item" data-section="cobuilders">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M8 12l-2 2a3 3 0 004 4l2-2"/><path d="M16 12l2-2a3 3 0 00-4-4l-2 2"/></svg>
-          Co-Builders
-        </a>
         <a href="#" class="sidebar-item" data-section="progress">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9"/></svg>
           Progress Track
@@ -553,45 +552,27 @@
           <div class="page-header">
             <div>
               <h1>Member Directory</h1>
-              <div class="sub">Find people building alongside you.</div>
+              <div class="sub">Find co-builders in your chapter.</div>
             </div>
           </div>
-          <input type="text" class="search-input" placeholder="Search by name, skills, or department...">
-          <div class="card-grid">
-            <div class="person-card">
-              <div class="person-card-top">
-                <div class="avatar">CO</div>
-                <div>
-                  <h3>Chioma Okafor</h3>
-                  <div class="meta">300L Computer Science</div>
-                </div>
+
+          <div class="surface" style="padding: var(--spacing-lg); margin-bottom: var(--spacing-xl);">
+            <h3 style="font-size:14px; font-weight:700; margin-bottom:12px;">Your profile</h3>
+            <form id="profileForm">
+              <div class="form-row" style="margin-bottom:10px;">
+                <input type="text" id="profileWhatBuilding" placeholder="What are you building?">
+                <input type="text" id="profileLookingFor" placeholder="What are you looking for? e.g. Designer">
               </div>
-              <div class="chip-row"><span class="chip">Product Design</span><span class="chip">Figma</span></div>
-              <button class="list-item-action" style="width:100%;">Connect</button>
-            </div>
-            <div class="person-card">
-              <div class="person-card-top">
-                <div class="avatar">TA</div>
-                <div>
-                  <h3>Tunde Adeyemi</h3>
-                  <div class="meta">200L Engineering</div>
-                </div>
-              </div>
-              <div class="chip-row"><span class="chip">React</span><span class="chip">Node.js</span></div>
-              <button class="list-item-action" style="width:100%;">Connect</button>
-            </div>
-            <div class="person-card">
-              <div class="person-card-top">
-                <div class="avatar">ZM</div>
-                <div>
-                  <h3>Zainab Mohammed</h3>
-                  <div class="meta">400L Economics</div>
-                </div>
-              </div>
-              <div class="chip-row"><span class="chip">Strategy</span><span class="chip">Finance</span></div>
-              <button class="list-item-action" style="width:100%;">Connect</button>
-            </div>
+              <input type="text" id="profileSkills" class="search-input" style="margin-bottom:10px;" placeholder="Skills, comma separated e.g. React, Figma">
+              <button type="submit" class="btn-pill" style="width:auto; padding:11px 22px;">Save Profile</button>
+              <span id="profileSaveNote" style="font-size:12px; color:var(--text-secondary); margin-left:10px;"></span>
+            </form>
           </div>
+
+          <div id="connectionRequests"></div>
+
+          <input type="text" class="search-input" id="directorySearch" placeholder="Search by name, skill, or what someone's looking for...">
+          <div class="card-grid" id="directoryGrid">Loading…</div>
         </div>
 
         <!-- EVENTS -->
@@ -599,29 +580,14 @@
           <div class="page-header">
             <div>
               <h1>Events & Sessions</h1>
-              <div class="sub">Masterclasses, pitch practice, and founder talks.</div>
+              <div class="sub">Every masterclass and webinar in your cohort.</div>
             </div>
           </div>
           <div class="filter-row">
-            <button class="filter-pill active">Upcoming</button>
-            <button class="filter-pill">Past Sessions</button>
+            <button class="filter-pill active" data-events-filter="upcoming">Upcoming</button>
+            <button class="filter-pill" data-events-filter="past">Past Sessions</button>
           </div>
-          <div class="surface">
-            <div class="list-item">
-              <div class="list-item-content">
-                <h3>Masterclass: Idea Validation</h3>
-                <p>Friday, 2:00 PM · Speaker: Sarah Chen (Ex-YC)</p>
-              </div>
-              <button class="list-item-action filled">RSVP</button>
-            </div>
-            <div class="list-item">
-              <div class="list-item-content">
-                <h3>Pitch Practice with Mentors</h3>
-                <p>Monday, 5:00 PM · 1-on-1 feedback sessions</p>
-              </div>
-              <button class="list-item-action filled">RSVP</button>
-            </div>
-          </div>
+          <div class="surface" id="eventsList">Loading…</div>
         </div>
 
         <!-- RESOURCES -->
@@ -661,32 +627,6 @@
               <h3>Pitch Deck Best Practices</h3>
               <div class="meta">Slide Deck · Presentation Guide</div>
               <button class="list-item-action">View</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- CO-BUILDERS -->
-        <div id="cobuildersSection" class="hidden">
-          <div class="page-header">
-            <div>
-              <h1>Co-Builders Network</h1>
-              <div class="sub">Find co-builders who complement your skills and vision.</div>
-            </div>
-          </div>
-          <div class="surface">
-            <div class="list-item">
-              <div class="list-item-content">
-                <h3>Chioma Okafor</h3>
-                <p>Skills: Product Design, Figma · Building: EdTech app</p>
-              </div>
-              <button class="list-item-action filled">Request</button>
-            </div>
-            <div class="list-item">
-              <div class="list-item-content">
-                <h3>Tunde Adeyemi</h3>
-                <p>Skills: React, Node.js, APIs · Looking for: Designer</p>
-              </div>
-              <button class="list-item-action filled">Request</button>
             </div>
           </div>
         </div>
@@ -947,7 +887,7 @@
         <div class="wd-block"><h4>Assignment</h4>${assignmentsHtml}</div>
       `;
       detailEl.querySelectorAll('.rsvp-btn').forEach(btn => {
-        btn.addEventListener('click', () => rsvpToSession(btn.dataset.sessionId, btn.dataset.action, weekId));
+        btn.addEventListener('click', () => rsvpToSession(btn.dataset.sessionId, btn.dataset.action, () => loadWeekDetail(weekId)));
       });
       detailEl.querySelectorAll('.submission-form').forEach(form => {
         form.addEventListener('submit', (e) => { e.preventDefault(); submitAssignment(form); });
@@ -1025,40 +965,239 @@
     }
   }
 
-  function renderSessionRow(s) {
+  function renderSessionRow(s, { showWeek } = {}) {
     const goingNow = s.my_rsvp_status === 'going';
+    const isPast = new Date(s.starts_at) < new Date();
     const joinLink = goingNow && s.meeting_link
       ? `<a href="${escapeHtml(s.meeting_link)}" target="_blank" rel="noopener" class="session-join-link">Join</a>`
       : '';
+    const weekPrefix = showWeek && s.week_number != null
+      ? `<span class="session-week-tag">${s.week_number === 99 ? 'Final' : 'Week ' + String(s.week_number).padStart(2, '0')}</span> `
+      : '';
+    const rsvpControl = isPast
+      ? `<span class="session-meta">${goingNow ? 'You were going' : 'Session ended'}</span>`
+      : `<button class="list-item-action rsvp-btn ${goingNow ? '' : 'filled'}" data-session-id="${s.id}" data-action="${goingNow ? 'cancelled' : 'going'}">
+           ${goingNow ? 'Going ✓' : 'RSVP'}
+         </button>`;
     return `
       <li data-session-id="${s.id}">
         <div class="session-row">
           <div>
-            <div>${escapeHtml(s.title)}</div>
+            <div>${weekPrefix}${escapeHtml(s.title)}</div>
             <div class="session-meta">${new Date(s.starts_at).toLocaleString()}${s.location ? ' · ' + escapeHtml(s.location) : ''}</div>
           </div>
           <div class="session-actions">
-            ${joinLink}
-            <button class="list-item-action rsvp-btn ${goingNow ? '' : 'filled'}" data-session-id="${s.id}" data-action="${goingNow ? 'cancelled' : 'going'}">
-              ${goingNow ? 'Going ✓' : 'RSVP'}
-            </button>
+            ${!isPast ? joinLink : ''}
+            ${rsvpControl}
           </div>
         </div>
       </li>
     `;
   }
 
-  async function rsvpToSession(sessionId, action, weekId) {
+  async function rsvpToSession(sessionId, action, onSuccess) {
     try {
       await apiFetch('/v1/rsvps', {
         method: 'POST',
         body: JSON.stringify({ sessionId, status: action }),
       });
-      loadWeekDetail(weekId);
+      onSuccess();
     } catch (error) {
       alert(error.message || 'Could not update your RSVP.');
     }
   }
+
+  // DIRECTORY, PROFILE & CONNECTIONS
+  async function loadDirectory() {
+    try {
+      const { data: profile } = await apiFetch('/v1/profile/me');
+      if (profile) {
+        document.getElementById('profileWhatBuilding').value = profile.what_building || '';
+        document.getElementById('profileLookingFor').value = profile.looking_for || '';
+        document.getElementById('profileSkills').value = (profile.skills || []).join(', ');
+      }
+    } catch (error) {
+      // Non-fatal: profile editor just stays blank if this fails.
+    }
+    loadConnectionRequests();
+    fetchAndRenderDirectory();
+  }
+
+  document.getElementById('profileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const note = document.getElementById('profileSaveNote');
+    note.textContent = 'Saving…';
+    try {
+      const skills = document.getElementById('profileSkills').value
+        .split(',').map(s => s.trim()).filter(Boolean);
+      await apiFetch('/v1/profile/me', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          whatBuilding: document.getElementById('profileWhatBuilding').value.trim() || null,
+          lookingFor: document.getElementById('profileLookingFor').value.trim() || null,
+          skills,
+        }),
+      });
+      note.textContent = 'Saved ✓';
+      fetchAndRenderDirectory();
+    } catch (error) {
+      note.textContent = error.message || 'Could not save.';
+    }
+  });
+
+  async function loadConnectionRequests() {
+    const container = document.getElementById('connectionRequests');
+    try {
+      const { data } = await apiFetch('/v1/connections?box=received');
+      const pending = data.filter(c => c.status === 'pending');
+      if (pending.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = `
+        <div class="surface" style="margin-bottom: var(--spacing-xl);">
+          ${pending.map(c => `
+            <div class="connection-request">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <div>
+                  <strong>${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)}</strong> wants to connect
+                  ${c.message ? `<div class="session-meta">"${escapeHtml(c.message)}"</div>` : ''}
+                </div>
+                <div style="display:flex; gap:6px; flex-shrink:0;">
+                  <button class="list-item-action filled" data-respond-id="${c.id}" data-status="accepted">Accept</button>
+                  <button class="list-item-action" data-respond-id="${c.id}" data-status="declined">Decline</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      container.querySelectorAll('[data-respond-id]').forEach(btn => {
+        btn.addEventListener('click', () => respondToConnection(btn.dataset.respondId, btn.dataset.status));
+      });
+    } catch (error) {
+      container.innerHTML = '';
+    }
+  }
+
+  async function respondToConnection(connectionId, status) {
+    try {
+      await apiFetch(`/v1/connections/${connectionId}/respond`, {
+        method: 'POST',
+        body: JSON.stringify({ status }),
+      });
+      loadConnectionRequests();
+    } catch (error) {
+      alert(error.message || 'Could not update that request.');
+    }
+  }
+
+  async function fetchAndRenderDirectory(search) {
+    const grid = document.getElementById('directoryGrid');
+    grid.innerHTML = 'Loading…';
+    try {
+      const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+      const { data } = await apiFetch(`/v1/directory${qs}`);
+      if (data.length === 0) {
+        grid.innerHTML = '<p style="color:var(--text-secondary); font-size:13.5px;">No one else here yet.</p>';
+        return;
+      }
+      grid.innerHTML = data.map(person => {
+        const initials = ((person.first_name?.[0] || '') + (person.last_name?.[0] || '')).toUpperCase() || '?';
+        const meta = [person.year_level, person.department].filter(Boolean).join(' ');
+        const chips = (person.skills || []).map(s => `<span class="chip">${escapeHtml(s)}</span>`).join('');
+        return `
+          <div class="person-card">
+            <div class="person-card-top">
+              <div class="avatar">${initials}</div>
+              <div>
+                <h3>${escapeHtml(person.first_name)} ${escapeHtml(person.last_name)}</h3>
+                ${meta ? `<div class="meta">${escapeHtml(meta)}</div>` : ''}
+              </div>
+            </div>
+            ${person.what_building ? `<div class="meta" style="margin-bottom:6px;">Building: ${escapeHtml(person.what_building)}</div>` : ''}
+            ${person.looking_for ? `<div class="meta" style="margin-bottom:6px;">Looking for: ${escapeHtml(person.looking_for)}</div>` : ''}
+            ${chips ? `<div class="chip-row">${chips}</div>` : ''}
+            <button class="list-item-action connect-btn" style="width:100%;" data-user-id="${person.id}" data-name="${escapeHtml(person.first_name)}">Connect</button>
+          </div>
+        `;
+      }).join('');
+      grid.querySelectorAll('.connect-btn').forEach(btn => {
+        btn.addEventListener('click', () => connectToUser(btn.dataset.userId, btn.dataset.name, btn));
+      });
+    } catch (error) {
+      grid.innerHTML = `<p style="color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  let directorySearchTimer = null;
+  document.getElementById('directorySearch').addEventListener('input', (e) => {
+    clearTimeout(directorySearchTimer);
+    const value = e.target.value.trim();
+    directorySearchTimer = setTimeout(() => fetchAndRenderDirectory(value), 300);
+  });
+
+  async function connectToUser(userId, name, btn) {
+    const message = prompt(`Say hi to ${name} (optional):`) || null;
+    btn.disabled = true;
+    try {
+      await apiFetch('/v1/connections', {
+        method: 'POST',
+        body: JSON.stringify({ recipientId: userId, message }),
+      });
+      btn.textContent = 'Request sent';
+    } catch (error) {
+      alert(error.message || 'Could not send that request.');
+      btn.disabled = false;
+    }
+  }
+
+  // EVENTS & SESSIONS (every session across the cohort's weeks)
+  let allCohortSessions = [];
+  let eventsFilter = 'upcoming';
+
+  async function loadEvents() {
+    const listEl = document.getElementById('eventsList');
+    listEl.innerHTML = 'Loading…';
+    try {
+      const membership = await apiFetch('/v1/memberships/me');
+      if (!membership.data) {
+        listEl.innerHTML = '<p style="padding: var(--spacing-lg); color:var(--text-secondary); font-size:13.5px;">You\'re not in a cohort yet, so there\'s nothing scheduled to show.</p>';
+        return;
+      }
+      const { data } = await apiFetch(`/v1/sessions?cohortId=${encodeURIComponent(membership.data.cohort_id)}`);
+      allCohortSessions = data;
+      renderEventsList();
+    } catch (error) {
+      listEl.innerHTML = `<p style="padding: var(--spacing-lg); color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  function renderEventsList() {
+    const listEl = document.getElementById('eventsList');
+    const now = new Date();
+    const filtered = allCohortSessions.filter(s => {
+      const isPast = new Date(s.starts_at) < now;
+      return eventsFilter === 'past' ? isPast : !isPast;
+    });
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<p style="padding: var(--spacing-lg); color:var(--text-secondary); font-size:13.5px;">No ${eventsFilter} sessions.</p>`;
+      return;
+    }
+    listEl.innerHTML = `<ul style="list-style:none;">${filtered.map(s => renderSessionRow(s, { showWeek: true })).join('')}</ul>`;
+    listEl.querySelectorAll('.rsvp-btn').forEach(btn => {
+      btn.addEventListener('click', () => rsvpToSession(btn.dataset.sessionId, btn.dataset.action, loadEvents));
+    });
+  }
+
+  document.querySelectorAll('[data-events-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-events-filter]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      eventsFilter = btn.dataset.eventsFilter;
+      renderEventsList();
+    });
+  });
 
   // SIDEBAR NAVIGATION
   document.querySelectorAll('.sidebar-item[data-section]').forEach(item => {
@@ -1073,6 +1212,8 @@
         curriculumLoaded = true;
         loadCurriculum();
       }
+      if (section === 'directory') loadDirectory();
+      if (section === 'events') loadEvents();
       closeSidebar();
     });
   });

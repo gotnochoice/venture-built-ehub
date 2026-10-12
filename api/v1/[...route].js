@@ -21,8 +21,14 @@ const users = require('../../lib/ehub/users');
 const rsvps = require('../../lib/ehub/rsvps');
 const assignments = require('../../lib/ehub/assignments');
 const submissions = require('../../lib/ehub/submissions');
+const profile = require('../../lib/ehub/profile');
+const directory = require('../../lib/ehub/directory');
+const connections = require('../../lib/ehub/connections');
 
-const resources = { chapters, cohorts, weeks, memberships, sessions, users, rsvps, assignments, submissions };
+const resources = {
+  chapters, cohorts, weeks, memberships, sessions, users, rsvps,
+  assignments, submissions, profile, directory, connections,
+};
 
 module.exports = async (req, res) => {
   if (applyCors(req, res)) return;
