@@ -136,19 +136,19 @@
 
   .auth-visual {
     position: relative;
-    background-color: #5A7A6F;
-    background-image:
-      linear-gradient(160deg, rgba(15,61,46,0.55) 0%, rgba(10,10,10,0.65) 100%),
-      url('/images/hero/Landscape_of_Obafemi_Awolowo_University.jpg');
-    background-size: cover;
-    background-position: center;
+    background: linear-gradient(160deg, var(--color-forest-light) 0%, var(--color-forest) 55%, var(--color-black) 100%);
     color: var(--color-white);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: var(--spacing-3xl);
+    padding: 56px 48px 56px 64px;
     overflow: hidden;
   }
+  .auth-visual-map {
+    position: absolute; top: 50%; left: 60%; transform: translateY(-50%);
+    width: 30%; height: auto; opacity: 0.18; pointer-events: none; z-index: 0;
+  }
+  .auth-visual-brand, .auth-visual-body, .auth-stat { position: relative; z-index: 1; }
   .auth-visual-brand { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
   .auth-visual-brand span { color: var(--color-bright); }
   .auth-visual-body { max-width: 420px; }
@@ -380,6 +380,9 @@
 <div id="loginScreen">
   <div class="auth-shell">
     <div class="auth-visual">
+      <svg class="auth-visual-map" viewBox="0 0 200 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M30,0 L140,0 L170,20.8 L180,39 L176,65 L184,91 L196,104 L150,125 L140,143 L130,169 L116,195 L100,221 L80,247 L64,260 L50,260 L30,247 L24,195 L30,169 L40,143 L36,125 L30,104 L20,91 L4,65 L6,39 L10,20.8 Z" stroke="currentColor" stroke-width="2" fill="rgba(255,255,255,0.06)"/>
+      </svg>
       <div class="auth-visual-brand">Venture Built <span>Club</span></div>
       <div class="auth-visual-body">
         <h2>Where Great Ife's next unicorn founders are built.</h2>
@@ -460,6 +463,9 @@
 <div id="onboardingScreen" class="hidden">
   <div class="auth-shell">
     <div class="auth-visual">
+      <svg class="auth-visual-map" viewBox="0 0 200 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M30,0 L140,0 L170,20.8 L180,39 L176,65 L184,91 L196,104 L150,125 L140,143 L130,169 L116,195 L100,221 L80,247 L64,260 L50,260 L30,247 L24,195 L30,169 L40,143 L36,125 L30,104 L20,91 L4,65 L6,39 L10,20.8 Z" stroke="currentColor" stroke-width="2" fill="rgba(255,255,255,0.06)"/>
+      </svg>
       <div class="auth-visual-brand">Venture Built <span>Club</span></div>
       <div class="auth-visual-body">
         <h2>Tell the community what you're building.</h2>
