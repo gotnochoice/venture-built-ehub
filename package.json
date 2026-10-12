@@ -1,0 +1,17 @@
+{
+  "name": "venture-built-ehub",
+  "version": "0.1.0",
+  "description": "Venture Built Club eHub - curriculum-first learning platform (cohorts, weeks, sessions, ventures, pitch pipeline)",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "pg": "^8.11.0",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "uuid": "^9.0.0",
+    "@vercel/blob": "^2.8.0",
+    "nodemailer": "^6.9.15"
+  }
+}
