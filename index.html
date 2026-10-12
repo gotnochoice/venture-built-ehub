@@ -645,37 +645,13 @@
               <div class="sub">Templates, recordings, and guides from every session.</div>
             </div>
           </div>
-          <div class="filter-row">
-            <button class="filter-pill active">All</button>
-            <button class="filter-pill">Recordings</button>
-            <button class="filter-pill">Templates</button>
+          <div class="filter-row" id="resourcesFilterRow">
+            <button class="filter-pill active" data-resource-filter="">All</button>
+            <button class="filter-pill" data-resource-filter="recording">Recordings</button>
+            <button class="filter-pill" data-resource-filter="template">Templates</button>
+            <button class="filter-pill" data-resource-filter="guide">Guides</button>
           </div>
-          <div class="card-grid">
-            <div class="resource-card">
-              <div class="resource-badge">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 016.5 2H20v17H6.5A2.5 2.5 0 004 21.5v-17z"/><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/></svg>
-              </div>
-              <h3>Lean Canvas Template</h3>
-              <div class="meta">Business Model Planning · PDF</div>
-              <button class="list-item-action">Download</button>
-            </div>
-            <div class="resource-card">
-              <div class="resource-badge">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4V8z"/></svg>
-              </div>
-              <h3>Fundraising 101</h3>
-              <div class="meta">Session Recording · 45 mins</div>
-              <button class="list-item-action">Watch</button>
-            </div>
-            <div class="resource-card">
-              <div class="resource-badge">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
-              </div>
-              <h3>Pitch Deck Best Practices</h3>
-              <div class="meta">Slide Deck · Presentation Guide</div>
-              <button class="list-item-action">View</button>
-            </div>
-          </div>
+          <div class="card-grid" id="resourcesGrid">Loading…</div>
         </div>
 
         <!-- PROGRESS -->
@@ -1165,11 +1141,17 @@
         grid.innerHTML = '<p style="color:var(--text-secondary); font-size:13.5px;">No one matches yet.</p>';
         return;
       }
+      const COHORT_TIER_ROLES = ['cohort_member', 'chapter_admin', 'super_admin'];
       grid.innerHTML = data.map(person => {
         const initials = ((person.first_name?.[0] || '') + (person.last_name?.[0] || '')).toUpperCase() || '?';
         const meta = [person.year_level, person.department].filter(Boolean).join(' ');
         const chips = (person.skills || []).map(s => `<span class="chip">${escapeHtml(s)}</span>`).join('');
+        const isCohort = COHORT_TIER_ROLES.includes(person.role);
+        const statusBadge = isCohort
+          ? '<span class="chip" style="background: rgba(62,189,121,0.22); font-weight: 700;">Cohort Member</span>'
+          : '<span class="chip" style="background: var(--border-subtle); color: var(--text-secondary);">Community</span>';
         const tags = [
+          statusBadge,
           person.open_to_co_build ? '<span class="chip" style="background: rgba(62,189,121,0.22);">Open to co-build</span>' : '',
           person.stage ? `<span class="chip">${escapeHtml(STAGE_LABEL[person.stage] || person.stage)}</span>` : '',
           person.availability ? `<span class="chip">${escapeHtml(person.availability)}</span>` : '',
@@ -1290,6 +1272,57 @@
     });
   });
 
+  // RESOURCES LIBRARY
+  let allResources = [];
+  let resourcesTypeFilter = '';
+
+  const RESOURCE_ICONS = {
+    recording: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4V8z"/></svg>',
+    slide: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>',
+  };
+  const DEFAULT_RESOURCE_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 016.5 2H20v17H6.5A2.5 2.5 0 004 21.5v-17z"/><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/></svg>';
+  const RESOURCE_ACTION_LABELS = { recording: 'Watch', slide: 'View' };
+
+  async function loadResources() {
+    const grid = document.getElementById('resourcesGrid');
+    grid.innerHTML = 'Loading…';
+    try {
+      const { data } = await apiFetch('/v1/resources');
+      allResources = data;
+      renderResourcesGrid();
+    } catch (error) {
+      grid.innerHTML = `<p style="color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  function renderResourcesGrid() {
+    const grid = document.getElementById('resourcesGrid');
+    const filtered = resourcesTypeFilter
+      ? allResources.filter(r => r.resource_type === resourcesTypeFilter)
+      : allResources;
+    if (filtered.length === 0) {
+      grid.innerHTML = '<p style="color:var(--text-secondary); font-size:13.5px;">No resources here yet.</p>';
+      return;
+    }
+    grid.innerHTML = filtered.map(r => `
+      <div class="resource-card">
+        <div class="resource-badge">${RESOURCE_ICONS[r.resource_type] || DEFAULT_RESOURCE_ICON}</div>
+        <h3>${escapeHtml(r.title)}</h3>
+        <div class="meta">${escapeHtml(r.description || r.category || r.resource_type || '')}</div>
+        <a class="list-item-action" href="${escapeHtml(r.file_url)}" target="_blank" rel="noopener">${RESOURCE_ACTION_LABELS[r.resource_type] || 'Download'}</a>
+      </div>
+    `).join('');
+  }
+
+  document.querySelectorAll('[data-resource-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-resource-filter]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      resourcesTypeFilter = btn.dataset.resourceFilter;
+      renderResourcesGrid();
+    });
+  });
+
   // SIDEBAR NAVIGATION
   document.querySelectorAll('.sidebar-item[data-section]').forEach(item => {
     item.addEventListener('click', (e) => {
@@ -1305,6 +1338,7 @@
       }
       if (section === 'directory') loadDirectory();
       if (section === 'events') loadEvents();
+      if (section === 'resources') loadResources();
       closeSidebar();
     });
   });

@@ -211,6 +211,46 @@
       </div>
       <div id="foundUserBox"></div>
     </div>
+
+    <!-- RESOURCES -->
+    <div class="card">
+      <h2>Resources</h2>
+      <div class="sub">Add templates, recordings, and guides. Pick who can see each one.</div>
+      <div class="field" style="max-width:320px; margin-bottom:18px;">
+        <label>Chapter</label>
+        <select id="resourcesChapterSelect"></select>
+      </div>
+      <div id="resourceFormAlert"></div>
+      <form id="resourceForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
+        <div class="form-row">
+          <div class="field"><label>Title</label><input type="text" id="resourceTitle" placeholder="e.g. Lean Canvas Template" required></div>
+          <div class="field"><label>Type</label>
+            <select id="resourceType">
+              <option value="template">Template</option>
+              <option value="recording">Recording</option>
+              <option value="slide">Slide Deck</option>
+              <option value="guide">Guide</option>
+              <option value="article">Article</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>URL</label><input type="url" id="resourceUrl" placeholder="https://..." required></div>
+          <div class="field"><label>Visibility</label>
+            <select id="resourceVisibility">
+              <option value="all">Everyone (community + cohort)</option>
+              <option value="cohort">Cohort members only</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label>Description <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" id="resourceDescription" placeholder="What is this and when would someone use it"></div>
+        <button type="submit" class="btn btn-sm" style="align-self:flex-start;">Add Resource</button>
+      </form>
+      <table>
+        <thead><tr><th>Title</th><th>Type</th><th>Visibility</th></tr></thead>
+        <tbody id="resourcesTableBody"><tr class="empty-row"><td colspan="3">Select a chapter above.</td></tr></tbody>
+      </table>
+    </div>
   </main>
 </div>
 
@@ -321,7 +361,9 @@
       ? chapters.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')
       : '<option value="">No chapters yet</option>';
     document.getElementById('cohortChapterSelect').innerHTML = options;
+    document.getElementById('resourcesChapterSelect').innerHTML = options;
     if (chapters.length) loadCohorts(chapters[0].id);
+    if (chapters.length) loadResources(chapters[0].id);
   }
 
   document.getElementById('chapterForm').addEventListener('submit', async (e) => {
@@ -702,6 +744,66 @@
       document.getElementById('admitAlert').innerHTML = alertHtml('error', error.message);
     }
   }
+
+  // RESOURCES
+  document.getElementById('resourcesChapterSelect').addEventListener('change', (e) => {
+    if (e.target.value) loadResources(e.target.value);
+  });
+
+  async function loadResources(chapterId) {
+    const body = document.getElementById('resourcesTableBody');
+    body.innerHTML = '<tr class="empty-row"><td colspan="3">Loading…</td></tr>';
+    try {
+      const { data } = await apiFetch(`/v1/resources?chapterId=${encodeURIComponent(chapterId)}`);
+      renderResourcesTable(data);
+    } catch (error) {
+      body.innerHTML = `<tr class="empty-row"><td colspan="3">${escapeHtml(error.message)}</td></tr>`;
+    }
+  }
+
+  function renderResourcesTable(resources) {
+    const body = document.getElementById('resourcesTableBody');
+    if (resources.length === 0) {
+      body.innerHTML = '<tr class="empty-row"><td colspan="3">No resources yet.</td></tr>';
+      return;
+    }
+    body.innerHTML = resources.map(r => `
+      <tr>
+        <td><a href="${escapeHtml(r.file_url)}" target="_blank" rel="noopener">${escapeHtml(r.title)}</a></td>
+        <td>${escapeHtml(r.resource_type || '—')}</td>
+        <td>${r.visibility === 'cohort' ? 'Cohort only' : 'Everyone'}</td>
+      </tr>
+    `).join('');
+  }
+
+  document.getElementById('resourceForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alertBox = document.getElementById('resourceFormAlert');
+    alertBox.innerHTML = '';
+    const chapterId = document.getElementById('resourcesChapterSelect').value;
+    if (!chapterId) {
+      alertBox.innerHTML = alertHtml('error', 'Select a chapter first.');
+      return;
+    }
+    try {
+      await apiFetch('/v1/resources', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: document.getElementById('resourceTitle').value,
+          description: document.getElementById('resourceDescription').value,
+          resourceType: document.getElementById('resourceType').value,
+          fileUrl: document.getElementById('resourceUrl').value,
+          visibility: document.getElementById('resourceVisibility').value,
+          chapterId,
+        }),
+      });
+      alertBox.innerHTML = alertHtml('success', 'Resource added.');
+      document.getElementById('resourceForm').reset();
+      loadResources(chapterId);
+    } catch (error) {
+      alertBox.innerHTML = alertHtml('error', error.message);
+    }
+  });
 
   // RESTORE SESSION
   window.addEventListener('load', () => {

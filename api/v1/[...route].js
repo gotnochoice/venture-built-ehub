@@ -24,10 +24,12 @@ const submissions = require('../../lib/ehub/submissions');
 const profile = require('../../lib/ehub/profile');
 const directory = require('../../lib/ehub/directory');
 const connections = require('../../lib/ehub/connections');
+const resourceLibrary = require('../../lib/ehub/resources');
 
-const resources = {
+const resourceHandlers = {
   chapters, cohorts, weeks, memberships, sessions, users, rsvps,
   assignments, submissions, profile, directory, connections,
+  resources: resourceLibrary,
 };
 
 module.exports = async (req, res) => {
@@ -38,7 +40,7 @@ module.exports = async (req, res) => {
     : [req.query.route].filter(Boolean);
   const [resource, id, sub, subId] = segments;
 
-  const handler = resources[resource];
+  const handler = resourceHandlers[resource];
   if (!handler) {
     return respondError(res, 404, `Unknown resource: ${resource || '(none)'}`);
   }
