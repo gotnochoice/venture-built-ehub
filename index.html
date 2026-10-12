@@ -222,6 +222,18 @@
   .progress-bar-fill { background: var(--color-bright); height: 100%; border-radius: var(--radius-full); }
   .module-row { display: flex; align-items: center; gap: var(--spacing-md); padding: var(--spacing-lg); border-bottom: 1px solid var(--border-subtle); }
   .module-row:last-child { border-bottom: none; }
+
+  /* Curriculum */
+  .week-row { cursor: pointer; }
+  .week-row:hover { background: var(--bg-page); }
+  .week-row.active { background: rgba(62,189,121,0.08); }
+  .wd-block { margin-bottom: var(--spacing-lg); }
+  .wd-block:last-child { margin-bottom: 0; }
+  .wd-block h4 { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-primary); margin-bottom: var(--spacing-sm); }
+  .wd-block p, .wd-block li { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+  .wd-block ul { list-style: none; }
+  .wd-block li { padding: var(--spacing-sm) 0; border-bottom: 1px solid var(--border-subtle); }
+  .wd-block li:last-child { border-bottom: none; }
   .module-icon { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .module-icon.done { background: var(--color-bright); color: var(--color-black); }
   .module-icon.current { background: rgba(62,189,121,0.15); color: var(--color-forest); border: 2px solid var(--color-bright); }
@@ -348,6 +360,10 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
           Dashboard
         </a>
+        <a href="#" class="sidebar-item" data-section="curriculum">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+          Curriculum
+        </a>
         <a href="#" class="sidebar-item" data-section="directory">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="17" r="2.2"/><circle cx="19" cy="17" r="2.2"/><path d="M12 10v3M9 15l-2 1.5M15 15l2 1.5"/></svg>
           Member Directory
@@ -471,6 +487,40 @@
                   </div>
                   <button class="list-item-action">View</button>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CURRICULUM -->
+        <div id="curriculumSection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1>Curriculum</h1>
+              <div class="sub" id="curriculumSub">Your 12-week roadmap.</div>
+            </div>
+          </div>
+
+          <div id="curriculumEmptyState" class="surface hidden" style="padding: var(--spacing-xl); text-align:center; color: var(--text-secondary); font-size: 13.5px;">
+            You're not in a cohort yet. Once you're admitted, your roadmap will show up here.
+          </div>
+
+          <div class="panel-row hidden" id="curriculumPanels">
+            <div class="section">
+              <div class="section-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                Roadmap
+              </div>
+              <div class="surface" id="weekList"></div>
+            </div>
+
+            <div class="section">
+              <div class="section-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+                Week Detail
+              </div>
+              <div class="surface" id="weekDetail" style="padding: var(--spacing-xl); color: var(--text-secondary); font-size: 13.5px;">
+                Select a week to see its details.
               </div>
             </div>
           </div>
@@ -752,6 +802,25 @@
     return ((first?.[0] || '') + (last?.[0] || '')).toUpperCase() || '?';
   }
 
+  // Authenticated fetch helper for the eHub API (api/v1/...). Throws
+  // with the server's error message on a non-2xx response.
+  async function apiFetch(path, options = {}) {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers || {}),
+      },
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || `Request failed (${response.status})`);
+    }
+    return data;
+  }
+
   function showPortal() {
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('portalScreen').classList.remove('hidden');
@@ -764,6 +833,100 @@
     document.getElementById('userAvatarMobile').textContent = initial;
   }
 
+  // CURRICULUM
+  const WEEK_FORMAT_LABEL = { masterclass: 'Masterclass', webinar: 'Webinar', grand_pitch: 'Grand Pitch' };
+  let curriculumLoaded = false;
+  let currentWeeks = [];
+
+  function weekLabel(week) {
+    return week.week_number === 99 ? 'Final' : `Week ${String(week.week_number).padStart(2, '0')}`;
+  }
+
+  async function loadCurriculum() {
+    const emptyState = document.getElementById('curriculumEmptyState');
+    const panels = document.getElementById('curriculumPanels');
+    const sub = document.getElementById('curriculumSub');
+
+    try {
+      const membership = await apiFetch('/v1/memberships/me');
+      if (!membership.data) {
+        emptyState.classList.remove('hidden');
+        panels.classList.add('hidden');
+        return;
+      }
+
+      sub.textContent = `${membership.data.cohort_name} · ${membership.data.chapter_name}`;
+      emptyState.classList.add('hidden');
+      panels.classList.remove('hidden');
+
+      const weeksResp = await apiFetch(`/v1/weeks?cohortId=${encodeURIComponent(membership.data.cohort_id)}`);
+      currentWeeks = weeksResp.data || [];
+      renderWeekList(currentWeeks);
+    } catch (error) {
+      emptyState.textContent = error.message || 'Could not load your curriculum.';
+      emptyState.classList.remove('hidden');
+      panels.classList.add('hidden');
+    }
+  }
+
+  function renderWeekList(weeks) {
+    const listEl = document.getElementById('weekList');
+    if (weeks.length === 0) {
+      listEl.innerHTML = '<div class="list-item"><div class="list-item-content"><p>No weeks loaded for this cohort yet.</p></div></div>';
+      return;
+    }
+    listEl.innerHTML = weeks.map(week => `
+      <div class="list-item week-row" data-week-id="${week.id}">
+        <div class="list-item-content">
+          <h3>${weekLabel(week)} · ${escapeHtml(week.title)}</h3>
+          <p><span class="chip">${WEEK_FORMAT_LABEL[week.format] || week.format}</span></p>
+        </div>
+        <button class="list-item-action">View</button>
+      </div>
+    `).join('');
+
+    listEl.querySelectorAll('.week-row').forEach(row => {
+      row.addEventListener('click', () => loadWeekDetail(row.dataset.weekId));
+    });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str ?? '';
+    return div.innerHTML;
+  }
+
+  async function loadWeekDetail(weekId) {
+    document.querySelectorAll('.week-row').forEach(r => r.classList.toggle('active', r.dataset.weekId === weekId));
+    const detailEl = document.getElementById('weekDetail');
+    detailEl.innerHTML = 'Loading…';
+
+    try {
+      const { data: week } = await apiFetch(`/v1/weeks/${weekId}`);
+      const sessionsHtml = week.sessions.length
+        ? `<ul>${week.sessions.map(s => `<li>${escapeHtml(s.title)} — ${new Date(s.starts_at).toLocaleString()}</li>`).join('')}</ul>`
+        : '<p>No sessions scheduled yet.</p>';
+      const assignmentsHtml = week.assignments.length
+        ? `<ul>${week.assignments.map(a => `<li>${escapeHtml(a.title)}</li>`).join('')}</ul>`
+        : '<p>No assignment posted yet.</p>';
+      const prepHtml = week.prep_material
+        ? `<p>${escapeHtml(week.prep_material)}</p>`
+        : '<p>No prep material yet.</p>';
+
+      detailEl.innerHTML = `
+        <div class="wd-block">
+          <h4>${weekLabel(week)}</h4>
+          <p>${escapeHtml(week.title)} · ${WEEK_FORMAT_LABEL[week.format] || week.format}</p>
+        </div>
+        <div class="wd-block"><h4>Prep material</h4>${prepHtml}</div>
+        <div class="wd-block"><h4>Sessions</h4>${sessionsHtml}</div>
+        <div class="wd-block"><h4>Assignment</h4>${assignmentsHtml}</div>
+      `;
+    } catch (error) {
+      detailEl.innerHTML = `<p>${escapeHtml(error.message || 'Could not load this week.')}</p>`;
+    }
+  }
+
   // SIDEBAR NAVIGATION
   document.querySelectorAll('.sidebar-item[data-section]').forEach(item => {
     item.addEventListener('click', (e) => {
@@ -773,6 +936,10 @@
       const section = item.dataset.section;
       document.querySelectorAll('.main-content > div[id$="Section"]').forEach(s => s.classList.add('hidden'));
       document.getElementById(section + 'Section').classList.remove('hidden');
+      if (section === 'curriculum' && !curriculumLoaded) {
+        curriculumLoaded = true;
+        loadCurriculum();
+      }
       closeSidebar();
     });
   });

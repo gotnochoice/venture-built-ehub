@@ -15,8 +15,9 @@ const { applyCors, respondError } = require('../../lib/auth');
 const chapters = require('../../lib/ehub/chapters');
 const cohorts = require('../../lib/ehub/cohorts');
 const weeks = require('../../lib/ehub/weeks');
+const memberships = require('../../lib/ehub/memberships');
 
-const resources = { chapters, cohorts, weeks };
+const resources = { chapters, cohorts, weeks, memberships };
 
 module.exports = async (req, res) => {
   if (applyCors(req, res)) return;
