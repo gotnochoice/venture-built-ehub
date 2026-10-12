@@ -7,54 +7,49 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --color-forest: #0F3D2E;
     --color-bright: #3EBD79;
     --color-bright-dark: #2DA863;
-    --color-bright-light: #60D18F;
-    --color-white: #FFFFFF;
-    --bg-page: #0A0A0A;
-    --bg-card: #141815;
-    --bg-elevated: #1C2220;
-    --border-subtle: rgba(255,255,255,0.08);
-    --text-primary: #F5F6F3;
-    --text-secondary: #9AA39B;
-    --error-bg: #2A1414;
-    --error-text: #F87171;
-    --error-border: #7F1D1D;
-    --success-bg: #122A1B;
-    --success-text: #60D18F;
-    --success-border: #1F6B42;
+    --bg-page: #F7F8F6;
+    --bg-card: #FFFFFF;
+    --border-subtle: #E8EBE9;
+    --text-primary: #0A0A0A;
+    --text-secondary: #6B7268;
+    --error-bg: #FEF2F2;
+    --error-text: #B91C1C;
+    --error-border: #FCA5A5;
+    --success-bg: #F0FBF4;
+    --success-text: #15803D;
+    --success-border: #86EFAC;
     --radius-md: 12px;
     --radius-full: 999px;
-    --font-family: 'Manrope', sans-serif;
+    --font-family: 'Montserrat', sans-serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: var(--font-family); background: var(--bg-page); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
   .hidden { display: none !important; }
   button, input, select { font-family: inherit; }
-  a { color: var(--color-bright); }
-  a:hover { color: var(--color-bright-light); }
 
   /* LOGIN */
   .login-shell { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
   .login-card { width: 100%; max-width: 380px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 32px; }
-  .login-card h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; text-transform: uppercase; letter-spacing: -0.01em; }
+  .login-card h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
   .login-card h1 span { color: var(--color-bright); }
   .login-card > p { color: var(--text-secondary); font-size: 13.5px; margin-bottom: 24px; }
 
   .field { margin-bottom: 14px; }
   .field label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; }
-  .field input, .field select { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border-subtle); border-radius: 9px; font-size: 14px; background: var(--bg-page); color: var(--text-primary); }
-  .field input:focus, .field select:focus { outline: none; border-color: var(--color-bright); background: var(--bg-elevated); }
+  .field input, .field select { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border-subtle); border-radius: 9px; font-size: 14px; background: var(--bg-page); }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--color-bright); background: var(--color-white, #fff); }
 
   .btn { padding: 11px 20px; border-radius: var(--radius-full); font-weight: 700; font-size: 13.5px; cursor: pointer; border: none; background: var(--color-bright); color: #000; transition: background 0.15s; }
   .btn:hover { background: var(--color-bright-dark); }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn-outline { background: transparent; color: var(--color-bright); border: 1.5px solid var(--color-bright); }
-  .btn-outline:hover { background: var(--color-bright); color: #000; }
+  .btn-outline { background: transparent; color: var(--color-forest); border: 1.5px solid var(--color-forest); }
+  .btn-outline:hover { background: var(--color-forest); color: #fff; }
   .btn-sm { padding: 7px 14px; font-size: 12.5px; }
   .btn-block { width: 100%; }
 
@@ -90,7 +85,7 @@
   .empty-row td { color: var(--text-secondary); text-align: center; padding: 18px; }
 
   .week-item { border: 1px solid var(--border-subtle); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
-  .week-item-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; cursor: pointer; background: var(--bg-elevated); }
+  .week-item-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; cursor: pointer; background: var(--bg-page); }
   .week-item-head h3 { font-size: 14px; font-weight: 700; }
   .week-item-head .fmt { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
   .week-item-body { padding: 14px; display: none; }
@@ -98,7 +93,7 @@
   .session-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-subtle); font-size: 13px; }
   .session-row:last-of-type { border-bottom: none; }
   .session-row .meta { color: var(--text-secondary); font-size: 12px; }
-  .session-row a { color: var(--color-bright); }
+  .session-row a { color: var(--color-forest); }
   .rsvp-roster { font-size: 12.5px; color: var(--text-secondary); padding: 6px 0 10px; border-bottom: 1px solid var(--border-subtle); }
 
   @media (max-width: 700px) {
