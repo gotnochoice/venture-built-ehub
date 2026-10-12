@@ -234,6 +234,11 @@
   .wd-block ul { list-style: none; }
   .wd-block li { padding: var(--spacing-sm) 0; border-bottom: 1px solid var(--border-subtle); }
   .wd-block li:last-child { border-bottom: none; }
+  .session-row { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-md); }
+  .session-meta { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
+  .session-actions { display: flex; align-items: center; gap: var(--spacing-sm); flex-shrink: 0; }
+  .session-join-link { font-size: 12px; font-weight: 700; color: var(--color-forest); text-decoration: none; }
+  .session-join-link:hover { text-decoration: underline; }
   .module-icon { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .module-icon.done { background: var(--color-bright); color: var(--color-black); }
   .module-icon.current { background: rgba(62,189,121,0.15); color: var(--color-forest); border: 2px solid var(--color-bright); }
@@ -904,7 +909,7 @@
     try {
       const { data: week } = await apiFetch(`/v1/weeks/${weekId}`);
       const sessionsHtml = week.sessions.length
-        ? `<ul>${week.sessions.map(s => `<li>${escapeHtml(s.title)} — ${new Date(s.starts_at).toLocaleString()}</li>`).join('')}</ul>`
+        ? `<ul>${week.sessions.map(s => renderSessionRow(s)).join('')}</ul>`
         : '<p>No sessions scheduled yet.</p>';
       const assignmentsHtml = week.assignments.length
         ? `<ul>${week.assignments.map(a => `<li>${escapeHtml(a.title)}</li>`).join('')}</ul>`
@@ -922,8 +927,46 @@
         <div class="wd-block"><h4>Sessions</h4>${sessionsHtml}</div>
         <div class="wd-block"><h4>Assignment</h4>${assignmentsHtml}</div>
       `;
+      detailEl.querySelectorAll('.rsvp-btn').forEach(btn => {
+        btn.addEventListener('click', () => rsvpToSession(btn.dataset.sessionId, btn.dataset.action, weekId));
+      });
     } catch (error) {
       detailEl.innerHTML = `<p>${escapeHtml(error.message || 'Could not load this week.')}</p>`;
+    }
+  }
+
+  function renderSessionRow(s) {
+    const goingNow = s.my_rsvp_status === 'going';
+    const joinLink = goingNow && s.meeting_link
+      ? `<a href="${escapeHtml(s.meeting_link)}" target="_blank" rel="noopener" class="session-join-link">Join</a>`
+      : '';
+    return `
+      <li data-session-id="${s.id}">
+        <div class="session-row">
+          <div>
+            <div>${escapeHtml(s.title)}</div>
+            <div class="session-meta">${new Date(s.starts_at).toLocaleString()}${s.location ? ' · ' + escapeHtml(s.location) : ''}</div>
+          </div>
+          <div class="session-actions">
+            ${joinLink}
+            <button class="list-item-action rsvp-btn ${goingNow ? '' : 'filled'}" data-session-id="${s.id}" data-action="${goingNow ? 'cancelled' : 'going'}">
+              ${goingNow ? 'Going ✓' : 'RSVP'}
+            </button>
+          </div>
+        </div>
+      </li>
+    `;
+  }
+
+  async function rsvpToSession(sessionId, action, weekId) {
+    try {
+      await apiFetch('/v1/rsvps', {
+        method: 'POST',
+        body: JSON.stringify({ sessionId, status: action }),
+      });
+      loadWeekDetail(weekId);
+    } catch (error) {
+      alert(error.message || 'Could not update your RSVP.');
     }
   }
 

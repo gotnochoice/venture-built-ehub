@@ -94,6 +94,7 @@
   .session-row:last-of-type { border-bottom: none; }
   .session-row .meta { color: var(--text-secondary); font-size: 12px; }
   .session-row a { color: var(--color-forest); }
+  .rsvp-roster { font-size: 12.5px; color: var(--text-secondary); padding: 6px 0 10px; border-bottom: 1px solid var(--border-subtle); }
 
   @media (max-width: 700px) {
     .form-row { grid-template-columns: 1fr; }
@@ -503,11 +504,37 @@
             <div>${escapeHtml(s.title)}</div>
             <div class="meta">${new Date(s.starts_at).toLocaleString()}${s.location ? ' · ' + escapeHtml(s.location) : ''}</div>
           </div>
-          ${s.meeting_link ? `<a href="${escapeHtml(s.meeting_link)}" target="_blank" rel="noopener">Join link</a>` : ''}
+          <div style="display:flex; align-items:center; gap:12px;">
+            ${s.meeting_link ? `<a href="${escapeHtml(s.meeting_link)}" target="_blank" rel="noopener">Join link</a>` : ''}
+            <a href="#" class="rsvp-roster-toggle" data-session-id="${s.id}">RSVPs</a>
+          </div>
         </div>
+        <div class="rsvp-roster hidden" id="roster-${s.id}"></div>
       `).join('');
+
+      el.querySelectorAll('.rsvp-roster-toggle').forEach(link => {
+        link.addEventListener('click', (e) => { e.preventDefault(); toggleRoster(link.dataset.sessionId); });
+      });
     } catch (error) {
       el.innerHTML = `<p style="color:var(--error-text); font-size:13px;">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  async function toggleRoster(sessionId) {
+    const el = document.getElementById(`roster-${sessionId}`);
+    if (!el.classList.contains('hidden')) {
+      el.classList.add('hidden');
+      return;
+    }
+    el.classList.remove('hidden');
+    el.innerHTML = 'Loading…';
+    try {
+      const { data } = await apiFetch(`/v1/rsvps?sessionId=${encodeURIComponent(sessionId)}`);
+      el.innerHTML = data.length
+        ? `<strong>${data.length} going:</strong> ` + data.map(u => escapeHtml(`${u.first_name} ${u.last_name}`)).join(', ')
+        : 'No one has RSVP’d yet.';
+    } catch (error) {
+      el.innerHTML = `<span style="color:var(--error-text);">${escapeHtml(error.message)}</span>`;
     }
   }
 
