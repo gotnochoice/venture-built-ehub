@@ -954,7 +954,7 @@
     try {
       const skills = document.getElementById('onboardSkills').value
         .split(',').map(s => s.trim()).filter(Boolean);
-      await apiFetch('/v1/profile/me', {
+      await apiFetch('/v1/profile', {
         method: 'PATCH',
         body: JSON.stringify({
           whatBuilding: document.getElementById('onboardWhatBuilding').value.trim() || null,
@@ -1029,7 +1029,7 @@
     const sub = document.getElementById('curriculumSub');
 
     try {
-      const membership = await apiFetch('/v1/memberships/me');
+      const membership = await apiFetch('/v1/memberships');
       if (!membership.data) {
         emptyState.classList.remove('hidden');
         panels.classList.add('hidden');
@@ -1228,7 +1228,7 @@
   // DIRECTORY, PROFILE & CONNECTIONS
   async function loadDirectory() {
     try {
-      const { data: profile } = await apiFetch('/v1/profile/me');
+      const { data: profile } = await apiFetch('/v1/profile');
       if (profile) {
         document.getElementById('profileWhatBuilding').value = profile.what_building || '';
         document.getElementById('profileLookingFor').value = profile.looking_for || '';
@@ -1252,7 +1252,7 @@
     try {
       const skills = document.getElementById('profileSkills').value
         .split(',').map(s => s.trim()).filter(Boolean);
-      await apiFetch('/v1/profile/me', {
+      await apiFetch('/v1/profile', {
         method: 'PATCH',
         body: JSON.stringify({
           whatBuilding: document.getElementById('profileWhatBuilding').value.trim() || null,
@@ -1420,7 +1420,7 @@
     const subEl = document.querySelector('#eventsSection .sub');
     listEl.innerHTML = 'Loading…';
     try {
-      const membership = await apiFetch('/v1/memberships/me');
+      const membership = await apiFetch('/v1/memberships');
       let data;
       if (membership.data) {
         // Cohort member: full calendar, masterclasses + webinars.
