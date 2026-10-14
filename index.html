@@ -345,7 +345,13 @@
 
   /* MOBILE */
   @media (max-width: 860px) {
-    .portal-layout { grid-template-columns: 1fr; }
+    /* display:block instead of a 1-column grid - the sidebar is
+       position:fixed (an overlay drawer) so there's really only one
+       visible column, and keeping it a grid container was letting the
+       off-canvas sidebar's width leak into the grid's track sizing,
+       pushing every page a few pixels wider than the viewport and
+       causing a persistent horizontal scroll on phones. */
+    .portal-layout { display: block; }
     .sidebar {
       position: fixed; left: 0; top: 0; width: 240px; height: 100vh;
       transform: translateX(-100%); transition: transform 0.28s var(--ease-out);
