@@ -147,6 +147,11 @@ CREATE TABLE IF NOT EXISTS ventures (
   name VARCHAR(255) NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+-- "My Venture" workspace fields - the student's own startup profile.
+ALTER TABLE ventures ADD COLUMN IF NOT EXISTS tagline VARCHAR(255);
+ALTER TABLE ventures ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE ventures ADD COLUMN IF NOT EXISTS stage VARCHAR(50);
+-- idea, validating, building, has_users (same scale as profiles.stage)
 
 CREATE TABLE IF NOT EXISTS venture_members (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

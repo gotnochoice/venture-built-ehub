@@ -27,11 +27,12 @@ const directory = require('../../lib/ehub/directory');
 const connections = require('../../lib/ehub/connections');
 const resourceLibrary = require('../../lib/ehub/resources');
 const reviews = require('../../lib/ehub/reviews');
+const ventures = require('../../lib/ehub/ventures');
 
 const resourceHandlers = {
   chapters, cohorts, weeks, memberships, sessions, users, rsvps,
   assignments, submissions, profile, directory, connections, reviews,
-  resources: resourceLibrary,
+  ventures, resources: resourceLibrary,
 };
 
 module.exports = async (req, res) => {

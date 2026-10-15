@@ -561,6 +561,10 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
           Curriculum
         </a>
+        <a href="#" class="sidebar-item" data-section="venture">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/></svg>
+          My Venture
+        </a>
         <a href="#" class="sidebar-item" data-section="directory">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="17" r="2.2"/><circle cx="19" cy="17" r="2.2"/><path d="M12 10v3M9 15l-2 1.5M15 15l2 1.5"/></svg>
           Member Directory
@@ -701,6 +705,17 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- MY VENTURE -->
+        <div id="ventureSection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1>My Venture</h1>
+              <div class="sub">Your startup profile, your team, and your pitch deck taking shape.</div>
+            </div>
+          </div>
+          <div id="ventureContent">Loading…</div>
         </div>
 
         <!-- DIRECTORY -->
@@ -1189,6 +1204,197 @@
       }).join('');
     } catch (error) {
       listEl.innerHTML = `<div class="module-row"><div><p style="color:var(--error-text);">${escapeHtml(error.message || 'Could not load progress.')}</p></div></div>`;
+    }
+  }
+
+  // MY VENTURE
+  async function loadVenture() {
+    const el = document.getElementById('ventureContent');
+    el.innerHTML = 'Loading…';
+    try {
+      const { data } = await apiFetch('/v1/ventures');
+      if (!data.venture) {
+        el.innerHTML = ventureCreateFormHtml();
+        document.getElementById('ventureCreateForm').addEventListener('submit', submitVentureCreate);
+        return;
+      }
+      renderVentureDashboard(data);
+    } catch (error) {
+      el.innerHTML = `<div class="surface" style="padding:var(--spacing-xl);"><p style="color:var(--error-text);">${escapeHtml(error.message || 'Could not load your venture.')}</p></div>`;
+    }
+  }
+
+  function ventureCreateFormHtml() {
+    return `
+      <div class="surface" style="padding: var(--spacing-xl); max-width:520px;">
+        <h3 style="margin-bottom:4px;">Start your venture</h3>
+        <p style="color:var(--text-secondary); font-size:13px; margin-bottom:var(--spacing-lg);">This becomes the home for your team and your pitch deck draft as you work through the weeks.</p>
+        <form id="ventureCreateForm">
+          <div style="margin-bottom:var(--spacing-md);"><input class="search-input" style="margin-bottom:0;" id="ventureNameInput" placeholder="Venture name" required></div>
+          <div style="margin-bottom:var(--spacing-md);"><input class="search-input" style="margin-bottom:0;" id="ventureTaglineInput" placeholder="One-line tagline (optional)"></div>
+          <div style="margin-bottom:var(--spacing-md);"><textarea class="submission-content" id="ventureDescInput" rows="3" placeholder="What are you building? (optional)"></textarea></div>
+          <button type="submit" class="list-item-action filled">Create Venture</button>
+          <div class="submission-note" id="ventureCreateNote"></div>
+        </form>
+      </div>
+    `;
+  }
+
+  async function submitVentureCreate(e) {
+    e.preventDefault();
+    const note = document.getElementById('ventureCreateNote');
+    try {
+      await apiFetch('/v1/ventures', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'create',
+          name: document.getElementById('ventureNameInput').value.trim(),
+          tagline: document.getElementById('ventureTaglineInput').value.trim() || null,
+          description: document.getElementById('ventureDescInput').value.trim() || null,
+        }),
+      });
+      loadVenture();
+    } catch (error) {
+      note.textContent = error.message || 'Could not create your venture.';
+    }
+  }
+
+  function renderVentureDashboard(data) {
+    const { venture, members, availableToAdd } = data;
+    const el = document.getElementById('ventureContent');
+
+    const membersHtml = members.map(m => `
+      <div class="list-item">
+        <div class="list-item-content">
+          <h3>${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}</h3>
+          <p>${escapeHtml(m.role || 'Team member')}</p>
+        </div>
+      </div>
+    `).join('');
+
+    const addMemberHtml = availableToAdd.length ? `
+      <div style="padding: var(--spacing-lg); display:flex; gap:8px;">
+        <select class="select-input" id="ventureAddMemberSelect" style="flex:1;">
+          ${availableToAdd.map(u => `<option value="${u.id}">${escapeHtml(u.first_name)} ${escapeHtml(u.last_name)}</option>`).join('')}
+        </select>
+        <button class="list-item-action filled" id="ventureAddMemberBtn">Add to Team</button>
+      </div>
+    ` : `<div style="padding: var(--spacing-lg); color:var(--text-secondary); font-size:13px;">Connect with co-builders in the Member Directory to add them here.</div>`;
+
+    const stageOptions = Object.entries(STAGE_LABEL)
+      .map(([v, l]) => `<option value="${v}" ${venture.stage === v ? 'selected' : ''}>${l}</option>`).join('');
+
+    el.innerHTML = `
+      <div class="panel-row">
+        <div class="section">
+          <div class="section-title">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/></svg>
+            Startup Profile
+          </div>
+          <div class="surface" style="padding: var(--spacing-xl);">
+            <h2 style="margin-bottom:4px;">${escapeHtml(venture.name)}</h2>
+            ${venture.tagline ? `<p style="color:var(--text-secondary); margin-bottom:var(--spacing-md);">${escapeHtml(venture.tagline)}</p>` : ''}
+            <form id="ventureEditForm" style="margin-top:var(--spacing-md);">
+              <textarea class="submission-content" id="ventureEditDesc" rows="3" placeholder="What are you building?">${escapeHtml(venture.description || '')}</textarea>
+              <select class="select-input" id="ventureEditStage" style="margin-top:8px;">
+                <option value="">Stage…</option>
+                ${stageOptions}
+              </select>
+              <button type="submit" class="list-item-action filled" style="margin-top:8px;">Save</button>
+              <div class="submission-note" id="ventureEditNote"></div>
+            </form>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="17" r="2.2"/><circle cx="19" cy="17" r="2.2"/><path d="M12 10v3M9 15l-2 1.5M15 15l2 1.5"/></svg>
+            Team
+          </div>
+          <div class="surface">
+            ${membersHtml}
+            ${addMemberHtml}
+          </div>
+        </div>
+      </div>
+
+      <div class="section" style="margin-top:var(--spacing-xl);">
+        <div class="section-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+          Pitch Deck Draft
+        </div>
+        <div class="surface" id="pitchDeckDraft">Loading…</div>
+      </div>
+    `;
+
+    document.getElementById('ventureEditForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const note = document.getElementById('ventureEditNote');
+      try {
+        await apiFetch('/v1/ventures', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'update',
+            description: document.getElementById('ventureEditDesc').value.trim() || null,
+            stage: document.getElementById('ventureEditStage').value || null,
+          }),
+        });
+        loadVenture();
+      } catch (error) {
+        note.textContent = error.message || 'Could not save.';
+      }
+    });
+
+    const addBtn = document.getElementById('ventureAddMemberBtn');
+    if (addBtn) {
+      addBtn.addEventListener('click', async () => {
+        addBtn.disabled = true;
+        try {
+          await apiFetch('/v1/ventures', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'add-member', userId: document.getElementById('ventureAddMemberSelect').value }),
+          });
+          loadVenture();
+        } catch (error) {
+          addBtn.disabled = false;
+          alert(error.message || 'Could not add that co-builder.');
+        }
+      });
+    }
+
+    loadPitchDeckDraft();
+  }
+
+  async function loadPitchDeckDraft() {
+    const el = document.getElementById('pitchDeckDraft');
+    try {
+      const { data: membership } = await apiFetch('/v1/memberships');
+      if (!membership) { el.innerHTML = '<div class="list-item"><div class="list-item-content"><p>No cohort yet.</p></div></div>'; return; }
+
+      const { data: assignments } = await apiFetch(`/v1/assignments?cohortId=${encodeURIComponent(membership.cohort_id)}`);
+      const pitchItems = assignments.filter(a => a.pitch_section);
+      if (pitchItems.length === 0) {
+        el.innerHTML = '<div class="list-item"><div class="list-item-content"><p>No pitch-deck-linked assignments posted yet.</p></div></div>';
+        return;
+      }
+      el.innerHTML = pitchItems.map(a => {
+        const done = a.my_submission_status === 'approved';
+        const pending = a.my_submission_status && a.my_submission_status !== 'approved';
+        const badge = done ? '<span class="chip" style="background: rgba(62,189,121,0.22);">In the deck</span>'
+          : pending ? '<span class="chip">Pending review</span>'
+          : '<span class="chip" style="background: var(--border-subtle); color: var(--text-secondary);">Not started</span>';
+        return `
+          <div class="list-item">
+            <div class="list-item-content">
+              <h3>${escapeHtml(a.pitch_section)}</h3>
+              <p>${escapeHtml(a.title)} · Week ${a.week_number === 99 ? 'Final' : String(a.week_number).padStart(2, '0')}</p>
+            </div>
+            ${badge}
+          </div>
+        `;
+      }).join('');
+    } catch (error) {
+      el.innerHTML = `<div class="list-item"><div class="list-item-content"><p style="color:var(--error-text);">${escapeHtml(error.message || 'Could not load your pitch deck draft.')}</p></div></div>`;
     }
   }
 
@@ -1716,6 +1922,7 @@
         curriculumLoaded = true;
         loadCurriculum();
       }
+      if (section === 'venture') loadVenture();
       if (section === 'directory') loadDirectory();
       if (section === 'events') loadEvents();
       if (section === 'resources') loadResources();
