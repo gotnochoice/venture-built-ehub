@@ -334,6 +334,9 @@
   .assignment-status.status-needs-revision { background: var(--error-bg); color: var(--error-text); }
   .assignment-status.status-approved { background: var(--color-bright); color: var(--color-black); }
   .assignment-brief { margin-bottom: var(--spacing-sm); }
+  .assignment-feedback { font-size: 13px; line-height: 1.5; padding: var(--spacing-sm) var(--spacing-md); border-radius: 8px; margin-bottom: var(--spacing-sm); background: var(--border-subtle); color: var(--text-primary); }
+  .assignment-feedback.status-approved { background: rgba(62,189,121,0.14); }
+  .assignment-feedback.status-needs-revision { background: var(--error-bg); color: var(--error-text); }
   .submission-form { margin-top: var(--spacing-sm); }
   .submission-content { width: 100%; padding: var(--spacing-sm) var(--spacing-md); border: 1.5px solid var(--border-subtle); border-radius: 9px; font-size: 13px; font-family: inherit; resize: vertical; background: var(--bg-page); }
   .submission-content:focus { outline: none; border-color: var(--color-bright); background: var(--color-white, #fff); }
@@ -610,30 +613,39 @@
           <div class="page-header">
             <div>
               <h1 id="greeting">Welcome back</h1>
-              <div class="sub">Here's where things stand today.</div>
+              <div class="sub" id="dashboardSub">Here's where things stand today.</div>
             </div>
           </div>
 
-          <div class="up-next">
+          <div class="up-next" id="nextStepCard">
             <div>
-              <div class="up-next-label">Up Next</div>
-              <div class="up-next-title">Idea Validation Masterclass</div>
-              <div class="up-next-meta">Friday · 2:00 PM · Online</div>
+              <div class="up-next-label" id="nextStepLabel">Your Next Step</div>
+              <div class="up-next-title" id="nextStepTitle">Loading…</div>
+              <div class="up-next-meta" id="nextStepMeta"></div>
             </div>
-            <button class="btn-pill">RSVP</button>
+            <button class="btn-pill hidden" id="nextStepAction">View</button>
+          </div>
+
+          <div class="up-next" id="upNextCard" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-subtle); display:none;">
+            <div>
+              <div class="up-next-label" id="upNextFormatBadge" style="color: var(--color-forest);">Up Next</div>
+              <div class="up-next-title" id="upNextTitle" style="color: var(--text-primary);"></div>
+              <div class="up-next-meta" id="upNextMeta" style="color: var(--text-secondary);"></div>
+            </div>
+            <button class="btn-pill" id="upNextRsvpBtn">RSVP</button>
           </div>
 
           <div class="stat-strip">
             <div class="stat-tile">
-              <div class="stat-tile-value">2</div>
+              <div class="stat-tile-value" id="statCoBuilder">–</div>
               <div class="stat-tile-label">Co-builder requests</div>
             </div>
             <div class="stat-tile">
-              <div class="stat-tile-value">45%</div>
+              <div class="stat-tile-value" id="statProgress">–</div>
               <div class="stat-tile-label">Progress complete</div>
             </div>
             <div class="stat-tile">
-              <div class="stat-tile-value">3</div>
+              <div class="stat-tile-value" id="statSessions">–</div>
               <div class="stat-tile-label">Sessions this month</div>
             </div>
           </div>
@@ -644,22 +656,7 @@
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
                 Upcoming Sessions
               </div>
-              <div class="surface">
-                <div class="list-item">
-                  <div class="list-item-content">
-                    <h3>Pitch Practice Session</h3>
-                    <p>Monday, 5:00 PM · In-person</p>
-                  </div>
-                  <button class="list-item-action">RSVP</button>
-                </div>
-                <div class="list-item">
-                  <div class="list-item-content">
-                    <h3>Founder Q&A</h3>
-                    <p>Next Wednesday, 3:00 PM · Online</p>
-                  </div>
-                  <button class="list-item-action">RSVP</button>
-                </div>
-              </div>
+              <div class="surface" id="dashboardSessions">Loading…</div>
             </div>
 
             <div class="section">
@@ -667,22 +664,7 @@
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M8 12l-2 2a3 3 0 004 4l2-2"/><path d="M16 12l2-2a3 3 0 00-4-4l-2 2"/></svg>
                 Co-Builder Requests
               </div>
-              <div class="surface">
-                <div class="list-item">
-                  <div class="list-item-content">
-                    <h3>Chioma Okafor</h3>
-                    <p>Looking for: Product Designer</p>
-                  </div>
-                  <button class="list-item-action">View</button>
-                </div>
-                <div class="list-item">
-                  <div class="list-item-content">
-                    <h3>Tunde Adeyemi</h3>
-                    <p>Seeking: Frontend Developer</p>
-                  </div>
-                  <button class="list-item-action">View</button>
-                </div>
-              </div>
+              <div class="surface" id="dashboardCoBuilders">Loading…</div>
             </div>
           </div>
         </div>
@@ -837,40 +819,12 @@
           </div>
           <div class="progress-track">
             <div class="progress-track-top">
-              <span>Overall Progress</span>
-              <span class="pct">45%</span>
+              <span>Overall Progress <span style="color:var(--text-secondary); font-weight:400;">— share of posted assignments that are approved</span></span>
+              <span class="pct" id="progressPct">–</span>
             </div>
-            <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:45%;"></div></div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBarFill" style="width:0%;"></div></div>
           </div>
-          <div class="surface">
-            <div class="module-row">
-              <div class="module-icon done">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
-              </div>
-              <div>
-                <h3>Module 1: Business Fundamentals</h3>
-                <p>Completed 3 of 5 lessons</p>
-              </div>
-            </div>
-            <div class="module-row">
-              <div class="module-icon current">
-                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="12"/></svg>
-              </div>
-              <div>
-                <h3>Module 2: Market Research</h3>
-                <p>Start when ready</p>
-              </div>
-            </div>
-            <div class="module-row">
-              <div class="module-icon locked">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
-              </div>
-              <div>
-                <h3>Module 3: Product Development</h3>
-                <p>Unlock after Module 2</p>
-              </div>
-            </div>
-          </div>
+          <div class="surface" id="progressWeekList">Loading…</div>
         </div>
       </div>
     </div>
@@ -1021,6 +975,221 @@
     const initial = initials(currentUser.firstName, currentUser.lastName);
     document.getElementById('userAvatar').textContent = initial;
     document.getElementById('userAvatarMobile').textContent = initial;
+    loadDashboard();
+  }
+
+  // DASHBOARD
+  // Progress formula (shown in the UI so it never feels arbitrary):
+  // percent of this cohort's assignments that are currently 'approved'.
+  // Attendance isn't factored in yet because there's no check-in
+  // mechanism to source it from.
+  async function loadDashboard() {
+    const sub = document.getElementById('dashboardSub');
+    const nextStepCard = document.getElementById('nextStepCard');
+    const nextStepLabel = document.getElementById('nextStepLabel');
+    const nextStepTitle = document.getElementById('nextStepTitle');
+    const nextStepMeta = document.getElementById('nextStepMeta');
+    const nextStepAction = document.getElementById('nextStepAction');
+    const upNextCard = document.getElementById('upNextCard');
+
+    let membership = null;
+    try {
+      ({ data: membership } = await apiFetch('/v1/memberships'));
+    } catch (error) {
+      // Fall through with membership = null - treated as a community member below.
+    }
+
+    let assignments = [];
+    if (membership) {
+      sub.textContent = `${membership.cohort_name} · ${membership.chapter_name}`;
+      try {
+        ({ data: assignments } = await apiFetch(`/v1/assignments?cohortId=${encodeURIComponent(membership.cohort_id)}`));
+      } catch (error) {
+        assignments = [];
+      }
+    } else {
+      sub.textContent = "Here's where things stand today.";
+    }
+
+    // NEXT STEP: the first assignment (in week order) that still needs
+    // the student to act - nothing submitted yet, or sent back for
+    // revision. Approved and already-submitted-and-waiting items don't
+    // need action, so they're skipped.
+    const needsAction = assignments.find(a => !a.my_submission_status || a.my_submission_status === 'needs_revision');
+    if (needsAction) {
+      const weekLabelText = needsAction.week_number === 99 ? 'Final' : `Week ${String(needsAction.week_number).padStart(2, '0')}`;
+      nextStepLabel.textContent = needsAction.my_submission_status === 'needs_revision' ? 'Needs Your Revision' : 'Your Next Step';
+      nextStepTitle.textContent = `${weekLabelText}: ${needsAction.title}`;
+      nextStepMeta.textContent = needsAction.my_submission_status === 'needs_revision'
+        ? 'An admin asked for changes - see the week page for their notes.'
+        : 'Not submitted yet';
+      nextStepAction.textContent = 'Open Curriculum';
+      nextStepAction.classList.remove('hidden');
+      nextStepAction.onclick = () => document.querySelector('.sidebar-item[data-section="curriculum"]').click();
+    } else if (membership && assignments.length > 0) {
+      nextStepLabel.textContent = 'Your Next Step';
+      nextStepTitle.textContent = "You're caught up";
+      nextStepMeta.textContent = 'Every posted assignment is submitted or approved.';
+      nextStepAction.classList.add('hidden');
+    } else if (membership) {
+      nextStepLabel.textContent = 'Your Next Step';
+      nextStepTitle.textContent = 'No assignments posted yet';
+      nextStepMeta.textContent = 'Check back once your chapter admin adds this week\'s work.';
+      nextStepAction.classList.add('hidden');
+    } else {
+      nextStepLabel.textContent = 'Get Involved';
+      nextStepTitle.textContent = 'Browse upcoming webinars';
+      nextStepMeta.textContent = "You're a community member - cohort assignments unlock once you're admitted.";
+      nextStepAction.textContent = 'Open Events';
+      nextStepAction.classList.remove('hidden');
+      nextStepAction.onclick = () => document.querySelector('.sidebar-item[data-section="events"]').click();
+    }
+    nextStepCard.style.display = '';
+
+    // PROGRESS %
+    const approvedCount = assignments.filter(a => a.my_submission_status === 'approved').length;
+    document.getElementById('statProgress').textContent = assignments.length
+      ? `${Math.round((approvedCount / assignments.length) * 100)}%`
+      : '–';
+
+    // SESSIONS: "up next" card + upcoming list + this-month count
+    try {
+      const sessionsPath = membership
+        ? `/v1/sessions?cohortId=${encodeURIComponent(membership.cohort_id)}`
+        : `/v1/sessions?chapterId=${encodeURIComponent(currentUser.chapterId || '')}&scope=network`;
+      const { data: allSessions } = await apiFetch(sessionsPath);
+      const now = new Date();
+      const upcoming = (allSessions || [])
+        .filter(s => new Date(s.starts_at) > now)
+        .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+
+      if (upcoming.length > 0) {
+        const next = upcoming[0];
+        document.getElementById('upNextFormatBadge').textContent = `Up Next · ${WEEK_FORMAT_LABEL[next.format] || next.format}`;
+        document.getElementById('upNextTitle').textContent = next.title;
+        document.getElementById('upNextMeta').textContent =
+          `${new Date(next.starts_at).toLocaleString()}${next.location ? ' · ' + next.location : ''}`;
+        const rsvpBtn = document.getElementById('upNextRsvpBtn');
+        const going = next.my_rsvp_status === 'going';
+        rsvpBtn.textContent = going ? 'Going ✓' : 'RSVP';
+        rsvpBtn.onclick = () => rsvpToSession(next.id, going ? 'cancelled' : 'going', loadDashboard);
+        upNextCard.style.display = 'flex';
+      } else {
+        upNextCard.style.display = 'none';
+      }
+
+      document.getElementById('dashboardSessions').innerHTML = upcoming.length
+        ? `<div>${upcoming.slice(0, 3).map(s => renderSessionRow(s, { showWeek: !!membership })).join('')}</div>`
+        : '<div class="list-item"><div class="list-item-content"><p>No upcoming sessions yet.</p></div></div>';
+
+      const thisMonth = now.getMonth();
+      const thisYear = now.getFullYear();
+      const sessionsThisMonthCount = (allSessions || []).filter(s => {
+        const d = new Date(s.starts_at);
+        return d.getMonth() === thisMonth && d.getFullYear() === thisYear;
+      }).length;
+      document.getElementById('statSessions').textContent = sessionsThisMonthCount;
+    } catch (error) {
+      document.getElementById('dashboardSessions').innerHTML = `<div class="list-item"><div class="list-item-content"><p>${escapeHtml(error.message || 'Could not load sessions.')}</p></div></div>`;
+      upNextCard.style.display = 'none';
+    }
+
+    // CO-BUILDER REQUESTS
+    try {
+      const { data: requests } = await apiFetch('/v1/connections?box=received');
+      const pending = (requests || []).filter(r => r.status === 'pending');
+      document.getElementById('statCoBuilder').textContent = pending.length;
+      document.getElementById('dashboardCoBuilders').innerHTML = pending.length
+        ? pending.slice(0, 3).map(r => `
+            <div class="list-item">
+              <div class="list-item-content">
+                <h3>${escapeHtml(r.first_name)} ${escapeHtml(r.last_name)}</h3>
+                <p>${r.message ? escapeHtml(r.message) : 'Wants to connect'}</p>
+              </div>
+              <button class="list-item-action" data-respond-id="${r.id}" data-status="accepted">Accept</button>
+            </div>
+          `).join('')
+        : '<div class="list-item"><div class="list-item-content"><p>No pending requests.</p></div></div>';
+      document.getElementById('dashboardCoBuilders').querySelectorAll('[data-respond-id]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          await respondToConnection(btn.dataset.respondId, btn.dataset.status);
+          loadDashboard();
+        });
+      });
+    } catch (error) {
+      document.getElementById('statCoBuilder').textContent = '–';
+      document.getElementById('dashboardCoBuilders').innerHTML = '';
+    }
+  }
+
+  async function loadProgress() {
+    const pctEl = document.getElementById('progressPct');
+    const barEl = document.getElementById('progressBarFill');
+    const listEl = document.getElementById('progressWeekList');
+    listEl.innerHTML = 'Loading…';
+
+    let membership = null;
+    try {
+      ({ data: membership } = await apiFetch('/v1/memberships'));
+    } catch (error) {
+      // treated as "no cohort" below
+    }
+    if (!membership) {
+      pctEl.textContent = '–';
+      barEl.style.width = '0%';
+      listEl.innerHTML = '<div class="module-row"><div><h3>No cohort yet</h3><p>Progress tracking starts once you\'re admitted into a cohort.</p></div></div>';
+      return;
+    }
+
+    try {
+      const { data: assignments } = await apiFetch(`/v1/assignments?cohortId=${encodeURIComponent(membership.cohort_id)}`);
+      const approvedCount = assignments.filter(a => a.my_submission_status === 'approved').length;
+      const pct = assignments.length ? Math.round((approvedCount / assignments.length) * 100) : 0;
+      pctEl.textContent = `${pct}%`;
+      barEl.style.width = `${pct}%`;
+
+      if (assignments.length === 0) {
+        listEl.innerHTML = '<div class="module-row"><div><h3>No assignments posted yet</h3></div></div>';
+        return;
+      }
+
+      const byWeek = new Map();
+      assignments.forEach(a => {
+        if (!byWeek.has(a.week_id)) byWeek.set(a.week_id, { week_number: a.week_number, week_title: a.week_title, items: [] });
+        byWeek.get(a.week_id).items.push(a);
+      });
+      const weeks = Array.from(byWeek.values()).sort((x, y) => x.week_number - y.week_number);
+      const firstIncompleteIdx = weeks.findIndex(w => w.items.some(a => a.my_submission_status !== 'approved'));
+
+      listEl.innerHTML = weeks.map((w, idx) => {
+        const allApproved = w.items.every(a => a.my_submission_status === 'approved');
+        const isCurrent = idx === firstIncompleteIdx;
+        const iconClass = allApproved ? 'done' : isCurrent ? 'current' : 'locked';
+        const icon = allApproved
+          ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>'
+          : isCurrent
+            ? '<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="12"/></svg>'
+            : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>';
+        const doneCount = w.items.filter(a => a.my_submission_status === 'approved').length;
+        const weekLabelText = w.week_number === 99 ? 'Final' : `Week ${String(w.week_number).padStart(2, '0')}`;
+        const statusText = allApproved
+          ? `${doneCount} of ${w.items.length} approved`
+          : isCurrent
+            ? 'In progress'
+            : `${doneCount} of ${w.items.length} approved`;
+        return `
+          <div class="module-row">
+            <div class="module-icon ${iconClass}">${icon}</div>
+            <div>
+              <h3>${weekLabelText}: ${escapeHtml(w.week_title)}</h3>
+              <p>${statusText}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    } catch (error) {
+      listEl.innerHTML = `<div class="module-row"><div><p style="color:var(--error-text);">${escapeHtml(error.message || 'Could not load progress.')}</p></div></div>`;
+    }
   }
 
   // CURRICULUM
@@ -1094,7 +1263,7 @@
     detailEl.innerHTML = 'Loading…';
 
     try {
-      const { data: week } = await apiFetch(`/v1/weeks/${weekId}`);
+      const { data: week } = await apiFetch(`/v1/weeks?id=${encodeURIComponent(weekId)}`);
       const sessionsHtml = week.sessions.length
         ? `<ul>${week.sessions.map(s => renderSessionRow(s)).join('')}</ul>`
         : '<p>No sessions scheduled yet.</p>';
@@ -1129,6 +1298,11 @@
   function renderAssignmentBlock(a) {
     const status = a.my_submission_status;
     const statusClass = status ? `status-${status.replace('_', '-')}` : 'status-none';
+    const feedbackHtml = a.my_review_comment
+      ? `<div class="assignment-feedback ${statusClass}">
+           <strong>${status === 'approved' ? 'Approved' : 'Feedback'}:</strong> ${escapeHtml(a.my_review_comment)}
+         </div>`
+      : '';
     return `
       <div class="assignment-block">
         <div class="assignment-head">
@@ -1137,6 +1311,7 @@
         </div>
         ${a.brief ? `<p class="assignment-brief">${escapeHtml(a.brief)}</p>` : ''}
         ${a.template_url ? `<a href="${escapeHtml(a.template_url)}" target="_blank" rel="noopener" class="session-join-link">Template</a>` : ''}
+        ${feedbackHtml}
         <form class="submission-form" data-assignment-id="${a.id}">
           <textarea class="submission-content" rows="4" placeholder="Write your submission here...">${escapeHtml(a.my_submission_content || '')}</textarea>
           <div class="submission-row">
@@ -1318,9 +1493,9 @@
 
   async function respondToConnection(connectionId, status) {
     try {
-      await apiFetch(`/v1/connections/${connectionId}/respond`, {
+      await apiFetch('/v1/connections', {
         method: 'POST',
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ action: 'respond', connectionId, status }),
       });
       loadConnectionRequests();
     } catch (error) {
@@ -1544,6 +1719,7 @@
       if (section === 'directory') loadDirectory();
       if (section === 'events') loadEvents();
       if (section === 'resources') loadResources();
+      if (section === 'progress') loadProgress();
       closeSidebar();
     });
   });

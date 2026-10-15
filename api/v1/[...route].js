@@ -26,10 +26,11 @@ const profile = require('../../lib/ehub/profile');
 const directory = require('../../lib/ehub/directory');
 const connections = require('../../lib/ehub/connections');
 const resourceLibrary = require('../../lib/ehub/resources');
+const reviews = require('../../lib/ehub/reviews');
 
 const resourceHandlers = {
   chapters, cohorts, weeks, memberships, sessions, users, rsvps,
-  assignments, submissions, profile, directory, connections,
+  assignments, submissions, profile, directory, connections, reviews,
   resources: resourceLibrary,
 };
 

@@ -207,6 +207,13 @@
   </header>
 
   <main>
+    <!-- REVIEW QUEUE -->
+    <div class="card">
+      <h2>Review Queue</h2>
+      <div class="sub">Pending submissions in your chapter, oldest first. Score it, leave feedback, and resolve it.</div>
+      <div id="reviewQueueList">Loading…</div>
+    </div>
+
     <!-- CHAPTERS -->
     <div class="card">
       <h2>Chapters</h2>
@@ -382,7 +389,96 @@
     document.getElementById('adminScreen').classList.remove('hidden');
     document.getElementById('adminUserLabel').textContent =
       `${currentUser.firstName || currentUser.email} · ${currentUser.role}`;
+    loadReviewQueue();
     loadChapters();
+  }
+
+  // REVIEW QUEUE
+  const RUBRIC_CRITERIA = ['Clarity', 'Completeness', 'Effort'];
+
+  function timeAgo(dateStr) {
+    const diffMs = Date.now() - new Date(dateStr).getTime();
+    const days = Math.floor(diffMs / 86400000);
+    if (days >= 1) return `${days}d ago`;
+    const hours = Math.floor(diffMs / 3600000);
+    if (hours >= 1) return `${hours}h ago`;
+    return 'just now';
+  }
+
+  async function loadReviewQueue() {
+    const el = document.getElementById('reviewQueueList');
+    el.innerHTML = 'Loading…';
+    try {
+      const { data } = await apiFetch('/v1/submissions?queue=1');
+      if (data.length === 0) {
+        el.innerHTML = '<p class="sub">Nothing pending right now.</p>';
+        return;
+      }
+      el.innerHTML = data.map(reviewItemHtml).join('');
+      el.querySelectorAll('.review-decision-btn').forEach(btn => {
+        btn.addEventListener('click', () => submitReview(btn.dataset.submissionId, btn.dataset.decision, btn));
+      });
+    } catch (error) {
+      el.innerHTML = `<p style="color:var(--error-text);">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  function reviewItemHtml(s) {
+    const weekLabel = s.week_number === 99 ? 'Final' : `Week ${String(s.week_number).padStart(2, '0')}`;
+    const rubricFields = RUBRIC_CRITERIA.map(c => `
+      <div class="field" style="flex:1;">
+        <label>${c}</label>
+        <select class="rubric-input" data-criterion="${c}" data-submission-id="${s.id}">
+          <option value="">–</option>
+          <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+        </select>
+      </div>
+    `).join('');
+    return `
+      <div class="review-item" style="border-bottom:1px solid var(--border-subtle); padding:16px 0;">
+        <div style="display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap;">
+          <strong>${escapeHtml(s.first_name)} ${escapeHtml(s.last_name)}</strong>
+          <span class="sub">${weekLabel} · ${escapeHtml(s.assignment_title)} · submitted ${timeAgo(s.created_at)}</span>
+        </div>
+        ${s.content ? `<p style="margin:10px 0; white-space:pre-wrap; font-size:13.5px;">${escapeHtml(s.content)}</p>` : ''}
+        ${s.file_url ? `<p style="margin:6px 0;"><a href="${escapeHtml(s.file_url)}" target="_blank" rel="noopener">View uploaded file</a></p>` : ''}
+        <div style="display:flex; gap:12px; margin:12px 0;">${rubricFields}</div>
+        <div class="field">
+          <label>Feedback</label>
+          <textarea class="review-comment" data-submission-id="${s.id}" rows="2" placeholder="What's working, what needs to change..."></textarea>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button type="button" class="btn btn-sm review-decision-btn" data-submission-id="${s.id}" data-decision="approved">Approve</button>
+          <button type="button" class="btn btn-outline btn-sm review-decision-btn" data-submission-id="${s.id}" data-decision="needs_revision">Needs Revision</button>
+        </div>
+        <div class="review-note" data-note-for="${s.id}"></div>
+      </div>
+    `;
+  }
+
+  async function submitReview(submissionId, decision, btn) {
+    const note = document.querySelector(`.review-note[data-note-for="${submissionId}"]`);
+    const comment = document.querySelector(`.review-comment[data-submission-id="${submissionId}"]`).value.trim();
+    const rubricScores = {};
+    document.querySelectorAll(`.rubric-input[data-submission-id="${submissionId}"]`).forEach(sel => {
+      if (sel.value) rubricScores[sel.dataset.criterion] = Number(sel.value);
+    });
+    btn.disabled = true;
+    try {
+      await apiFetch('/v1/reviews', {
+        method: 'POST',
+        body: JSON.stringify({
+          submissionId,
+          status: decision,
+          comment: comment || null,
+          rubricScores: Object.keys(rubricScores).length ? rubricScores : null,
+        }),
+      });
+      loadReviewQueue();
+    } catch (error) {
+      btn.disabled = false;
+      if (note) note.innerHTML = `<span style="color:var(--error-text);">${escapeHtml(error.message)}</span>`;
+    }
   }
 
   function logout() {
@@ -522,7 +618,10 @@
     btn.disabled = true;
     btn.textContent = 'Cloning…';
     try {
-      const result = await apiFetch(`/v1/cohorts/${cohortId}/clone-curriculum`, { method: 'POST' });
+      const result = await apiFetch('/v1/cohorts', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'clone-curriculum', cohortId }),
+      });
       btn.textContent = 'Cloned ✓';
       document.getElementById('cohortFormAlert').innerHTML = alertHtml('success', result.message);
       if (document.getElementById('weeksCohortSelect').value === cohortId) loadWeeks(cohortId);
