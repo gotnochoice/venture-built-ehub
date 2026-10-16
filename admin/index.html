@@ -262,10 +262,21 @@
       <div id="weeksListContainer"></div>
     </div>
 
+    <!-- APPLICATIONS -->
+    <div class="card">
+      <h2>Applications</h2>
+      <div class="sub">Students who applied to a cohort. Accept, waitlist, or decline each one.</div>
+      <div class="field" style="max-width:320px; margin-bottom:14px;">
+        <label>Cohort</label>
+        <select id="applicationsCohortSelect"><option value="">Select a cohort above first</option></select>
+      </div>
+      <div id="applicationsList"></div>
+    </div>
+
     <!-- ADMIT STUDENT -->
     <div class="card">
       <h2>Admit a Student</h2>
-      <div class="sub">Look up a registered user by email, then admit them into a cohort.</div>
+      <div class="sub">Look up a registered user by email, then admit them into a cohort directly (skips the application step).</div>
       <div class="field" style="max-width:320px; margin-bottom:14px;">
         <label>Cohort</label>
         <select id="admitCohortSelect"><option value="">Select a cohort above first</option></select>
@@ -585,7 +596,58 @@
       : '<option value="">No cohorts in this chapter yet</option>';
     document.getElementById('weeksCohortSelect').innerHTML = options;
     document.getElementById('admitCohortSelect').innerHTML = options;
+    document.getElementById('applicationsCohortSelect').innerHTML = options;
     if (cohorts.length) loadWeeks(cohorts[0].id);
+    if (cohorts.length) loadApplications(cohorts[0].id);
+  }
+
+  document.getElementById('applicationsCohortSelect').addEventListener('change', (e) => {
+    if (e.target.value) loadApplications(e.target.value);
+  });
+
+  async function loadApplications(cohortId) {
+    const el = document.getElementById('applicationsList');
+    el.innerHTML = 'Loading…';
+    try {
+      const { data } = await apiFetch(`/v1/memberships?cohortId=${encodeURIComponent(cohortId)}&status=applied`);
+      if (data.length === 0) {
+        el.innerHTML = '<p class="sub">No pending applications.</p>';
+        return;
+      }
+      el.innerHTML = data.map(a => `
+        <div class="session-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+          <div style="display:flex; justify-content:space-between; gap:10px;">
+            <strong>${escapeHtml(a.first_name)} ${escapeHtml(a.last_name)}</strong>
+            <span class="meta">${escapeHtml(a.email)}</span>
+          </div>
+          ${a.answers ? `<p style="font-size:13px; margin:0;">${escapeHtml(a.answers)}</p>` : ''}
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-sm application-decide-btn" data-id="${a.id}" data-status="admitted">Accept</button>
+            <button type="button" class="btn btn-outline btn-sm application-decide-btn" data-id="${a.id}" data-status="waitlisted">Waitlist</button>
+            <button type="button" class="btn btn-outline btn-sm application-decide-btn" data-id="${a.id}" data-status="declined">Decline</button>
+          </div>
+        </div>
+      `).join('');
+      el.querySelectorAll('.application-decide-btn').forEach(btn => {
+        btn.addEventListener('click', () => decideApplication(btn.dataset.id, btn.dataset.status, cohortId, btn));
+      });
+    } catch (error) {
+      el.innerHTML = `<p style="color:var(--error-text); font-size:13px;">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  async function decideApplication(membershipId, status, cohortId, btn) {
+    btn.disabled = true;
+    try {
+      await apiFetch('/v1/memberships', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'decide', membershipId, status }),
+      });
+      loadApplications(cohortId);
+    } catch (error) {
+      btn.disabled = false;
+      alert(error.message || 'Could not update this application.');
+    }
   }
 
   document.getElementById('cohortForm').addEventListener('submit', async (e) => {

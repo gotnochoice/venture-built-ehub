@@ -1449,6 +1449,7 @@
       if (!membership.data) {
         emptyState.classList.remove('hidden');
         panels.classList.add('hidden');
+        renderApplicationArea(emptyState);
         return;
       }
 
@@ -1463,6 +1464,68 @@
       emptyState.textContent = error.message || 'Could not load your curriculum.';
       emptyState.classList.remove('hidden');
       panels.classList.add('hidden');
+    }
+  }
+
+  // APPLY TO A COHORT
+  const APPLICATION_STATUS_LABEL = {
+    applied: 'Your application is in - a chapter admin will review it soon.',
+    waitlisted: "You're on the waitlist for this cohort.",
+    declined: 'Your application to this cohort was not accepted this round.',
+  };
+
+  async function renderApplicationArea(container) {
+    container.innerHTML = 'Loading…';
+    try {
+      const { data: application } = await apiFetch('/v1/memberships?application=1');
+      if (application && ['applied', 'waitlisted', 'declined'].includes(application.status)) {
+        container.innerHTML = `
+          <p style="margin-bottom:4px; font-weight:600; color:var(--text-primary);">${escapeHtml(application.cohort_name)} · ${escapeHtml(application.chapter_name)}</p>
+          <p>${APPLICATION_STATUS_LABEL[application.status]}</p>
+        `;
+        return;
+      }
+
+      if (!currentUser.chapterId) {
+        container.textContent = "Your account isn't linked to a chapter yet - contact an admin.";
+        return;
+      }
+      const { data: cohorts } = await apiFetch(`/v1/cohorts?chapterId=${encodeURIComponent(currentUser.chapterId)}`);
+      const open = (cohorts || []).filter(c => c.status === 'applications_open');
+      if (open.length === 0) {
+        container.textContent = 'No cohorts are accepting applications in your chapter right now.';
+        return;
+      }
+      container.innerHTML = `
+        <form id="cohortApplyForm" style="text-align:left; max-width:420px; margin:0 auto;">
+          <p style="margin-bottom:var(--spacing-md); text-align:center;">Apply to join a cohort and unlock the full curriculum.</p>
+          <select class="select-input" id="applyCohortSelect" style="margin-bottom:var(--spacing-md);">
+            ${open.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}
+          </select>
+          <textarea class="submission-content" id="applyAnswers" rows="3" placeholder="Why do you want to join? (optional)"></textarea>
+          <button type="submit" class="list-item-action filled" style="margin-top:var(--spacing-md);">Submit Application</button>
+          <div class="submission-note" id="applyNote"></div>
+        </form>
+      `;
+      document.getElementById('cohortApplyForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const note = document.getElementById('applyNote');
+        try {
+          await apiFetch('/v1/memberships', {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'apply',
+              cohortId: document.getElementById('applyCohortSelect').value,
+              answers: document.getElementById('applyAnswers').value.trim() || null,
+            }),
+          });
+          renderApplicationArea(container);
+        } catch (error) {
+          note.textContent = error.message || 'Could not submit your application.';
+        }
+      });
+    } catch (error) {
+      container.textContent = error.message || 'Could not load applications.';
     }
   }
 

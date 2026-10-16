@@ -191,6 +191,9 @@ CREATE TABLE IF NOT EXISTS memberships (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE(cohort_id, user_id)
 );
+-- A student's own answer to "why do you want to join" on application.
+ALTER TABLE memberships ADD COLUMN IF NOT EXISTS answers TEXT;
+ALTER TABLE memberships ADD COLUMN IF NOT EXISTS decided_at TIMESTAMP;
 
 CREATE TABLE IF NOT EXISTS connections (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
