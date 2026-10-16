@@ -991,6 +991,37 @@
     document.getElementById('userAvatar').textContent = initial;
     document.getElementById('userAvatarMobile').textContent = initial;
     loadDashboard();
+    handlePendingCheckin();
+  }
+
+  // QR CHECK-IN: the admin's session QR points here with ?checkin=<sessionId>.
+  // If you're not logged in yet, the login/register flow runs as normal and
+  // this fires right after, once showPortal() runs.
+  async function handlePendingCheckin() {
+    const params = new URLSearchParams(location.search);
+    const sessionId = params.get('checkin');
+    if (!sessionId) return;
+    // Strip it from the URL immediately so a refresh doesn't re-fire it.
+    history.replaceState({}, '', location.pathname);
+    try {
+      const result = await apiFetch('/v1/attendance', {
+        method: 'POST',
+        body: JSON.stringify({ sessionId }),
+      });
+      showCheckinBanner(`You're checked in for ${result.title}.`, false);
+    } catch (error) {
+      showCheckinBanner(error.message || "Couldn't check you in.", true);
+    }
+  }
+
+  function showCheckinBanner(message, isError) {
+    const banner = document.createElement('div');
+    banner.textContent = message;
+    banner.style.cssText = `position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:999;
+      padding:12px 20px; border-radius:10px; font-size:13.5px; font-weight:600; box-shadow:var(--shadow-hover);
+      background:${isError ? 'var(--error-bg)' : 'var(--color-bright)'}; color:${isError ? 'var(--error-text)' : 'var(--color-black)'};`;
+    document.body.appendChild(banner);
+    setTimeout(() => banner.remove(), 5000);
   }
 
   // DASHBOARD

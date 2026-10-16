@@ -720,13 +720,18 @@
           <div style="display:flex; align-items:center; gap:12px;">
             ${s.meeting_link ? `<a href="${escapeHtml(s.meeting_link)}" target="_blank" rel="noopener">Join link</a>` : ''}
             <a href="#" class="rsvp-roster-toggle" data-session-id="${s.id}">RSVPs</a>
+            ${s.format === 'masterclass' ? `<a href="#" class="checkin-qr-toggle" data-session-id="${s.id}">Check-in QR</a>` : ''}
           </div>
         </div>
         <div class="rsvp-roster hidden" id="roster-${s.id}"></div>
+        ${s.format === 'masterclass' ? `<div class="rsvp-roster hidden" id="checkin-${s.id}"></div>` : ''}
       `).join('');
 
       el.querySelectorAll('.rsvp-roster-toggle').forEach(link => {
         link.addEventListener('click', (e) => { e.preventDefault(); toggleRoster(link.dataset.sessionId); });
+      });
+      el.querySelectorAll('.checkin-qr-toggle').forEach(link => {
+        link.addEventListener('click', (e) => { e.preventDefault(); toggleCheckinQr(link.dataset.sessionId); });
       });
     } catch (error) {
       el.innerHTML = `<p style="color:var(--error-text); font-size:13px;">${escapeHtml(error.message)}</p>`;
@@ -748,6 +753,35 @@
         : 'No one has RSVP’d yet.';
     } catch (error) {
       el.innerHTML = `<span style="color:var(--error-text);">${escapeHtml(error.message)}</span>`;
+    }
+  }
+
+  async function toggleCheckinQr(sessionId) {
+    const el = document.getElementById(`checkin-${sessionId}`);
+    if (!el.classList.contains('hidden')) {
+      el.classList.add('hidden');
+      return;
+    }
+    el.classList.remove('hidden');
+    el.innerHTML = 'Loading…';
+    const checkinUrl = `${location.origin}/?checkin=${encodeURIComponent(sessionId)}`;
+    const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(checkinUrl)}`;
+    el.innerHTML = `
+      <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+        <img src="${qrImgUrl}" width="150" height="150" alt="Check-in QR code" style="border-radius:8px; border:1px solid var(--border-subtle);">
+        <div style="flex:1; min-width:200px;">
+          <div class="meta" style="margin-bottom:8px;">Students scan this (or open the link) to check themselves in. Open for 20 minutes before start through a bit after the session ends.</div>
+          <div id="attendance-${sessionId}">Loading attendance…</div>
+        </div>
+      </div>
+    `;
+    try {
+      const { data } = await apiFetch(`/v1/attendance?sessionId=${encodeURIComponent(sessionId)}`);
+      document.getElementById(`attendance-${sessionId}`).innerHTML = data.length
+        ? `<strong>${data.length} checked in:</strong> ` + data.map(u => escapeHtml(`${u.first_name} ${u.last_name}`)).join(', ')
+        : 'No check-ins yet.';
+    } catch (error) {
+      document.getElementById(`attendance-${sessionId}`).innerHTML = `<span style="color:var(--error-text);">${escapeHtml(error.message)}</span>`;
     }
   }
 
