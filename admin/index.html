@@ -111,17 +111,59 @@
   .not-authorized p { color: var(--text-secondary); margin-top: 8px; font-size: 14px; }
 
   /* ADMIN SHELL */
-  header.topbar { background: var(--color-forest); color: #fff; padding: 16px 28px; display: flex; justify-content: space-between; align-items: center; }
-  .topbar-brand { font-weight: 800; font-size: 16px; }
-  .topbar-brand span { color: var(--color-bright); }
-  .topbar-user { font-size: 13px; display: flex; align-items: center; gap: 16px; }
-  .topbar-user a { color: rgba(255,255,255,0.7); text-decoration: none; cursor: pointer; }
-  .topbar-user a:hover { color: #fff; }
+  .admin-shell { display: flex; min-height: 100vh; }
 
-  main { max-width: 1040px; margin: 0 auto; padding: 32px 24px 80px; }
-  .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 24px; margin-bottom: 28px; }
+  .sidebar { width: 240px; flex-shrink: 0; background: var(--bg-card); border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .sidebar-brand { font-weight: 800; font-size: 15.5px; padding: 22px 22px 18px; }
+  .sidebar-brand span { color: var(--color-bright-dark); }
+  .sidebar-nav { display: flex; flex-direction: column; padding: 0 12px; gap: 2px; }
+  .nav-item { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 9px; border: none; background: none; color: var(--text-secondary); font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; transition: background 0.12s, color 0.12s; }
+  .nav-item svg { flex-shrink: 0; opacity: 0.8; }
+  .nav-item:hover { background: var(--bg-elevated); color: var(--text-primary); }
+  .nav-item.active { background: rgba(62,189,121,0.12); color: var(--color-forest); }
+  [data-theme="dark"] .nav-item.active { color: var(--color-bright-light); }
+  .nav-item.active svg { opacity: 1; }
+  .nav-section-label { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-secondary); opacity: 0.6; padding: 18px 12px 6px; }
+  .nav-section-label:first-child { padding-top: 10px; }
+
+  .main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .main-topbar { display: flex; justify-content: flex-end; align-items: center; padding: 14px 28px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-card); }
+  .topbar-user { font-size: 13px; display: flex; align-items: center; gap: 16px; }
+  .topbar-user a { color: var(--text-secondary); text-decoration: none; cursor: pointer; }
+  .topbar-user a:hover { color: var(--text-primary); }
+
+  main { max-width: 1120px; width: 100%; margin: 0 auto; padding: 32px 28px 80px; }
+  .view-head { margin-bottom: 24px; }
+  .view-head h1 { font-size: 23px; font-weight: 800; margin-bottom: 4px; }
+  .view-head .view-sub { color: var(--text-secondary); font-size: 13.5px; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 18px 20px; display: flex; align-items: center; gap: 14px; }
+  .stat-card .stat-icon { width: 40px; height: 40px; border-radius: 10px; background: rgba(62,189,121,0.12); color: var(--color-bright-dark); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .stat-card .stat-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 3px; }
+  .stat-card .stat-value { font-size: 22px; font-weight: 800; line-height: 1; }
+
+  .overview-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .panel-list-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-subtle); font-size: 13.5px; }
+  .panel-list-row:last-child { border-bottom: none; }
+  .panel-list-row .meta { color: var(--text-secondary); font-size: 12px; }
+  .panel-link-btn { background: none; border: none; color: var(--color-forest); font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; padding: 0; }
+  [data-theme="dark"] .panel-link-btn { color: var(--color-bright); }
+
+  .view { }
+  .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 24px; margin-bottom: 20px; }
   .card h2 { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
   .card > .sub { color: var(--text-secondary); font-size: 13px; margin-bottom: 18px; }
+
+  @media (max-width: 900px) {
+    .admin-shell { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: relative; border-right: none; border-bottom: 1px solid var(--border-subtle); }
+    .sidebar-nav { flex-direction: row; overflow-x: auto; padding: 0 12px 12px; }
+    .nav-item { white-space: nowrap; }
+    .nav-section-label { display: none; }
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .overview-panels { grid-template-columns: 1fr; }
+  }
 
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .inline-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 18px; }
@@ -192,143 +234,257 @@
 </div>
 
 <!-- ADMIN -->
-<div id="adminScreen" class="hidden">
-  <header class="topbar">
-    <div class="topbar-brand">Venture Built <span>eHub Admin</span></div>
-    <div class="topbar-user">
-      <button type="button" class="theme-toggle" id="themeToggle">
-        <svg class="icon icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-        <svg class="icon icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        <span class="theme-toggle-label">Dark Mode</span>
+<div id="adminScreen" class="hidden admin-shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand">Venture Built <span>eHub</span></div>
+    <nav class="sidebar-nav">
+      <button type="button" class="nav-item active" data-view="overview">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Overview
       </button>
-      <span id="adminUserLabel"></span>
-      <a href="#" id="logoutBtn">Log Out</a>
-    </div>
-  </header>
 
-  <main>
-    <!-- REVIEW QUEUE -->
-    <div class="card">
-      <h2>Review Queue</h2>
-      <div class="sub">Pending submissions in your chapter, oldest first. Score it, leave feedback, and resolve it.</div>
-      <div id="reviewQueueList">Loading…</div>
-    </div>
+      <div class="nav-section-label">Admissions</div>
+      <button type="button" class="nav-item" data-view="applications">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="9" y1="11" x2="12" y2="11"/></svg>
+        Applications
+      </button>
+      <button type="button" class="nav-item" data-view="admit">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="17" y1="11" x2="23" y2="11"/></svg>
+        Admit a Student
+      </button>
 
-    <!-- CHAPTERS -->
-    <div class="card">
-      <h2>Chapters</h2>
-      <div class="sub">Create a chapter and the campus it belongs to. Super admin only.</div>
-      <div id="chapterFormAlert"></div>
-      <form id="chapterForm" class="inline-form">
-        <div class="field"><label>University</label><input type="text" id="universityName" placeholder="e.g. Obafemi Awolowo University" required></div>
-        <div class="field"><label>Chapter name</label><input type="text" id="chapterName" placeholder="e.g. OAU Chapter" required></div>
-        <div class="field"><label>Slug</label><input type="text" id="chapterSlug" placeholder="e.g. oau" required></div>
-        <button type="submit" class="btn btn-sm">Create Chapter</button>
-      </form>
-      <table>
-        <thead><tr><th>Chapter</th><th>University</th></tr></thead>
-        <tbody id="chaptersTableBody"><tr class="empty-row"><td colspan="2">Loading…</td></tr></tbody>
-      </table>
-    </div>
+      <div class="nav-section-label">Program</div>
+      <button type="button" class="nav-item" data-view="review">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        Review Queue
+      </button>
+      <button type="button" class="nav-item" data-view="weeks">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Weeks &amp; Sessions
+      </button>
+      <button type="button" class="nav-item" data-view="resources">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+        Resources
+      </button>
 
-    <!-- COHORTS -->
-    <div class="card">
-      <h2>Cohorts</h2>
-      <div class="sub">Pick a chapter, then create or manage its cohorts.</div>
-      <div class="field" style="max-width:320px; margin-bottom:18px;">
-        <label>Chapter</label>
-        <select id="cohortChapterSelect"></select>
+      <div class="nav-section-label">Structure</div>
+      <button type="button" class="nav-item" data-view="cohorts">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        Cohorts
+      </button>
+      <button type="button" class="nav-item" data-view="chapters">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+        Chapters
+      </button>
+    </nav>
+  </aside>
+
+  <div class="main-area">
+    <header class="main-topbar">
+      <div class="topbar-user">
+        <button type="button" class="theme-toggle" id="themeToggle">
+          <svg class="icon icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg class="icon icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span class="theme-toggle-label">Dark Mode</span>
+        </button>
+        <span id="adminUserLabel"></span>
+        <a href="#" id="logoutBtn">Sign out</a>
       </div>
-      <div id="cohortFormAlert"></div>
-      <form id="cohortForm" class="inline-form">
-        <div class="field"><label>Cohort name</label><input type="text" id="cohortName" placeholder="e.g. Cohort 1" required></div>
-        <div class="field"><label>Capacity <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="number" id="cohortCapacity" min="1"></div>
-        <button type="submit" class="btn btn-sm">Create Cohort</button>
-      </form>
-      <table>
-        <thead><tr><th>Cohort</th><th>Status</th><th>Capacity</th><th></th></tr></thead>
-        <tbody id="cohortsTableBody"><tr class="empty-row"><td colspan="4">Select a chapter above.</td></tr></tbody>
-      </table>
-    </div>
+    </header>
 
-    <!-- WEEKS & SESSIONS -->
-    <div class="card">
-      <h2>Weeks &amp; Sessions</h2>
-      <div class="sub">Pick a cohort to see its curriculum and add session details (date, location, meeting link).</div>
-      <div class="field" style="max-width:320px; margin-bottom:18px;">
-        <label>Cohort</label>
-        <select id="weeksCohortSelect"><option value="">Select a cohort above first</option></select>
-      </div>
-      <div id="weeksListContainer"></div>
-    </div>
+    <main>
+      <!-- OVERVIEW -->
+      <div id="view-overview" class="view">
+        <div class="view-head">
+          <h1>Admin Overview</h1>
+          <p class="view-sub" id="overviewDateLabel">Everything at a glance.</p>
+        </div>
 
-    <!-- APPLICATIONS -->
-    <div class="card">
-      <h2>Applications</h2>
-      <div class="sub">Students who applied to a cohort. Accept, waitlist, or decline each one.</div>
-      <div class="field" style="max-width:320px; margin-bottom:14px;">
-        <label>Cohort</label>
-        <select id="applicationsCohortSelect"><option value="">Select a cohort above first</option></select>
-      </div>
-      <div id="applicationsList"></div>
-    </div>
-
-    <!-- ADMIT STUDENT -->
-    <div class="card">
-      <h2>Admit a Student</h2>
-      <div class="sub">Look up a registered user by email, then admit them into a cohort directly (skips the application step).</div>
-      <div class="field" style="max-width:320px; margin-bottom:14px;">
-        <label>Cohort</label>
-        <select id="admitCohortSelect"><option value="">Select a cohort above first</option></select>
-      </div>
-      <div id="admitAlert"></div>
-      <div class="inline-form">
-        <div class="field"><label>Student email</label><input type="email" id="admitEmail" placeholder="student@example.com"></div>
-        <button type="button" class="btn btn-outline btn-sm" id="findUserBtn">Find</button>
-      </div>
-      <div id="foundUserBox"></div>
-    </div>
-
-    <!-- RESOURCES -->
-    <div class="card">
-      <h2>Resources</h2>
-      <div class="sub">Add templates, recordings, and guides. Pick who can see each one.</div>
-      <div class="field" style="max-width:320px; margin-bottom:18px;">
-        <label>Chapter</label>
-        <select id="resourcesChapterSelect"></select>
-      </div>
-      <div id="resourceFormAlert"></div>
-      <form id="resourceForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
-        <div class="form-row">
-          <div class="field"><label>Title</label><input type="text" id="resourceTitle" placeholder="e.g. Lean Canvas Template" required></div>
-          <div class="field"><label>Type</label>
-            <select id="resourceType">
-              <option value="template">Template</option>
-              <option value="recording">Recording</option>
-              <option value="slide">Slide Deck</option>
-              <option value="guide">Guide</option>
-              <option value="article">Article</option>
-            </select>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+            <div><div class="stat-label">Pending applications</div><div class="stat-value" id="statApplications">—</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+            <div><div class="stat-label">Review queue</div><div class="stat-value" id="statReviewQueue">—</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+            <div><div class="stat-label">Cohorts</div><div class="stat-value" id="statCohorts">—</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></div>
+            <div><div class="stat-label">Chapters</div><div class="stat-value" id="statChapters">—</div></div>
           </div>
         </div>
-        <div class="form-row">
-          <div class="field"><label>URL</label><input type="url" id="resourceUrl" placeholder="https://..." required></div>
-          <div class="field"><label>Visibility</label>
-            <select id="resourceVisibility">
-              <option value="all">Everyone (community + cohort)</option>
-              <option value="cohort">Cohort members only</option>
-            </select>
+
+        <div class="overview-panels">
+          <div class="card">
+            <h2>Chapters</h2>
+            <div class="sub">Your campuses and their cohort counts.</div>
+            <div id="overviewChaptersList">Loading…</div>
+          </div>
+          <div class="card">
+            <h2>Review queue preview</h2>
+            <div class="sub">Oldest pending submissions first.</div>
+            <div id="overviewReviewPreview">Loading…</div>
+            <button type="button" class="panel-link-btn" id="overviewReviewLink" style="margin-top:12px;">Go to Review Queue →</button>
           </div>
         </div>
-        <div class="field"><label>Description <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" id="resourceDescription" placeholder="What is this and when would someone use it"></div>
-        <button type="submit" class="btn btn-sm" style="align-self:flex-start;">Add Resource</button>
-      </form>
-      <table>
-        <thead><tr><th>Title</th><th>Type</th><th>Visibility</th></tr></thead>
-        <tbody id="resourcesTableBody"><tr class="empty-row"><td colspan="3">Select a chapter above.</td></tr></tbody>
-      </table>
-    </div>
-  </main>
+      </div>
+
+      <!-- REVIEW QUEUE -->
+      <div id="view-review" class="view hidden">
+        <div class="view-head">
+          <h1>Review Queue</h1>
+          <p class="view-sub">Pending submissions in your chapter, oldest first. Score it, leave feedback, and resolve it.</p>
+        </div>
+        <div class="card">
+          <div id="reviewQueueList">Loading…</div>
+        </div>
+      </div>
+
+      <!-- CHAPTERS -->
+      <div id="view-chapters" class="view hidden">
+        <div class="view-head">
+          <h1>Chapters</h1>
+          <p class="view-sub">Create a chapter and the campus it belongs to. Super admin only.</p>
+        </div>
+        <div class="card">
+          <div id="chapterFormAlert"></div>
+          <form id="chapterForm" class="inline-form">
+            <div class="field"><label>University</label><input type="text" id="universityName" placeholder="e.g. Obafemi Awolowo University" required></div>
+            <div class="field"><label>Chapter name</label><input type="text" id="chapterName" placeholder="e.g. OAU Chapter" required></div>
+            <div class="field"><label>Slug</label><input type="text" id="chapterSlug" placeholder="e.g. oau" required></div>
+            <button type="submit" class="btn btn-sm">Create Chapter</button>
+          </form>
+          <table>
+            <thead><tr><th>Chapter</th><th>University</th></tr></thead>
+            <tbody id="chaptersTableBody"><tr class="empty-row"><td colspan="2">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- COHORTS -->
+      <div id="view-cohorts" class="view hidden">
+        <div class="view-head">
+          <h1>Cohorts</h1>
+          <p class="view-sub">Pick a chapter, then create or manage its cohorts.</p>
+        </div>
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:18px;">
+            <label>Chapter</label>
+            <select id="cohortChapterSelect"></select>
+          </div>
+          <div id="cohortFormAlert"></div>
+          <form id="cohortForm" class="inline-form">
+            <div class="field"><label>Cohort name</label><input type="text" id="cohortName" placeholder="e.g. Cohort 1" required></div>
+            <div class="field"><label>Capacity <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="number" id="cohortCapacity" min="1"></div>
+            <button type="submit" class="btn btn-sm">Create Cohort</button>
+          </form>
+          <table>
+            <thead><tr><th>Cohort</th><th>Status</th><th>Capacity</th><th></th></tr></thead>
+            <tbody id="cohortsTableBody"><tr class="empty-row"><td colspan="4">Select a chapter above.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- WEEKS & SESSIONS -->
+      <div id="view-weeks" class="view hidden">
+        <div class="view-head">
+          <h1>Weeks &amp; Sessions</h1>
+          <p class="view-sub">Pick a cohort to see its curriculum and add session details (date, location, meeting link).</p>
+        </div>
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:18px;">
+            <label>Cohort</label>
+            <select id="weeksCohortSelect"><option value="">Select a cohort above first</option></select>
+          </div>
+          <div id="weeksListContainer"></div>
+        </div>
+      </div>
+
+      <!-- APPLICATIONS -->
+      <div id="view-applications" class="view hidden">
+        <div class="view-head">
+          <h1>Applications</h1>
+          <p class="view-sub">Students who applied to a cohort. Accept, waitlist, or decline each one.</p>
+        </div>
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:14px;">
+            <label>Cohort</label>
+            <select id="applicationsCohortSelect"><option value="">Select a cohort above first</option></select>
+          </div>
+          <div id="applicationsList"></div>
+        </div>
+      </div>
+
+      <!-- ADMIT STUDENT -->
+      <div id="view-admit" class="view hidden">
+        <div class="view-head">
+          <h1>Admit a Student</h1>
+          <p class="view-sub">Look up a registered user by email, then admit them into a cohort directly (skips the application step).</p>
+        </div>
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:14px;">
+            <label>Cohort</label>
+            <select id="admitCohortSelect"><option value="">Select a cohort above first</option></select>
+          </div>
+          <div id="admitAlert"></div>
+          <div class="inline-form">
+            <div class="field"><label>Student email</label><input type="email" id="admitEmail" placeholder="student@example.com"></div>
+            <button type="button" class="btn btn-outline btn-sm" id="findUserBtn">Find</button>
+          </div>
+          <div id="foundUserBox"></div>
+        </div>
+      </div>
+
+      <!-- RESOURCES -->
+      <div id="view-resources" class="view hidden">
+        <div class="view-head">
+          <h1>Resources</h1>
+          <p class="view-sub">Add templates, recordings, and guides. Pick who can see each one.</p>
+        </div>
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:18px;">
+            <label>Chapter</label>
+            <select id="resourcesChapterSelect"></select>
+          </div>
+          <div id="resourceFormAlert"></div>
+          <form id="resourceForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
+            <div class="form-row">
+              <div class="field"><label>Title</label><input type="text" id="resourceTitle" placeholder="e.g. Lean Canvas Template" required></div>
+              <div class="field"><label>Type</label>
+                <select id="resourceType">
+                  <option value="template">Template</option>
+                  <option value="recording">Recording</option>
+                  <option value="slide">Slide Deck</option>
+                  <option value="guide">Guide</option>
+                  <option value="article">Article</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label>URL</label><input type="url" id="resourceUrl" placeholder="https://..." required></div>
+              <div class="field"><label>Visibility</label>
+                <select id="resourceVisibility">
+                  <option value="all">Everyone (community + cohort)</option>
+                  <option value="cohort">Cohort members only</option>
+                </select>
+              </div>
+            </div>
+            <div class="field"><label>Description <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" id="resourceDescription" placeholder="What is this and when would someone use it"></div>
+            <button type="submit" class="btn btn-sm" style="align-self:flex-start;">Add Resource</button>
+          </form>
+          <table>
+            <thead><tr><th>Title</th><th>Type</th><th>Visibility</th></tr></thead>
+            <tbody id="resourcesTableBody"><tr class="empty-row"><td colspan="3">Select a chapter above.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
 </div>
 
 <script>
@@ -391,6 +547,16 @@
     }
   });
 
+  // VIEW SWITCHING (sidebar nav)
+  function switchView(view) {
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== `view-${view}`));
+  }
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  });
+  document.getElementById('overviewReviewLink').addEventListener('click', () => switchView('review'));
+
   function enterApp() {
     document.getElementById('loginScreen').classList.add('hidden');
     if (!['super_admin', 'chapter_admin'].includes(currentUser.role)) {
@@ -400,8 +566,55 @@
     document.getElementById('adminScreen').classList.remove('hidden');
     document.getElementById('adminUserLabel').textContent =
       `${currentUser.firstName || currentUser.email} · ${currentUser.role}`;
+    document.getElementById('overviewDateLabel').textContent =
+      `${new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' })} — everything at a glance.`;
+    switchView('overview');
     loadReviewQueue();
     loadChapters();
+  }
+
+  // OVERVIEW STATS
+  async function computeOverviewStats() {
+    document.getElementById('statChapters').textContent = allChapters.length;
+
+    let cohortsCount = 0;
+    let applicationsCount = 0;
+    const chapterRows = [];
+
+    for (const chapter of allChapters) {
+      let cohorts = allCohortsByChapter[chapter.id];
+      if (!cohorts) {
+        try {
+          const { data } = await apiFetch(`/v1/cohorts?chapterId=${encodeURIComponent(chapter.id)}`);
+          cohorts = data;
+          allCohortsByChapter[chapter.id] = data;
+        } catch (error) {
+          cohorts = [];
+        }
+      }
+      cohortsCount += cohorts.length;
+      chapterRows.push({ name: chapter.name, cohortCount: cohorts.length });
+
+      for (const cohort of cohorts) {
+        try {
+          const { data } = await apiFetch(`/v1/memberships?cohortId=${encodeURIComponent(cohort.id)}&status=applied`);
+          applicationsCount += data.length;
+        } catch (error) { /* skip - likely a chapter this admin can't view */ }
+      }
+    }
+
+    document.getElementById('statCohorts').textContent = cohortsCount;
+    document.getElementById('statApplications').textContent = applicationsCount;
+
+    const chaptersListEl = document.getElementById('overviewChaptersList');
+    chaptersListEl.innerHTML = chapterRows.length
+      ? chapterRows.map(c => `
+          <div class="panel-list-row">
+            <strong>${escapeHtml(c.name)}</strong>
+            <span class="meta">${c.cohortCount} cohort${c.cohortCount === 1 ? '' : 's'}</span>
+          </div>
+        `).join('')
+      : '<p class="sub">No chapters yet.</p>';
   }
 
   // REVIEW QUEUE
@@ -418,19 +631,31 @@
 
   async function loadReviewQueue() {
     const el = document.getElementById('reviewQueueList');
+    const previewEl = document.getElementById('overviewReviewPreview');
     el.innerHTML = 'Loading…';
     try {
       const { data } = await apiFetch('/v1/submissions?queue=1');
+      document.getElementById('statReviewQueue').textContent = data.length;
+
       if (data.length === 0) {
         el.innerHTML = '<p class="sub">Nothing pending right now.</p>';
+        previewEl.innerHTML = '<p class="sub">Nothing pending right now.</p>';
         return;
       }
       el.innerHTML = data.map(reviewItemHtml).join('');
       el.querySelectorAll('.review-decision-btn').forEach(btn => {
         btn.addEventListener('click', () => submitReview(btn.dataset.submissionId, btn.dataset.decision, btn));
       });
+
+      previewEl.innerHTML = data.slice(0, 5).map(s => `
+        <div class="panel-list-row">
+          <strong>${escapeHtml(s.first_name)} ${escapeHtml(s.last_name)}</strong>
+          <span class="meta">${escapeHtml(s.assignment_title)} · ${timeAgo(s.created_at)}</span>
+        </div>
+      `).join('');
     } catch (error) {
       el.innerHTML = `<p style="color:var(--error-text);">${escapeHtml(error.message)}</p>`;
+      previewEl.innerHTML = `<p style="color:var(--error-text); font-size:13px;">${escapeHtml(error.message)}</p>`;
     }
   }
 
@@ -507,6 +732,7 @@
       allChapters = data;
       renderChaptersTable(data);
       renderChapterSelects(data);
+      computeOverviewStats();
     } catch (error) {
       document.getElementById('chaptersTableBody').innerHTML =
         `<tr class="empty-row"><td colspan="2">${escapeHtml(error.message)}</td></tr>`;
