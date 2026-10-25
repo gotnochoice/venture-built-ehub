@@ -32,7 +32,7 @@
     --color-bright: #3EBD79;
     --color-bright-dark: #2DA863;
     --color-steel: #6B7268;
-    --bg-page: #F7F8F6;
+    --bg-page: #F9FAFB;
     --bg-card: #FFFFFF;
     --border-subtle: #E8EBE9;
     --text-primary: #0A0A0A;
@@ -581,6 +581,19 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9"/></svg>
           Progress Track
         </a>
+        <div class="sidebar-divider"></div>
+        <a href="#" class="sidebar-item" data-section="journey">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+          My Journey
+        </a>
+        <a href="#" class="sidebar-item" data-section="leaderboard">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z"/><path d="M7 6H4a2 2 0 002 4M17 6h3a2 2 0 01-2 4"/></svg>
+          Leaderboard
+        </a>
+        <a href="#" class="sidebar-item" data-section="pod">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/><path d="M12 11v4M8.5 16.2L5 17.5M15.5 16.2L19 17.5"/></svg>
+          My Pod
+        </a>
       </nav>
       <div class="sidebar-divider"></div>
       <div class="sidebar-user">
@@ -763,6 +776,11 @@
                   <input type="checkbox" id="profileOpenToCoBuild"> Open to co-build (show me as available)
                 </label>
               </div>
+              <div class="form-row" style="margin-bottom:10px; align-items:center;">
+                <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--text-secondary);">
+                  <input type="checkbox" id="profileLeaderboardOptIn"> Show me on the Leaderboard
+                </label>
+              </div>
               <button type="submit" class="btn-pill" style="width:auto; padding:11px 22px;">Save Profile</button>
               <span id="profileSaveNote" style="font-size:12px; color:var(--text-secondary); margin-left:10px;"></span>
             </form>
@@ -840,6 +858,62 @@
             <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBarFill" style="width:0%;"></div></div>
           </div>
           <div class="surface" id="progressWeekList">Loading…</div>
+        </div>
+
+        <!-- MY JOURNEY -->
+        <div id="journeySection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1>My Journey</h1>
+              <div class="sub">Your record of what you've built and done, Cohort assignments and self-logged milestones together.</div>
+            </div>
+          </div>
+          <div class="surface" style="padding: var(--spacing-lg); margin-bottom: var(--spacing-xl);">
+            <h3 style="font-size:14px; font-weight:700; margin-bottom:4px;">Log what you did</h3>
+            <div class="sub" style="margin-bottom:12px;">No one reviews this - it's your own record, and it's what builds your Leaderboard score.</div>
+            <form id="builderLogForm">
+              <textarea id="builderLogBody" class="search-input" style="margin-bottom:10px; min-height:70px; resize:vertical;" placeholder="What did you do? e.g. Talked to 5 potential users about the problem..." required></textarea>
+              <div class="form-row" style="margin-bottom:10px;">
+                <select id="builderLogMilestone" class="select-input">
+                  <option value="">Tag a milestone (optional)...</option>
+                  <option value="validated_problem">Validated a problem</option>
+                  <option value="talked_to_users">Talked to users</option>
+                  <option value="first_prototype">Built a first prototype</option>
+                  <option value="first_user">Got a first user</option>
+                  <option value="shipped">Shipped something</option>
+                  <option value="completed_resource">Completed a resource</option>
+                  <option value="other">Other</option>
+                </select>
+                <input type="url" id="builderLogEvidence" class="search-input" style="margin-bottom:0;" placeholder="Evidence link (optional)">
+              </div>
+              <button type="submit" class="btn-pill" style="width:auto; padding:11px 22px;">Post Entry</button>
+              <span id="builderLogNote" style="font-size:12px; color:var(--text-secondary); margin-left:10px;"></span>
+            </form>
+          </div>
+          <div class="surface" id="journeyFeed">Loading…</div>
+        </div>
+
+        <!-- LEADERBOARD -->
+        <div id="leaderboardSection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1>Leaderboard</h1>
+              <div class="sub">Rolling 90 days, effort only - logged milestones, approved assignments, and attendance. Opt in from the Member Directory to show up here.</div>
+            </div>
+          </div>
+          <div class="surface" id="leaderboardMine" style="margin-bottom: var(--spacing-xl); display:none;"></div>
+          <div class="surface" id="leaderboardList">Loading…</div>
+        </div>
+
+        <!-- MY POD -->
+        <div id="podSection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1>My Pod</h1>
+              <div class="sub">A small group of founders to build alongside, not just browse in the directory.</div>
+            </div>
+          </div>
+          <div class="surface" id="podContent">Loading…</div>
         </div>
       </div>
     </div>
@@ -1235,6 +1309,146 @@
       }).join('');
     } catch (error) {
       listEl.innerHTML = `<div class="module-row"><div><p style="color:var(--error-text);">${escapeHtml(error.message || 'Could not load progress.')}</p></div></div>`;
+    }
+  }
+
+  // MY JOURNEY (Builder Log + Cohort submissions, merged)
+  const MILESTONE_LABELS = {
+    validated_problem: 'Validated a problem', talked_to_users: 'Talked to users',
+    first_prototype: 'Built a first prototype', first_user: 'Got a first user',
+    shipped: 'Shipped something', completed_resource: 'Completed a resource', other: 'Milestone',
+  };
+
+  function formatDate(dateStr) {
+    return new Date(dateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  async function loadJourney() {
+    const feedEl = document.getElementById('journeyFeed');
+    feedEl.innerHTML = 'Loading…';
+    try {
+      const { data } = await apiFetch('/v1/profile?journey=1');
+      const logItems = (data.logEntries || []).map(e => ({
+        type: 'log',
+        date: e.created_at,
+        title: e.milestone_type ? MILESTONE_LABELS[e.milestone_type] || 'Update' : 'Update',
+        body: e.body,
+        evidenceUrl: e.evidence_url,
+      }));
+      const submissionItems = (data.submissions || []).map(s => {
+        const weekLabel = s.week_number === 99 ? 'Final' : `Week ${String(s.week_number).padStart(2, '0')}`;
+        return {
+          type: 'submission',
+          date: s.created_at,
+          title: `${weekLabel}: ${s.assignment_title}`,
+          body: s.content,
+          status: s.status,
+        };
+      });
+      const feed = [...logItems, ...submissionItems].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      if (feed.length === 0) {
+        feedEl.innerHTML = '<div class="module-row"><div><h3>Nothing logged yet</h3><p>Post your first entry above, or it\'ll fill in automatically as you submit Cohort assignments.</p></div></div>';
+        return;
+      }
+
+      feedEl.innerHTML = feed.map(item => `
+        <div class="module-row">
+          <div class="module-icon ${item.type === 'submission' ? 'done' : 'current'}">
+            ${item.type === 'submission'
+              ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>'
+              : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>'}
+          </div>
+          <div style="flex:1;">
+            <h3>${escapeHtml(item.title)} <span style="font-weight:400; color:var(--text-secondary); font-size:12px;">· ${formatDate(item.date)}</span></h3>
+            ${item.body ? `<p>${escapeHtml(item.body)}</p>` : ''}
+            ${item.evidenceUrl ? `<p><a href="${escapeHtml(item.evidenceUrl)}" target="_blank" rel="noopener">View evidence</a></p>` : ''}
+          </div>
+        </div>
+      `).join('');
+    } catch (error) {
+      feedEl.innerHTML = `<div class="module-row"><div><p style="color:var(--error-text);">${escapeHtml(error.message)}</p></div></div>`;
+    }
+  }
+
+  document.getElementById('builderLogForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const note = document.getElementById('builderLogNote');
+    note.textContent = 'Posting…';
+    try {
+      await apiFetch('/v1/builder-log', {
+        method: 'POST',
+        body: JSON.stringify({
+          body: document.getElementById('builderLogBody').value.trim(),
+          milestoneType: document.getElementById('builderLogMilestone').value || null,
+          evidenceUrl: document.getElementById('builderLogEvidence').value.trim() || null,
+        }),
+      });
+      note.textContent = 'Posted ✓';
+      document.getElementById('builderLogForm').reset();
+      loadJourney();
+    } catch (error) {
+      note.textContent = error.message || 'Could not post.';
+    }
+  });
+
+  // LEADERBOARD
+  async function loadLeaderboard() {
+    const listEl = document.getElementById('leaderboardList');
+    const mineEl = document.getElementById('leaderboardMine');
+    listEl.innerHTML = 'Loading…';
+    mineEl.style.display = 'none';
+    try {
+      const { data } = await apiFetch('/v1/leaderboard');
+      if (data.mine) {
+        mineEl.style.display = 'block';
+        mineEl.innerHTML = `
+          <div class="module-row">
+            <div class="module-icon current">#${data.mine.rank}</div>
+            <div><h3>Your rank</h3><p>${data.mine.score} point${data.mine.score === 1 ? '' : 's'} in the last 90 days</p></div>
+          </div>
+        `;
+      } else {
+        mineEl.style.display = 'block';
+        mineEl.innerHTML = '<div class="module-row"><div><h3>Not ranked yet</h3><p>Opt in from the Member Directory, then log some entries, to show up here.</p></div></div>';
+      }
+
+      if (data.top.length === 0) {
+        listEl.innerHTML = '<div class="module-row"><div><h3>No one on the board yet</h3></div></div>';
+        return;
+      }
+      listEl.innerHTML = data.top.map(r => `
+        <div class="module-row">
+          <div class="module-icon ${r.rank <= 3 ? 'done' : 'locked'}">#${r.rank}</div>
+          <div><h3>${escapeHtml(r.firstName)} ${escapeHtml(r.lastName)}</h3><p>${r.score} point${r.score === 1 ? '' : 's'}</p></div>
+        </div>
+      `).join('');
+    } catch (error) {
+      listEl.innerHTML = `<div class="module-row"><div><p style="color:var(--error-text);">${escapeHtml(error.message)}</p></div></div>`;
+    }
+  }
+
+  // MY POD
+  async function loadPod() {
+    const el = document.getElementById('podContent');
+    el.innerHTML = 'Loading…';
+    try {
+      const { data } = await apiFetch('/v1/pods');
+      if (!data) {
+        el.innerHTML = '<div class="module-row"><div><h3>Not in a pod yet</h3><p>An admin assigns pods - check back soon.</p></div></div>';
+        return;
+      }
+      el.innerHTML = `
+        <div class="module-row"><div><h3>${escapeHtml(data.name)}</h3><p>${data.members.length} member${data.members.length === 1 ? '' : 's'}</p></div></div>
+        ${data.members.map(m => `
+          <div class="module-row">
+            <div class="module-icon locked">${escapeHtml((m.first_name || '?')[0])}</div>
+            <div><h3>${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}</h3><p>${m.what_building ? escapeHtml(m.what_building) : 'Hasn\'t said what they\'re building yet'}</p></div>
+          </div>
+        `).join('')}
+      `;
+    } catch (error) {
+      el.innerHTML = `<div class="module-row"><div><p style="color:var(--error-text);">${escapeHtml(error.message)}</p></div></div>`;
     }
   }
 
@@ -1722,6 +1936,7 @@
         document.getElementById('profileStage').value = profile.stage || '';
         document.getElementById('profileAvailability').value = profile.availability || '';
         document.getElementById('profileOpenToCoBuild').checked = !!profile.open_to_co_build;
+        document.getElementById('profileLeaderboardOptIn').checked = !!profile.leaderboard_opt_in;
       }
     } catch (error) {
       // Non-fatal: profile editor just stays blank if this fails.
@@ -1747,6 +1962,7 @@
           stage: document.getElementById('profileStage').value || null,
           availability: document.getElementById('profileAvailability').value || null,
           openToCoBuild: document.getElementById('profileOpenToCoBuild').checked,
+          leaderboardOptIn: document.getElementById('profileLeaderboardOptIn').checked,
         }),
       });
       note.textContent = 'Saved ✓';
@@ -2021,6 +2237,9 @@
       if (section === 'events') loadEvents();
       if (section === 'resources') loadResources();
       if (section === 'progress') loadProgress();
+      if (section === 'journey') loadJourney();
+      if (section === 'leaderboard') loadLeaderboard();
+      if (section === 'pod') loadPod();
       closeSidebar();
     });
   });
