@@ -426,7 +426,20 @@
           <h1>Admit a Student</h1>
           <p class="view-sub">Look up a registered user by email, then admit them into a cohort directly (skips the application step).</p>
         </div>
+
         <div class="card">
+          <h2>Sync accepted applicants</h2>
+          <div class="sub">Anyone already marked "Accepted" on the marketing site's Cohort application who has since signed up on the eHub, but isn't in a cohort yet. New signups after being accepted are admitted automatically - this is a one-click catch-up for anyone who registered before that, or before this existed.</div>
+          <div class="field" style="max-width:320px; margin-bottom:14px;">
+            <label>Cohort to admit into</label>
+            <select id="syncAcceptedCohortSelect"><option value="">Select a cohort above first</option></select>
+          </div>
+          <div id="syncAcceptedAlert"></div>
+          <button type="button" class="btn btn-sm" id="syncAcceptedBtn">Sync Accepted Applicants</button>
+        </div>
+
+        <div class="card">
+          <h2>Admit by email</h2>
           <div class="field" style="max-width:320px; margin-bottom:14px;">
             <label>Cohort</label>
             <select id="admitCohortSelect"><option value="">Select a cohort above first</option></select>
@@ -822,6 +835,7 @@
       : '<option value="">No cohorts in this chapter yet</option>';
     document.getElementById('weeksCohortSelect').innerHTML = options;
     document.getElementById('admitCohortSelect').innerHTML = options;
+    document.getElementById('syncAcceptedCohortSelect').innerHTML = options;
     document.getElementById('applicationsCohortSelect').innerHTML = options;
     if (cohorts.length) loadWeeks(cohorts[0].id);
     if (cohorts.length) loadApplications(cohorts[0].id);
@@ -1172,6 +1186,35 @@
       btn.disabled = false;
     }
   }
+
+  // SYNC ACCEPTED APPLICANTS
+  document.getElementById('syncAcceptedBtn').addEventListener('click', async () => {
+    const alertBox = document.getElementById('syncAcceptedAlert');
+    const cohortId = document.getElementById('syncAcceptedCohortSelect').value;
+    const btn = document.getElementById('syncAcceptedBtn');
+    alertBox.innerHTML = '';
+    if (!cohortId) {
+      alertBox.innerHTML = alertHtml('error', 'Select a cohort first.');
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Syncing…';
+    try {
+      const { admitted } = await apiFetch('/v1/memberships', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'sync-accepted', cohortId }),
+      });
+      alertBox.innerHTML = admitted.length
+        ? alertHtml('success', `Admitted ${admitted.length}: ${admitted.map(a => escapeHtml(`${a.firstName} ${a.lastName}`)).join(', ')}`)
+        : alertHtml('success', 'Nothing to sync - everyone accepted who has signed up is already in a cohort.');
+      computeOverviewStats();
+    } catch (error) {
+      alertBox.innerHTML = alertHtml('error', error.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Sync Accepted Applicants';
+    }
+  });
 
   // ADMIT STUDENT
   document.getElementById('findUserBtn').addEventListener('click', async () => {

@@ -1,5 +1,6 @@
 const { getPool } = require('../../lib/db');
 const { generateToken, hashPassword, respondError, respondSuccess, applyCors } = require('../../lib/auth');
+const { admitIfAcceptedOnMarketingSite } = require('../../lib/ehub/memberships');
 const { v4: uuidv4 } = require('uuid');
 
 module.exports = async (req, res) => {
@@ -47,12 +48,21 @@ module.exports = async (req, res) => {
       await pool.query('UPDATE users SET chapter_id = $1 WHERE id = $2', [chapterId, userId]);
     }
 
-    const token = generateToken({ id: userId, email, role: 'community_member', chapterId });
+    // If this email already has an 'accepted' Cohort application on the
+    // marketing site (same database), admit them into a cohort right
+    // now instead of making an admin look them up and admit manually.
+    let role = 'community_member';
+    if (chapterId) {
+      const admitResult = await admitIfAcceptedOnMarketingSite(pool, { id: userId, email, chapterId });
+      if (admitResult) role = 'cohort_member';
+    }
+
+    const token = generateToken({ id: userId, email, role, chapterId });
 
     respondSuccess(res, 201, {
       message: 'User registered successfully',
       token,
-      user: { id: userId, email, firstName, lastName, role: 'community_member', chapterId }
+      user: { id: userId, email, firstName, lastName, role, chapterId }
     });
   } catch (error) {
     console.error(error);
