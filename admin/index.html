@@ -253,6 +253,16 @@
         Admit a Student
       </button>
 
+      <div class="nav-section-label">Community</div>
+      <button type="button" class="nav-item" data-view="pods">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/><path d="M12 11v4M8.5 16.2L5 17.5M15.5 16.2L19 17.5"/></svg>
+        Pods
+      </button>
+      <button type="button" class="nav-item" data-view="spotlights">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+        Spotlights
+      </button>
+
       <div class="nav-section-label">Program</div>
       <button type="button" class="nav-item" data-view="review">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
@@ -493,6 +503,75 @@
           <table>
             <thead><tr><th>Title</th><th>Type</th><th>Visibility</th></tr></thead>
             <tbody id="resourcesTableBody"><tr class="empty-row"><td colspan="3">Select a chapter above.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PODS -->
+      <div id="view-pods" class="view hidden">
+        <div class="view-head">
+          <h1>Pods</h1>
+          <p class="view-sub">Small peer groups (4-6) so self-paced Club members have specific people, not just a directory.</p>
+        </div>
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:18px;">
+            <label>Chapter</label>
+            <select id="podsChapterSelect"></select>
+          </div>
+          <div id="podFormAlert"></div>
+          <form id="podForm" class="inline-form">
+            <div class="field"><label>Pod name</label><input type="text" id="podName" placeholder="e.g. Pod 1" required></div>
+            <button type="submit" class="btn btn-sm">Create Pod</button>
+          </form>
+          <table>
+            <thead><tr><th>Pod</th><th>Members</th><th></th></tr></thead>
+            <tbody id="podsTableBody"><tr class="empty-row"><td colspan="3">Select a chapter above.</td></tr></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Manage pod members</h2>
+          <div class="sub">Pick a pod above, then add or remove members by email.</div>
+          <div class="field" style="max-width:320px; margin-bottom:14px;">
+            <label>Pod</label>
+            <select id="podMemberPodSelect"><option value="">Select a pod from the table above first</option></select>
+          </div>
+          <div id="podMemberAlert"></div>
+          <div class="inline-form">
+            <div class="field"><label>Student email</label><input type="email" id="podMemberEmail" placeholder="student@example.com"></div>
+            <button type="button" class="btn btn-outline btn-sm" id="podAddMemberBtn">Add to Pod</button>
+          </div>
+          <div id="podMembersList"></div>
+        </div>
+      </div>
+
+      <!-- SPOTLIGHTS -->
+      <div id="view-spotlights" class="view hidden">
+        <div class="view-head">
+          <h1>Spotlights</h1>
+          <p class="view-sub">Pick a member to feature on the website or social media, and track the outreach.</p>
+        </div>
+        <div class="card">
+          <h2>Pick a member</h2>
+          <div class="field" style="max-width:320px; margin-bottom:14px;">
+            <label>Student email</label>
+            <div class="inline-form" style="margin-bottom:0;">
+              <div class="field" style="margin-bottom:0;"><input type="email" id="spotlightEmail" placeholder="student@example.com"></div>
+              <button type="button" class="btn btn-outline btn-sm" id="spotlightFindBtn">Find</button>
+            </div>
+          </div>
+          <div id="spotlightFoundUserBox"></div>
+          <div id="spotlightFormAlert"></div>
+        </div>
+
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:18px;">
+            <label>Chapter</label>
+            <select id="spotlightsChapterSelect"></select>
+          </div>
+          <table>
+            <thead><tr><th>Member</th><th>Note</th><th>Status</th><th></th></tr></thead>
+            <tbody id="spotlightsTableBody"><tr class="empty-row"><td colspan="4">Select a chapter above.</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -767,8 +846,12 @@
       : '<option value="">No chapters yet</option>';
     document.getElementById('cohortChapterSelect').innerHTML = options;
     document.getElementById('resourcesChapterSelect').innerHTML = options;
+    document.getElementById('podsChapterSelect').innerHTML = options;
+    document.getElementById('spotlightsChapterSelect').innerHTML = options;
     if (chapters.length) loadCohorts(chapters[0].id);
     if (chapters.length) loadResources(chapters[0].id);
+    if (chapters.length) loadPods(chapters[0].id);
+    if (chapters.length) loadSpotlights(chapters[0].id);
   }
 
   document.getElementById('chapterForm').addEventListener('submit', async (e) => {
@@ -1327,6 +1410,249 @@
       alertBox.innerHTML = alertHtml('error', error.message);
     }
   });
+
+  // PODS
+  let currentPodId = null;
+
+  document.getElementById('podsChapterSelect').addEventListener('change', (e) => {
+    if (e.target.value) loadPods(e.target.value);
+  });
+
+  async function loadPods(chapterId) {
+    const body = document.getElementById('podsTableBody');
+    body.innerHTML = '<tr class="empty-row"><td colspan="3">Loading…</td></tr>';
+    try {
+      const { data } = await apiFetch(`/v1/pods?chapterId=${encodeURIComponent(chapterId)}`);
+      renderPodsTable(data);
+    } catch (error) {
+      body.innerHTML = `<tr class="empty-row"><td colspan="3">${escapeHtml(error.message)}</td></tr>`;
+    }
+  }
+
+  function renderPodsTable(pods) {
+    const body = document.getElementById('podsTableBody');
+    const select = document.getElementById('podMemberPodSelect');
+    if (pods.length === 0) {
+      body.innerHTML = '<tr class="empty-row"><td colspan="3">No pods in this chapter yet.</td></tr>';
+      select.innerHTML = '<option value="">No pods yet</option>';
+      return;
+    }
+    body.innerHTML = pods.map(p => `
+      <tr>
+        <td>${escapeHtml(p.name)}</td>
+        <td>${p.member_count}</td>
+        <td><button class="btn btn-outline btn-sm" data-manage-pod="${p.id}">Manage</button></td>
+      </tr>
+    `).join('');
+    select.innerHTML = pods.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+    body.querySelectorAll('[data-manage-pod]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        select.value = btn.dataset.managePod;
+        currentPodId = btn.dataset.managePod;
+        loadPodMembers(currentPodId);
+      });
+    });
+    if (!currentPodId) {
+      currentPodId = pods[0].id;
+      select.value = currentPodId;
+      loadPodMembers(currentPodId);
+    }
+  }
+
+  document.getElementById('podMemberPodSelect').addEventListener('change', (e) => {
+    currentPodId = e.target.value;
+    if (currentPodId) loadPodMembers(currentPodId);
+  });
+
+  async function loadPodMembers(podId) {
+    const el = document.getElementById('podMembersList');
+    el.innerHTML = 'Loading…';
+    try {
+      const { data } = await apiFetch(`/v1/pods?podId=${encodeURIComponent(podId)}`);
+      if (data.members.length === 0) {
+        el.innerHTML = '<p class="sub">No members in this pod yet.</p>';
+        return;
+      }
+      el.innerHTML = data.members.map(m => `
+        <div class="session-row">
+          <div>
+            <div>${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}</div>
+            <div class="meta">${escapeHtml(m.email)}</div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm pod-remove-member-btn" data-user-id="${m.id}">Remove</button>
+        </div>
+      `).join('');
+      el.querySelectorAll('.pod-remove-member-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          try {
+            await apiFetch('/v1/pods', {
+              method: 'POST',
+              body: JSON.stringify({ action: 'remove-member', podId, userId: btn.dataset.userId }),
+            });
+            loadPodMembers(podId);
+            loadPods(document.getElementById('podsChapterSelect').value);
+          } catch (error) {
+            btn.disabled = false;
+            alert(error.message);
+          }
+        });
+      });
+    } catch (error) {
+      el.innerHTML = `<span style="color:var(--error-text);">${escapeHtml(error.message)}</span>`;
+    }
+  }
+
+  document.getElementById('podForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const chapterId = document.getElementById('podsChapterSelect').value;
+    document.getElementById('podFormAlert').innerHTML = '';
+    if (!chapterId) {
+      document.getElementById('podFormAlert').innerHTML = alertHtml('error', 'Select a chapter first.');
+      return;
+    }
+    try {
+      await apiFetch('/v1/pods', {
+        method: 'POST',
+        body: JSON.stringify({ chapterId, name: document.getElementById('podName').value }),
+      });
+      document.getElementById('podForm').reset();
+      document.getElementById('podFormAlert').innerHTML = alertHtml('success', 'Pod created.');
+      loadPods(chapterId);
+    } catch (error) {
+      document.getElementById('podFormAlert').innerHTML = alertHtml('error', error.message);
+    }
+  });
+
+  document.getElementById('podAddMemberBtn').addEventListener('click', async () => {
+    const alertBox = document.getElementById('podMemberAlert');
+    const email = document.getElementById('podMemberEmail').value.trim();
+    alertBox.innerHTML = '';
+    if (!currentPodId) {
+      alertBox.innerHTML = alertHtml('error', 'Select a pod first.');
+      return;
+    }
+    if (!email) return;
+    try {
+      const { data: foundUser } = await apiFetch(`/v1/users?email=${encodeURIComponent(email)}`);
+      if (!foundUser) {
+        alertBox.innerHTML = alertHtml('error', 'No registered user with that email yet.');
+        return;
+      }
+      await apiFetch('/v1/pods', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'add-member', podId: currentPodId, userId: foundUser.id }),
+      });
+      alertBox.innerHTML = alertHtml('success', `${foundUser.first_name} added to the pod.`);
+      document.getElementById('podMemberEmail').value = '';
+      loadPods(document.getElementById('podsChapterSelect').value);
+    } catch (error) {
+      alertBox.innerHTML = alertHtml('error', error.message);
+    }
+  });
+
+  // SPOTLIGHTS
+  let foundSpotlightUser = null;
+
+  document.getElementById('spotlightsChapterSelect').addEventListener('change', (e) => {
+    if (e.target.value) loadSpotlights(e.target.value);
+  });
+
+  async function loadSpotlights(chapterId) {
+    const body = document.getElementById('spotlightsTableBody');
+    body.innerHTML = '<tr class="empty-row"><td colspan="4">Loading…</td></tr>';
+    try {
+      const { data } = await apiFetch(`/v1/spotlights?chapterId=${encodeURIComponent(chapterId)}`);
+      renderSpotlightsTable(data);
+    } catch (error) {
+      body.innerHTML = `<tr class="empty-row"><td colspan="4">${escapeHtml(error.message)}</td></tr>`;
+    }
+  }
+
+  const SPOTLIGHT_STATUSES = ['picked', 'contacted', 'published'];
+
+  function renderSpotlightsTable(spotlights) {
+    const body = document.getElementById('spotlightsTableBody');
+    if (spotlights.length === 0) {
+      body.innerHTML = '<tr class="empty-row"><td colspan="4">No spotlights yet.</td></tr>';
+      return;
+    }
+    body.innerHTML = spotlights.map(s => `
+      <tr>
+        <td>${escapeHtml(s.first_name)} ${escapeHtml(s.last_name)}</td>
+        <td>${escapeHtml(s.note || '—')}</td>
+        <td>${escapeHtml(s.status)}</td>
+        <td>
+          <select class="spotlight-status-select" data-id="${s.id}" style="padding:6px 8px; border-radius:7px; border:1.5px solid var(--border-subtle); background:var(--bg-page); color:var(--text-primary);">
+            ${SPOTLIGHT_STATUSES.map(st => `<option value="${st}" ${st === s.status ? 'selected' : ''}>${st}</option>`).join('')}
+          </select>
+        </td>
+      </tr>
+    `).join('');
+    body.querySelectorAll('.spotlight-status-select').forEach(sel => {
+      sel.addEventListener('change', async () => {
+        try {
+          await apiFetch('/v1/spotlights', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'update-status', id: sel.dataset.id, status: sel.value }),
+          });
+        } catch (error) {
+          alert(error.message);
+        }
+      });
+    });
+  }
+
+  document.getElementById('spotlightFindBtn').addEventListener('click', async () => {
+    const email = document.getElementById('spotlightEmail').value.trim();
+    document.getElementById('spotlightFormAlert').innerHTML = '';
+    document.getElementById('spotlightFoundUserBox').innerHTML = '';
+    foundSpotlightUser = null;
+    if (!email) return;
+    try {
+      const { data } = await apiFetch(`/v1/users?email=${encodeURIComponent(email)}`);
+      if (!data) {
+        document.getElementById('spotlightFoundUserBox').innerHTML =
+          '<p style="color:var(--text-secondary); font-size:13.5px;">No registered user with that email yet.</p>';
+        return;
+      }
+      foundSpotlightUser = data;
+      document.getElementById('spotlightFoundUserBox').innerHTML = `
+        <div style="padding:12px 14px; background:var(--bg-page); border-radius:9px; margin-top:4px;">
+          <strong>${escapeHtml(data.first_name)} ${escapeHtml(data.last_name)}</strong>
+          <div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">${escapeHtml(data.email)}</div>
+          <div class="field"><label>Note <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" id="spotlightNote" placeholder="Why this person"></div>
+          <button class="btn btn-sm" id="spotlightCreateBtn" style="margin-top:8px;">Add to Spotlights</button>
+        </div>
+      `;
+      document.getElementById('spotlightCreateBtn').addEventListener('click', createSpotlight);
+    } catch (error) {
+      document.getElementById('spotlightFormAlert').innerHTML = alertHtml('error', error.message);
+    }
+  });
+
+  async function createSpotlight() {
+    const alertBox = document.getElementById('spotlightFormAlert');
+    alertBox.innerHTML = '';
+    if (!foundSpotlightUser) return;
+    try {
+      await apiFetch('/v1/spotlights', {
+        method: 'POST',
+        body: JSON.stringify({
+          userId: foundSpotlightUser.id,
+          note: document.getElementById('spotlightNote').value || null,
+        }),
+      });
+      alertBox.innerHTML = alertHtml('success', `${foundSpotlightUser.first_name} added to Spotlights.`);
+      document.getElementById('spotlightFoundUserBox').innerHTML = '';
+      document.getElementById('spotlightEmail').value = '';
+      foundSpotlightUser = null;
+      const chapterId = document.getElementById('spotlightsChapterSelect').value;
+      if (chapterId) loadSpotlights(chapterId);
+    } catch (error) {
+      alertBox.innerHTML = alertHtml('error', error.message);
+    }
+  }
 
   // RESTORE SESSION
   window.addEventListener('load', () => {

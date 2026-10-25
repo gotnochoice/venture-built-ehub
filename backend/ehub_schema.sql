@@ -239,6 +239,62 @@ CREATE INDEX IF NOT EXISTS idx_memberships_cohort ON memberships(cohort_id);
 CREATE INDEX IF NOT EXISTS idx_memberships_user ON memberships(user_id);
 CREATE INDEX IF NOT EXISTS idx_users_chapter ON users(chapter_id);
 
+-- Club/Cohort accountability loop, leaderboard, spotlight, and pods
+-- (Member and Admin Plan, 25 Oct 2026). Club members are self-paced -
+-- no weeks to hang a tracker on - so they log their own progress
+-- instead of submitting graded assignments. This feeds the same
+-- "journey" view as Cohort submissions, and both feed the leaderboard.
+CREATE TABLE IF NOT EXISTS builder_log_entries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  milestone_type VARCHAR(50), -- validated_problem, talked_to_users, first_prototype, first_user, shipped, completed_resource, other
+  evidence_url VARCHAR(500),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_builder_log_user ON builder_log_entries(user_id);
+CREATE INDEX IF NOT EXISTS idx_builder_log_created ON builder_log_entries(created_at);
+
+-- Opt-in, not scored by venture size - effort only (Builder Log entries,
+-- submissions, attendance). Computed on read from the tables above, not
+-- stored, so there's no score to keep in sync.
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS leaderboard_opt_in BOOLEAN DEFAULT false;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS is_public BOOLEAN DEFAULT false;
+-- reserved for the public /profile/x layer being considered separately -
+-- not read or exposed anywhere yet.
+
+-- Admin picks a member to feature on the website/social, tracks the
+-- outreach, same idea as a content pipeline (picked -> contacted -> published).
+CREATE TABLE IF NOT EXISTS spotlights (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  note TEXT,
+  status VARCHAR(50) DEFAULT 'picked', -- picked, contacted, published
+  picked_by UUID REFERENCES users(id),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_spotlights_status ON spotlights(status);
+
+-- Small peer groups (4-6) for Club members, from the original spec's IA
+-- (Network -> "Pods of 4-6 founders"), never built. Chapter-scoped;
+-- admin assigns members for now (self-serve join can come later).
+CREATE TABLE IF NOT EXISTS pods (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  chapter_id UUID NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+  name VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS pod_members (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  pod_id UUID NOT NULL REFERENCES pods(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(pod_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_pod_members_pod ON pod_members(pod_id);
+CREATE INDEX IF NOT EXISTS idx_pod_members_user ON pod_members(user_id);
+
 -- Seed the master curriculum from EHUB_SPEC.md section 4. Safe to re-run.
 INSERT INTO curriculum_weeks (week_number, title, format) VALUES
   (1,  'Kickoff and co-builders', 'masterclass'),
