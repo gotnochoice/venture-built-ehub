@@ -7,7 +7,7 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
 <script>
   (function () {
     try {
@@ -39,6 +39,11 @@
     --radius-md: 12px;
     --radius-full: 999px;
     --font-family: 'Montserrat', sans-serif;
+    --font-display: 'Fraunces', 'Montserrat', serif;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --shadow-card-rest: 0 1px 2px rgba(10,10,10,0.03), 0 1px 1px rgba(10,10,10,0.02);
+    --shadow-card-hover: 0 6px 16px rgba(10,10,10,0.07), 0 2px 4px rgba(10,10,10,0.04);
+    --shadow-accent: 0 6px 18px rgba(62,189,121,0.28), 0 1px 2px rgba(10,10,10,0.06);
   }
   :root[data-theme="dark"] {
     --bg-page: #0A0A0A;
@@ -50,6 +55,9 @@
     --error-bg: #2A1414;
     --error-text: #F87171;
     --error-border: #7F1D1D;
+    --shadow-card-rest: 0 1px 2px rgba(0,0,0,0.3), 0 1px 1px rgba(0,0,0,0.2);
+    --shadow-card-hover: 0 8px 20px rgba(0,0,0,0.4), 0 2px 6px rgba(0,0,0,0.3);
+    --shadow-accent: 0 6px 18px rgba(62,189,121,0.22), 0 1px 2px rgba(0,0,0,0.3);
     --success-bg: #122A1B;
     --success-text: #60D18F;
     --success-border: #1F6B42;
@@ -94,8 +102,8 @@
   .field input, .field select { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border-subtle); border-radius: 9px; font-size: 14px; background: var(--bg-page); color: var(--text-primary); }
   .field input:focus, .field select:focus { outline: none; border-color: var(--color-bright); background: var(--color-white, #fff); }
 
-  .btn { padding: 11px 20px; border-radius: var(--radius-full); font-weight: 700; font-size: 13.5px; cursor: pointer; border: none; background: var(--color-bright); color: #000; transition: background 0.15s; }
-  .btn:hover { background: var(--color-bright-dark); }
+  .btn { padding: 11px 20px; border-radius: var(--radius-full); font-weight: 700; font-size: 13.5px; cursor: pointer; border: none; background: var(--color-bright); color: #000; box-shadow: var(--shadow-accent); transition: background 0.15s, transform 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out); }
+  .btn:hover { background: var(--color-bright-dark); transform: translateY(-1px); box-shadow: 0 8px 22px rgba(62,189,121,0.34), 0 1px 2px rgba(10,10,10,0.06); }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .btn-outline { background: transparent; color: var(--color-forest); border: 1.5px solid var(--color-forest); }
   .btn-outline:hover { background: var(--color-forest); color: #fff; }
@@ -134,14 +142,16 @@
 
   main { max-width: 1120px; width: 100%; margin: 0 auto; padding: 32px 28px 80px; }
   .view-head { margin-bottom: 24px; }
-  .view-head h1 { font-size: 23px; font-weight: 800; margin-bottom: 4px; }
+  .view-head h1 { font-family: var(--font-display); font-size: 25px; font-weight: 600; margin-bottom: 4px; letter-spacing: -0.01em; }
+  :focus-visible { outline: 2px solid var(--color-bright); outline-offset: 2px; border-radius: 4px; }
   .view-head .view-sub { color: var(--text-secondary); font-size: 13.5px; }
 
   .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
-  .stat-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 18px 20px; display: flex; align-items: center; gap: 14px; }
+  .stat-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 18px 20px; display: flex; align-items: center; gap: 14px; box-shadow: var(--shadow-card-rest); transition: box-shadow 0.2s var(--ease-out), transform 0.2s var(--ease-out); }
+  .stat-card:hover { box-shadow: var(--shadow-card-hover); transform: translateY(-2px); }
   .stat-card .stat-icon { width: 40px; height: 40px; border-radius: 10px; background: rgba(62,189,121,0.12); color: var(--color-bright-dark); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .stat-card .stat-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 3px; }
-  .stat-card .stat-value { font-size: 22px; font-weight: 800; line-height: 1; }
+  .stat-card .stat-value { font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: 1; letter-spacing: -0.01em; }
 
   .overview-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
   .panel-list-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-subtle); font-size: 13.5px; }
@@ -151,7 +161,7 @@
   [data-theme="dark"] .panel-link-btn { color: var(--color-bright); }
 
   .view { }
-  .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 24px; margin-bottom: 20px; }
+  .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow-card-rest); }
   .card h2 { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
   .card > .sub { color: var(--text-secondary); font-size: 13px; margin-bottom: 18px; }
 
