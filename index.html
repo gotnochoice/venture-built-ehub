@@ -584,6 +584,14 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/><path d="M12 11v4M8.5 16.2L5 17.5M15.5 16.2L19 17.5"/></svg>
           My Pod
         </a>
+        <a href="#" class="sidebar-item" data-section="messages">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          Messages
+        </a>
+        <a href="#" class="sidebar-item" data-section="announcements">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a2 2 0 11-3.2 2.4"/></svg>
+          Announcements
+        </a>
       </nav>
       <div class="sidebar-divider"></div>
       <div class="sidebar-user">
@@ -913,6 +921,38 @@
             </div>
           </div>
           <div class="surface" id="podContent">Loading…</div>
+        </div>
+
+        <!-- MESSAGES -->
+        <div id="messagesSection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1>Messages</h1>
+              <div class="sub">Chat with people you're connected with, and your pod. No one else can see these.</div>
+            </div>
+          </div>
+          <div class="surface" style="padding: var(--spacing-lg); margin-bottom: var(--spacing-xl);">
+            <label style="font-size:13px; font-weight:700; display:block; margin-bottom:8px;">Conversation</label>
+            <select id="messageThreadSelect" class="select-input" style="margin-bottom:0;"><option value="">No conversations yet</option></select>
+          </div>
+          <div class="surface" id="messageThreadList" style="padding: var(--spacing-lg); margin-bottom: var(--spacing-lg); max-height: 420px; overflow-y:auto;">
+            Connect with someone in the Member Directory, or wait for a pod, to start a conversation.
+          </div>
+          <form id="messageSendForm" style="display:flex; gap: var(--spacing-md); margin-bottom:0;">
+            <input type="text" id="messageBody" class="search-input" style="margin-bottom:0; flex:1;" placeholder="Type a message..." autocomplete="off">
+            <button type="submit" class="btn-pill" style="width:auto; padding:11px 22px; flex-shrink:0;">Send</button>
+          </form>
+        </div>
+
+        <!-- ANNOUNCEMENTS -->
+        <div id="announcementsSection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1>Announcements</h1>
+              <div class="sub">Updates from the Venture Built team.</div>
+            </div>
+          </div>
+          <div class="surface" id="announcementsFeed">Loading…</div>
         </div>
       </div>
     </div>
@@ -1524,6 +1564,129 @@
           </div>
         `).join('')}
       `;
+    } catch (error) {
+      el.innerHTML = `<div class="module-row"><div><p style="color:var(--error-text);">${escapeHtml(error.message)}</p></div></div>`;
+    }
+  }
+
+  // MESSAGES (DMs with accepted connections, plus a pod thread)
+  let currentThread = null; // { type: 'dm'|'pod', id, label }
+  let messagePollTimer = null;
+
+  function stopMessagePolling() {
+    if (messagePollTimer) {
+      clearInterval(messagePollTimer);
+      messagePollTimer = null;
+    }
+  }
+
+  async function loadMessagesSection() {
+    const select = document.getElementById('messageThreadSelect');
+    select.innerHTML = '<option value="">Loading…</option>';
+    try {
+      const [{ data: received }, { data: sent }, { data: pod }] = await Promise.all([
+        apiFetch('/v1/connections?box=received'),
+        apiFetch('/v1/connections?box=sent'),
+        apiFetch('/v1/pods'),
+      ]);
+      const accepted = [...received, ...sent].filter(c => c.status === 'accepted');
+      const threads = accepted.map(c => ({
+        type: 'dm', id: c.other_user_id, label: `${c.first_name} ${c.last_name}`,
+      }));
+      if (pod) threads.unshift({ type: 'pod', id: pod.id, label: `Pod: ${pod.name}` });
+
+      if (threads.length === 0) {
+        select.innerHTML = '<option value="">No conversations yet</option>';
+        document.getElementById('messageThreadList').innerHTML =
+          'Connect with someone in the Member Directory, or wait for a pod, to start a conversation.';
+        return;
+      }
+
+      select.innerHTML = threads.map((t, i) => `<option value="${i}">${escapeHtml(t.label)}</option>`).join('');
+      select.dataset.threads = JSON.stringify(threads);
+      currentThread = threads[0];
+      loadThread();
+      stopMessagePolling();
+      messagePollTimer = setInterval(loadThread, 8000);
+    } catch (error) {
+      select.innerHTML = '<option value="">Could not load conversations</option>';
+    }
+  }
+
+  document.getElementById('messageThreadSelect').addEventListener('change', (e) => {
+    const threads = JSON.parse(e.target.dataset.threads || '[]');
+    currentThread = threads[Number(e.target.value)] || null;
+    loadThread();
+  });
+
+  async function loadThread() {
+    const listEl = document.getElementById('messageThreadList');
+    if (!currentThread) return;
+    try {
+      const query = currentThread.type === 'pod'
+        ? `podId=${encodeURIComponent(currentThread.id)}`
+        : `withUserId=${encodeURIComponent(currentThread.id)}`;
+      const { data } = await apiFetch(`/v1/messages?${query}`);
+      if (data.length === 0) {
+        listEl.innerHTML = '<p style="color:var(--text-secondary); font-size:13px;">No messages yet - say hello.</p>';
+        return;
+      }
+      listEl.innerHTML = data.map(m => {
+        const isMe = m.sender_id === currentUser.id;
+        const senderLabel = isMe ? 'You' : (m.first_name ? `${m.first_name} ${m.last_name}` : currentThread.label);
+        return `
+          <div style="margin-bottom:12px;">
+            <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:2px;">
+              ${escapeHtml(senderLabel)} · ${new Date(m.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+            </div>
+            <div style="font-size:13.5px; background: ${isMe ? 'rgba(62,189,121,0.14)' : 'var(--bg-page)'}; border-radius: 10px; padding: 8px 12px; display:inline-block; max-width: 100%;">${escapeHtml(m.body)}</div>
+          </div>
+        `;
+      }).join('');
+      listEl.scrollTop = listEl.scrollHeight;
+    } catch (error) {
+      listEl.innerHTML = `<p style="color:var(--error-text); font-size:13px;">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  document.getElementById('messageSendForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('messageBody');
+    const body = input.value.trim();
+    if (!body || !currentThread) return;
+    try {
+      await apiFetch('/v1/messages', {
+        method: 'POST',
+        body: JSON.stringify(
+          currentThread.type === 'pod' ? { podId: currentThread.id, body } : { toUserId: currentThread.id, body }
+        ),
+      });
+      input.value = '';
+      loadThread();
+    } catch (error) {
+      alert(error.message || 'Could not send that message.');
+    }
+  });
+
+  // ANNOUNCEMENTS (member-facing feed)
+  async function loadAnnouncementsFeed() {
+    const el = document.getElementById('announcementsFeed');
+    el.innerHTML = 'Loading…';
+    try {
+      const { data } = await apiFetch('/v1/announcements');
+      if (data.length === 0) {
+        el.innerHTML = '<div class="module-row"><div><h3>No announcements yet</h3></div></div>';
+        return;
+      }
+      el.innerHTML = data.map(a => `
+        <div class="module-row">
+          <div class="module-icon locked"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/></svg></div>
+          <div>
+            <h3>${escapeHtml(a.title)} <span style="font-weight:400; color:var(--text-secondary); font-size:12px;">· ${new Date(a.created_at).toLocaleDateString()}</span></h3>
+            <p>${escapeHtml(a.body)}</p>
+          </div>
+        </div>
+      `).join('');
     } catch (error) {
       el.innerHTML = `<div class="module-row"><div><p style="color:var(--error-text);">${escapeHtml(error.message)}</p></div></div>`;
     }
@@ -2317,6 +2480,9 @@
       if (section === 'journey') loadJourney();
       if (section === 'leaderboard') loadLeaderboard();
       if (section === 'pod') loadPod();
+      if (section === 'messages') loadMessagesSection();
+      else stopMessagePolling();
+      if (section === 'announcements') loadAnnouncementsFeed();
       closeSidebar();
     });
   });
