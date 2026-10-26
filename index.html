@@ -275,6 +275,20 @@
 
   .surface { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-card-rest); }
 
+  /* Skeleton loading state */
+  .skel-group { padding: var(--spacing-lg); display: flex; flex-direction: column; gap: var(--spacing-lg); }
+  .skel-row { display: flex; align-items: center; gap: var(--spacing-md); }
+  .skel-dot, .skel-bar {
+    background: linear-gradient(90deg, var(--border-subtle) 25%, var(--bg-elevated, #EFF1EE) 50%, var(--border-subtle) 75%);
+    background-size: 200% 100%;
+    animation: skel-shimmer 1.4s ease-in-out infinite;
+    border-radius: var(--radius-full);
+  }
+  .skel-dot { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; }
+  .skel-bar { height: 13px; }
+  @keyframes skel-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .skel-dot, .skel-bar { animation: none; } }
+
   /* CHAT (Messages section) */
   .chat-shell { display: flex; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; height: 600px; box-shadow: var(--shadow-card-rest); }
   .chat-sidebar { width: 280px; flex-shrink: 0; border-right: 1px solid var(--border-subtle); overflow-y: auto; }
@@ -688,7 +702,7 @@
           <div class="up-next" id="nextStepCard">
             <div>
               <div class="up-next-label" id="nextStepLabel">Your Next Step</div>
-              <div class="up-next-title" id="nextStepTitle">Loading…</div>
+              <div class="up-next-title" id="nextStepTitle"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
               <div class="up-next-meta" id="nextStepMeta"></div>
             </div>
             <button class="btn-pill hidden" id="nextStepAction">View</button>
@@ -733,7 +747,7 @@
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
                 Upcoming Sessions
               </div>
-              <div class="surface" id="dashboardSessions">Loading…</div>
+              <div class="surface" id="dashboardSessions"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
             </div>
 
             <div class="section">
@@ -741,7 +755,7 @@
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M8 12l-2 2a3 3 0 004 4l2-2"/><path d="M16 12l2-2a3 3 0 00-4-4l-2 2"/></svg>
                 Co-Builder Requests
               </div>
-              <div class="surface" id="dashboardCoBuilders">Loading…</div>
+              <div class="surface" id="dashboardCoBuilders"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
             </div>
           </div>
         </div>
@@ -788,7 +802,7 @@
               <div class="sub">Your startup profile, your team, and your pitch deck taking shape.</div>
             </div>
           </div>
-          <div id="ventureContent">Loading…</div>
+          <div id="ventureContent"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
 
         <!-- DIRECTORY -->
@@ -867,7 +881,7 @@
             </select>
             <button type="button" class="filter-pill" id="filterOpenToCoBuild">Open to co-build only</button>
           </div>
-          <div class="card-grid" id="directoryGrid">Loading…</div>
+          <div class="card-grid" id="directoryGrid"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
 
         <!-- EVENTS -->
@@ -882,7 +896,7 @@
             <button class="filter-pill active" data-events-filter="upcoming">Upcoming</button>
             <button class="filter-pill" data-events-filter="past">Past Sessions</button>
           </div>
-          <div class="surface" id="eventsList">Loading…</div>
+          <div class="surface" id="eventsList"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
 
         <!-- RESOURCES -->
@@ -899,7 +913,7 @@
             <button class="filter-pill" data-resource-filter="template">Templates</button>
             <button class="filter-pill" data-resource-filter="guide">Guides</button>
           </div>
-          <div class="card-grid" id="resourcesGrid">Loading…</div>
+          <div class="card-grid" id="resourcesGrid"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
 
         <!-- PROGRESS -->
@@ -917,7 +931,7 @@
             </div>
             <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBarFill" style="width:0%;"></div></div>
           </div>
-          <div class="surface" id="progressWeekList">Loading…</div>
+          <div class="surface" id="progressWeekList"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
 
         <!-- MY JOURNEY -->
@@ -950,7 +964,7 @@
               <span id="builderLogNote" style="font-size:12px; color:var(--text-secondary); margin-left:10px;"></span>
             </form>
           </div>
-          <div class="surface" id="journeyFeed">Loading…</div>
+          <div class="surface" id="journeyFeed"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
 
         <!-- LEADERBOARD -->
@@ -962,7 +976,7 @@
             </div>
           </div>
           <div class="surface" id="leaderboardMine" style="margin-bottom: var(--spacing-xl); display:none;"></div>
-          <div class="surface" id="leaderboardList">Loading…</div>
+          <div class="surface" id="leaderboardList"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
 
         <!-- MY POD -->
@@ -973,7 +987,7 @@
               <div class="sub">A small group of founders to build alongside, not just browse in the directory.</div>
             </div>
           </div>
-          <div class="surface" id="podContent">Loading…</div>
+          <div class="surface" id="podContent"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
 
         <!-- MESSAGES -->
@@ -985,7 +999,7 @@
             </div>
           </div>
           <div class="chat-shell">
-            <div class="chat-sidebar" id="chatSidebar">Loading…</div>
+            <div class="chat-sidebar" id="chatSidebar"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
             <div class="chat-main">
               <div class="chat-main-header" id="chatMainHeader">Select a conversation</div>
               <div class="chat-messages" id="messageThreadList">
@@ -1009,7 +1023,7 @@
               <div class="sub">Updates from the Venture Built team.</div>
             </div>
           </div>
-          <div class="surface" id="announcementsFeed">Loading…</div>
+          <div class="surface" id="announcementsFeed"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
       </div>
     </div>
@@ -1370,7 +1384,7 @@
     const pctEl = document.getElementById('progressPct');
     const barEl = document.getElementById('progressBarFill');
     const listEl = document.getElementById('progressWeekList');
-    listEl.innerHTML = 'Loading…';
+    listEl.innerHTML = skeletonHTML();
 
     let membership = null;
     try {
@@ -1480,7 +1494,7 @@
 
   async function loadJourney() {
     const feedEl = document.getElementById('journeyFeed');
-    feedEl.innerHTML = 'Loading…';
+    feedEl.innerHTML = skeletonHTML();
     try {
       const { data } = await apiFetch('/v1/profile?journey=1');
       const logItems = (data.logEntries || []).map(e => ({
@@ -1570,7 +1584,7 @@
   async function loadLeaderboard() {
     const listEl = document.getElementById('leaderboardList');
     const mineEl = document.getElementById('leaderboardMine');
-    listEl.innerHTML = 'Loading…';
+    listEl.innerHTML = skeletonHTML();
     mineEl.style.display = 'none';
     try {
       const { data } = await apiFetch('/v1/leaderboard');
@@ -1605,7 +1619,7 @@
   // MY POD
   async function loadPod() {
     const el = document.getElementById('podContent');
-    el.innerHTML = 'Loading…';
+    el.innerHTML = skeletonHTML();
     try {
       const { data } = await apiFetch('/v1/pods');
       if (!data) {
@@ -1641,7 +1655,7 @@
 
   async function loadMessagesSection() {
     const sidebar = document.getElementById('chatSidebar');
-    sidebar.innerHTML = 'Loading…';
+    sidebar.innerHTML = skeletonHTML();
     try {
       const [{ data: received }, { data: sent }, { data: pod }] = await Promise.all([
         apiFetch('/v1/connections?box=received'),
@@ -1750,7 +1764,7 @@
   // ANNOUNCEMENTS (member-facing feed)
   async function loadAnnouncementsFeed() {
     const el = document.getElementById('announcementsFeed');
-    el.innerHTML = 'Loading…';
+    el.innerHTML = skeletonHTML();
     try {
       const { data } = await apiFetch('/v1/announcements');
       if (data.length === 0) {
@@ -1774,7 +1788,7 @@
   // MY VENTURE
   async function loadVenture() {
     const el = document.getElementById('ventureContent');
-    el.innerHTML = 'Loading…';
+    el.innerHTML = skeletonHTML();
     try {
       const { data } = await apiFetch('/v1/ventures');
       if (!data.venture) {
@@ -1887,7 +1901,7 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
           Pitch Deck Draft
         </div>
-        <div class="surface" id="pitchDeckDraft">Loading…</div>
+        <div class="surface" id="pitchDeckDraft"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
       </div>
     `;
 
@@ -2008,7 +2022,7 @@
   };
 
   async function renderApplicationArea(container) {
-    container.innerHTML = 'Loading…';
+    container.innerHTML = skeletonHTML();
     try {
       const { data: application } = await apiFetch('/v1/memberships?application=1');
       if (application && ['applied', 'waitlisted', 'declined'].includes(application.status)) {
@@ -2089,11 +2103,24 @@
     return div.innerHTML;
   }
 
+  // Shimmering placeholder bars shown while a section's data is in
+  // flight, instead of a bare "Loading…" string - rows of random-ish
+  // widths read as "content is about to appear here" rather than a
+  // dead end.
+  function skeletonHTML(rows = 3) {
+    const widths = [86, 62, 74, 54, 68];
+    let html = '<div class="skel-group">';
+    for (let i = 0; i < rows; i++) {
+      html += `<div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:${widths[i % widths.length]}%"></span></div>`;
+    }
+    return html + '</div>';
+  }
+
   async function loadWeekDetail(weekId) {
     currentOpenWeekId = weekId;
     document.querySelectorAll('.week-row').forEach(r => r.classList.toggle('active', r.dataset.weekId === weekId));
     const detailEl = document.getElementById('weekDetail');
-    detailEl.innerHTML = 'Loading…';
+    detailEl.innerHTML = skeletonHTML();
 
     try {
       const { data: week } = await apiFetch(`/v1/weeks?id=${encodeURIComponent(weekId)}`);
@@ -2343,7 +2370,7 @@
 
   async function fetchAndRenderDirectory() {
     const grid = document.getElementById('directoryGrid');
-    grid.innerHTML = 'Loading…';
+    grid.innerHTML = skeletonHTML();
     try {
       const params = new URLSearchParams();
       if (directoryFilters.search) params.set('search', directoryFilters.search);
@@ -2438,7 +2465,7 @@
   async function loadEvents() {
     const listEl = document.getElementById('eventsList');
     const subEl = document.querySelector('#eventsSection .sub');
-    listEl.innerHTML = 'Loading…';
+    listEl.innerHTML = skeletonHTML();
     try {
       const membership = await apiFetch('/v1/memberships');
       let data;
@@ -2500,7 +2527,7 @@
 
   async function loadResources() {
     const grid = document.getElementById('resourcesGrid');
-    grid.innerHTML = 'Loading…';
+    grid.innerHTML = skeletonHTML();
     try {
       const { data } = await apiFetch('/v1/resources');
       allResources = data;

@@ -162,6 +162,20 @@
 
   .view { }
   .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow-card-rest); }
+
+  /* Skeleton loading state */
+  .skel-group { padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+  .skel-row { display: flex; align-items: center; gap: 12px; }
+  .skel-dot, .skel-bar {
+    background: linear-gradient(90deg, var(--border-subtle) 25%, var(--bg-elevated, #EFF1EE) 50%, var(--border-subtle) 75%);
+    background-size: 200% 100%;
+    animation: skel-shimmer 1.4s ease-in-out infinite;
+    border-radius: var(--radius-full);
+  }
+  .skel-dot { width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; }
+  .skel-bar { height: 12px; }
+  @keyframes skel-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .skel-dot, .skel-bar { animation: none; } }
   .card h2 { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
   .card > .sub { color: var(--text-secondary); font-size: 13px; margin-bottom: 18px; }
 
@@ -351,12 +365,12 @@
           <div class="card">
             <h2>Chapters</h2>
             <div class="sub">Your campuses and their cohort counts.</div>
-            <div id="overviewChaptersList">Loading…</div>
+            <div id="overviewChaptersList"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
           </div>
           <div class="card">
             <h2>Review queue preview</h2>
             <div class="sub">Oldest pending submissions first.</div>
-            <div id="overviewReviewPreview">Loading…</div>
+            <div id="overviewReviewPreview"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
             <button type="button" class="panel-link-btn" id="overviewReviewLink" style="margin-top:12px;">Go to Review Queue →</button>
           </div>
         </div>
@@ -369,7 +383,7 @@
           <p class="view-sub">Pending submissions in your chapter, oldest first. Score it, leave feedback, and resolve it.</p>
         </div>
         <div class="card">
-          <div id="reviewQueueList">Loading…</div>
+          <div id="reviewQueueList"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
       </div>
 
@@ -389,7 +403,7 @@
           </form>
           <table>
             <thead><tr><th>Chapter</th><th>University</th></tr></thead>
-            <tbody id="chaptersTableBody"><tr class="empty-row"><td colspan="2">Loading…</td></tr></tbody>
+            <tbody id="chaptersTableBody"><tr class="empty-row"><td colspan="2"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr></tbody>
           </table>
         </div>
       </div>
@@ -693,6 +707,24 @@
     return div.innerHTML;
   }
 
+  // Shimmering placeholder bars shown while a section's data is in
+  // flight, instead of a bare "Loading…" string.
+  function skeletonHTML(rows = 3) {
+    const widths = [86, 62, 74, 54, 68];
+    let html = '<div class="skel-group">';
+    for (let i = 0; i < rows; i++) {
+      html += `<div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:${widths[i % widths.length]}%"></span></div>`;
+    }
+    return html + '</div>';
+  }
+  function skeletonRowHTML(colspan, rows = 3) {
+    let html = '';
+    for (let i = 0; i < rows; i++) {
+      html += `<tr class="empty-row"><td colspan="${colspan}"><div class="skel-row"><span class="skel-bar" style="width:${60 + (i * 12) % 30}%"></span></div></td></tr>`;
+    }
+    return html;
+  }
+
   // LOGIN
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -799,7 +831,7 @@
   async function loadReviewQueue() {
     const el = document.getElementById('reviewQueueList');
     const previewEl = document.getElementById('overviewReviewPreview');
-    el.innerHTML = 'Loading…';
+    el.innerHTML = skeletonHTML();
     try {
       const { data } = await apiFetch('/v1/submissions?queue=1');
       document.getElementById('statReviewQueue').textContent = data.length;
@@ -960,7 +992,7 @@
 
   async function loadCohorts(chapterId) {
     const body = document.getElementById('cohortsTableBody');
-    body.innerHTML = '<tr class="empty-row"><td colspan="4">Loading…</td></tr>';
+    body.innerHTML = '<tr class="empty-row"><td colspan="4"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
     try {
       const { data } = await apiFetch(`/v1/cohorts?chapterId=${encodeURIComponent(chapterId)}`);
       allCohortsByChapter[chapterId] = data;
@@ -1009,7 +1041,7 @@
 
   async function loadApplications(cohortId) {
     const el = document.getElementById('applicationsList');
-    el.innerHTML = 'Loading…';
+    el.innerHTML = skeletonHTML();
     try {
       const { data } = await apiFetch(`/v1/memberships?cohortId=${encodeURIComponent(cohortId)}&status=applied`);
       if (data.length === 0) {
@@ -1108,7 +1140,7 @@
 
   async function loadWeeks(cohortId) {
     const container = document.getElementById('weeksListContainer');
-    container.innerHTML = 'Loading…';
+    container.innerHTML = skeletonHTML();
     try {
       const { data } = await apiFetch(`/v1/weeks?cohortId=${encodeURIComponent(cohortId)}`);
       if (data.length === 0) {
@@ -1209,7 +1241,7 @@
       return;
     }
     el.classList.remove('hidden');
-    el.innerHTML = 'Loading…';
+    el.innerHTML = skeletonHTML();
     try {
       const { data } = await apiFetch(`/v1/rsvps?sessionId=${encodeURIComponent(sessionId)}`);
       el.innerHTML = data.length
@@ -1227,7 +1259,7 @@
       return;
     }
     el.classList.remove('hidden');
-    el.innerHTML = 'Loading…';
+    el.innerHTML = skeletonHTML();
     const checkinUrl = `${location.origin}/?checkin=${encodeURIComponent(sessionId)}`;
     const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(checkinUrl)}`;
     el.innerHTML = `
@@ -1283,7 +1315,7 @@
       return;
     }
     el.classList.remove('hidden');
-    el.innerHTML = 'Loading…';
+    el.innerHTML = skeletonHTML();
     try {
       const { data } = await apiFetch(`/v1/submissions?assignmentId=${encodeURIComponent(assignmentId)}`);
       if (data.length === 0) {
@@ -1437,7 +1469,7 @@
 
   async function loadResources(chapterId) {
     const body = document.getElementById('resourcesTableBody');
-    body.innerHTML = '<tr class="empty-row"><td colspan="3">Loading…</td></tr>';
+    body.innerHTML = '<tr class="empty-row"><td colspan="3"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
     try {
       const { data } = await apiFetch(`/v1/resources?chapterId=${encodeURIComponent(chapterId)}`);
       renderResourcesTable(data);
@@ -1499,7 +1531,7 @@
 
   async function loadPods(chapterId) {
     const body = document.getElementById('podsTableBody');
-    body.innerHTML = '<tr class="empty-row"><td colspan="3">Loading…</td></tr>';
+    body.innerHTML = '<tr class="empty-row"><td colspan="3"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
     try {
       const { data } = await apiFetch(`/v1/pods?chapterId=${encodeURIComponent(chapterId)}`);
       renderPodsTable(data);
@@ -1545,7 +1577,7 @@
 
   async function loadPodMembers(podId) {
     const el = document.getElementById('podMembersList');
-    el.innerHTML = 'Loading…';
+    el.innerHTML = skeletonHTML();
     try {
       const { data } = await apiFetch(`/v1/pods?podId=${encodeURIComponent(podId)}`);
       if (data.members.length === 0) {
@@ -1639,7 +1671,7 @@
 
   async function loadSpotlights(chapterId) {
     const body = document.getElementById('spotlightsTableBody');
-    body.innerHTML = '<tr class="empty-row"><td colspan="4">Loading…</td></tr>';
+    body.innerHTML = '<tr class="empty-row"><td colspan="4"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
     try {
       const { data } = await apiFetch(`/v1/spotlights?chapterId=${encodeURIComponent(chapterId)}`);
       renderSpotlightsTable(data);
@@ -1746,7 +1778,7 @@
 
   async function loadMembers(chapterId) {
     const body = document.getElementById('membersTableBody');
-    body.innerHTML = '<tr class="empty-row"><td colspan="6">Loading…</td></tr>';
+    body.innerHTML = '<tr class="empty-row"><td colspan="6"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
     try {
       const search = document.getElementById('membersSearch').value.trim();
       const department = document.getElementById('membersDepartmentFilter').value.trim();
@@ -1805,7 +1837,7 @@
 
   async function loadAnnouncements(chapterId) {
     const body = document.getElementById('announcementsTableBody');
-    body.innerHTML = '<tr class="empty-row"><td colspan="3">Loading…</td></tr>';
+    body.innerHTML = '<tr class="empty-row"><td colspan="3"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
     try {
       const { data } = await apiFetch(`/v1/announcements?all=1&chapterId=${encodeURIComponent(chapterId)}`);
       if (data.length === 0) {
