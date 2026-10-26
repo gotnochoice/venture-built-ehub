@@ -384,6 +384,11 @@
   .module-row { display: flex; align-items: center; gap: var(--spacing-md); padding: var(--spacing-lg); border-bottom: 1px solid var(--border-subtle); transition: background 0.15s var(--ease-out); }
   .module-row:last-child { border-bottom: none; }
   .starter-prompt-row:hover { background: var(--bg-page); }
+
+  .success-pulse { color: var(--color-forest) !important; font-weight: 700; display: inline-block; animation: success-pop 0.4s var(--ease-out); }
+  [data-theme="dark"] .success-pulse { color: var(--color-bright-light) !important; }
+  @keyframes success-pop { 0% { transform: scale(0.7); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .success-pulse { animation: none; } }
   .starter-prompt-row:hover .module-icon.locked { background: rgba(62,189,121,0.15); color: var(--color-forest); }
 
   /* Curriculum */
@@ -429,6 +434,10 @@
   .module-icon.done { background: var(--color-bright); color: var(--color-black); }
   .module-icon.current { background: rgba(62,189,121,0.15); color: var(--color-forest); border: 2px solid var(--color-bright); }
   .module-icon.locked { background: var(--bg-page); color: #B5BDB8; }
+  .module-icon.rank-1 { background: linear-gradient(145deg, #F7D773, #D9A82A); color: #4A3800; font-weight: 800; box-shadow: 0 2px 6px rgba(217,168,42,0.4); }
+  .module-icon.rank-2 { background: linear-gradient(145deg, #E3E7E9, #B9C1C6); color: #3A4348; font-weight: 800; }
+  .module-icon.rank-3 { background: linear-gradient(145deg, #E3B38A, #C98A52); color: #452A10; font-weight: 800; }
+  #leaderboardMine .module-row { border: 1.5px solid var(--color-bright); border-radius: var(--radius-md); border-bottom: 1.5px solid var(--color-bright); background: rgba(62,189,121,0.05); }
   .module-row h3 { font-size: 14px; font-weight: 600; }
   .module-row p { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
 
@@ -1588,9 +1597,12 @@
         }),
       });
       note.textContent = 'Posted ✓';
+      note.className = 'success-pulse';
       document.getElementById('builderLogForm').reset();
       loadJourney();
+      setTimeout(() => { note.textContent = ''; note.className = ''; }, 2200);
     } catch (error) {
+      note.className = '';
       note.textContent = error.message || 'Could not post.';
     }
   });
@@ -1622,7 +1634,7 @@
       }
       listEl.innerHTML = data.top.map(r => `
         <div class="module-row">
-          <div class="module-icon ${r.rank <= 3 ? 'done' : 'locked'}">#${r.rank}</div>
+          <div class="module-icon ${r.rank <= 3 ? 'rank-' + r.rank : 'locked'}">#${r.rank}</div>
           <div><h3>${escapeHtml(r.firstName)} ${escapeHtml(r.lastName)}</h3><p>${r.score} point${r.score === 1 ? '' : 's'}</p></div>
         </div>
       `).join('');
