@@ -667,6 +667,15 @@
             </div>
           </div>
 
+          <div class="up-next hidden" id="buildingStreakCard" style="background: var(--bg-card); color: var(--text-primary); border: 1.5px solid var(--color-bright); margin-top: var(--spacing-xl);">
+            <div>
+              <div class="up-next-label" style="color: var(--color-bright-dark);">Your Path to the Cohort</div>
+              <div class="up-next-title" id="buildingStreakTitle" style="color: var(--text-primary);"></div>
+              <div class="up-next-meta" id="buildingStreakMeta" style="color: var(--text-secondary);"></div>
+            </div>
+            <button class="btn-pill" id="buildingStreakAction">Log Something</button>
+          </div>
+
           <div class="panel-row">
             <div class="section">
               <div class="section-title">
@@ -1129,6 +1138,34 @@
       }
     } else {
       sub.textContent = "Here's where things stand today.";
+    }
+
+    // Visible path to the Cohort: Club members (no membership yet) see
+    // how much they've logged recently, framed as what gets noticed for
+    // admission - Cohort members are already in, so this stays hidden
+    // for them.
+    if (!membership) {
+      try {
+        const { data } = await apiFetch('/v1/profile?journey=1');
+        const count = data.recentActivityCount || 0;
+        const card = document.getElementById('buildingStreakCard');
+        const title = document.getElementById('buildingStreakTitle');
+        const meta = document.getElementById('buildingStreakMeta');
+        card.classList.remove('hidden');
+        if (count === 0) {
+          title.textContent = "You haven't logged anything yet";
+          meta.textContent = 'Your first entry on My Journey is a great place to start.';
+        } else {
+          title.textContent = `${count} thing${count === 1 ? '' : 's'} logged in the last 30 days`;
+          meta.textContent = count >= 3
+            ? "That's exactly the kind of consistency that gets you noticed for the next Cohort."
+            : 'Keep going - consistent builders get a look for the next Cohort.';
+        }
+        document.getElementById('buildingStreakAction').onclick = () =>
+          document.querySelector('.sidebar-item[data-section="journey"]').click();
+      } catch (error) {
+        // Non-fatal: dashboard just skips this card if it fails.
+      }
     }
 
     // NEXT STEP: the first assignment (in week order) that still needs
