@@ -257,6 +257,41 @@
 
   .surface { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; }
 
+  /* CHAT (Messages section) */
+  .chat-shell { display: flex; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; height: 600px; }
+  .chat-sidebar { width: 280px; flex-shrink: 0; border-right: 1px solid var(--border-subtle); overflow-y: auto; }
+  .chat-sidebar-item { display: flex; align-items: center; gap: 11px; padding: 13px 16px; cursor: pointer; border-bottom: 1px solid var(--border-subtle); transition: background 0.12s; }
+  .chat-sidebar-item:hover { background: var(--bg-page); }
+  .chat-sidebar-item.active { background: rgba(62,189,121,0.12); }
+  .chat-sidebar-item .avatar { width: 38px; height: 38px; font-size: 13px; flex-shrink: 0; }
+  .chat-sidebar-item-text { min-width: 0; }
+  .chat-sidebar-item-text h4 { font-size: 13.5px; font-weight: 700; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-sidebar-item-text p { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-sidebar-empty { padding: var(--spacing-xl) var(--spacing-lg); color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+  .chat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .chat-main-header { padding: 14px 20px; border-bottom: 1px solid var(--border-subtle); font-weight: 700; font-size: 14px; flex-shrink: 0; }
+  .chat-messages { flex: 1; overflow-y: auto; padding: var(--spacing-lg) 20px; }
+  .chat-bubble-row { margin-bottom: 14px; display: flex; flex-direction: column; }
+  .chat-bubble-row.mine { align-items: flex-end; }
+  .chat-bubble-meta { font-size: 11px; color: var(--text-secondary); margin-bottom: 3px; padding: 0 4px; }
+  .chat-bubble { font-size: 13.5px; line-height: 1.45; border-radius: 16px; padding: 9px 14px; max-width: 72%; background: var(--bg-page); }
+  .chat-bubble-row.mine .chat-bubble { background: var(--color-bright); color: var(--color-black); border-bottom-right-radius: 4px; }
+  .chat-bubble-row:not(.mine) .chat-bubble { border-bottom-left-radius: 4px; }
+  .chat-input-row { display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--border-subtle); flex-shrink: 0; }
+  .chat-input-row input { flex: 1; border: 1.5px solid var(--border-subtle); border-radius: var(--radius-full); padding: 10px 16px; font-size: 13.5px; font-family: inherit; background: var(--bg-page); color: var(--text-primary); }
+  .chat-input-row input:focus { outline: none; border-color: var(--color-bright); }
+  .chat-input-row input:disabled { opacity: 0.6; }
+  .chat-input-row button { width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--color-bright); color: var(--color-black); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: background 0.15s; }
+  .chat-input-row button:hover { background: var(--color-bright-dark); }
+  .chat-input-row button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .chat-empty-state { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-secondary); font-size: 13.5px; text-align: center; padding: var(--spacing-xl); }
+
+  @media (max-width: 760px) {
+    .chat-shell { flex-direction: column; height: auto; }
+    .chat-sidebar { width: 100%; max-height: 220px; border-right: none; border-bottom: 1px solid var(--border-subtle); }
+    .chat-messages { max-height: 360px; }
+  }
+
   .list-item { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-md); padding: var(--spacing-lg); border-bottom: 1px solid var(--border-subtle); }
   .list-item:last-child { border-bottom: none; }
   .list-item-content h3 { font-size: 14.5px; font-weight: 600; margin-bottom: 3px; }
@@ -931,17 +966,21 @@
               <div class="sub">Chat with people you're connected with, and your pod. No one else can see these.</div>
             </div>
           </div>
-          <div class="surface" style="padding: var(--spacing-lg); margin-bottom: var(--spacing-xl);">
-            <label style="font-size:13px; font-weight:700; display:block; margin-bottom:8px;">Conversation</label>
-            <select id="messageThreadSelect" class="select-input" style="margin-bottom:0;"><option value="">No conversations yet</option></select>
+          <div class="chat-shell">
+            <div class="chat-sidebar" id="chatSidebar">Loading…</div>
+            <div class="chat-main">
+              <div class="chat-main-header" id="chatMainHeader">Select a conversation</div>
+              <div class="chat-messages" id="messageThreadList">
+                Connect with someone in the Member Directory, or wait for a pod, to start a conversation.
+              </div>
+              <form id="messageSendForm" class="chat-input-row">
+                <input type="text" id="messageBody" placeholder="Type a message..." autocomplete="off" disabled>
+                <button type="submit" disabled>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                </button>
+              </form>
+            </div>
           </div>
-          <div class="surface" id="messageThreadList" style="padding: var(--spacing-lg); margin-bottom: var(--spacing-lg); max-height: 420px; overflow-y:auto;">
-            Connect with someone in the Member Directory, or wait for a pod, to start a conversation.
-          </div>
-          <form id="messageSendForm" style="display:flex; gap: var(--spacing-md); margin-bottom:0;">
-            <input type="text" id="messageBody" class="search-input" style="margin-bottom:0; flex:1;" placeholder="Type a message..." autocomplete="off">
-            <button type="submit" class="btn-pill" style="width:auto; padding:11px 22px; flex-shrink:0;">Send</button>
-          </form>
         </div>
 
         <!-- ANNOUNCEMENTS -->
@@ -1580,9 +1619,11 @@
     }
   }
 
+  let chatThreads = [];
+
   async function loadMessagesSection() {
-    const select = document.getElementById('messageThreadSelect');
-    select.innerHTML = '<option value="">Loading…</option>';
+    const sidebar = document.getElementById('chatSidebar');
+    sidebar.innerHTML = 'Loading…';
     try {
       const [{ data: received }, { data: sent }, { data: pod }] = await Promise.all([
         apiFetch('/v1/connections?box=received'),
@@ -1590,34 +1631,55 @@
         apiFetch('/v1/pods'),
       ]);
       const accepted = [...received, ...sent].filter(c => c.status === 'accepted');
-      const threads = accepted.map(c => ({
+      chatThreads = accepted.map(c => ({
         type: 'dm', id: c.other_user_id, label: `${c.first_name} ${c.last_name}`,
       }));
-      if (pod) threads.unshift({ type: 'pod', id: pod.id, label: `Pod: ${pod.name}` });
+      if (pod) chatThreads.unshift({ type: 'pod', id: pod.id, label: pod.name, sub: `${pod.members.length + 1} members` });
 
-      if (threads.length === 0) {
-        select.innerHTML = '<option value="">No conversations yet</option>';
-        document.getElementById('messageThreadList').innerHTML =
-          'Connect with someone in the Member Directory, or wait for a pod, to start a conversation.';
+      if (chatThreads.length === 0) {
+        sidebar.innerHTML = '<div class="chat-sidebar-empty">Connect with someone in the Member Directory, or wait for a pod, to start a conversation.</div>';
         return;
       }
 
-      select.innerHTML = threads.map((t, i) => `<option value="${i}">${escapeHtml(t.label)}</option>`).join('');
-      select.dataset.threads = JSON.stringify(threads);
-      currentThread = threads[0];
-      loadThread();
+      renderChatSidebar();
+      currentThread = chatThreads[0];
+      selectThread(0);
       stopMessagePolling();
       messagePollTimer = setInterval(loadThread, 8000);
     } catch (error) {
-      select.innerHTML = '<option value="">Could not load conversations</option>';
+      sidebar.innerHTML = `<div class="chat-sidebar-empty" style="color:var(--error-text);">${escapeHtml(error.message)}</div>`;
     }
   }
 
-  document.getElementById('messageThreadSelect').addEventListener('change', (e) => {
-    const threads = JSON.parse(e.target.dataset.threads || '[]');
-    currentThread = threads[Number(e.target.value)] || null;
+  function renderChatSidebar() {
+    const sidebar = document.getElementById('chatSidebar');
+    sidebar.innerHTML = chatThreads.map((t, i) => {
+      const initial = t.type === 'pod' ? '#' : (t.label[0] || '?').toUpperCase();
+      return `
+        <div class="chat-sidebar-item" data-thread-index="${i}">
+          <div class="avatar">${escapeHtml(initial)}</div>
+          <div class="chat-sidebar-item-text">
+            <h4>${escapeHtml(t.label)}</h4>
+            <p>${t.sub ? escapeHtml(t.sub) : (t.type === 'pod' ? 'Pod chat' : 'Direct message')}</p>
+          </div>
+        </div>
+      `;
+    }).join('');
+    sidebar.querySelectorAll('.chat-sidebar-item').forEach(item => {
+      item.addEventListener('click', () => selectThread(Number(item.dataset.threadIndex)));
+    });
+  }
+
+  function selectThread(index) {
+    currentThread = chatThreads[index];
+    document.querySelectorAll('.chat-sidebar-item').forEach((item, i) => {
+      item.classList.toggle('active', i === index);
+    });
+    document.getElementById('chatMainHeader').textContent = currentThread.label;
+    document.getElementById('messageBody').disabled = false;
+    document.querySelector('#messageSendForm button').disabled = false;
     loadThread();
-  });
+  }
 
   async function loadThread() {
     const listEl = document.getElementById('messageThreadList');
@@ -1628,24 +1690,23 @@
         : `withUserId=${encodeURIComponent(currentThread.id)}`;
       const { data } = await apiFetch(`/v1/messages?${query}`);
       if (data.length === 0) {
-        listEl.innerHTML = '<p style="color:var(--text-secondary); font-size:13px;">No messages yet - say hello.</p>';
+        listEl.innerHTML = '<div class="chat-empty-state">No messages yet - say hello.</div>';
         return;
       }
+      const wasScrolledToBottom = listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 40;
       listEl.innerHTML = data.map(m => {
         const isMe = m.sender_id === currentUser.id;
         const senderLabel = isMe ? 'You' : (m.first_name ? `${m.first_name} ${m.last_name}` : currentThread.label);
         return `
-          <div style="margin-bottom:12px;">
-            <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:2px;">
-              ${escapeHtml(senderLabel)} · ${new Date(m.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
-            </div>
-            <div style="font-size:13.5px; background: ${isMe ? 'rgba(62,189,121,0.14)' : 'var(--bg-page)'}; border-radius: 10px; padding: 8px 12px; display:inline-block; max-width: 100%;">${escapeHtml(m.body)}</div>
+          <div class="chat-bubble-row ${isMe ? 'mine' : ''}">
+            <div class="chat-bubble-meta">${escapeHtml(senderLabel)} · ${new Date(m.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</div>
+            <div class="chat-bubble">${escapeHtml(m.body)}</div>
           </div>
         `;
       }).join('');
-      listEl.scrollTop = listEl.scrollHeight;
+      if (wasScrolledToBottom) listEl.scrollTop = listEl.scrollHeight;
     } catch (error) {
-      listEl.innerHTML = `<p style="color:var(--error-text); font-size:13px;">${escapeHtml(error.message)}</p>`;
+      listEl.innerHTML = `<div class="chat-empty-state" style="color:var(--error-text);">${escapeHtml(error.message)}</div>`;
     }
   }
 
