@@ -254,6 +254,14 @@
       </button>
 
       <div class="nav-section-label">Community</div>
+      <button type="button" class="nav-item" data-view="members">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        Members
+      </button>
+      <button type="button" class="nav-item" data-view="announcements">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a2 2 0 11-3.2 2.4"/></svg>
+        Announcements
+      </button>
       <button type="button" class="nav-item" data-view="pods">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/><path d="M12 11v4M8.5 16.2L5 17.5M15.5 16.2L19 17.5"/></svg>
         Pods
@@ -503,6 +511,63 @@
           <table>
             <thead><tr><th>Title</th><th>Type</th><th>Visibility</th></tr></thead>
             <tbody id="resourcesTableBody"><tr class="empty-row"><td colspan="3">Select a chapter above.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MEMBERS -->
+      <div id="view-members" class="view hidden">
+        <div class="view-head">
+          <h1>Members</h1>
+          <p class="view-sub">Every signup in this chapter, with department and level, for outreach tracking and general member ops.</p>
+        </div>
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:18px;">
+            <label>Chapter</label>
+            <select id="membersChapterSelect"></select>
+          </div>
+          <div class="inline-form" style="margin-bottom:18px;">
+            <div class="field"><label>Search</label><input type="text" id="membersSearch" placeholder="Name or email"></div>
+            <div class="field"><label>Department</label><input type="text" id="membersDepartmentFilter" placeholder="e.g. Mathematics"></div>
+            <button type="button" class="btn btn-outline btn-sm" id="membersFilterBtn">Filter</button>
+            <button type="button" class="btn btn-sm" id="membersExportBtn">Export CSV</button>
+          </div>
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Level</th><th>Role</th><th>Joined</th></tr></thead>
+            <tbody id="membersTableBody"><tr class="empty-row"><td colspan="6">Select a chapter above.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ANNOUNCEMENTS -->
+      <div id="view-announcements" class="view hidden">
+        <div class="view-head">
+          <h1>Announcements</h1>
+          <p class="view-sub">Post an update to everyone in the chapter, or just Cohort members.</p>
+        </div>
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:18px;">
+            <label>Chapter</label>
+            <select id="announcementsChapterSelect"></select>
+          </div>
+          <div id="announcementFormAlert"></div>
+          <form id="announcementForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
+            <div class="field"><label>Title</label><input type="text" id="announcementTitle" required></div>
+            <div class="field"><label>Message</label><textarea id="announcementBody" rows="3" style="width:100%; padding:11px 14px; border:1.5px solid var(--border-subtle); border-radius:9px; font-size:14px; background:var(--bg-page); color:var(--text-primary); font-family:inherit;" required></textarea></div>
+            <div class="field" style="max-width:260px;">
+              <label>Audience</label>
+              <select id="announcementAudience">
+                <option value="all">Everyone in the chapter</option>
+                <option value="cohort">Cohort members only</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-sm" style="align-self:flex-start;">Post Announcement</button>
+          </form>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Title</th><th>Audience</th><th>Posted</th></tr></thead>
+            <tbody id="announcementsTableBody"><tr class="empty-row"><td colspan="3">Select a chapter above.</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -848,10 +913,14 @@
     document.getElementById('resourcesChapterSelect').innerHTML = options;
     document.getElementById('podsChapterSelect').innerHTML = options;
     document.getElementById('spotlightsChapterSelect').innerHTML = options;
+    document.getElementById('membersChapterSelect').innerHTML = options;
+    document.getElementById('announcementsChapterSelect').innerHTML = options;
     if (chapters.length) loadCohorts(chapters[0].id);
     if (chapters.length) loadResources(chapters[0].id);
     if (chapters.length) loadPods(chapters[0].id);
     if (chapters.length) loadSpotlights(chapters[0].id);
+    if (chapters.length) loadMembers(chapters[0].id);
+    if (chapters.length) loadAnnouncements(chapters[0].id);
   }
 
   document.getElementById('chapterForm').addEventListener('submit', async (e) => {
@@ -1653,6 +1722,124 @@
       alertBox.innerHTML = alertHtml('error', error.message);
     }
   }
+
+  // MEMBERS
+  let currentMembers = [];
+
+  document.getElementById('membersChapterSelect').addEventListener('change', (e) => {
+    if (e.target.value) loadMembers(e.target.value);
+  });
+  document.getElementById('membersFilterBtn').addEventListener('click', () => {
+    const chapterId = document.getElementById('membersChapterSelect').value;
+    if (chapterId) loadMembers(chapterId);
+  });
+
+  async function loadMembers(chapterId) {
+    const body = document.getElementById('membersTableBody');
+    body.innerHTML = '<tr class="empty-row"><td colspan="6">Loading…</td></tr>';
+    try {
+      const search = document.getElementById('membersSearch').value.trim();
+      const department = document.getElementById('membersDepartmentFilter').value.trim();
+      const params = new URLSearchParams({ chapterId });
+      if (search) params.set('search', search);
+      if (department) params.set('department', department);
+      const { data } = await apiFetch(`/v1/members?${params.toString()}`);
+      currentMembers = data;
+      renderMembersTable(data);
+    } catch (error) {
+      body.innerHTML = `<tr class="empty-row"><td colspan="6">${escapeHtml(error.message)}</td></tr>`;
+    }
+  }
+
+  function renderMembersTable(members) {
+    const body = document.getElementById('membersTableBody');
+    if (members.length === 0) {
+      body.innerHTML = '<tr class="empty-row"><td colspan="6">No members found.</td></tr>';
+      return;
+    }
+    body.innerHTML = members.map(m => `
+      <tr>
+        <td>${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}</td>
+        <td>${escapeHtml(m.email)}</td>
+        <td>${escapeHtml(m.department || '—')}</td>
+        <td>${escapeHtml(m.year_level || '—')}</td>
+        <td>${escapeHtml(m.role)}</td>
+        <td>${new Date(m.created_at).toLocaleDateString()}</td>
+      </tr>
+    `).join('');
+  }
+
+  document.getElementById('membersExportBtn').addEventListener('click', () => {
+    if (currentMembers.length === 0) return;
+    const header = ['First Name', 'Last Name', 'Email', 'Department', 'Level', 'Role', 'Joined'];
+    const rows = currentMembers.map(m => [
+      m.first_name, m.last_name, m.email, m.department || '', m.year_level || '', m.role,
+      new Date(m.created_at).toISOString().slice(0, 10),
+    ]);
+    const csv = [header, ...rows]
+      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `members-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // ANNOUNCEMENTS
+  document.getElementById('announcementsChapterSelect').addEventListener('change', (e) => {
+    if (e.target.value) loadAnnouncements(e.target.value);
+  });
+
+  async function loadAnnouncements(chapterId) {
+    const body = document.getElementById('announcementsTableBody');
+    body.innerHTML = '<tr class="empty-row"><td colspan="3">Loading…</td></tr>';
+    try {
+      const { data } = await apiFetch(`/v1/announcements?all=1&chapterId=${encodeURIComponent(chapterId)}`);
+      if (data.length === 0) {
+        body.innerHTML = '<tr class="empty-row"><td colspan="3">No announcements yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = data.map(a => `
+        <tr>
+          <td>${escapeHtml(a.title)}</td>
+          <td>${a.audience === 'cohort' ? 'Cohort only' : 'Everyone'}</td>
+          <td>${new Date(a.created_at).toLocaleDateString()}</td>
+        </tr>
+      `).join('');
+    } catch (error) {
+      body.innerHTML = `<tr class="empty-row"><td colspan="3">${escapeHtml(error.message)}</td></tr>`;
+    }
+  }
+
+  document.getElementById('announcementForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alertBox = document.getElementById('announcementFormAlert');
+    const chapterId = document.getElementById('announcementsChapterSelect').value;
+    alertBox.innerHTML = '';
+    if (!chapterId) {
+      alertBox.innerHTML = alertHtml('error', 'Select a chapter first.');
+      return;
+    }
+    try {
+      await apiFetch('/v1/announcements', {
+        method: 'POST',
+        body: JSON.stringify({
+          chapterId,
+          title: document.getElementById('announcementTitle').value,
+          body: document.getElementById('announcementBody').value,
+          audience: document.getElementById('announcementAudience').value,
+        }),
+      });
+      document.getElementById('announcementForm').reset();
+      alertBox.innerHTML = alertHtml('success', 'Announcement posted.');
+      loadAnnouncements(chapterId);
+    } catch (error) {
+      alertBox.innerHTML = alertHtml('error', error.message);
+    }
+  });
 
   // RESTORE SESSION
   window.addEventListener('load', () => {

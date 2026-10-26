@@ -295,6 +295,36 @@ CREATE TABLE IF NOT EXISTS pod_members (
 CREATE INDEX IF NOT EXISTS idx_pod_members_pod ON pod_members(pod_id);
 CREATE INDEX IF NOT EXISTS idx_pod_members_user ON pod_members(user_id);
 
+-- Announcements, and messaging between connected members / within a
+-- pod (Member and Admin Plan, 25 Oct 2026).
+CREATE TABLE IF NOT EXISTS announcements (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  chapter_id UUID NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+  author_id UUID NOT NULL REFERENCES users(id),
+  title VARCHAR(255) NOT NULL,
+  body TEXT NOT NULL,
+  audience VARCHAR(50) DEFAULT 'all', -- all (everyone in chapter), cohort (cohort_member+ only)
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_announcements_chapter ON announcements(chapter_id);
+
+-- Deliberately not a full chat system: a message has either a
+-- recipient (a DM, only allowed between two people with an accepted
+-- connection) or a pod (a shared pod thread), never both. No read
+-- receipts, typing indicators, or attachments - a plain list that
+-- refreshes on open is enough for this.
+CREATE TABLE IF NOT EXISTS messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  sender_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  recipient_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  pod_id UUID REFERENCES pods(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_messages_dm ON messages(sender_id, recipient_id);
+CREATE INDEX IF NOT EXISTS idx_messages_recipient ON messages(recipient_id);
+CREATE INDEX IF NOT EXISTS idx_messages_pod ON messages(pod_id);
+
 -- Seed the master curriculum from EHUB_SPEC.md section 4. Safe to re-run.
 INSERT INTO curriculum_weeks (week_number, title, format) VALUES
   (1,  'Kickoff and co-builders', 'masterclass'),
