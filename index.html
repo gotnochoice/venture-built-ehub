@@ -1350,6 +1350,37 @@
   }
 
   // MY JOURNEY (Builder Log + Cohort submissions, merged)
+  // A self-serve starting point for total beginners with nothing logged
+  // yet - no curriculum needed (Buildspace/YC "future founder" style),
+  // just a nudge toward the first entry. Clicking one pre-fills the form
+  // above instead of posting anything automatically.
+  const STARTER_PROMPTS = [
+    {
+      title: 'Validate a problem',
+      body: "Talk to 3 people about something that frustrates them. Log what you heard.",
+      milestoneType: 'validated_problem',
+      prefill: 'I talked to 3 people about ',
+    },
+    {
+      title: 'Talk to potential users',
+      body: "Ask 5 people if they'd use what you're thinking of building.",
+      milestoneType: 'talked_to_users',
+      prefill: 'I asked 5 people whether they would use ',
+    },
+    {
+      title: 'Sketch a first version',
+      body: "Doesn't need to be code - a mockup, a doc, or a rough sketch works.",
+      milestoneType: 'first_prototype',
+      prefill: 'I sketched a first version of ',
+    },
+    {
+      title: 'Explore the Resources library',
+      body: "Not sure where to start? Read one guide and log what you learned.",
+      milestoneType: 'completed_resource',
+      prefill: 'I read ',
+    },
+  ];
+
   const MILESTONE_LABELS = {
     validated_problem: 'Validated a problem', talked_to_users: 'Talked to users',
     first_prototype: 'Built a first prototype', first_user: 'Got a first user',
@@ -1385,7 +1416,26 @@
       const feed = [...logItems, ...submissionItems].sort((a, b) => new Date(b.date) - new Date(a.date));
 
       if (feed.length === 0) {
-        feedEl.innerHTML = '<div class="module-row"><div><h3>Nothing logged yet</h3><p>Post your first entry above, or it\'ll fill in automatically as you submit Cohort assignments.</p></div></div>';
+        feedEl.innerHTML = `
+          <div class="module-row"><div><h3>Nothing logged yet</h3><p>No idea or product needed - pick one of these to get your first entry started.</p></div></div>
+          ${STARTER_PROMPTS.map((p, i) => `
+            <div class="module-row starter-prompt-row" data-prompt-index="${i}" style="cursor:pointer;">
+              <div class="module-icon locked">${i + 1}</div>
+              <div><h3>${escapeHtml(p.title)}</h3><p>${escapeHtml(p.body)}</p></div>
+            </div>
+          `).join('')}
+        `;
+        feedEl.querySelectorAll('.starter-prompt-row').forEach(row => {
+          row.addEventListener('click', () => {
+            const prompt = STARTER_PROMPTS[Number(row.dataset.promptIndex)];
+            document.getElementById('builderLogMilestone').value = prompt.milestoneType;
+            const textarea = document.getElementById('builderLogBody');
+            textarea.value = prompt.prefill;
+            textarea.focus();
+            textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+            textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+        });
         return;
       }
 
