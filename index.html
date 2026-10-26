@@ -136,6 +136,16 @@
   .auth-form-side { position: relative; }
   body { font-family: var(--font-family); background: var(--bg-page); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
   button, input { font-family: inherit; }
+
+  /* Global heading scale - every h1-h4 in the app (list items, feed
+     entries, modals) inherits one consistent voice instead of raw
+     browser defaults. More specific component rules below override
+     size/margin where a tighter fit is needed. */
+  h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height: 1.25; margin: 0; color: var(--text-primary); }
+  h1 { font-size: 28px; letter-spacing: -0.015em; }
+  h2 { font-size: 20px; letter-spacing: -0.01em; }
+  h3 { font-family: var(--font-family); font-size: 14.5px; font-weight: 700; letter-spacing: 0; }
+  h4 { font-family: var(--font-family); font-size: 13px; font-weight: 700; letter-spacing: 0.01em; text-transform: uppercase; color: var(--text-secondary); }
   .icon { width: 18px; height: 18px; flex-shrink: 0; }
   .hidden { display: none !important; }
 
@@ -243,6 +253,9 @@
 
   /* ============ MAIN CONTENT ============ */
   .main-content { padding: var(--spacing-2xl) var(--spacing-3xl); max-width: 1100px; }
+  .main-content > div[id$="Section"]:not(.hidden) { animation: view-fade-in 0.25s var(--ease-out); }
+  @keyframes view-fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .main-content > div[id$="Section"]:not(.hidden) { animation: none; } }
   .mobile-topbar { display: none; }
 
   .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--spacing-2xl); }
@@ -368,11 +381,13 @@
   .progress-track-top .pct { font-weight: 700; color: var(--color-forest); }
   .progress-bar-bg { background: var(--border-subtle); height: 8px; border-radius: var(--radius-full); overflow: hidden; }
   .progress-bar-fill { background: var(--color-bright); height: 100%; border-radius: var(--radius-full); }
-  .module-row { display: flex; align-items: center; gap: var(--spacing-md); padding: var(--spacing-lg); border-bottom: 1px solid var(--border-subtle); }
+  .module-row { display: flex; align-items: center; gap: var(--spacing-md); padding: var(--spacing-lg); border-bottom: 1px solid var(--border-subtle); transition: background 0.15s var(--ease-out); }
   .module-row:last-child { border-bottom: none; }
+  .starter-prompt-row:hover { background: var(--bg-page); }
+  .starter-prompt-row:hover .module-icon.locked { background: rgba(62,189,121,0.15); color: var(--color-forest); }
 
   /* Curriculum */
-  .week-row { cursor: pointer; }
+  .week-row { cursor: pointer; transition: background 0.15s var(--ease-out); }
   .week-row:hover { background: var(--bg-page); }
   .week-row.active { background: rgba(62,189,121,0.08); }
   .wd-block { margin-bottom: var(--spacing-lg); }
@@ -410,7 +425,7 @@
   .submission-row { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-sm); margin-top: var(--spacing-sm); }
   .submission-row input[type="file"] { font-size: 11.5px; max-width: 160px; }
   .submission-note { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
-  .module-icon { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .module-icon { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out); }
   .module-icon.done { background: var(--color-bright); color: var(--color-black); }
   .module-icon.current { background: rgba(62,189,121,0.15); color: var(--color-forest); border: 2px solid var(--color-bright); }
   .module-icon.locked { background: var(--bg-page); color: #B5BDB8; }
