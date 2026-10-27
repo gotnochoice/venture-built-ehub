@@ -372,6 +372,18 @@
   .chip { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-full); background: rgba(62,189,121,0.12); color: var(--color-forest); }
 
   .resource-badge { width: 34px; height: 34px; border-radius: 9px; background: rgba(15,61,46,0.08); color: var(--color-forest); display: flex; align-items: center; justify-content: center; margin-bottom: var(--spacing-md); }
+
+  /* My Pod */
+  .pod-hero { display: flex; align-items: center; gap: var(--spacing-lg); background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--spacing-xl); margin-bottom: var(--spacing-xl); box-shadow: var(--shadow-card-rest); }
+  .pod-hero-icon { width: 52px; height: 52px; border-radius: 50%; background: rgba(62,189,121,0.14); color: var(--color-forest); font-family: var(--font-display); font-size: 24px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  [data-theme="dark"] .pod-hero-icon { color: var(--color-bright-light); }
+  .pod-hero-text { flex: 1; min-width: 0; }
+  .pod-hero-text h2 { margin-bottom: 2px; }
+  .pod-hero-text p { font-size: 13.5px; color: var(--text-secondary); }
+  .pod-message-btn { width: auto; padding: 12px 22px; flex-shrink: 0; }
+  .pod-member-card { display: flex; flex-direction: column; }
+  .pod-member-card .meta { font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+  @media (max-width: 720px) { .pod-hero { flex-wrap: wrap; } .pod-message-btn { width: 100%; } }
   .resource-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
   .resource-card .meta { font-size: 12px; color: var(--text-secondary); margin-bottom: var(--spacing-md); }
 
@@ -1654,14 +1666,29 @@
         return;
       }
       el.innerHTML = `
-        <div class="module-row"><div><h3>${escapeHtml(data.name)}</h3><p>${data.members.length} member${data.members.length === 1 ? '' : 's'}</p></div></div>
-        ${data.members.map(m => `
-          <div class="module-row">
-            <div class="module-icon locked">${escapeHtml((m.first_name || '?')[0])}</div>
-            <div><h3>${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}</h3><p>${m.what_building ? escapeHtml(m.what_building) : 'Hasn\'t said what they\'re building yet'}</p></div>
+        <div class="pod-hero">
+          <div class="pod-hero-icon">#</div>
+          <div class="pod-hero-text">
+            <h2>${escapeHtml(data.name)}</h2>
+            <p>${data.members.length + 1} member${data.members.length === 0 ? '' : 's'} building together</p>
           </div>
-        `).join('')}
+          <button type="button" class="btn-pill pod-message-btn" id="podMessageBtn">Message Pod</button>
+        </div>
+        <div class="card-grid pod-member-grid">
+          ${data.members.map(m => `
+            <div class="person-card pod-member-card">
+              <div class="person-card-top">
+                <div class="avatar">${escapeHtml((m.first_name || '?')[0])}</div>
+                <div><h3>${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}</h3></div>
+              </div>
+              <p class="meta">${m.what_building ? escapeHtml(m.what_building) : 'Hasn\'t said what they\'re building yet'}</p>
+            </div>
+          `).join('')}
+        </div>
       `;
+      document.getElementById('podMessageBtn').addEventListener('click', () => {
+        document.querySelector('.sidebar-item[data-section="messages"]').click();
+      });
     } catch (error) {
       el.innerHTML = `<div class="module-row"><div><p style="color:var(--error-text);">${escapeHtml(error.message)}</p></div></div>`;
     }
