@@ -167,16 +167,16 @@
   .cover-tagline { font-size: 13px; color: rgba(255,255,255,0.5); font-weight: 500; }
   .cover-tagline .accent { color: var(--color-bright); font-weight: 600; }
 
-  .cover-scene { position: relative; z-index: 2; max-width: 1600px; width: 100%; margin: 0 auto; padding: 0 56px; display: flex; align-items: stretch; flex: 1; gap: 40px; }
-  .cover-mock-zone { flex: 1.3; display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
+  .cover-scene { position: relative; z-index: 2; max-width: 1600px; width: 100%; margin: 0 auto; padding: 0 56px; display: flex; align-items: stretch; flex: 1; gap: 64px; }
+  .cover-mock-zone { flex: 1.3; display: flex; align-items: center; justify-content: flex-start; min-width: 0; margin-left: -40px; }
 
   .cover-footer { position: relative; z-index: 2; max-width: 1600px; margin: 0 auto; padding: 0 56px 28px; display: flex; align-items: center; gap: 16px; }
   .cover-footer .line { flex: 1; height: 1px; background: rgba(255,255,255,0.1); }
   .cover-footer span { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; color: rgba(255,255,255,0.4); text-transform: uppercase; white-space: nowrap; }
 
-  .cover-mock-stage { position: relative; z-index: 2; overflow: visible; }
+  .cover-mock-stage { position: relative; z-index: 2; overflow: visible; flex: 1; min-width: 0; }
   @keyframes cover-mock-sway { 0%, 100% { transform: perspective(2400px) rotateY(-3.5deg) rotateX(1deg); } 50% { transform: perspective(2400px) rotateY(-5deg) rotateX(1.5deg); } }
-  .cover-mock-wrap { position: relative; width: clamp(640px, 53vw, 1060px); animation: cover-mock-sway 9s ease-in-out infinite; filter: drop-shadow(0 70px 100px rgba(0,0,0,0.55)); }
+  .cover-mock-wrap { position: relative; width: 100%; max-width: 1100px; animation: cover-mock-sway 9s ease-in-out infinite; filter: drop-shadow(0 70px 100px rgba(0,0,0,0.55)); }
   @media (prefers-reduced-motion: reduce) { .cover-mock-wrap { animation: none; transform: perspective(2400px) rotateY(-3.5deg) rotateX(1deg); } }
   .cover-mock-frame { background: #fff; border-radius: 16px; overflow: hidden; }
   .cover-mock-titlebar { background: #F3F5F2; padding: 15px 20px; display: flex; align-items: center; gap: 8px; }
