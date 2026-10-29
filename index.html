@@ -156,11 +156,7 @@
 
   .auth-visual {
     position: relative;
-    background:
-      radial-gradient(ellipse 900px 700px at 15% -10%, rgba(62,189,121,0.35), transparent 60%),
-      radial-gradient(ellipse 700px 600px at 110% 60%, rgba(62,189,121,0.22), transparent 55%),
-      radial-gradient(ellipse 600px 500px at 30% 115%, rgba(16,70,52,0.55), transparent 60%),
-      linear-gradient(165deg, #0B2A20 0%, #071A13 55%, #050F0B 100%);
+    background: linear-gradient(155deg, #0E3A2A 0%, #0A2A1F 45%, #061813 100%);
     color: #FFFFFF;
     display: flex;
     flex-direction: column;
@@ -169,16 +165,19 @@
     overflow: hidden;
   }
   .auth-visual::before {
-    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.5; mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1.4px);
+    background-size: 22px 22px;
+    -webkit-mask-image: linear-gradient(155deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.15) 60%, transparent 85%);
+    mask-image: linear-gradient(155deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.15) 60%, transparent 85%);
   }
-  .auth-visual-glow {
-    position: absolute; width: 480px; height: 480px; border-radius: 50%; pointer-events: none;
-    background: radial-gradient(circle, rgba(62,189,121,0.45) 0%, transparent 70%);
-    filter: blur(60px); top: -140px; right: -120px; animation: auth-glow-drift 14s ease-in-out infinite alternate;
+  .auth-visual-cut {
+    position: absolute; top: 0; right: 0; width: 46%; height: 60%; pointer-events: none;
+    background: #123A2B;
+    clip-path: polygon(100% 0, 100% 100%, 0 0);
   }
-  @keyframes auth-glow-drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(-30px, 40px) scale(1.12); } }
-  @media (prefers-reduced-motion: reduce) { .auth-visual-glow { animation: none; } }
+  .auth-visual-rings { position: absolute; top: -60px; right: -60px; width: 320px; height: 320px; pointer-events: none; }
+  .auth-visual-rings circle { fill: none; stroke: rgba(62,189,121,0.4); stroke-width: 1; }
   .auth-visual-brand, .auth-visual-body { position: relative; z-index: 1; }
   .auth-visual-brand { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; color: #FFFFFF; }
   .auth-visual-brand span { color: var(--color-bright); }
@@ -507,7 +506,8 @@
 <div id="loginScreen">
   <div class="auth-shell">
     <div class="auth-visual">
-      <div class="auth-visual-glow"></div>
+      <div class="auth-visual-cut"></div>
+      <svg class="auth-visual-rings" viewBox="0 0 320 320"><circle cx="160" cy="160" r="159" /><circle cx="160" cy="160" r="118" /><circle cx="160" cy="160" r="77" /></svg>
       <div class="auth-visual-brand">Venture Built <span>Club</span></div>
       <div class="auth-visual-body">
         <div class="auth-visual-eyebrow">12-week builder program &middot; OAU</div>
@@ -584,7 +584,8 @@
 <div id="onboardingScreen" class="hidden">
   <div class="auth-shell">
     <div class="auth-visual">
-      <div class="auth-visual-glow"></div>
+      <div class="auth-visual-cut"></div>
+      <svg class="auth-visual-rings" viewBox="0 0 320 320"><circle cx="160" cy="160" r="159" /><circle cx="160" cy="160" r="118" /><circle cx="160" cy="160" r="77" /></svg>
       <div class="auth-visual-brand">Venture Built <span>Club</span></div>
       <div class="auth-visual-body">
         <div class="auth-visual-eyebrow">One last step</div>
