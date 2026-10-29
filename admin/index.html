@@ -1021,10 +1021,10 @@
     }
     body.innerHTML = cohorts.map(c => `
       <tr>
-        <td>${escapeHtml(c.name)}</td>
+        <td>${escapeHtml(c.name)}${c.kind === 'club_track' ? ' <span style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-secondary); background:var(--bg-elevated); padding:2px 7px; border-radius:999px;">club track</span>' : ''}</td>
         <td>${escapeHtml(c.status)}</td>
         <td>${c.capacity ?? '—'}</td>
-        <td><button class="btn btn-outline btn-sm" data-clone-cohort="${c.id}">Clone 12-Week Curriculum</button></td>
+        <td>${c.kind === 'club_track' ? '' : `<button class="btn btn-outline btn-sm" data-clone-cohort="${c.id}">Clone 12-Week Curriculum</button>`}</td>
       </tr>
     `).join('');
 

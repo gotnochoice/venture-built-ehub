@@ -2453,14 +2453,14 @@
         grid.innerHTML = '<p style="color:var(--text-secondary); font-size:13.5px;">No one matches yet.</p>';
         return;
       }
-      const COHORT_TIER_ROLES = ['cohort_member', 'chapter_admin', 'super_admin'];
       grid.innerHTML = data.map(person => {
         const initials = ((person.first_name?.[0] || '') + (person.last_name?.[0] || '')).toUpperCase() || '?';
         const meta = [person.year_level, person.department].filter(Boolean).join(' ');
         const chips = (person.skills || []).map(s => `<span class="chip">${escapeHtml(s)}</span>`).join('');
-        const isCohort = COHORT_TIER_ROLES.includes(person.role);
-        const statusBadge = isCohort
+        const statusBadge = ['cohort_member', 'chapter_admin', 'super_admin'].includes(person.role)
           ? '<span class="chip" style="background: rgba(62,189,121,0.22); font-weight: 700;">Cohort Member</span>'
+          : person.role === 'club_member'
+          ? '<span class="chip" style="background: rgba(62,189,121,0.12); font-weight: 700;">Club Member</span>'
           : '<span class="chip" style="background: var(--border-subtle); color: var(--text-secondary);">Community</span>';
         const tags = [
           statusBadge,
