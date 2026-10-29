@@ -128,14 +128,6 @@
   .sidebar .theme-toggle { color: var(--text-secondary); }
   .sidebar .theme-toggle:hover { background: var(--bg-page); color: var(--text-primary); }
 
-  .auth-theme-toggle {
-    position: absolute; top: var(--spacing-xl); right: var(--spacing-xl); width: auto;
-    display: flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: var(--radius-full);
-    border: 1.5px solid var(--border-subtle); background: transparent; color: var(--text-secondary);
-    font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s var(--ease-out);
-  }
-  .auth-theme-toggle:hover { border-color: var(--color-bright); color: var(--text-primary); }
-  .auth-form-side { position: relative; }
   body { font-family: var(--font-family); background: var(--bg-page); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
   button, input { font-family: inherit; }
 
@@ -151,49 +143,103 @@
   .icon { width: 18px; height: 18px; flex-shrink: 0; }
   .hidden { display: none !important; }
 
-  /* ============ LOGIN / SIGNUP ============ */
-  .auth-shell { display: grid; grid-template-columns: 1.35fr 1fr; min-height: 100vh; }
-
-  .auth-visual {
-    position: relative;
-    background: linear-gradient(155deg, #0E3A2A 0%, #0A2A1F 45%, #061813 100%);
-    color: #FFFFFF;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 56px 48px 56px 64px;
-    overflow: hidden;
+  /* ============ LOGIN / SIGNUP - premium unified cover ============ */
+  .cover-page {
+    min-height: 100vh; background: #04140E; position: relative; overflow: hidden;
+    background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1.4px);
+    background-size: 26px 26px;
+    display: flex; flex-direction: column;
   }
-  .auth-visual::before {
+  .cover-page::after {
     content: ""; position: absolute; inset: 0; pointer-events: none;
-    background-image: radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1.4px);
-    background-size: 22px 22px;
-    -webkit-mask-image: linear-gradient(155deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.15) 60%, transparent 85%);
-    mask-image: linear-gradient(155deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.15) 60%, transparent 85%);
+    background: radial-gradient(ellipse 1200px 800px at 30% 40%, rgba(62,189,121,0.07), transparent 60%);
   }
-  .auth-visual-cut {
-    position: absolute; top: 0; right: 0; width: 46%; height: 60%; pointer-events: none;
-    background: #123A2B;
-    clip-path: polygon(100% 0, 100% 100%, 0 0);
-  }
-  .auth-visual-rings { position: absolute; top: -60px; right: -60px; width: 320px; height: 320px; pointer-events: none; }
-  .auth-visual-rings circle { fill: none; stroke: rgba(62,189,121,0.4); stroke-width: 1; }
-  .auth-visual-brand, .auth-visual-body { position: relative; z-index: 1; }
-  .auth-visual-brand { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; color: #FFFFFF; }
-  .auth-visual-brand span { color: var(--color-bright); }
-  .auth-visual-eyebrow { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-bright); margin-bottom: var(--spacing-lg); }
-  .auth-visual-body { max-width: 460px; }
-  .auth-visual-body h2 { font-family: var(--font-display); font-size: 44px; font-weight: 800; line-height: 1.12; margin-bottom: var(--spacing-lg); letter-spacing: -0.025em; color: #FFFFFF; }
-  .auth-visual-body h2 .accent { color: var(--color-bright); }
-  .auth-visual-body p { font-size: 15px; line-height: 1.6; color: rgba(255,255,255,0.68); margin-bottom: var(--spacing-xl); }
-  .auth-feature-list { display: flex; flex-direction: column; gap: var(--spacing-md); padding-top: var(--spacing-xl); border-top: 1px solid rgba(255,255,255,0.14); }
-  .auth-feature-row { display: flex; align-items: center; gap: var(--spacing-md); font-size: 13.5px; font-weight: 600; color: rgba(255,255,255,0.88); }
-  .auth-feature-row .icon { width: 20px; height: 20px; color: var(--color-bright); flex-shrink: 0; }
 
-  .auth-form-side { display: flex; align-items: center; justify-content: center; padding: var(--spacing-xl); background: var(--bg-card); }
-  .auth-form-wrap { width: 100%; max-width: 360px; }
-  .auth-form-wrap h1 { font-family: var(--font-display); font-size: 28px; font-weight: 800; margin-bottom: var(--spacing-xs); letter-spacing: -0.015em; }
-  .auth-form-wrap > p { color: var(--text-secondary); font-size: 14px; margin-bottom: var(--spacing-2xl); }
+  @keyframes cover-rise-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .cover-anim { opacity: 0; animation: cover-rise-in 0.7s var(--ease-out) forwards; }
+  @media (prefers-reduced-motion: reduce) { .cover-anim { animation: none; opacity: 1; } }
+
+  .cover-topbar { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: 28px 56px; }
+  .cover-topbar-left { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .cover-brand { font-size: 17px; font-weight: 800; letter-spacing: -0.2px; color: #fff; white-space: nowrap; }
+  .cover-brand span { color: var(--color-bright); }
+  .cover-topbar-divider { width: 1px; height: 16px; background: rgba(255,255,255,0.16); }
+  .cover-tagline { font-size: 13px; color: rgba(255,255,255,0.5); font-weight: 500; }
+  .cover-tagline .accent { color: var(--color-bright); font-weight: 600; }
+
+  .cover-scene { position: relative; z-index: 2; max-width: 1440px; width: 100%; margin: 0 auto; padding: 0 48px; display: flex; align-items: center; flex: 1; gap: 28px; }
+  .cover-mock-zone { flex: 1.7; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 560px; }
+
+  .cover-footer { position: relative; z-index: 2; max-width: 1440px; margin: 0 auto; padding: 0 48px 40px; display: flex; align-items: center; gap: 16px; }
+  .cover-footer .line { flex: 1; height: 1px; background: rgba(255,255,255,0.1); }
+  .cover-footer span { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; color: rgba(255,255,255,0.4); text-transform: uppercase; white-space: nowrap; }
+
+  .cover-mock-stage { position: relative; z-index: 2; overflow: visible; }
+  @keyframes cover-mock-sway { 0%, 100% { transform: perspective(1900px) rotateY(-8deg) rotateX(1.5deg); } 50% { transform: perspective(1900px) rotateY(-11deg) rotateX(2.3deg); } }
+  .cover-mock-wrap { position: relative; width: 960px; max-width: 46vw; animation: cover-mock-sway 9s ease-in-out infinite; filter: drop-shadow(0 70px 100px rgba(0,0,0,0.55)); }
+  @media (prefers-reduced-motion: reduce) { .cover-mock-wrap { animation: none; transform: perspective(1900px) rotateY(-8deg) rotateX(1.5deg); } }
+  .cover-mock-frame { background: #fff; border-radius: 16px; overflow: hidden; }
+  .cover-mock-titlebar { background: #F3F5F2; padding: 15px 20px; display: flex; align-items: center; gap: 8px; }
+  .cover-mock-titlebar i { width: 11px; height: 11px; border-radius: 50%; background: #D9DDD6; display: block; }
+  .cover-mock-body { display: flex; height: 560px; }
+  .cover-mock-sidebar { width: 210px; background: #fff; border-right: 1px solid #ECEFEA; padding: 28px 17px; flex-shrink: 0; }
+  .cover-mock-side-brand { font-size: 15px; font-weight: 800; color: #0A0A0A; margin-bottom: 30px; padding: 0 4px; }
+  .cover-mock-side-brand span { color: var(--color-forest); }
+  .cover-mock-nav-item { height: 13px; border-radius: 5px; background: #EDEFEA; margin-bottom: 15px; width: 85%; }
+  .cover-mock-nav-item.active { background: rgba(62,189,121,0.25); width: 92%; }
+  .cover-mock-main { flex: 1; padding: 34px 36px; background: #F9FAFB; }
+  .cover-mock-h1 { font-size: 23px; font-weight: 800; color: #0A0A0A; margin-bottom: 8px; }
+  .cover-mock-sub { height: 8px; width: 50%; background: #E3E7E1; border-radius: 3px; margin-bottom: 28px; }
+  .cover-mock-next { background: #fff; border: 1px solid #ECEFEA; border-left: 3px solid var(--color-bright); border-radius: 11px; padding: 20px 22px; margin-bottom: 20px; }
+  .cover-mock-next-label { font-family: var(--font-mono); font-size: 11px; color: var(--color-forest); font-weight: 700; letter-spacing: 0.06em; margin-bottom: 9px; position: relative; }
+  .cover-mock-next-title { font-size: 18px; font-weight: 700; color: #0A0A0A; }
+  .cover-mock-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+  .cover-mock-stat { background: #fff; border: 1px solid #ECEFEA; border-radius: 11px; padding: 18px; }
+  .cover-mock-stat-val { font-size: 26px; font-weight: 800; color: var(--color-forest); }
+  .cover-mock-stat-label { font-size: 10px; color: #8B9088; margin-top: 4px; }
+
+  @keyframes cover-badge-float { 0%, 100% { transform: translateY(0) rotate(3deg); } 50% { transform: translateY(-7px) rotate(3deg); } }
+  .cover-mock-badge { position: absolute; top: 54px; right: -34px; background: #fff; border-radius: 13px; padding: 16px 22px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 12px; z-index: 2; animation: cover-badge-float 3.4s ease-in-out infinite; }
+  .cover-mock-badge-icon { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(145deg,#F7D773,#D9A82A); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; color: #4A3800; }
+  .cover-mock-badge-text b { display: block; font-size: 15px; color: #0A0A0A; }
+  .cover-mock-badge-text span { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #8B9088; }
+  @keyframes cover-live-pulse { 0% { box-shadow: 0 0 0 0 rgba(62,189,121,0.55); } 70% { box-shadow: 0 0 0 5px rgba(62,189,121,0); } 100% { box-shadow: 0 0 0 0 rgba(62,189,121,0); } }
+  .cover-live-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--color-bright); flex-shrink: 0; animation: cover-live-pulse 1.8s ease-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .cover-mock-badge, .cover-live-dot { animation: none; transform: rotate(3deg); } }
+  @keyframes cover-dot-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+  .cover-mock-next-label .cover-live-dot { display: inline-block; margin-left: 4px; animation: cover-dot-blink 1.6s ease-in-out infinite; }
+
+  /* Login card stays flat and quiet - only the product mockup tilts */
+  .cover-auth-wrap { position: relative; z-index: 4; flex: 0 0 340px; }
+  .cover-auth-card {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 16px;
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    padding: 36px 30px; box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+  }
+  .cover-auth-card h1 { color: #fff; font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+  .cover-auth-card p { color: rgba(255,255,255,0.55); font-size: 13.5px; margin-bottom: 20px; }
+  .cover-auth-card .auth-error { background: rgba(248,113,113,0.12); color: #FCA5A5; border-color: rgba(248,113,113,0.35); }
+
+  .cover-features { display: flex; flex-direction: column; gap: 9px; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .cover-features .feature-item { display: flex; align-items: center; gap: 9px; font-size: 12px; color: rgba(255,255,255,0.65); }
+  .cover-features .feature-item .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--color-bright); flex-shrink: 0; }
+
+  .cover-auth-card .form-group label { color: rgba(255,255,255,0.8); }
+  .cover-auth-card .form-group input, .cover-auth-card .select-input { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.16); color: #fff; }
+  .cover-auth-card .form-group input::placeholder { color: rgba(255,255,255,0.35); }
+  .cover-auth-card .form-group input:focus { background: rgba(255,255,255,0.08); border-color: var(--color-bright); }
+  .cover-auth-card .auth-switch { color: rgba(255,255,255,0.5); }
+  .cover-auth-card .auth-switch a { color: var(--color-bright); }
+
+  @media (max-width: 1100px) {
+    .cover-scene { flex-direction: column; padding-top: 10px; }
+    .cover-mock-zone { display: none; }
+    .cover-topbar { flex-wrap: wrap; gap: 10px; padding: 24px 28px; }
+    .cover-tagline { display: none; }
+    .cover-auth-wrap { flex: none; width: 100%; max-width: 400px; margin: 0 auto; }
+    .cover-footer { flex-wrap: wrap; justify-content: center; padding: 0 28px 32px; }
+    .cover-footer .line { display: none; }
+  }
 
   .form-group { margin-bottom: var(--spacing-lg); }
   .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: var(--spacing-sm); color: var(--text-primary); }
@@ -218,19 +264,6 @@
   .auth-switch a { color: var(--color-forest); font-weight: 700; text-decoration: none; }
   .auth-switch a:hover { text-decoration: underline; }
   .auth-error { background: var(--error-bg); color: var(--error-text); border: 1px solid var(--error-border); border-radius: 10px; padding: var(--spacing-md) var(--spacing-lg); font-size: 13px; margin-bottom: var(--spacing-lg); }
-
-  @media (max-width: 860px) {
-    .auth-shell { grid-template-columns: 1fr; }
-    .auth-visual { min-height: 220px; padding: var(--spacing-xl); }
-    .auth-visual-body h2 { font-size: 26px; }
-    .auth-visual-body p { display: none; }
-    .auth-feature-list { display: none; }
-    .auth-form-side {
-      padding: var(--spacing-xl) var(--spacing-lg) var(--spacing-3xl);
-      align-items: flex-start;
-    }
-    .auth-form-wrap { padding-top: var(--spacing-3xl); width: 100%; }
-  }
 
   /* ============ PORTAL SHELL ============ */
   .portal-layout { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
@@ -504,152 +537,236 @@
 
 <!-- LOGIN / SIGNUP SCREEN -->
 <div id="loginScreen">
-  <div class="auth-shell">
-    <div class="auth-visual">
-      <div class="auth-visual-cut"></div>
-      <svg class="auth-visual-rings" viewBox="0 0 320 320"><circle cx="160" cy="160" r="159" /><circle cx="160" cy="160" r="118" /><circle cx="160" cy="160" r="77" /></svg>
-      <div class="auth-visual-brand">Venture Built <span>Club</span></div>
-      <div class="auth-visual-body">
-        <div class="auth-visual-eyebrow">12-week builder program &middot; OAU</div>
-        <h2>Where OAU's next generation of <span class="accent">founders</span> is built.</h2>
-        <p>Your access point to sessions, co-builders, resources, and everything moving your venture forward.</p>
-        <div class="auth-feature-list">
-          <div class="auth-feature-row"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> A structured 12-week curriculum</div>
-          <div class="auth-feature-row"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Build alongside a pod, not alone</div>
-          <div class="auth-feature-row"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Real mentors, judges, and a live Grand Pitch</div>
+  <div class="cover-page">
+    <div class="cover-topbar cover-anim" style="animation-delay:0s">
+      <div class="cover-topbar-left">
+        <div class="cover-brand">Venture Built <span>Club</span></div>
+        <div class="cover-topbar-divider"></div>
+        <div class="cover-tagline">Where Africa's next <span class="accent">unicorn founders</span> are built</div>
+      </div>
+    </div>
+
+    <div class="cover-scene">
+      <div class="cover-mock-zone cover-anim" style="animation-delay:0.2s">
+        <div class="cover-mock-stage">
+          <div class="cover-mock-wrap">
+            <div class="cover-mock-frame">
+              <div class="cover-mock-titlebar"><i></i><i></i><i></i></div>
+              <div class="cover-mock-body">
+                <div class="cover-mock-sidebar">
+                  <div class="cover-mock-side-brand">Venture Built <span>Club</span></div>
+                  <div class="cover-mock-nav-item active"></div>
+                  <div class="cover-mock-nav-item"></div>
+                  <div class="cover-mock-nav-item"></div>
+                  <div class="cover-mock-nav-item"></div>
+                  <div class="cover-mock-nav-item"></div>
+                </div>
+                <div class="cover-mock-main">
+                  <div class="cover-mock-h1">Welcome back, Ada</div>
+                  <div class="cover-mock-sub"></div>
+                  <div class="cover-mock-next">
+                    <div class="cover-mock-next-label">YOUR NEXT STEP <span class="cover-live-dot"></span></div>
+                    <div class="cover-mock-next-title">Submit Week 4 assignment</div>
+                  </div>
+                  <div class="cover-mock-stats">
+                    <div class="cover-mock-stat"><div class="cover-mock-stat-val">6</div><div class="cover-mock-stat-label">DAY STREAK</div></div>
+                    <div class="cover-mock-stat"><div class="cover-mock-stat-val">78%</div><div class="cover-mock-stat-label">PROGRESS</div></div>
+                    <div class="cover-mock-stat"><div class="cover-mock-stat-val">4</div><div class="cover-mock-stat-label">SESSIONS</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="cover-mock-badge">
+              <div class="cover-mock-badge-icon">#2</div>
+              <div class="cover-mock-badge-text"><b>Zainab K.</b><span><span class="cover-live-dot"></span>210 points this week</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cover-auth-wrap cover-anim" style="animation-delay:0.3s">
+        <div class="cover-auth-card">
+          <!-- SIGN IN -->
+          <div id="signInView">
+            <h1>Welcome back</h1>
+            <p>Sign in to your member account.</p>
+            <div class="cover-features">
+              <div class="feature-item"><span class="dot"></span>Weekly curriculum &amp; assignments</div>
+              <div class="feature-item"><span class="dot"></span>Builder leaderboard &amp; co-founder log</div>
+              <div class="feature-item"><span class="dot"></span>Direct line to sessions &amp; mentors</div>
+            </div>
+            <div id="loginError" class="auth-error hidden"></div>
+            <form id="loginForm">
+              <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" placeholder="you@example.com" required>
+              </div>
+              <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="••••••••" required>
+              </div>
+              <button type="submit" class="btn-pill">Sign In</button>
+            </form>
+            <p class="auth-switch">Don't have an account? <a href="#" id="showRegister">Sign Up</a></p>
+          </div>
+
+          <!-- SIGN UP -->
+          <div id="signUpView" class="hidden">
+            <h1>Join Venture Built</h1>
+            <p>Create your member account.</p>
+            <div id="registerError" class="auth-error hidden"></div>
+            <form id="registerForm">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="firstName">First Name</label>
+                  <input type="text" id="firstName" placeholder="Ada" required>
+                </div>
+                <div class="form-group">
+                  <label for="lastName">Last Name</label>
+                  <input type="text" id="lastName" placeholder="Lovelace" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="regEmail">Email Address</label>
+                <input type="email" id="regEmail" placeholder="you@example.com" required>
+              </div>
+              <div class="form-group">
+                <label for="regPassword">Password</label>
+                <input type="password" id="regPassword" placeholder="At least 8 characters" minlength="8" required>
+              </div>
+              <button type="submit" class="btn-pill">Create Account</button>
+            </form>
+            <p class="auth-switch">Already a member? <a href="#" id="showSignIn">Sign In</a></p>
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="auth-form-side">
-      <button type="button" class="auth-theme-toggle theme-toggle" id="authThemeToggle">
-        <svg class="icon icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-        <svg class="icon icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        <span class="theme-toggle-label">Dark Mode</span>
-      </button>
-      <div class="auth-form-wrap">
-        <!-- SIGN IN -->
-        <div id="signInView">
-          <h1>Welcome back</h1>
-          <p>Sign in to your member account.</p>
-          <div id="loginError" class="auth-error hidden"></div>
-          <form id="loginForm">
-            <div class="form-group">
-              <label for="email">Email Address</label>
-              <input type="email" id="email" placeholder="you@example.com" required>
-            </div>
-            <div class="form-group">
-              <label for="password">Password</label>
-              <input type="password" id="password" placeholder="••••••••" required>
-            </div>
-            <button type="submit" class="btn-pill">Sign In</button>
-          </form>
-          <p class="auth-switch">Don't have an account? <a href="#" id="showRegister">Sign Up</a></p>
-        </div>
-
-        <!-- SIGN UP -->
-        <div id="signUpView" class="hidden">
-          <h1>Join Venture Built</h1>
-          <p>Create your member account.</p>
-          <div id="registerError" class="auth-error hidden"></div>
-          <form id="registerForm">
-            <div class="form-row">
-              <div class="form-group">
-                <label for="firstName">First Name</label>
-                <input type="text" id="firstName" placeholder="Ada" required>
-              </div>
-              <div class="form-group">
-                <label for="lastName">Last Name</label>
-                <input type="text" id="lastName" placeholder="Lovelace" required>
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="regEmail">Email Address</label>
-              <input type="email" id="regEmail" placeholder="you@example.com" required>
-            </div>
-            <div class="form-group">
-              <label for="regPassword">Password</label>
-              <input type="password" id="regPassword" placeholder="At least 8 characters" minlength="8" required>
-            </div>
-            <button type="submit" class="btn-pill">Create Account</button>
-          </form>
-          <p class="auth-switch">Already a member? <a href="#" id="showSignIn">Sign In</a></p>
-        </div>
-      </div>
+    <div class="cover-footer cover-anim" style="animation-delay:0.5s">
+      <span>Open community</span>
+      <div class="line"></div>
+      <span>12-week cohort track</span>
+      <div class="line"></div>
+      <span>Grand Pitch demo day</span>
     </div>
   </div>
 </div>
 
 <!-- ONBOARDING: co-builder profile, shown once right after signup -->
 <div id="onboardingScreen" class="hidden">
-  <div class="auth-shell">
-    <div class="auth-visual">
-      <div class="auth-visual-cut"></div>
-      <svg class="auth-visual-rings" viewBox="0 0 320 320"><circle cx="160" cy="160" r="159" /><circle cx="160" cy="160" r="118" /><circle cx="160" cy="160" r="77" /></svg>
-      <div class="auth-visual-brand">Venture Built <span>Club</span></div>
-      <div class="auth-visual-body">
-        <div class="auth-visual-eyebrow">One last step</div>
-        <h2>Tell the community what you're <span class="accent">building</span>.</h2>
-        <p>This shows up in the Member Directory so other founders can find you - fill in what you can, skip anything you'd rather set later.</p>
+  <div class="cover-page">
+    <div class="cover-topbar cover-anim" style="animation-delay:0s">
+      <div class="cover-topbar-left">
+        <div class="cover-brand">Venture Built <span>Club</span></div>
+        <div class="cover-topbar-divider"></div>
+        <div class="cover-tagline">One last step before you're in</div>
       </div>
     </div>
-    <div class="auth-form-side">
-      <div class="auth-form-wrap">
-        <h1>Set up your profile</h1>
-        <p>Takes under a minute. You can always edit this later from the Member Directory.</p>
-        <div id="onboardError" class="auth-error hidden"></div>
-        <form id="onboardForm">
-          <div class="form-group">
-            <label for="onboardWhatBuilding">What are you building?</label>
-            <input type="text" id="onboardWhatBuilding" placeholder="e.g. A marketplace for campus services">
-          </div>
-          <div class="form-group">
-            <label for="onboardLookingFor">What are you looking for?</label>
-            <input type="text" id="onboardLookingFor" placeholder="e.g. A technical co-founder, or beta users">
-          </div>
-          <div class="form-group">
-            <label for="onboardSkills">Your skills</label>
-            <input type="text" id="onboardSkills" placeholder="Comma separated, e.g. React, Figma">
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="onboardLookingForRole">Looking for (role)</label>
-              <select id="onboardLookingForRole" class="select-input">
-                <option value="">Not sure yet</option>
-                <option value="Product">Product</option>
-                <option value="Design">Design</option>
-                <option value="Engineering">Engineering</option>
-                <option value="Sales & Marketing">Sales & Marketing</option>
-                <option value="Operations">Operations</option>
-              </select>
+
+    <div class="cover-scene">
+      <div class="cover-mock-zone cover-anim" style="animation-delay:0.2s">
+        <div class="cover-mock-stage">
+          <div class="cover-mock-wrap">
+            <div class="cover-mock-frame">
+              <div class="cover-mock-titlebar"><i></i><i></i><i></i></div>
+              <div class="cover-mock-body">
+                <div class="cover-mock-sidebar">
+                  <div class="cover-mock-side-brand">Venture Built <span>Club</span></div>
+                  <div class="cover-mock-nav-item active"></div>
+                  <div class="cover-mock-nav-item"></div>
+                  <div class="cover-mock-nav-item"></div>
+                  <div class="cover-mock-nav-item"></div>
+                  <div class="cover-mock-nav-item"></div>
+                </div>
+                <div class="cover-mock-main">
+                  <div class="cover-mock-h1">Welcome back, Ada</div>
+                  <div class="cover-mock-sub"></div>
+                  <div class="cover-mock-next">
+                    <div class="cover-mock-next-label">YOUR NEXT STEP <span class="cover-live-dot"></span></div>
+                    <div class="cover-mock-next-title">Submit Week 4 assignment</div>
+                  </div>
+                  <div class="cover-mock-stats">
+                    <div class="cover-mock-stat"><div class="cover-mock-stat-val">6</div><div class="cover-mock-stat-label">DAY STREAK</div></div>
+                    <div class="cover-mock-stat"><div class="cover-mock-stat-val">78%</div><div class="cover-mock-stat-label">PROGRESS</div></div>
+                    <div class="cover-mock-stat"><div class="cover-mock-stat-val">4</div><div class="cover-mock-stat-label">SESSIONS</div></div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="form-group">
-              <label for="onboardStage">Stage</label>
-              <select id="onboardStage" class="select-input">
-                <option value="">No venture yet</option>
-                <option value="idea">Just an idea</option>
-                <option value="validating">Validating</option>
-                <option value="building">Building</option>
-                <option value="has_users">Has users</option>
-              </select>
+            <div class="cover-mock-badge">
+              <div class="cover-mock-badge-icon">#2</div>
+              <div class="cover-mock-badge-text"><b>Zainab K.</b><span><span class="cover-live-dot"></span>210 points this week</span></div>
             </div>
           </div>
-          <div class="form-group">
-            <label for="onboardAvailability">Availability</label>
-            <select id="onboardAvailability" class="select-input">
-              <option value="">Prefer not to say</option>
-              <option value="A few hours/week">A few hours/week</option>
-              <option value="Part-time">Part-time</option>
-              <option value="Full-time">Full-time</option>
-            </select>
-          </div>
-          <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--text-secondary); margin-bottom:18px;">
-            <input type="checkbox" id="onboardOpenToCoBuild"> Open to co-build - show me as available in the directory
-          </label>
-          <button type="submit" class="btn-pill">Finish Setup</button>
-        </form>
-        <p class="auth-switch"><a href="#" id="skipOnboarding">Skip for now</a></p>
+        </div>
       </div>
+
+      <div class="cover-auth-wrap cover-anim" style="animation-delay:0.3s">
+        <div class="cover-auth-card">
+          <h1>Set up your profile</h1>
+          <p>Takes under a minute. You can always edit this later from the Member Directory.</p>
+          <div id="onboardError" class="auth-error hidden"></div>
+          <form id="onboardForm">
+            <div class="form-group">
+              <label for="onboardWhatBuilding">What are you building?</label>
+              <input type="text" id="onboardWhatBuilding" placeholder="e.g. A marketplace for campus services">
+            </div>
+            <div class="form-group">
+              <label for="onboardLookingFor">What are you looking for?</label>
+              <input type="text" id="onboardLookingFor" placeholder="e.g. A technical co-founder, or beta users">
+            </div>
+            <div class="form-group">
+              <label for="onboardSkills">Your skills</label>
+              <input type="text" id="onboardSkills" placeholder="Comma separated, e.g. React, Figma">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="onboardLookingForRole">Looking for (role)</label>
+                <select id="onboardLookingForRole" class="select-input">
+                  <option value="">Not sure yet</option>
+                  <option value="Product">Product</option>
+                  <option value="Design">Design</option>
+                  <option value="Engineering">Engineering</option>
+                  <option value="Sales & Marketing">Sales & Marketing</option>
+                  <option value="Operations">Operations</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="onboardStage">Stage</label>
+                <select id="onboardStage" class="select-input">
+                  <option value="">No venture yet</option>
+                  <option value="idea">Just an idea</option>
+                  <option value="validating">Validating</option>
+                  <option value="building">Building</option>
+                  <option value="has_users">Has users</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="onboardAvailability">Availability</label>
+              <select id="onboardAvailability" class="select-input">
+                <option value="">Prefer not to say</option>
+                <option value="A few hours/week">A few hours/week</option>
+                <option value="Part-time">Part-time</option>
+                <option value="Full-time">Full-time</option>
+              </select>
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; color:rgba(255,255,255,0.65); margin-bottom:18px;">
+              <input type="checkbox" id="onboardOpenToCoBuild"> Open to co-build - show me as available in the directory
+            </label>
+            <button type="submit" class="btn-pill">Finish Setup</button>
+          </form>
+          <p class="auth-switch"><a href="#" id="skipOnboarding">Skip for now</a></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer cover-anim" style="animation-delay:0.5s">
+      <span>Open community</span>
+      <div class="line"></div>
+      <span>12-week cohort track</span>
+      <div class="line"></div>
+      <span>Grand Pitch demo day</span>
     </div>
   </div>
 </div>
