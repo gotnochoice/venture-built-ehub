@@ -156,30 +156,40 @@
 
   .auth-visual {
     position: relative;
-    background: var(--bg-page);
-    color: var(--text-primary);
+    background:
+      radial-gradient(ellipse 900px 700px at 15% -10%, rgba(62,189,121,0.35), transparent 60%),
+      radial-gradient(ellipse 700px 600px at 110% 60%, rgba(62,189,121,0.22), transparent 55%),
+      radial-gradient(ellipse 600px 500px at 30% 115%, rgba(16,70,52,0.55), transparent 60%),
+      linear-gradient(165deg, #0B2A20 0%, #071A13 55%, #050F0B 100%);
+    color: #FFFFFF;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     padding: 56px 48px 56px 64px;
     overflow: hidden;
-    border-right: 1px solid var(--border-subtle);
   }
-  .auth-visual-map {
-    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-    width: 78%; height: auto; opacity: 0.06; pointer-events: none; z-index: 0;
+  .auth-visual::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.5; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
   }
-  .auth-visual-brand, .auth-visual-body, .auth-stat { position: relative; z-index: 1; }
-  .auth-visual-brand { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; color: var(--text-primary); }
-  .auth-visual-brand span { color: var(--color-forest); }
-  [data-theme="dark"] .auth-visual-brand span { color: var(--color-bright-light); }
-  .auth-visual-body { max-width: 420px; }
-  .auth-visual-body h2 { font-family: var(--font-display); font-size: 34px; font-weight: 800; line-height: 1.2; margin-bottom: var(--spacing-lg); letter-spacing: -0.015em; color: var(--text-primary); }
-  .auth-visual-body p { font-size: 14.5px; line-height: 1.6; color: var(--text-secondary); }
-  .auth-stat { display: flex; gap: var(--spacing-2xl); padding-top: var(--spacing-xl); border-top: 1px solid var(--border-subtle); }
-  .auth-stat-num { font-size: 22px; font-weight: 800; color: var(--color-forest); }
-  [data-theme="dark"] .auth-stat-num { color: var(--color-bright-light); }
-  .auth-stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .auth-visual-glow {
+    position: absolute; width: 480px; height: 480px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(62,189,121,0.45) 0%, transparent 70%);
+    filter: blur(60px); top: -140px; right: -120px; animation: auth-glow-drift 14s ease-in-out infinite alternate;
+  }
+  @keyframes auth-glow-drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(-30px, 40px) scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) { .auth-visual-glow { animation: none; } }
+  .auth-visual-brand, .auth-visual-body { position: relative; z-index: 1; }
+  .auth-visual-brand { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; color: #FFFFFF; }
+  .auth-visual-brand span { color: var(--color-bright); }
+  .auth-visual-eyebrow { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-bright); margin-bottom: var(--spacing-lg); }
+  .auth-visual-body { max-width: 460px; }
+  .auth-visual-body h2 { font-family: var(--font-display); font-size: 44px; font-weight: 800; line-height: 1.12; margin-bottom: var(--spacing-lg); letter-spacing: -0.025em; color: #FFFFFF; }
+  .auth-visual-body h2 .accent { color: var(--color-bright); }
+  .auth-visual-body p { font-size: 15px; line-height: 1.6; color: rgba(255,255,255,0.68); margin-bottom: var(--spacing-xl); }
+  .auth-feature-list { display: flex; flex-direction: column; gap: var(--spacing-md); padding-top: var(--spacing-xl); border-top: 1px solid rgba(255,255,255,0.14); }
+  .auth-feature-row { display: flex; align-items: center; gap: var(--spacing-md); font-size: 13.5px; font-weight: 600; color: rgba(255,255,255,0.88); }
+  .auth-feature-row .icon { width: 20px; height: 20px; color: var(--color-bright); flex-shrink: 0; }
 
   .auth-form-side { display: flex; align-items: center; justify-content: center; padding: var(--spacing-xl); background: var(--bg-card); }
   .auth-form-wrap { width: 100%; max-width: 360px; }
@@ -213,9 +223,9 @@
   @media (max-width: 860px) {
     .auth-shell { grid-template-columns: 1fr; }
     .auth-visual { min-height: 220px; padding: var(--spacing-xl); }
-    .auth-visual-body h2 { font-size: 22px; }
+    .auth-visual-body h2 { font-size: 26px; }
     .auth-visual-body p { display: none; }
-    .auth-stat { display: none; }
+    .auth-feature-list { display: none; }
     .auth-form-side {
       padding: var(--spacing-xl) var(--spacing-lg) var(--spacing-3xl);
       align-items: flex-start;
@@ -497,13 +507,17 @@
 <div id="loginScreen">
   <div class="auth-shell">
     <div class="auth-visual">
-      <svg class="auth-visual-map" viewBox="0 0 200 209" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M33.9,4.1 L59.4,1.5 L80.3,1.5 L82.9,0.6 L89.0,12.8 L109.0,15.1 L137.4,17.7 L144.3,17.4 L148.7,29.0 L158.6,51.3 L165.2,62.9 L175.6,74.5 L199.4,73.9 L182.0,102.3 L173.9,109.3 L165.8,119.7 L164.7,127.8 L151.6,165.5 L145.2,183.2 L140.6,194.8 L124.9,206.4 L108.7,209.0 L104.1,206.4 L92.8,174.5 L89.0,133.6 L86.4,125.5 L78.3,107.0 L78.9,96.5 L71.3,95.4 L60.6,89.3 L50.1,91.9 L39.1,92.8 L19.4,89.9 L12.5,83.5 L11.0,80.6 L5.5,73.6 L0,65.5 L4.3,55.7 L4.6,39.4 L12.5,29.6 L22.9,20.0 L28.7,10.7 Z" fill="#ffffff" fill-opacity="0.9"/>
-      </svg>
+      <div class="auth-visual-glow"></div>
       <div class="auth-visual-brand">Venture Built <span>Club</span></div>
       <div class="auth-visual-body">
-        <h2>Where OAU's next generation of founders is built.</h2>
+        <div class="auth-visual-eyebrow">12-week builder program &middot; OAU</div>
+        <h2>Where OAU's next generation of <span class="accent">founders</span> is built.</h2>
         <p>Your access point to sessions, co-builders, resources, and everything moving your venture forward.</p>
+        <div class="auth-feature-list">
+          <div class="auth-feature-row"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> A structured 12-week curriculum</div>
+          <div class="auth-feature-row"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Build alongside a pod, not alone</div>
+          <div class="auth-feature-row"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Real mentors, judges, and a live Grand Pitch</div>
+        </div>
       </div>
     </div>
 
@@ -570,12 +584,11 @@
 <div id="onboardingScreen" class="hidden">
   <div class="auth-shell">
     <div class="auth-visual">
-      <svg class="auth-visual-map" viewBox="0 0 200 209" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M33.9,4.1 L59.4,1.5 L80.3,1.5 L82.9,0.6 L89.0,12.8 L109.0,15.1 L137.4,17.7 L144.3,17.4 L148.7,29.0 L158.6,51.3 L165.2,62.9 L175.6,74.5 L199.4,73.9 L182.0,102.3 L173.9,109.3 L165.8,119.7 L164.7,127.8 L151.6,165.5 L145.2,183.2 L140.6,194.8 L124.9,206.4 L108.7,209.0 L104.1,206.4 L92.8,174.5 L89.0,133.6 L86.4,125.5 L78.3,107.0 L78.9,96.5 L71.3,95.4 L60.6,89.3 L50.1,91.9 L39.1,92.8 L19.4,89.9 L12.5,83.5 L11.0,80.6 L5.5,73.6 L0,65.5 L4.3,55.7 L4.6,39.4 L12.5,29.6 L22.9,20.0 L28.7,10.7 Z" fill="#ffffff" fill-opacity="0.9"/>
-      </svg>
+      <div class="auth-visual-glow"></div>
       <div class="auth-visual-brand">Venture Built <span>Club</span></div>
       <div class="auth-visual-body">
-        <h2>Tell the community what you're building.</h2>
+        <div class="auth-visual-eyebrow">One last step</div>
+        <h2>Tell the community what you're <span class="accent">building</span>.</h2>
         <p>This shows up in the Member Directory so other founders can find you - fill in what you can, skip anything you'd rather set later.</p>
       </div>
     </div>
