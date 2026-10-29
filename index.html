@@ -168,7 +168,7 @@
   .cover-tagline .accent { color: var(--color-bright); font-weight: 600; }
 
   .cover-scene { position: relative; z-index: 2; max-width: 1600px; width: 100%; margin: 0 auto; padding: 0 48px; display: flex; align-items: stretch; flex: 1; gap: 40px; }
-  .cover-mock-zone { flex: 1.3; display: flex; align-items: center; justify-content: center; min-width: 0; }
+  .cover-mock-zone { flex: 1.3; display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
 
   .cover-footer { position: relative; z-index: 2; max-width: 1600px; margin: 0 auto; padding: 0 48px 28px; display: flex; align-items: center; gap: 16px; }
   .cover-footer .line { flex: 1; height: 1px; background: rgba(255,255,255,0.1); }
@@ -185,8 +185,19 @@
   .cover-mock-sidebar { width: 210px; background: #fff; border-right: 1px solid #ECEFEA; padding: 28px 17px; flex-shrink: 0; }
   .cover-mock-side-brand { font-size: 15px; font-weight: 800; color: #0A0A0A; margin-bottom: 30px; padding: 0 4px; }
   .cover-mock-side-brand span { color: var(--color-forest); }
-  .cover-mock-nav-item { height: 13px; border-radius: 5px; background: #EDEFEA; margin-bottom: 15px; width: 85%; }
-  .cover-mock-nav-item.active { background: rgba(62,189,121,0.25); width: 92%; }
+  .cover-mock-nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: #6B7268; margin-bottom: 3px; }
+  .cover-mock-nav-item .dot { width: 6px; height: 6px; border-radius: 50%; background: #CBD0C7; flex-shrink: 0; }
+  .cover-mock-nav-item.active { background: rgba(62,189,121,0.14); color: #0F3D2E; }
+  .cover-mock-nav-item.active .dot { background: var(--color-bright); }
+
+  .cover-mock-board { margin-top: 18px; background: #fff; border: 1px solid #ECEFEA; border-radius: 11px; padding: 18px 20px; }
+  .cover-mock-board-title { font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #8B9088; margin-bottom: 13px; display: flex; align-items: center; gap: 6px; }
+  .cover-mock-board-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+  .cover-mock-board-row + .cover-mock-board-row { border-top: 1px solid #F3F5F2; }
+  .cover-mock-board-row .rank { width: 20px; height: 20px; border-radius: 50%; background: #F3F5F2; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #6B7268; flex-shrink: 0; }
+  .cover-mock-board-row.gold .rank { background: linear-gradient(145deg,#F7D773,#D9A82A); color: #4A3800; }
+  .cover-mock-board-row .name { flex: 1; font-size: 12.5px; font-weight: 700; color: #0A0A0A; }
+  .cover-mock-board-row .pts { font-size: 11px; font-weight: 700; color: var(--color-forest); }
   .cover-mock-main { flex: 1; padding: 34px 36px; background: #F9FAFB; }
   .cover-mock-h1 { font-size: 23px; font-weight: 800; color: #0A0A0A; margin-bottom: 8px; }
   .cover-mock-sub { height: 8px; width: 50%; background: #E3E7E1; border-radius: 3px; margin-bottom: 28px; }
@@ -560,11 +571,12 @@
               <div class="cover-mock-body">
                 <div class="cover-mock-sidebar">
                   <div class="cover-mock-side-brand">Venture Built <span>Club</span></div>
-                  <div class="cover-mock-nav-item active"></div>
-                  <div class="cover-mock-nav-item"></div>
-                  <div class="cover-mock-nav-item"></div>
-                  <div class="cover-mock-nav-item"></div>
-                  <div class="cover-mock-nav-item"></div>
+                  <div class="cover-mock-nav-item active"><span class="dot"></span>Dashboard</div>
+                  <div class="cover-mock-nav-item"><span class="dot"></span>Curriculum</div>
+                  <div class="cover-mock-nav-item"><span class="dot"></span>Leaderboard</div>
+                  <div class="cover-mock-nav-item"><span class="dot"></span>My Pod</div>
+                  <div class="cover-mock-nav-item"><span class="dot"></span>Messages</div>
+                  <div class="cover-mock-nav-item"><span class="dot"></span>Resources</div>
                 </div>
                 <div class="cover-mock-main">
                   <div class="cover-mock-h1">Welcome back, Ada</div>
@@ -577,6 +589,12 @@
                     <div class="cover-mock-stat"><div class="cover-mock-stat-val">6</div><div class="cover-mock-stat-label">DAY STREAK</div></div>
                     <div class="cover-mock-stat"><div class="cover-mock-stat-val">78%</div><div class="cover-mock-stat-label">PROGRESS</div></div>
                     <div class="cover-mock-stat"><div class="cover-mock-stat-val">4</div><div class="cover-mock-stat-label">SESSIONS</div></div>
+                  </div>
+                  <div class="cover-mock-board">
+                    <div class="cover-mock-board-title">LEADERBOARD <span class="cover-live-dot"></span></div>
+                    <div class="cover-mock-board-row gold"><span class="rank">1</span><span class="name">Tunde A.</span><span class="pts">340 pts</span></div>
+                    <div class="cover-mock-board-row"><span class="rank">2</span><span class="name">Zainab K.</span><span class="pts">210 pts</span></div>
+                    <div class="cover-mock-board-row"><span class="rank">3</span><span class="name">Chidi O.</span><span class="pts">185 pts</span></div>
                   </div>
                 </div>
               </div>
@@ -677,11 +695,12 @@
               <div class="cover-mock-body">
                 <div class="cover-mock-sidebar">
                   <div class="cover-mock-side-brand">Venture Built <span>Club</span></div>
-                  <div class="cover-mock-nav-item active"></div>
-                  <div class="cover-mock-nav-item"></div>
-                  <div class="cover-mock-nav-item"></div>
-                  <div class="cover-mock-nav-item"></div>
-                  <div class="cover-mock-nav-item"></div>
+                  <div class="cover-mock-nav-item active"><span class="dot"></span>Dashboard</div>
+                  <div class="cover-mock-nav-item"><span class="dot"></span>Curriculum</div>
+                  <div class="cover-mock-nav-item"><span class="dot"></span>Leaderboard</div>
+                  <div class="cover-mock-nav-item"><span class="dot"></span>My Pod</div>
+                  <div class="cover-mock-nav-item"><span class="dot"></span>Messages</div>
+                  <div class="cover-mock-nav-item"><span class="dot"></span>Resources</div>
                 </div>
                 <div class="cover-mock-main">
                   <div class="cover-mock-h1">Welcome back, Ada</div>
@@ -694,6 +713,12 @@
                     <div class="cover-mock-stat"><div class="cover-mock-stat-val">6</div><div class="cover-mock-stat-label">DAY STREAK</div></div>
                     <div class="cover-mock-stat"><div class="cover-mock-stat-val">78%</div><div class="cover-mock-stat-label">PROGRESS</div></div>
                     <div class="cover-mock-stat"><div class="cover-mock-stat-val">4</div><div class="cover-mock-stat-label">SESSIONS</div></div>
+                  </div>
+                  <div class="cover-mock-board">
+                    <div class="cover-mock-board-title">LEADERBOARD <span class="cover-live-dot"></span></div>
+                    <div class="cover-mock-board-row gold"><span class="rank">1</span><span class="name">Tunde A.</span><span class="pts">340 pts</span></div>
+                    <div class="cover-mock-board-row"><span class="rank">2</span><span class="name">Zainab K.</span><span class="pts">210 pts</span></div>
+                    <div class="cover-mock-board-row"><span class="rank">3</span><span class="name">Chidi O.</span><span class="pts">185 pts</span></div>
                   </div>
                 </div>
               </div>
