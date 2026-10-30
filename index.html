@@ -1573,6 +1573,15 @@
       const upcoming = (allSessions || [])
         .filter(s => new Date(s.starts_at) > now)
         .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+      // Separate from "Up Next" (which should only ever point at a
+      // session that hasn't started) - this list also surfaces a
+      // session that's live right now or started earlier today, since
+      // that's exactly when someone needs the Check In button most.
+      // A strictly-future-only filter here would make it vanish the
+      // moment it starts.
+      const sessionsForList = (allSessions || [])
+        .filter(s => new Date(s.starts_at) > now || (now - new Date(s.starts_at)) < 24 * 60 * 60 * 1000)
+        .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
 
       if (upcoming.length > 0) {
         const next = upcoming[0];
@@ -1590,8 +1599,8 @@
       }
 
       const dashboardSessionsEl = document.getElementById('dashboardSessions');
-      dashboardSessionsEl.innerHTML = upcoming.length
-        ? `<div>${upcoming.slice(0, 3).map(s => renderSessionRow(s, { showWeek: !!membership })).join('')}</div>`
+      dashboardSessionsEl.innerHTML = sessionsForList.length
+        ? `<div>${sessionsForList.slice(0, 3).map(s => renderSessionRow(s, { showWeek: !!membership })).join('')}</div>`
         : '<div class="list-item"><div class="list-item-content"><p>No upcoming sessions yet.</p></div></div>';
       dashboardSessionsEl.querySelectorAll('.rsvp-btn').forEach(btn => {
         btn.addEventListener('click', () => rsvpToSession(btn.dataset.sessionId, btn.dataset.action, loadDashboard));
