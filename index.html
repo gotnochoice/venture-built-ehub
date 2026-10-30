@@ -167,12 +167,11 @@
   .cover-tagline { font-size: 13px; color: rgba(255,255,255,0.5); font-weight: 500; }
   .cover-tagline .accent { color: var(--color-bright); font-weight: 600; }
 
-  .cover-scene { position: relative; z-index: 2; max-width: 1600px; width: 100%; margin: 0 auto; padding: 0 56px; display: flex; align-items: stretch; flex: 1; gap: 64px; }
+  .cover-scene { position: relative; z-index: 2; width: 100%; padding: 0 56px; display: flex; align-items: stretch; flex: 1; gap: 64px; }
   .cover-mock-zone { flex: 1.3; display: flex; align-items: center; justify-content: flex-start; min-width: 0; margin-left: -48px; }
 
-  .cover-footer { position: relative; z-index: 2; max-width: 1600px; margin: 0 auto; padding: 0 56px 28px; display: flex; align-items: center; gap: 16px; }
-  .cover-footer .line { flex: 1; height: 1px; background: rgba(255,255,255,0.1); }
-  .cover-footer span { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; color: rgba(255,255,255,0.4); text-transform: uppercase; white-space: nowrap; }
+  .cover-footer { position: relative; z-index: 2; width: 100%; padding: 0 56px 28px; display: flex; align-items: center; justify-content: center; }
+  .cover-footer span { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: rgba(255,255,255,0.4); text-transform: uppercase; white-space: nowrap; }
 
   .cover-mock-stage { position: relative; z-index: 2; overflow: visible; flex: 1; min-width: 0; }
   @keyframes cover-mock-sway { 0%, 100% { transform: perspective(2400px) rotateY(-3.5deg) rotateX(1deg); } 50% { transform: perspective(2400px) rotateY(-5deg) rotateX(1.5deg); } }
@@ -248,8 +247,7 @@
     .cover-topbar { flex-wrap: wrap; gap: 10px; padding: 24px 28px; }
     .cover-tagline { display: none; }
     .cover-auth-wrap { flex: none; width: 100%; max-width: 480px; margin: 0 auto; }
-    .cover-footer { flex-wrap: wrap; justify-content: center; padding: 0 28px 32px; }
-    .cover-footer .line { display: none; }
+    .cover-footer { padding: 0 28px 32px; }
   }
 
   @media (max-width: 480px) {
@@ -673,11 +671,7 @@
     </div>
 
     <div class="cover-footer cover-anim" style="animation-delay:0.5s">
-      <span>Open community</span>
-      <div class="line"></div>
-      <span>12-week cohort track</span>
-      <div class="line"></div>
-      <span>Grand Pitch demo day</span>
+      <span>Open and free to all</span>
     </div>
   </div>
 </div>
@@ -799,11 +793,7 @@
     </div>
 
     <div class="cover-footer cover-anim" style="animation-delay:0.5s">
-      <span>Open community</span>
-      <div class="line"></div>
-      <span>12-week cohort track</span>
-      <div class="line"></div>
-      <span>Grand Pitch demo day</span>
+      <span>Open and free to all</span>
     </div>
   </div>
 </div>
