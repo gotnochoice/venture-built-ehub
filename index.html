@@ -1170,7 +1170,7 @@
         <div id="leaderboardSection" class="hidden">
           <div class="page-header">
             <div>
-              <h1>Leaderboard</h1>
+              <h1 id="leaderboardTitle">Leaderboard</h1>
               <div class="sub">Rolling 90 days, effort only - logged milestones, approved assignments, and attendance. Opt in from the Member Directory to show up here.</div>
             </div>
           </div>
@@ -1796,9 +1796,14 @@
   });
 
   // LEADERBOARD
+  // Cohort and Club are ranked separately (different goals/curricula) -
+  // the heading says which board you're looking at so it doesn't read
+  // as "where did everyone else go."
   async function loadLeaderboard() {
     const listEl = document.getElementById('leaderboardList');
     const mineEl = document.getElementById('leaderboardMine');
+    const titleEl = document.getElementById('leaderboardTitle');
+    titleEl.textContent = currentUser.role === 'club_member' ? 'Club Leaderboard' : 'Cohort Leaderboard';
     listEl.innerHTML = skeletonHTML();
     mineEl.style.display = 'none';
     try {
