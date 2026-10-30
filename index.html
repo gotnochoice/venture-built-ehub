@@ -832,6 +832,10 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
           Dashboard
         </a>
+        <a href="#" class="sidebar-item" data-section="learn">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/></svg>
+          Learn
+        </a>
         <a href="#" class="sidebar-item" data-section="curriculum">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
           Curriculum
@@ -940,6 +944,10 @@
           </div>
 
           <div class="stat-strip">
+            <a href="#" class="stat-tile" id="statStreakTile" data-section="learn">
+              <div class="stat-tile-value" id="statStreak">–</div>
+              <div class="stat-tile-label">Day streak</div>
+            </a>
             <a href="#" class="stat-tile" data-section="directory">
               <div class="stat-tile-value" id="statCoBuilder">–</div>
               <div class="stat-tile-label">Co-builder requests</div>
@@ -984,6 +992,19 @@
               <div class="surface" id="dashboardCoBuilders"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
             </div>
           </div>
+        </div>
+
+        <!-- LEARN: the free, self-paced track - open to everyone,
+             not gated like Curriculum. Self-marked completion, no
+             admin review. -->
+        <div id="learnSection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1>Learn</h1>
+              <div class="sub">Free, self-paced. Work through these at your own speed - mark each one done as you go.</div>
+            </div>
+          </div>
+          <div id="learnModules"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
 
         <!-- CURRICULUM -->
@@ -1709,6 +1730,16 @@
       }
     } else {
       rankTile.classList.add('hidden');
+    }
+
+    // DAY STREAK: everyone gets this one, Community included - it's
+    // computed from Builder Log entries, Learn module completions, and
+    // session check-ins, none of which are gated by tier.
+    try {
+      const { data } = await apiFetch('/v1/learn?streak=1');
+      document.getElementById('statStreak').textContent = data.streak;
+    } catch (error) {
+      document.getElementById('statStreak').textContent = '–';
     }
 
     // SESSIONS: "up next" card + upcoming list + this-month count
@@ -3050,6 +3081,71 @@
     }
   }
 
+  // LEARN - the free, self-paced track. Completion is self-marked
+  // (no admin review), so clicking "Mark as done" posts immediately;
+  // there's nothing to wait on an admin for.
+  async function loadLearn() {
+    const el = document.getElementById('learnModules');
+    el.innerHTML = skeletonHTML();
+    try {
+      const { data: modules } = await apiFetch('/v1/learn');
+      if (modules.length === 0) {
+        el.innerHTML = '<div class="surface" style="padding: var(--spacing-xl); text-align:center; color: var(--text-secondary); font-size: 13.5px;">Nothing here yet - check back soon.</div>';
+        return;
+      }
+      el.innerHTML = modules.map(m => `
+        <div class="surface" style="padding: var(--spacing-xl); margin-bottom: var(--spacing-lg);" data-module-id="${m.id}">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: var(--spacing-lg); margin-bottom: var(--spacing-md);">
+            <div>
+              <h4 style="margin-bottom: 4px;">MODULE ${m.moduleNumber}</h4>
+              <h3 style="font-size: 16px; margin-bottom: 4px;">${escapeHtml(m.title)}</h3>
+              ${m.description ? `<p style="font-size:13px; color:var(--text-secondary);">${escapeHtml(m.description)}</p>` : ''}
+            </div>
+            ${m.completed
+              ? '<span class="chip" style="background: rgba(62,189,121,0.22); white-space:nowrap;">Done ✓</span>'
+              : ''}
+          </div>
+          ${m.resources.length ? `
+            <div style="display:flex; flex-direction:column; gap: var(--spacing-sm); margin-bottom: var(--spacing-lg);">
+              ${m.resources.map(r => `
+                <a href="${escapeHtml(r.fileUrl)}" target="_blank" rel="noopener" class="list-item" style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); text-decoration:none; color:inherit;">
+                  <div class="list-item-content"><h3>${escapeHtml(r.title)}</h3></div>
+                  <span class="list-item-action">${r.resourceType === 'recording' ? 'Watch' : 'Open'}</span>
+                </a>
+              `).join('')}
+            </div>
+          ` : ''}
+          ${m.completed ? '' : `
+            <form class="learn-complete-form" data-module-id="${m.id}">
+              <textarea class="search-input" placeholder="What did you take away from this? (optional)" style="margin-bottom: var(--spacing-sm); min-height:50px; resize:vertical;"></textarea>
+              <button type="submit" class="btn-pill" style="width:auto; padding: 10px 20px;">Mark as done</button>
+            </form>
+          `}
+        </div>
+      `).join('');
+
+      el.querySelectorAll('.learn-complete-form').forEach(form => {
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const btn = form.querySelector('button');
+          btn.disabled = true;
+          try {
+            await apiFetch('/v1/learn', {
+              method: 'POST',
+              body: JSON.stringify({ moduleId: form.dataset.moduleId, reflection: form.querySelector('textarea').value.trim() || undefined }),
+            });
+            loadLearn();
+          } catch (error) {
+            alert(error.message || 'Could not mark this as done.');
+            btn.disabled = false;
+          }
+        });
+      });
+    } catch (error) {
+      el.innerHTML = `<p style="color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
   // RESOURCES LIBRARY
   let allResources = [];
   let resourcesTypeFilter = '';
@@ -3118,6 +3214,7 @@
       if (section === 'directory') loadDirectory();
       if (section === 'events') loadEvents();
       if (section === 'attendance') loadAttendance();
+      if (section === 'learn') loadLearn();
       if (section === 'resources') loadResources();
       if (section === 'progress') loadProgress();
       if (section === 'journey') loadJourney();

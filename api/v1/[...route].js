@@ -36,13 +36,14 @@ const pods = require('../../lib/ehub/pods');
 const members = require('../../lib/ehub/members');
 const announcements = require('../../lib/ehub/announcements');
 const messages = require('../../lib/ehub/messages');
+const learn = require('../../lib/ehub/learn');
 
 const resourceHandlers = {
   chapters, cohorts, weeks, memberships, sessions, users, rsvps,
   assignments, submissions, profile, directory, connections, reviews,
   ventures, attendance, resources: resourceLibrary,
   'builder-log': builderLog, leaderboard, spotlights, pods,
-  members, announcements, messages,
+  members, announcements, messages, learn,
 };
 
 module.exports = async (req, res) => {

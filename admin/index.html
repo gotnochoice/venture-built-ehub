@@ -539,12 +539,33 @@
                 </select>
               </div>
             </div>
-            <div class="field"><label>Description <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" id="resourceDescription" placeholder="What is this and when would someone use it"></div>
+            <div class="form-row">
+              <div class="field"><label>Description <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" id="resourceDescription" placeholder="What is this and when would someone use it"></div>
+              <div class="field"><label>Learn module <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label>
+                <select id="resourceLearnModule"><option value="">Not part of a module - plain Resources only</option></select>
+              </div>
+            </div>
             <button type="submit" class="btn btn-sm" style="align-self:flex-start;">Add Resource</button>
           </form>
           <table>
             <thead><tr><th>Title</th><th>Type</th><th>Visibility</th></tr></thead>
             <tbody id="resourcesTableBody"><tr class="empty-row"><td colspan="3">Select a chapter above.</td></tr></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Learn modules</h2>
+          <p class="sub">The free, self-paced track (open to Community too). Create a module here, then attach resources to it above.</p>
+          <div id="learnModuleFormAlert"></div>
+          <form id="learnModuleForm" class="inline-form">
+            <div class="field" style="max-width:100px;"><label>#</label><input type="number" id="learnModuleNumber" min="1" placeholder="1" required></div>
+            <div class="field"><label>Title</label><input type="text" id="learnModuleTitle" placeholder="e.g. Find a real problem" required></div>
+            <div class="field"><label>Description <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" id="learnModuleDescription" placeholder="One line on what this module covers"></div>
+            <button type="submit" class="btn btn-sm">Add Module</button>
+          </form>
+          <table>
+            <thead><tr><th>#</th><th>Title</th></tr></thead>
+            <tbody id="learnModulesTableBody"><tr class="empty-row"><td colspan="2">Select a chapter above.</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -1474,7 +1495,10 @@
 
   // RESOURCES
   document.getElementById('resourcesChapterSelect').addEventListener('change', (e) => {
-    if (e.target.value) loadResources(e.target.value);
+    if (e.target.value) {
+      loadResources(e.target.value);
+      loadLearnModules(e.target.value);
+    }
   });
 
   async function loadResources(chapterId) {
@@ -1521,12 +1545,60 @@
           resourceType: document.getElementById('resourceType').value,
           fileUrl: document.getElementById('resourceUrl').value,
           visibility: document.getElementById('resourceVisibility').value,
+          learnModuleId: document.getElementById('resourceLearnModule').value || undefined,
           chapterId,
         }),
       });
       alertBox.innerHTML = alertHtml('success', 'Resource added.');
       document.getElementById('resourceForm').reset();
       loadResources(chapterId);
+    } catch (error) {
+      alertBox.innerHTML = alertHtml('error', error.message);
+    }
+  });
+
+  // LEARN MODULES
+  async function loadLearnModules(chapterId) {
+    const body = document.getElementById('learnModulesTableBody');
+    const select = document.getElementById('resourceLearnModule');
+    body.innerHTML = '<tr class="empty-row"><td colspan="2"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
+    try {
+      const { data } = await apiFetch(`/v1/learn?chapterId=${encodeURIComponent(chapterId)}`);
+      if (data.length === 0) {
+        body.innerHTML = '<tr class="empty-row"><td colspan="2">No modules yet.</td></tr>';
+      } else {
+        body.innerHTML = data.map(m => `<tr><td>${m.moduleNumber}</td><td>${escapeHtml(m.title)}</td></tr>`).join('');
+      }
+      select.innerHTML = '<option value="">Not part of a module - plain Resources only</option>' +
+        data.map(m => `<option value="${m.id}">Module ${m.moduleNumber}: ${escapeHtml(m.title)}</option>`).join('');
+    } catch (error) {
+      body.innerHTML = `<tr class="empty-row"><td colspan="2">${escapeHtml(error.message)}</td></tr>`;
+    }
+  }
+
+  document.getElementById('learnModuleForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alertBox = document.getElementById('learnModuleFormAlert');
+    alertBox.innerHTML = '';
+    const chapterId = document.getElementById('resourcesChapterSelect').value;
+    if (!chapterId) {
+      alertBox.innerHTML = alertHtml('error', 'Select a chapter first.');
+      return;
+    }
+    try {
+      await apiFetch('/v1/learn', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'create-module',
+          moduleNumber: Number(document.getElementById('learnModuleNumber').value),
+          title: document.getElementById('learnModuleTitle').value,
+          description: document.getElementById('learnModuleDescription').value,
+          chapterId,
+        }),
+      });
+      alertBox.innerHTML = alertHtml('success', 'Module added.');
+      document.getElementById('learnModuleForm').reset();
+      loadLearnModules(chapterId);
     } catch (error) {
       alertBox.innerHTML = alertHtml('error', error.message);
     }
