@@ -1364,6 +1364,18 @@
     return data;
   }
 
+  // Curriculum (and the assignments inside it) and the Leaderboard are
+  // cohort/club perks - a plain community member has no cohort to pull
+  // either from, so the nav items for them shouldn't even show up.
+  const COHORT_TIER_ROLES = ['cohort_member', 'club_member', 'chapter_admin', 'super_admin'];
+  function applyTierNavVisibility() {
+    const hasCohortAccess = COHORT_TIER_ROLES.includes(currentUser.role);
+    ['curriculum', 'leaderboard'].forEach(section => {
+      const item = document.querySelector(`.sidebar-item[data-section="${section}"]`);
+      if (item) item.classList.toggle('hidden', !hasCohortAccess);
+    });
+  }
+
   function showPortal() {
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('portalScreen').classList.remove('hidden');
@@ -1374,6 +1386,7 @@
     const initial = initials(currentUser.firstName, currentUser.lastName);
     document.getElementById('userAvatar').textContent = initial;
     document.getElementById('userAvatarMobile').textContent = initial;
+    applyTierNavVisibility();
     loadDashboard();
     handlePendingCheckin();
   }
