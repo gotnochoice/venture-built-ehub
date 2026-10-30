@@ -1582,9 +1582,16 @@
         upNextCard.style.display = 'none';
       }
 
-      document.getElementById('dashboardSessions').innerHTML = upcoming.length
+      const dashboardSessionsEl = document.getElementById('dashboardSessions');
+      dashboardSessionsEl.innerHTML = upcoming.length
         ? `<div>${upcoming.slice(0, 3).map(s => renderSessionRow(s, { showWeek: !!membership })).join('')}</div>`
         : '<div class="list-item"><div class="list-item-content"><p>No upcoming sessions yet.</p></div></div>';
+      dashboardSessionsEl.querySelectorAll('.rsvp-btn').forEach(btn => {
+        btn.addEventListener('click', () => rsvpToSession(btn.dataset.sessionId, btn.dataset.action, loadDashboard));
+      });
+      dashboardSessionsEl.querySelectorAll('.checkin-btn').forEach(btn => {
+        btn.addEventListener('click', () => checkInToSession(btn.dataset.sessionId, loadDashboard));
+      });
 
       const thisMonth = now.getMonth();
       const thisYear = now.getFullYear();
@@ -2415,6 +2422,9 @@
       detailEl.querySelectorAll('.rsvp-btn').forEach(btn => {
         btn.addEventListener('click', () => rsvpToSession(btn.dataset.sessionId, btn.dataset.action, () => loadWeekDetail(weekId)));
       });
+      detailEl.querySelectorAll('.checkin-btn').forEach(btn => {
+        btn.addEventListener('click', () => checkInToSession(btn.dataset.sessionId, () => loadWeekDetail(weekId)));
+      });
       detailEl.querySelectorAll('.submission-form').forEach(form => {
         form.addEventListener('submit', (e) => { e.preventDefault(); submitAssignment(form); });
       });
@@ -2511,6 +2521,18 @@
       : `<button class="list-item-action rsvp-btn ${goingNow ? '' : 'filled'}" data-session-id="${s.id}" data-action="${goingNow ? 'cancelled' : 'going'}">
            ${goingNow ? 'Going ✓' : 'RSVP'}
          </button>`;
+    // Check-in button: shown from an hour before start through a day
+    // after, so it's there whether you open the app on your own or
+    // scan an admin's QR. The server is the real source of truth on
+    // the exact window - a click outside it just surfaces that error.
+    const now = Date.now();
+    const startsAt = new Date(s.starts_at).getTime();
+    const inCheckinRange = now > startsAt - 60 * 60 * 1000 && now < startsAt + 24 * 60 * 60 * 1000;
+    const checkinControl = s.my_checked_in
+      ? `<span class="session-meta">Checked in ✓</span>`
+      : inCheckinRange
+        ? `<button class="list-item-action checkin-btn" data-session-id="${s.id}">Check In</button>`
+        : '';
     return `
       <li data-session-id="${s.id}">
         <div class="session-row">
@@ -2520,11 +2542,24 @@
           </div>
           <div class="session-actions">
             ${!isPast ? joinLink : ''}
+            ${checkinControl}
             ${rsvpControl}
           </div>
         </div>
       </li>
     `;
+  }
+
+  async function checkInToSession(sessionId, onSuccess) {
+    try {
+      await apiFetch('/v1/attendance', {
+        method: 'POST',
+        body: JSON.stringify({ sessionId }),
+      });
+      onSuccess();
+    } catch (error) {
+      alert(error.message || 'Could not check you in.');
+    }
   }
 
   async function rsvpToSession(sessionId, action, onSuccess) {
@@ -2771,6 +2806,9 @@
     listEl.innerHTML = `<ul style="list-style:none;">${filtered.map(s => renderSessionRow(s, { showWeek: true })).join('')}</ul>`;
     listEl.querySelectorAll('.rsvp-btn').forEach(btn => {
       btn.addEventListener('click', () => rsvpToSession(btn.dataset.sessionId, btn.dataset.action, loadEvents));
+    });
+    listEl.querySelectorAll('.checkin-btn').forEach(btn => {
+      btn.addEventListener('click', () => checkInToSession(btn.dataset.sessionId, loadEvents));
     });
   }
 
