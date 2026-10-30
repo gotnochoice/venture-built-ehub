@@ -1226,11 +1226,11 @@
           <div style="display:flex; align-items:center; gap:12px;">
             ${s.meeting_link ? `<a href="${escapeHtml(s.meeting_link)}" target="_blank" rel="noopener">Join link</a>` : ''}
             <a href="#" class="rsvp-roster-toggle" data-session-id="${s.id}">RSVPs</a>
-            ${s.format === 'masterclass' ? `<a href="#" class="checkin-qr-toggle" data-session-id="${s.id}">Check-in QR</a>` : ''}
+            <a href="#" class="checkin-qr-toggle" data-session-id="${s.id}">Check-in QR</a>
           </div>
         </div>
         <div class="rsvp-roster hidden" id="roster-${s.id}"></div>
-        ${s.format === 'masterclass' ? `<div class="rsvp-roster hidden" id="checkin-${s.id}"></div>` : ''}
+        <div class="rsvp-roster hidden" id="checkin-${s.id}"></div>
       `).join('');
 
       el.querySelectorAll('.rsvp-roster-toggle').forEach(link => {
