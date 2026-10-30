@@ -826,6 +826,10 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
           Events & Sessions
         </a>
+        <a href="#" class="sidebar-item" data-section="attendance">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+          Attendance
+        </a>
         <a href="#" class="sidebar-item" data-section="resources">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8l7-5 7 5M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8"/></svg>
           Resources
@@ -1097,6 +1101,19 @@
             <button class="filter-pill" data-events-filter="past">Past Sessions</button>
           </div>
           <div class="surface" id="eventsList"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
+        </div>
+
+        <!-- ATTENDANCE -->
+        <div id="attendanceSection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1>Attendance</h1>
+              <div class="sub">Check in to a session that's happening now, and see your record of what you've attended.</div>
+            </div>
+          </div>
+          <div id="attendanceOpenNow"></div>
+          <h3 style="margin: var(--spacing-xl) 0 var(--spacing-md);">Your record</h3>
+          <div class="surface" id="attendanceHistory"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
 
         <!-- RESOURCES -->
@@ -2827,6 +2844,71 @@
     });
   });
 
+  // ATTENDANCE - a standalone, always-reachable home for check-in,
+  // instead of it only ever appearing as a button buried inside other
+  // pages. Reuses the same session data Events & Sessions already
+  // fetches (cohort-wide, or chapter-wide network sessions for
+  // Community), just presented two ways: what's open to check into
+  // right now, and the running record of what's already been checked
+  // into.
+  async function loadAttendance() {
+    const openEl = document.getElementById('attendanceOpenNow');
+    const historyEl = document.getElementById('attendanceHistory');
+    openEl.innerHTML = '';
+    historyEl.innerHTML = skeletonHTML();
+    try {
+      const membership = await apiFetch('/v1/memberships');
+      let data;
+      if (membership.data) {
+        ({ data } = await apiFetch(`/v1/sessions?cohortId=${encodeURIComponent(membership.data.cohort_id)}`));
+      } else if (currentUser.chapterId) {
+        ({ data } = await apiFetch(`/v1/sessions?chapterId=${encodeURIComponent(currentUser.chapterId)}&scope=network`));
+      } else {
+        historyEl.innerHTML = '<p style="padding: var(--spacing-lg); color:var(--text-secondary); font-size:13.5px;">Nothing to show yet.</p>';
+        return;
+      }
+
+      const now = Date.now();
+      const openNow = (data || []).find(s => {
+        if (s.my_checked_in) return false;
+        const startsAt = new Date(s.starts_at).getTime();
+        return now > startsAt - 60 * 60 * 1000 && now < startsAt + 24 * 60 * 60 * 1000;
+      });
+      openEl.innerHTML = openNow
+        ? `
+          <div class="up-next" style="border: 1.5px solid var(--color-bright);">
+            <div>
+              <div class="up-next-label">Open for check-in</div>
+              <div class="up-next-title">${escapeHtml(openNow.title)}</div>
+              <div class="up-next-meta">${new Date(openNow.starts_at).toLocaleString()}${openNow.location ? ' · ' + escapeHtml(openNow.location) : ''}</div>
+            </div>
+            <button class="btn-pill" id="attendanceCheckinBtn" data-session-id="${openNow.id}">Check In</button>
+          </div>
+        `
+        : '<p style="color:var(--text-secondary); font-size:13.5px;">Nothing open to check into right now - this shows up from an hour before a session starts.</p>';
+      const checkinBtn = document.getElementById('attendanceCheckinBtn');
+      if (checkinBtn) {
+        checkinBtn.addEventListener('click', () => checkInToSession(checkinBtn.dataset.sessionId, loadAttendance));
+      }
+
+      const attended = (data || [])
+        .filter(s => s.my_checked_in)
+        .sort((a, b) => new Date(b.starts_at) - new Date(a.starts_at));
+      historyEl.innerHTML = attended.length
+        ? attended.map(s => `
+            <div class="list-item">
+              <div class="list-item-content">
+                <h3>${escapeHtml(s.title)}</h3>
+                <p>${new Date(s.starts_at).toLocaleDateString()} · ${WEEK_FORMAT_LABEL[s.format] || s.format}</p>
+              </div>
+            </div>
+          `).join('')
+        : '<div class="list-item"><div class="list-item-content"><p>You haven\'t checked into anything yet.</p></div></div>';
+    } catch (error) {
+      historyEl.innerHTML = `<p style="padding: var(--spacing-lg); color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
   // RESOURCES LIBRARY
   let allResources = [];
   let resourcesTypeFilter = '';
@@ -2894,6 +2976,7 @@
       if (section === 'venture') loadVenture();
       if (section === 'directory') loadDirectory();
       if (section === 'events') loadEvents();
+      if (section === 'attendance') loadAttendance();
       if (section === 'resources') loadResources();
       if (section === 'progress') loadProgress();
       if (section === 'journey') loadJourney();
