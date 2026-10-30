@@ -336,8 +336,8 @@
   .up-next .btn-pill { width: auto; padding: 12px 22px; flex-shrink: 0; }
 
   /* Stat strip */
-  .stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--spacing-md); margin-bottom: var(--spacing-2xl); }
-  .stat-tile { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--spacing-lg); box-shadow: var(--shadow-card-rest); transition: box-shadow 0.2s var(--ease-out), transform 0.2s var(--ease-out); }
+  .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--spacing-md); margin-bottom: var(--spacing-2xl); }
+  .stat-tile { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--spacing-lg); box-shadow: var(--shadow-card-rest); transition: box-shadow 0.2s var(--ease-out), transform 0.2s var(--ease-out); display: block; text-decoration: none; color: inherit; cursor: pointer; }
   .stat-tile:hover { box-shadow: var(--shadow-card-hover); transform: translateY(-2px); }
   .stat-tile-value { font-family: var(--font-display); font-size: 27px; font-weight: 800; color: var(--color-forest); margin-bottom: 2px; letter-spacing: -0.01em; }
   .stat-tile-label { font-size: 12.5px; color: var(--text-secondary); font-weight: 500; }
@@ -917,18 +917,22 @@
           </div>
 
           <div class="stat-strip">
-            <div class="stat-tile">
+            <a href="#" class="stat-tile" data-section="directory">
               <div class="stat-tile-value" id="statCoBuilder">–</div>
               <div class="stat-tile-label">Co-builder requests</div>
-            </div>
-            <div class="stat-tile">
+            </a>
+            <a href="#" class="stat-tile" id="statProgressTile" data-section="progress">
               <div class="stat-tile-value" id="statProgress">–</div>
-              <div class="stat-tile-label">Progress complete</div>
-            </div>
-            <div class="stat-tile">
+              <div class="stat-tile-label" id="statProgressLabel">Progress complete</div>
+            </a>
+            <a href="#" class="stat-tile" data-section="events">
               <div class="stat-tile-value" id="statSessions">–</div>
               <div class="stat-tile-label">Sessions this month</div>
-            </div>
+            </a>
+            <a href="#" class="stat-tile hidden" id="statRankTile" data-section="leaderboard">
+              <div class="stat-tile-value" id="statRank">–</div>
+              <div class="stat-tile-label">Your rank</div>
+            </a>
           </div>
 
           <div class="up-next hidden" id="buildingStreakCard" style="background: var(--bg-card); color: var(--text-primary); border: 1.5px solid var(--color-bright); margin-top: var(--spacing-xl);">
@@ -1456,21 +1460,24 @@
     // Visible path to the Cohort: Club members (no membership yet) see
     // how much they've logged recently, framed as what gets noticed for
     // admission - Cohort members are already in, so this stays hidden
-    // for them.
+    // for them. Also feeds the "Progress" stat tile below for this
+    // tier, since a community member has no assignments to measure
+    // completion against - the old tile just showed a meaningless '-'.
+    let journeyCount = null;
     if (!membership) {
       try {
         const { data } = await apiFetch('/v1/profile?journey=1');
-        const count = data.recentActivityCount || 0;
+        journeyCount = data.recentActivityCount || 0;
         const card = document.getElementById('buildingStreakCard');
         const title = document.getElementById('buildingStreakTitle');
         const meta = document.getElementById('buildingStreakMeta');
         card.classList.remove('hidden');
-        if (count === 0) {
+        if (journeyCount === 0) {
           title.textContent = "You haven't logged anything yet";
           meta.textContent = 'Your first entry on My Journey is a great place to start.';
         } else {
-          title.textContent = `${count} thing${count === 1 ? '' : 's'} logged in the last 30 days`;
-          meta.textContent = count >= 3
+          title.textContent = `${journeyCount} thing${journeyCount === 1 ? '' : 's'} logged in the last 30 days`;
+          meta.textContent = journeyCount >= 3
             ? "That's exactly the kind of consistency that gets you noticed for the next Cohort."
             : 'Keep going - consistent builders get a look for the next Cohort.';
         }
@@ -1516,11 +1523,38 @@
     }
     nextStepCard.style.display = '';
 
-    // PROGRESS %
-    const approvedCount = assignments.filter(a => a.my_submission_status === 'approved').length;
-    document.getElementById('statProgress').textContent = assignments.length
-      ? `${Math.round((approvedCount / assignments.length) * 100)}%`
-      : '–';
+    // PROGRESS TILE: assignment-completion % for Cohort/Club, Builder
+    // Log activity for Community - each tier sees a number that
+    // actually means something for what they have access to.
+    const progressTile = document.getElementById('statProgressTile');
+    const progressLabel = document.getElementById('statProgressLabel');
+    if (membership) {
+      progressLabel.textContent = 'Progress complete';
+      progressTile.dataset.section = 'progress';
+      const approvedCount = assignments.filter(a => a.my_submission_status === 'approved').length;
+      document.getElementById('statProgress').textContent = assignments.length
+        ? `${Math.round((approvedCount / assignments.length) * 100)}%`
+        : '–';
+    } else {
+      progressLabel.textContent = 'Builder Log entries';
+      progressTile.dataset.section = 'journey';
+      document.getElementById('statProgress').textContent = journeyCount === null ? '–' : journeyCount;
+    }
+
+    // RANK: Cohort and Club are ranked (separately - see /v1/leaderboard),
+    // Community has no leaderboard at all, so the tile just stays hidden.
+    const rankTile = document.getElementById('statRankTile');
+    if (['cohort_member', 'club_member'].includes(currentUser.role)) {
+      rankTile.classList.remove('hidden');
+      try {
+        const { data } = await apiFetch('/v1/leaderboard');
+        document.getElementById('statRank').textContent = data.mine ? `#${data.mine.rank}` : '–';
+      } catch (error) {
+        document.getElementById('statRank').textContent = '–';
+      }
+    } else {
+      rankTile.classList.add('hidden');
+    }
 
     // SESSIONS: "up next" card + upcoming list + this-month count
     try {
@@ -2825,6 +2859,15 @@
       else stopMessagePolling();
       if (section === 'announcements') loadAnnouncementsFeed();
       closeSidebar();
+    });
+  });
+
+  // DASHBOARD STAT TILES - each one is a shortcut into the section it summarizes
+  document.querySelectorAll('.stat-tile[data-section]').forEach(tile => {
+    tile.addEventListener('click', (e) => {
+      e.preventDefault();
+      const target = document.querySelector(`.sidebar-item[data-section="${tile.dataset.section}"]`);
+      if (target) target.click();
     });
   });
 
