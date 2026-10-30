@@ -523,7 +523,8 @@
        causing a persistent horizontal scroll on phones. */
     .portal-layout { display: block; }
     .sidebar {
-      position: fixed; left: 0; top: 0; width: 240px; height: 100vh;
+      position: fixed; left: 0; top: 0; width: 240px; height: 100vh; height: 100dvh;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
       transform: translateX(-100%); transition: transform 0.28s var(--ease-out);
     }
     .sidebar.open { transform: translateX(0); }
