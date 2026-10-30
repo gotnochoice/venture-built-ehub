@@ -527,6 +527,7 @@
                   <option value="slide">Slide Deck</option>
                   <option value="guide">Guide</option>
                   <option value="article">Article</option>
+                  <option value="book">Book</option>
                 </select>
               </div>
             </div>
@@ -555,7 +556,7 @@
 
         <div class="card">
           <h2>Learn modules</h2>
-          <p class="sub">The free, self-paced track (open to Community too). Create a module here, then attach resources to it above.</p>
+          <p class="sub">The free, self-paced track (open to Community too) - shared across every chapter, not per-campus. Create a module here, then attach resources to it above (pick a chapter first so the resource itself has a home).</p>
           <div id="learnModuleFormAlert"></div>
           <form id="learnModuleForm" class="inline-form">
             <div class="field" style="max-width:100px;"><label>#</label><input type="number" id="learnModuleNumber" min="1" placeholder="1" required></div>
@@ -565,7 +566,7 @@
           </form>
           <table>
             <thead><tr><th>#</th><th>Title</th></tr></thead>
-            <tbody id="learnModulesTableBody"><tr class="empty-row"><td colspan="2">Select a chapter above.</td></tr></tbody>
+            <tbody id="learnModulesTableBody"><tr class="empty-row"><td colspan="2">Loading…</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -1495,11 +1496,11 @@
 
   // RESOURCES
   document.getElementById('resourcesChapterSelect').addEventListener('change', (e) => {
-    if (e.target.value) {
-      loadResources(e.target.value);
-      loadLearnModules(e.target.value);
-    }
+    if (e.target.value) loadResources(e.target.value);
   });
+  // Learn modules are global (every chapter sees the same track), so
+  // they load once when this view opens rather than per chapter pick.
+  document.querySelector('[data-view="resources"]').addEventListener('click', loadLearnModules);
 
   async function loadResources(chapterId) {
     const body = document.getElementById('resourcesTableBody');
@@ -1557,13 +1558,13 @@
     }
   });
 
-  // LEARN MODULES
-  async function loadLearnModules(chapterId) {
+  // LEARN MODULES (global - every chapter shares the same track)
+  async function loadLearnModules() {
     const body = document.getElementById('learnModulesTableBody');
     const select = document.getElementById('resourceLearnModule');
     body.innerHTML = '<tr class="empty-row"><td colspan="2"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
     try {
-      const { data } = await apiFetch(`/v1/learn?chapterId=${encodeURIComponent(chapterId)}`);
+      const { data } = await apiFetch('/v1/learn');
       if (data.length === 0) {
         body.innerHTML = '<tr class="empty-row"><td colspan="2">No modules yet.</td></tr>';
       } else {
@@ -1580,11 +1581,6 @@
     e.preventDefault();
     const alertBox = document.getElementById('learnModuleFormAlert');
     alertBox.innerHTML = '';
-    const chapterId = document.getElementById('resourcesChapterSelect').value;
-    if (!chapterId) {
-      alertBox.innerHTML = alertHtml('error', 'Select a chapter first.');
-      return;
-    }
     try {
       await apiFetch('/v1/learn', {
         method: 'POST',
@@ -1593,12 +1589,11 @@
           moduleNumber: Number(document.getElementById('learnModuleNumber').value),
           title: document.getElementById('learnModuleTitle').value,
           description: document.getElementById('learnModuleDescription').value,
-          chapterId,
         }),
       });
-      alertBox.innerHTML = alertHtml('success', 'Module added.');
+      alertBox.innerHTML = alertHtml('success', 'Module added - visible to every chapter.');
       document.getElementById('learnModuleForm').reset();
-      loadLearnModules(chapterId);
+      loadLearnModules();
     } catch (error) {
       alertBox.innerHTML = alertHtml('error', error.message);
     }

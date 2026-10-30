@@ -3110,7 +3110,7 @@
               ${m.resources.map(r => `
                 <a href="${escapeHtml(r.fileUrl)}" target="_blank" rel="noopener" class="list-item" style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); text-decoration:none; color:inherit;">
                   <div class="list-item-content"><h3>${escapeHtml(r.title)}</h3></div>
-                  <span class="list-item-action">${r.resourceType === 'recording' ? 'Watch' : 'Open'}</span>
+                  <span class="list-item-action">${RESOURCE_ACTION_LABELS[r.resourceType] || 'Open'}</span>
                 </a>
               `).join('')}
             </div>
@@ -3155,7 +3155,7 @@
     slide: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>',
   };
   const DEFAULT_RESOURCE_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 016.5 2H20v17H6.5A2.5 2.5 0 004 21.5v-17z"/><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/></svg>';
-  const RESOURCE_ACTION_LABELS = { recording: 'Watch', slide: 'View' };
+  const RESOURCE_ACTION_LABELS = { recording: 'Watch', slide: 'View', book: 'Read', article: 'Read', guide: 'Read' };
 
   async function loadResources() {
     const grid = document.getElementById('resourcesGrid');
