@@ -1436,6 +1436,12 @@
       const item = document.querySelector(`.sidebar-item[data-section="${section}"]`);
       if (item) item.classList.toggle('hidden', !hasCohortAccess);
     });
+    // Learn is the free, self-paced track - it's Community's curriculum
+    // substitute. Cohort/Club already have real curriculum, so the same
+    // content reaches them through Resources instead (see resources.js),
+    // not as a second, redundant nav destination.
+    const learnItem = document.querySelector('.sidebar-item[data-section="learn"]');
+    if (learnItem) learnItem.classList.toggle('hidden', hasCohortAccess);
   }
 
   function showPortal() {
