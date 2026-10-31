@@ -500,6 +500,30 @@
   .rl-read-go .host { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--text-secondary); }
   .rl-read-go .arrow { display: inline-block; transition: transform 0.2s var(--ease-out); }
   .rl-read:hover .rl-read-go .arrow { transform: translateX(3px); }
+  /* Founder Tests - inline checkpoint at the end of a module, and the full list under its own tab */
+  .rl-check { margin-top: var(--spacing-2xl); border-left: 3px solid var(--color-bright); padding: 4px 0 4px 20px; }
+  .rl-check-item { padding: 10px 0; }
+  .rl-check-item + .rl-check-item { border-top: 1px solid var(--border-subtle); }
+  .rl-check-name { font-size: 17px; font-weight: 700; color: var(--text-primary); }
+  .rl-check-name .src { font-weight: 500; font-size: 14px; color: var(--text-secondary); margin-left: 6px; }
+  .rl-check-how { font-size: 15px; line-height: 1.55; color: var(--text-secondary); margin-top: 4px; }
+  .rl-check-pass { font-size: 15px; line-height: 1.55; color: var(--text-primary); margin-top: 4px; }
+  .rl-check-pass b { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-forest); margin-right: 8px; }
+  [data-theme="dark"] .rl-check-pass b { color: var(--color-bright-light); }
+  .rl-tests-intro { font-size: 17px; line-height: 1.6; color: var(--text-secondary); max-width: 64ch; margin-bottom: var(--spacing-2xl); }
+  .rl-test { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--spacing-xl); padding: 22px 0; border-bottom: 1px solid var(--border-subtle); }
+  .rl-tests { border-top: 1px solid var(--border-subtle); }
+  .rl-test-name { font-family: var(--font-display); font-size: 20px; font-weight: 800; letter-spacing: -0.01em; color: var(--text-primary); line-height: 1.25; }
+  .rl-test-checks { font-size: 15px; color: var(--text-secondary); margin-top: 4px; }
+  .rl-test-meta { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary); margin-top: 10px; letter-spacing: 0.04em; }
+  .rl-test-col b { display: block; font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 6px; }
+  .rl-test-col p { font-size: 15.5px; line-height: 1.55; color: var(--text-primary); }
+  .rl-test-col.pass b { color: var(--color-forest); }
+  [data-theme="dark"] .rl-test-col.pass b { color: var(--color-bright-light); }
+  .rl-stage { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-forest); margin: var(--spacing-3xl) 0 var(--spacing-md); }
+  .rl-stage:first-of-type { margin-top: 0; }
+  [data-theme="dark"] .rl-stage { color: var(--color-bright-light); }
+  @media (max-width: 900px) { .rl-test { grid-template-columns: 1fr; gap: var(--spacing-md); } }
   .rl-empty { padding: var(--spacing-2xl) 0; color: var(--text-secondary); font-size: 16px; }
   .rl-hero-next { margin-top: 28px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); }
   .rl-hero-next-label { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(245,246,243,0.45); margin-bottom: 10px; }
@@ -1274,6 +1298,7 @@
               <button class="rl-tab active" data-resource-tab="all" role="tab">All<span class="count" data-count="all"></span></button>
               <button class="rl-tab" data-resource-tab="videos" role="tab">Videos<span class="count" data-count="videos"></span></button>
               <button class="rl-tab" data-resource-tab="materials" role="tab">Materials<span class="count" data-count="materials"></span></button>
+              <button class="rl-tab" data-resource-tab="tests" role="tab">Founder Tests<span class="count" data-count="tests"></span></button>
             </div>
             <label class="rl-search">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
@@ -3216,6 +3241,7 @@
           ${moduleHeadHtml({ moduleNumber: m.moduleNumber, title: m.title, description: m.description, items, done: m.completed })}
           <div class="rl-module-body">
           ${items.length ? videosAndMaterialsHtml(items) : ''}
+          ${moduleCheckpointHtml(m.title)}
           ${m.completed ? '' : `
             <div class="learn-complete-box">
               <div class="learn-complete-label">Reflect &amp; mark complete</div>
@@ -3259,6 +3285,129 @@
   const RESOURCE_TYPE_LABELS = { recording: 'Video', slide: 'Slides', book: 'Book', article: 'Article', guide: 'Guide', template: 'Template' };
   const RESOURCE_ACTION_LABELS = { recording: 'Watch', slide: 'View', book: 'Read', article: 'Read', guide: 'Read', template: 'Open' };
   const PLAY_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+
+  // FOUNDER TESTS - the checkpoints a student should pass before moving on.
+  // Keyed to modules by title (lowercased), so they show up at the end of
+  // the right module on both Resources and Learn without a DB change.
+  const FOUNDER_TESTS = [
+    { stage: 'The problem', name: 'Hair-on-Fire Test', source: 'Y Combinator', modules: ['finding a real problem'],
+      checks: 'Is the problem urgent?',
+      how: 'Ask: if they had this problem right now, would they drop everything to fix it?',
+      pass: 'People are already hacking together their own workarounds.' },
+    { stage: 'The problem', name: 'Painkiller vs Vitamin', modules: ['finding a real problem'],
+      checks: 'Is it a need or a nice-to-have?',
+      how: 'Would they pay to make the pain stop, or is your solution just "nice"?',
+      pass: 'They describe the cost of the problem in naira, hours or missed opportunities.' },
+    { stage: 'The problem', name: 'Toothbrush Test', source: 'Larry Page', modules: ['finding a real problem'],
+      checks: 'Will people use it often?',
+      how: 'Would someone use this once or twice a day, and does it make their life better?',
+      pass: 'There is a daily or weekly reason to come back.' },
+    { stage: 'The problem', name: 'The Mom Test', source: 'Rob Fitzpatrick', modules: ['problem validation', 'idea validation'],
+      checks: 'Are you getting honest evidence?',
+      how: 'Talk about their life and what they did in the past. Never pitch your idea, and never ask "would you use…?"',
+      pass: 'You hear specifics about the last time it happened and what they already tried.' },
+    { stage: 'The problem', name: 'Five Whys', modules: ['problem validation', 'idea validation'],
+      checks: 'Have you found the root cause?',
+      how: 'Ask "why?" five times about the problem you heard.',
+      pass: 'You land on a cause you could actually solve, not a symptom.' },
+    { stage: 'The problem', name: '"What Do They Do Today?"', modules: ['problem validation', 'idea validation', 'competitive analysis & positioning'],
+      checks: 'What are the real alternatives?',
+      how: 'List what people use right now: spreadsheets, WhatsApp groups, a cousin who helps, or nothing at all.',
+      pass: 'You can name the alternative you have to beat.' },
+    { stage: 'The problem', name: 'Bottom-up Napkin Math', modules: ['market size & why now'],
+      checks: 'Is the market real?',
+      how: '(Customers you can actually reach) × (what each pays per year). Not "1% of Nigeria".',
+      pass: 'A number you can defend customer by customer.' },
+    { stage: 'The problem', name: 'Why Now?', modules: ['market size & why now'],
+      checks: 'Is the timing right?',
+      how: 'What changed recently (technology, regulation, behaviour, prices) that makes this possible now and not five years ago?',
+      pass: 'A specific, recent change you can point to.' },
+    { stage: 'The problem', name: '10x Better', source: 'Peter Thiel, Zero to One', modules: ['competitive analysis & positioning'],
+      checks: 'Are you different enough to win?',
+      how: 'Compare yourself to the alternative on one dimension: price, speed, access, trust or convenience.',
+      pass: 'You are an order of magnitude better on at least one of them.' },
+    { stage: 'The solution', name: 'XYZ Hypothesis', source: 'Alberto Savoia', modules: ['solution validation'],
+      checks: 'Is your demand assumption testable?',
+      how: 'Write "At least X% of Y will Z." Then shrink it to something you can test this week, e.g. "20% of final-year students in Moremi Hall will pre-order."',
+      pass: 'A falsifiable sentence with a number in it.' },
+    { stage: 'The solution', name: 'Smoke Test / Fake Door', modules: ['solution validation'],
+      checks: 'Do people want it before you build it?',
+      how: 'Put up a landing page or a button for the product before it exists. Measure sign-ups or clicks, and be honest with people when they click.',
+      pass: 'Conversion at or above the X% in your hypothesis.' },
+    { stage: 'The solution', name: 'Concierge Test', modules: ['solution validation'],
+      checks: 'Does the outcome matter to them?',
+      how: 'Deliver the result by hand for 5–15 customers. They know it is you doing it.',
+      pass: 'They come back, or ask for it again.' },
+    { stage: 'The solution', name: 'Wizard of Oz Test', modules: ['solution validation'],
+      checks: 'Does the experience work?',
+      how: 'Make it look automated while people do the work behind the scenes.',
+      pass: 'They use it like the real product.' },
+    { stage: 'The solution', name: 'Pre-sale Test', modules: ['solution validation', 'getting your first customers'],
+      checks: 'Will they put skin in the game?',
+      how: 'Ask for money, a deposit, a signed letter of intent, or a real block of their time.',
+      pass: 'Commitments, not compliments.' },
+    { stage: 'The solution', name: 'Sean Ellis 40% Test', source: 'Sean Ellis', modules: ['product-market fit'],
+      checks: 'Do you have product-market fit?',
+      how: 'Ask active users: "How would you feel if you could no longer use this?"',
+      pass: '40% or more answer "very disappointed".' },
+    { stage: 'The solution', name: 'Retention Curve', modules: ['product-market fit'],
+      checks: 'Do people stick around?',
+      how: 'Track what % of each week\'s new users are still active one, two, four, eight weeks later.',
+      pass: 'The curve flattens instead of sliding to zero.' },
+    { stage: 'The business', name: 'Unit Economics Napkin', modules: ['business model & unit economics'],
+      checks: 'Does each customer make you money?',
+      how: 'Work out what a customer pays you over their lifetime (LTV) and what it costs to get them (CAC).',
+      pass: 'LTV is at least 3× CAC, or you know exactly how it gets there.' },
+    { stage: 'The pitch', name: 'Grandma Test', modules: ['pitching basics'],
+      checks: 'Is your pitch clear?',
+      how: 'Explain your startup in two sentences to someone non-technical, then ask them to explain it back to you.',
+      pass: 'They explain it back correctly, without your jargon.' },
+  ];
+
+  function testsForModule(title) {
+    const key = (title || '').trim().toLowerCase();
+    return FOUNDER_TESTS.filter(t => t.modules.includes(key));
+  }
+
+  function moduleCheckpointHtml(title) {
+    const tests = testsForModule(title);
+    if (!tests.length) return '';
+    return `
+      <div class="rl-check">
+        <div class="rl-label" style="margin-bottom:4px;">Pass the test${tests.length > 1 ? 's' : ''} before moving on</div>
+        ${tests.map(t => `
+          <div class="rl-check-item">
+            <div class="rl-check-name">${escapeHtml(t.name)}${t.source ? `<span class="src">${escapeHtml(t.source)}</span>` : ''}</div>
+            <div class="rl-check-how">${escapeHtml(t.how)}</div>
+            <div class="rl-check-pass"><b>Pass</b>${escapeHtml(t.pass)}</div>
+          </div>`).join('')}
+      </div>
+    `;
+  }
+
+  function founderTestsHtml(q) {
+    const list = q
+      ? FOUNDER_TESTS.filter(t => [t.name, t.checks, t.how, t.pass, t.source].some(v => v && v.toLowerCase().includes(q)))
+      : FOUNDER_TESTS;
+    if (!list.length) return `<p class="rl-empty">No test matches &ldquo;${escapeHtml(resourcesQuery)}&rdquo;.</p>`;
+    const stages = [...new Set(list.map(t => t.stage))];
+    return `
+      <p class="rl-tests-intro">The checkpoints between &ldquo;I have an idea&rdquo; and &ldquo;I have evidence.&rdquo; Each one shows up at the end of its module &mdash; don&rsquo;t move on until you&rsquo;ve passed it.</p>
+      ${stages.map(stage => `
+        <div class="rl-stage">${escapeHtml(stage)}</div>
+        <div class="rl-tests">${list.filter(t => t.stage === stage).map(t => `
+          <div class="rl-test">
+            <div>
+              <div class="rl-test-name">${escapeHtml(t.name)}</div>
+              <div class="rl-test-checks">${escapeHtml(t.checks)}</div>
+              ${t.source ? `<div class="rl-test-meta">${escapeHtml(t.source)}</div>` : ''}
+            </div>
+            <div class="rl-test-col"><b>How to run it</b><p>${escapeHtml(t.how)}</p></div>
+            <div class="rl-test-col pass"><b>Passing looks like</b><p>${escapeHtml(t.pass)}</p></div>
+          </div>`).join('')}</div>
+      `).join('')}
+    `;
+  }
 
   async function loadResources() {
     const grid = document.getElementById('resourcesGrid');
@@ -3399,7 +3548,12 @@
     const grid = document.getElementById('resourcesGrid');
     const { videos, materials } = splitVideosAndMaterials(allResources);
     const setCount = (k, n) => { const el = document.querySelector(`[data-count="${k}"]`); if (el) el.textContent = n || ''; };
-    setCount('all', allResources.length); setCount('videos', videos.length); setCount('materials', materials.length);
+    setCount('all', allResources.length); setCount('videos', videos.length); setCount('materials', materials.length); setCount('tests', FOUNDER_TESTS.length);
+
+    if (resourcesTab === 'tests') {
+      grid.innerHTML = founderTestsHtml(resourcesQuery.toLowerCase());
+      return;
+    }
 
     if (allResources.length === 0) {
       grid.innerHTML = '<p class="rl-empty">No resources here yet &mdash; check back after the first session.</p>';
@@ -3440,7 +3594,7 @@
       html += groups.map(g => `
         <section class="rl-module" ${g.moduleNumber != null ? `id="rl-module-${g.moduleNumber}"` : ''}>
           ${moduleHeadHtml({ ...g, title: g.moduleNumber != null ? g.title : 'Not tied to a specific module' })}
-          <div class="rl-module-body">${videosAndMaterialsHtml(g.items)}</div>
+          <div class="rl-module-body">${videosAndMaterialsHtml(g.items)}${browsing && g.moduleNumber != null ? moduleCheckpointHtml(g.title) : ''}</div>
         </section>
       `).join('');
     }
