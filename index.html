@@ -450,6 +450,15 @@
   [data-theme="dark"] .resource-group-num { color: var(--color-bright-light); }
   .resource-group-title { font-family: var(--font-display); font-size: 19px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; margin-bottom: 2px; }
   .resource-group-desc { font-size: 13.5px; color: var(--text-secondary); max-width: 560px; }
+  .resource-subhead {
+    display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+    color: var(--color-forest); margin-bottom: var(--spacing-md);
+  }
+  [data-theme="dark"] .resource-subhead { color: var(--color-bright-light); }
+  .resource-subhead svg { flex-shrink: 0; }
+
+  .learn-complete-box { background: rgba(62,189,121,0.06); border: 1px dashed var(--border-subtle); border-radius: var(--radius-md); padding: var(--spacing-lg); margin-top: var(--spacing-xl); }
+  .learn-complete-label { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-secondary); margin-bottom: var(--spacing-sm); }
 
   /* My Pod */
   .pod-hero { display: flex; align-items: center; gap: var(--spacing-lg); background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--spacing-xl); margin-bottom: var(--spacing-xl); box-shadow: var(--shadow-card-rest); }
@@ -3123,36 +3132,31 @@
         el.innerHTML = '<div class="surface" style="padding: var(--spacing-xl); text-align:center; color: var(--text-secondary); font-size: 13.5px;">Nothing here yet - check back soon.</div>';
         return;
       }
-      el.innerHTML = modules.map(m => `
-        <div class="surface" style="padding: var(--spacing-xl); margin-bottom: var(--spacing-lg);" data-module-id="${m.id}">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: var(--spacing-lg); margin-bottom: var(--spacing-md);">
-            <div>
-              <h4 style="margin-bottom: 4px;">MODULE ${m.moduleNumber}</h4>
-              <h3 style="font-size: 16px; margin-bottom: 4px;">${escapeHtml(m.title)}</h3>
-              ${m.description ? `<p style="font-size:13px; color:var(--text-secondary);">${escapeHtml(m.description)}</p>` : ''}
+      el.innerHTML = modules.map(m => {
+        const items = m.resources.map(r => ({ title: r.title, resource_type: r.resourceType, file_url: r.fileUrl, description: null, category: null }));
+        return `
+        <div class="resource-group" data-module-id="${m.id}">
+          <div class="resource-group-head">
+            <div class="resource-group-num">${m.moduleNumber}</div>
+            <div style="flex:1; min-width:0;">
+              <div class="up-next-label">MODULE${m.resources.length ? ` &middot; ${m.resources.length} RESOURCE${m.resources.length === 1 ? '' : 'S'}` : ''}</div>
+              <div class="resource-group-title">${escapeHtml(m.title)}</div>
+              ${m.description ? `<div class="resource-group-desc">${escapeHtml(m.description)}</div>` : ''}
             </div>
-            ${m.completed
-              ? '<span class="chip" style="background: rgba(62,189,121,0.22); white-space:nowrap;">Done ✓</span>'
-              : ''}
+            ${m.completed ? '<span class="chip" style="background: rgba(62,189,121,0.22); white-space:nowrap;">Done &#10003;</span>' : ''}
           </div>
-          ${m.resources.length ? `
-            <div style="display:flex; flex-direction:column; gap: var(--spacing-sm); margin-bottom: var(--spacing-lg);">
-              ${m.resources.map(r => `
-                <a href="${escapeHtml(r.fileUrl)}" target="_blank" rel="noopener" class="list-item" style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); text-decoration:none; color:inherit;">
-                  <div class="list-item-content"><h3>${escapeHtml(r.title)}</h3></div>
-                  <span class="list-item-action">${RESOURCE_ACTION_LABELS[r.resourceType] || 'Open'}</span>
-                </a>
-              `).join('')}
-            </div>
-          ` : ''}
+          ${items.length ? videosAndMaterialsHtml(items) : ''}
           ${m.completed ? '' : `
-            <form class="learn-complete-form" data-module-id="${m.id}">
-              <textarea class="search-input" placeholder="What did you take away from this? (optional)" style="margin-bottom: var(--spacing-sm); min-height:50px; resize:vertical;"></textarea>
-              <button type="submit" class="btn-pill" style="width:auto; padding: 10px 20px;">Mark as done</button>
-            </form>
+            <div class="learn-complete-box">
+              <div class="learn-complete-label">Reflect &amp; mark complete</div>
+              <form class="learn-complete-form" data-module-id="${m.id}">
+                <textarea class="search-input" placeholder="What did you take away from this? (optional)" style="margin-bottom: var(--spacing-sm); min-height:50px; resize:vertical;"></textarea>
+                <button type="submit" class="btn-pill" style="width:auto; padding: 10px 24px;">Mark as done</button>
+              </form>
+            </div>
           `}
         </div>
-      `).join('');
+      `; }).join('');
 
       el.querySelectorAll('.learn-complete-form').forEach(form => {
         form.addEventListener('submit', async (e) => {
@@ -3222,6 +3226,29 @@
     `;
   }
 
+  const VIDEO_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="M22 8l-5 4 5 4V8z"/></svg>';
+  const MATERIAL_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 016.5 2H20v17H6.5A2.5 2.5 0 004 21.5v-17z"/><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/></svg>';
+
+  // Videos up top, reading materials below - a wall of mixed cards made it
+  // hard to tell at a glance what's a quick watch vs. a longer read.
+  function splitVideosAndMaterials(items) {
+    const videos = items.filter(r => youtubeThumbnail(r.file_url) || r.resource_type === 'recording');
+    const videoIds = new Set(videos);
+    return { videos, materials: items.filter(r => !videoIds.has(r)) };
+  }
+
+  function videosAndMaterialsHtml(items) {
+    const { videos, materials } = splitVideosAndMaterials(items);
+    let html = '';
+    if (videos.length) {
+      html += `<div class="resource-subhead">${VIDEO_SVG}Videos</div><div class="card-grid">${videos.map(resourceCardHtml).join('')}</div>`;
+    }
+    if (materials.length) {
+      html += `<div class="resource-subhead" style="margin-top:${videos.length ? 'var(--spacing-xl)' : '0'};">${MATERIAL_SVG}Materials</div><div class="card-grid">${materials.map(resourceCardHtml).join('')}</div>`;
+    }
+    return html;
+  }
+
   function renderResourcesGrid() {
     const grid = document.getElementById('resourcesGrid');
     const filtered = resourcesTypeFilter
@@ -3249,7 +3276,7 @@
     groups.sort((a, b) => (a.moduleNumber == null ? Infinity : a.moduleNumber) - (b.moduleNumber == null ? Infinity : b.moduleNumber));
 
     if (groups.length === 1 && groups[0].moduleNumber == null) {
-      grid.innerHTML = `<div class="card-grid">${filtered.map(resourceCardHtml).join('')}</div>`;
+      grid.innerHTML = videosAndMaterialsHtml(filtered);
       return;
     }
 
@@ -3263,7 +3290,7 @@
             ${g.description ? `<div class="resource-group-desc">${escapeHtml(g.description)}</div>` : ''}
           </div>
         </div>
-        <div class="card-grid">${g.items.map(resourceCardHtml).join('')}</div>
+        ${videosAndMaterialsHtml(g.items)}
       </div>
     `).join('');
   }
