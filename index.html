@@ -282,18 +282,18 @@
   .portal-layout { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
 
   .sidebar { background: var(--bg-card); color: var(--text-primary); border-right: 1px solid var(--border-subtle); padding: var(--spacing-xl) var(--spacing-lg); position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; z-index: 200; }
-  .sidebar-header { font-size: 16.5px; font-weight: 800; letter-spacing: -0.2px; margin-bottom: var(--spacing-2xl); padding: 0 var(--spacing-sm); color: var(--text-primary); }
+  .sidebar-header { font-size: 18px; font-weight: 800; letter-spacing: -0.2px; margin-bottom: var(--spacing-2xl); padding: 0 var(--spacing-sm); color: var(--text-primary); }
   .sidebar-header span { color: var(--color-bright-dark); }
-  .sidebar-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+  .sidebar-nav { display: flex; flex-direction: column; gap: 3px; flex: 1; }
   .sidebar-item {
-    display: flex; align-items: center; gap: var(--spacing-md); padding: 11px var(--spacing-sm); border-radius: 9px; cursor: pointer;
-    transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out); font-size: 13.5px; font-weight: 600;
-    text-decoration: none; color: var(--text-secondary);
+    display: flex; align-items: center; gap: var(--spacing-md); padding: 12px var(--spacing-sm); border-radius: 9px; cursor: pointer;
+    transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out); font-size: 14.5px; font-weight: 700;
+    text-decoration: none; color: var(--text-primary); opacity: 0.72;
   }
-  .sidebar-item .icon { color: var(--text-secondary); opacity: 0.8; transition: color 0.15s var(--ease-out); }
-  .sidebar-item:hover { background: var(--bg-page); color: var(--text-primary); }
+  .sidebar-item .icon { width: 20px; height: 20px; color: var(--text-primary); opacity: 0.8; transition: color 0.15s var(--ease-out); }
+  .sidebar-item:hover { background: var(--bg-page); color: var(--text-primary); opacity: 1; }
   .sidebar-item:hover .icon { opacity: 1; }
-  .sidebar-item.active { background: rgba(62,189,121,0.12); color: var(--color-forest); }
+  .sidebar-item.active { background: rgba(62,189,121,0.12); color: var(--color-forest); opacity: 1; }
   [data-theme="dark"] .sidebar-item.active { color: var(--color-bright-light); }
   .sidebar-item.active .icon { color: var(--color-bright-dark); opacity: 1; }
   .sidebar-divider { height: 1px; background: var(--border-subtle); margin: var(--spacing-lg) 0; }
@@ -301,10 +301,10 @@
   .sidebar-user { display: flex; align-items: center; gap: var(--spacing-md); padding: var(--spacing-sm); }
   .avatar { width: 36px; height: 36px; border-radius: 50%; background: rgba(62,189,121,0.14); color: var(--color-forest); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
   [data-theme="dark"] .avatar { color: var(--color-bright-light); }
-  .sidebar-user-name { font-size: 13px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sidebar-user-email { font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sidebar-logout { display: flex; align-items: center; gap: var(--spacing-md); padding: 11px var(--spacing-sm); margin-top: var(--spacing-sm); border-radius: 9px; color: var(--text-secondary); font-size: 13px; font-weight: 500; text-decoration: none; cursor: pointer; transition: background 0.15s, color 0.15s; }
-  .sidebar-logout:hover { background: var(--bg-page); color: var(--text-primary); }
+  .sidebar-user-name { font-size: 14px; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sidebar-user-email { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sidebar-logout { display: flex; align-items: center; gap: var(--spacing-md); padding: 11px var(--spacing-sm); margin-top: var(--spacing-sm); border-radius: 9px; color: var(--text-primary); opacity: 0.72; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; transition: background 0.15s, color 0.15s, opacity 0.15s; }
+  .sidebar-logout:hover { background: var(--bg-page); color: var(--text-primary); opacity: 1; }
 
   .sidebar-overlay { display: none; }
 
@@ -429,9 +429,25 @@
   .chip { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-full); background: rgba(62,189,121,0.12); color: var(--color-forest); }
 
   .resource-badge { width: 40px; height: 40px; border-radius: 10px; background: rgba(15,61,46,0.08); color: var(--color-forest); display: flex; align-items: center; justify-content: center; margin-bottom: var(--spacing-md); }
+  .resource-thumb {
+    position: relative; margin: calc(-1 * var(--spacing-xl)) calc(-1 * var(--spacing-xl)) var(--spacing-md);
+    border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; aspect-ratio: 16 / 9; background: var(--bg-page);
+  }
+  .resource-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .resource-thumb-play {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff;
+    background: linear-gradient(0deg, rgba(0,0,0,0.35), rgba(0,0,0,0) 55%); pointer-events: none;
+  }
+  .resource-thumb-play svg { width: 40px; height: 40px; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.45)); }
 
-  .resource-group { margin-bottom: var(--spacing-2xl); }
-  .resource-group-head { margin-bottom: var(--spacing-lg); }
+  .resource-group { margin-bottom: var(--spacing-2xl); padding-bottom: var(--spacing-2xl); border-bottom: 1px solid var(--border-subtle); }
+  .resource-group:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+  .resource-group-head { display: flex; align-items: flex-start; gap: var(--spacing-md); margin-bottom: var(--spacing-lg); }
+  .resource-group-num {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(62,189,121,0.12); color: var(--color-forest); font-family: var(--font-display); font-weight: 800; font-size: 14px; margin-top: 1px;
+  }
+  [data-theme="dark"] .resource-group-num { color: var(--color-bright-light); }
   .resource-group-title { font-family: var(--font-display); font-size: 19px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; margin-bottom: 2px; }
   .resource-group-desc { font-size: 13.5px; color: var(--text-secondary); max-width: 560px; }
 
@@ -3183,10 +3199,22 @@
     }
   }
 
+  // YouTube serves a thumbnail for any public video at a predictable URL -
+  // no API key needed, just the video ID pulled out of whichever URL shape
+  // someone pasted (watch?v=, youtu.be/, embed/, shorts/).
+  function youtubeThumbnail(url) {
+    if (!url) return null;
+    const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    return match ? `https://img.youtube.com/vi/${match[1]}/hqdefault.jpg` : null;
+  }
+
   function resourceCardHtml(r) {
+    const thumb = youtubeThumbnail(r.file_url);
     return `
       <div class="resource-card">
-        <div class="resource-badge">${RESOURCE_ICONS[r.resource_type] || DEFAULT_RESOURCE_ICON}</div>
+        ${thumb
+          ? `<div class="resource-thumb"><img src="${thumb}" alt="" loading="lazy"><div class="resource-thumb-play">${RESOURCE_ICONS.recording}</div></div>`
+          : `<div class="resource-badge">${RESOURCE_ICONS[r.resource_type] || DEFAULT_RESOURCE_ICON}</div>`}
         <h3>${escapeHtml(r.title)}</h3>
         <div class="meta">${escapeHtml(r.description || r.category || r.resource_type || '')}</div>
         <a class="list-item-action" href="${escapeHtml(r.file_url)}" target="_blank" rel="noopener">${RESOURCE_ACTION_LABELS[r.resource_type] || 'Download'}</a>
@@ -3228,9 +3256,12 @@
     grid.innerHTML = groups.map(g => `
       <div class="resource-group">
         <div class="resource-group-head">
-          <div class="up-next-label">${g.moduleNumber != null ? `MODULE ${g.moduleNumber}` : 'MORE RESOURCES'}</div>
-          <div class="resource-group-title">${g.moduleNumber != null ? escapeHtml(g.title) : 'Not tied to a specific module'}</div>
-          ${g.description ? `<div class="resource-group-desc">${escapeHtml(g.description)}</div>` : ''}
+          ${g.moduleNumber != null ? `<div class="resource-group-num">${g.moduleNumber}</div>` : ''}
+          <div>
+            <div class="up-next-label">${g.moduleNumber != null ? 'MODULE' : 'MORE RESOURCES'}${g.items.length ? ` &middot; ${g.items.length} RESOURCE${g.items.length === 1 ? '' : 'S'}` : ''}</div>
+            <div class="resource-group-title">${g.moduleNumber != null ? escapeHtml(g.title) : 'Not tied to a specific module'}</div>
+            ${g.description ? `<div class="resource-group-desc">${escapeHtml(g.description)}</div>` : ''}
+          </div>
         </div>
         <div class="card-grid">${g.items.map(resourceCardHtml).join('')}</div>
       </div>
