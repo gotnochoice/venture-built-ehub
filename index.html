@@ -455,23 +455,36 @@
   .rl-hero-cta .arrow { transition: transform 0.2s var(--ease-out); }
   .rl-hero:hover .rl-hero-cta .arrow { transform: translateX(4px); }
 
-  .rl-syllabus { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--spacing-xl); margin-bottom: var(--spacing-3xl); }
-  .rl-syllabus-col { border-top: 2px solid var(--text-primary); padding-top: 12px; min-width: 0; }
-  .rl-syllabus-stage { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
-  .rl-syllabus-name { font-family: var(--font-display); font-size: 18px; font-weight: 800; letter-spacing: -0.01em; color: var(--text-primary); margin: 2px 0 10px; }
-  .rl-syllabus a { display: flex; gap: 8px; align-items: baseline; padding: 7px 0; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--text-primary); text-decoration: none; border-top: 1px solid var(--border-subtle); transition: color 0.15s; }
-  .rl-syllabus a:hover { color: var(--color-forest-light); }
-  [data-theme="dark"] .rl-syllabus a:hover { color: var(--color-bright-light); }
-  .rl-syllabus a .n { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--text-secondary); flex-shrink: 0; }
-  .rl-stage-divider { border-top: 2px solid var(--text-primary); padding-top: var(--spacing-lg); margin: var(--spacing-3xl) 0 var(--spacing-2xl); scroll-margin-top: 24px; }
-  .rl-stage-divider:first-child { margin-top: 0; }
-  .rl-stage-divider .k { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-forest); }
-  [data-theme="dark"] .rl-stage-divider .k { color: var(--color-bright-light); }
-  .rl-stage-divider h2 { font-family: var(--font-display); font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-top: 4px; }
-  .rl-stage-divider p { font-size: 17px; line-height: 1.55; color: var(--text-secondary); margin-top: 6px; max-width: 60ch; }
-  .rl-stage-divider + .rl-module { border-top: none; padding-top: 0; }
-  @media (max-width: 1100px) { .rl-syllabus { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 720px) { .rl-syllabus { grid-template-columns: 1fr; } .rl-stage-divider h2 { font-size: 28px; } }
+  /* Stage switcher - one stage on screen at a time */
+  .rl-stagenav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--spacing-md); margin-bottom: var(--spacing-xl); }
+  .rl-stagebtn { text-align: left; background: none; border: none; border-top: 3px solid var(--border-subtle); padding: 14px 4px 6px 0; cursor: pointer; color: var(--text-secondary); transition: border-color 0.2s, color 0.2s; font-family: inherit; }
+  .rl-stagebtn:hover { border-top-color: var(--text-secondary); color: var(--text-primary); }
+  .rl-stagebtn .sn { display: block; font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: 0.06em; }
+  .rl-stagebtn .sname { display: block; font-family: var(--font-display); font-size: 19px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; margin-top: 4px; color: inherit; }
+  .rl-stagebtn .scount { display: block; font-size: 14.5px; margin-top: 2px; }
+  .rl-stagebtn.active { border-top-color: var(--color-bright); color: var(--text-primary); }
+  .rl-stagebtn.active .sn { color: var(--color-forest); }
+  [data-theme="dark"] .rl-stagebtn.active .sn { color: var(--color-bright-light); }
+  .rl-stage-intro { font-size: 19px; line-height: 1.55; color: var(--text-secondary); max-width: 60ch; padding-bottom: var(--spacing-2xl); margin-bottom: var(--spacing-2xl); border-bottom: 1px solid var(--border-subtle); }
+  .rl-stage-intro + .rl-module { border-top: none; padding-top: 0; }
+  .rl-nextstage { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-lg); width: 100%; margin-top: var(--spacing-xl); padding: 26px 28px; border-radius: 14px; background: #04140E; color: #F5F6F3; border: none; cursor: pointer; text-align: left; font-family: inherit; }
+  .rl-nextstage .k { display: block; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-bright); margin-bottom: 4px; }
+  .rl-nextstage .t { display: block; font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: -0.015em; }
+  .rl-nextstage .arrow { font-size: 26px; color: var(--color-bright); transition: transform 0.2s var(--ease-out); }
+  .rl-nextstage:hover .arrow { transform: translateX(5px); }
+  .rl-checkline { margin-top: var(--spacing-xl); padding: 16px 20px; border-radius: 10px; background: rgba(62,189,121,0.08); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font-size: 16.5px; }
+  .rl-checkline .k { font-weight: 800; color: var(--color-forest); }
+  [data-theme="dark"] .rl-checkline .k { color: var(--color-bright-light); }
+  .rl-checkline a { color: var(--text-primary); font-weight: 600; text-decoration: underline; text-decoration-color: rgba(62,189,121,0.6); text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
+  .rl-checkline a:hover { text-decoration-color: var(--color-bright); }
+  .rl-test.flash { animation: rl-flash 1.6s var(--ease-out); }
+  @keyframes rl-flash { 0% { background: rgba(62,189,121,0.22); } 100% { background: transparent; } }
+  @media (max-width: 900px) {
+    .rl-stagenav { display: flex; overflow-x: auto; gap: var(--spacing-lg); scrollbar-width: none; }
+    .rl-stagenav::-webkit-scrollbar { display: none; }
+    .rl-stagebtn { flex: 0 0 150px; }
+    .rl-nextstage .t { font-size: 20px; }
+  }
   .rl-contents { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); column-gap: var(--spacing-2xl); border-top: 1px solid var(--border-subtle); margin-bottom: var(--spacing-3xl); }
   .rl-contents a { display: flex; gap: 12px; align-items: baseline; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--border-subtle); text-decoration: none; color: var(--text-primary); font-size: 16px; font-weight: 600; transition: color 0.15s; }
   .rl-contents a:hover { color: var(--color-forest-light); }
@@ -479,20 +492,20 @@
   .rl-contents .n { font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; color: var(--text-secondary); }
   .rl-contents .c { margin-left: auto; font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--text-secondary); white-space: nowrap; }
 
-  .rl-module { padding-top: var(--spacing-2xl); margin-bottom: var(--spacing-3xl); border-top: 1px solid var(--border-subtle); scroll-margin-top: 24px; }
+  .rl-module { padding-top: 48px; margin-bottom: 56px; border-top: 1px solid var(--border-subtle); scroll-margin-top: 24px; }
   .rl-module:first-child, .rl-contents + .rl-module, .rl-hero + .rl-module { border-top: none; padding-top: 0; }
   .rl-module-head { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: var(--spacing-lg); align-items: start; margin-bottom: var(--spacing-xl); }
   .rl-ghost { font-family: var(--font-display); font-size: 76px; font-weight: 800; line-height: 0.9; letter-spacing: -0.04em; color: rgba(15,61,46,0.13); }
   [data-theme="dark"] .rl-ghost { color: rgba(62,189,121,0.2); }
-  .rl-eyebrow { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-forest); margin-bottom: 6px; }
+  .rl-eyebrow { font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-forest); margin-bottom: 6px; }
   [data-theme="dark"] .rl-eyebrow { color: var(--color-bright-light); }
-  .rl-module-title { font-family: var(--font-display); font-size: 28px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.25; color: var(--text-primary); }
-  .rl-module-desc { font-size: 16.5px; line-height: 1.6; color: var(--text-secondary); max-width: 62ch; margin-top: 6px; }
+  .rl-module-title { font-family: var(--font-display); font-size: 30px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.25; color: var(--text-primary); }
+  .rl-module-desc { font-size: 18px; line-height: 1.6; color: var(--text-secondary); max-width: 62ch; margin-top: 6px; }
   .rl-module-body { padding-left: calc(104px + var(--spacing-lg)); }
   .rl-done { font-size: 14px; font-weight: 700; color: var(--color-forest); white-space: nowrap; padding-top: 4px; }
   [data-theme="dark"] .rl-done { color: var(--color-bright-light); }
 
-  .rl-label { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: var(--spacing-md); }
+  .rl-label { font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: var(--spacing-md); }
   .rl-videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--spacing-xl) var(--spacing-lg); }
   .rl-video { display: block; text-decoration: none; color: inherit; min-width: 0; }
   .rl-video-media { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #04140E; margin-bottom: 12px; }
@@ -501,40 +514,31 @@
   .rl-play { position: absolute; left: 14px; bottom: 14px; width: 40px; height: 40px; border-radius: 50%; background: rgba(4,20,14,0.82); color: #fff; display: flex; align-items: center; justify-content: center; transition: background 0.2s, transform 0.2s var(--ease-out); }
   .rl-video:hover .rl-play { background: var(--color-bright); color: #04140E; transform: scale(1.08); }
   .rl-video-media.no-thumb { display: flex; align-items: center; justify-content: center; color: rgba(245,246,243,0.5); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
-  .rl-video-title { font-size: 17.5px; font-weight: 700; line-height: 1.35; color: var(--text-primary); margin-bottom: 4px; }
+  .rl-video-title { font-size: 19px; font-weight: 700; line-height: 1.35; color: var(--text-primary); margin-bottom: 4px; }
   .rl-video:hover .rl-video-title { text-decoration: underline; text-decoration-color: var(--color-bright); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-  .rl-video-meta { font-size: 15px; line-height: 1.5; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rl-video-meta { font-size: 16px; line-height: 1.5; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
   .rl-reads { border-top: 1px solid var(--border-subtle); }
   .rl-videos + .rl-label { margin-top: var(--spacing-2xl); }
   .rl-read { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: var(--spacing-lg); align-items: baseline; padding: 20px 4px; border-bottom: 1px solid var(--border-subtle); text-decoration: none; color: inherit; transition: background 0.15s; }
   .rl-read:hover { background: rgba(62,189,121,0.05); }
-  .rl-read-type { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
-  .rl-read-title { font-size: 17.5px; font-weight: 700; color: var(--text-primary); line-height: 1.35; }
-  .rl-read-desc { font-size: 15px; line-height: 1.5; color: var(--text-secondary); margin-top: 3px; }
-  .rl-read-go { font-size: 15px; font-weight: 700; color: var(--color-forest); white-space: nowrap; display: flex; gap: 10px; align-items: baseline; }
+  .rl-read-type { font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+  .rl-read-title { font-size: 19px; font-weight: 700; color: var(--text-primary); line-height: 1.35; }
+  .rl-read-desc { font-size: 16px; line-height: 1.5; color: var(--text-secondary); margin-top: 3px; }
+  .rl-read-go { font-size: 16px; font-weight: 700; color: var(--color-forest); white-space: nowrap; display: flex; gap: 10px; align-items: baseline; }
   [data-theme="dark"] .rl-read-go { color: var(--color-bright-light); }
   .rl-read-go .host { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--text-secondary); }
   .rl-read-go .arrow { display: inline-block; transition: transform 0.2s var(--ease-out); }
   .rl-read:hover .rl-read-go .arrow { transform: translateX(3px); }
   /* Founder Tests - inline checkpoint at the end of a module, and the full list under its own tab */
-  .rl-check { margin-top: var(--spacing-2xl); border-left: 3px solid var(--color-bright); padding: 4px 0 4px 20px; }
-  .rl-check-item { padding: 10px 0; }
-  .rl-check-item + .rl-check-item { border-top: 1px solid var(--border-subtle); }
-  .rl-check-name { font-size: 17px; font-weight: 700; color: var(--text-primary); }
-  .rl-check-name .src { font-weight: 500; font-size: 14px; color: var(--text-secondary); margin-left: 6px; }
-  .rl-check-how { font-size: 15px; line-height: 1.55; color: var(--text-secondary); margin-top: 4px; }
-  .rl-check-pass { font-size: 15px; line-height: 1.55; color: var(--text-primary); margin-top: 4px; }
-  .rl-check-pass b { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-forest); margin-right: 8px; }
-  [data-theme="dark"] .rl-check-pass b { color: var(--color-bright-light); }
-  .rl-tests-intro { font-size: 17px; line-height: 1.6; color: var(--text-secondary); max-width: 64ch; margin-bottom: var(--spacing-2xl); }
+  .rl-tests-intro { font-size: 19px; line-height: 1.6; color: var(--text-secondary); max-width: 64ch; margin-bottom: var(--spacing-2xl); }
   .rl-test { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--spacing-xl); padding: 22px 0; border-bottom: 1px solid var(--border-subtle); }
   .rl-tests { border-top: 1px solid var(--border-subtle); }
-  .rl-test-name { font-family: var(--font-display); font-size: 20px; font-weight: 800; letter-spacing: -0.01em; color: var(--text-primary); line-height: 1.25; }
-  .rl-test-checks { font-size: 15px; color: var(--text-secondary); margin-top: 4px; }
+  .rl-test-name { font-family: var(--font-display); font-size: 22px; font-weight: 800; letter-spacing: -0.01em; color: var(--text-primary); line-height: 1.25; }
+  .rl-test-checks { font-size: 16.5px; color: var(--text-secondary); margin-top: 4px; }
   .rl-test-meta { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary); margin-top: 10px; letter-spacing: 0.04em; }
   .rl-test-col b { display: block; font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 6px; }
-  .rl-test-col p { font-size: 15.5px; line-height: 1.55; color: var(--text-primary); }
+  .rl-test-col p { font-size: 17px; line-height: 1.55; color: var(--text-primary); }
   .rl-test-col.pass b { color: var(--color-forest); }
   [data-theme="dark"] .rl-test-col.pass b { color: var(--color-bright-light); }
   .rl-stage { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-forest); margin: var(--spacing-3xl) 0 var(--spacing-md); }
@@ -3242,6 +3246,7 @@
   // LEARN - the free, self-paced track. Completion is self-marked
   // (no admin review), so clicking "Mark as done" posts immediately;
   // there's nothing to wait on an admin for.
+  let learnStage = null;
   async function loadLearn() {
     const el = document.getElementById('learnModules');
     el.innerHTML = skeletonHTML();
@@ -3251,14 +3256,14 @@
         el.innerHTML = '<div class="surface" style="padding: var(--spacing-xl); text-align:center; color: var(--text-secondary); font-size: 13.5px;">Nothing here yet - check back soon.</div>';
         return;
       }
-      el.innerHTML = withStageDividers(modules, m => m.title, m => {
+      const renderLearnModule = m => {
         const items = m.resources.map(r => ({ title: r.title, resource_type: r.resourceType, file_url: r.fileUrl, description: r.description || null, category: null }));
         return `
         <section class="rl-module" data-module-id="${m.id}">
           ${moduleHeadHtml({ moduleNumber: m.moduleNumber, title: m.title, description: m.description, items, done: m.completed })}
           <div class="rl-module-body">
           ${items.length ? videosAndMaterialsHtml(items) : ''}
-          ${moduleCheckpointHtml(m.title)}
+          ${moduleCheckLineHtml(m.title)}
           ${m.completed ? '' : `
             <div class="learn-complete-box">
               <div class="learn-complete-label">Reflect &amp; mark complete</div>
@@ -3270,7 +3275,28 @@
           `}
           </div>
         </section>
-      `; });
+      `; };
+
+      const stageMods = LEARN_STAGES.map((st, i) => modules.filter(m => stageIndexFor(m.title) === i));
+      if (stageMods.filter(x => x.length).length > 1) {
+        if (learnStage == null || !stageMods[learnStage] || !stageMods[learnStage].length) {
+          // Open on the stage holding the first module they haven't finished.
+          const firstOpen = modules.find(m => !m.completed && stageIndexFor(m.title) >= 0);
+          learnStage = firstOpen ? stageIndexFor(firstOpen.title) : stageMods.findIndex(x => x.length);
+        }
+        const unstaged = modules.filter(m => stageIndexFor(m.title) < 0);
+        el.innerHTML = stageNavHtml(stageMods, learnStage, 'data-learn-stage')
+          + stageMods[learnStage].map(renderLearnModule).join('')
+          + (nextStageHtml(stageMods, learnStage, 'data-learn-stage') || unstaged.map(renderLearnModule).join(''));
+      } else {
+        el.innerHTML = modules.map(renderLearnModule).join('');
+      }
+      el.querySelectorAll('[data-learn-stage]').forEach(b => {
+        b.addEventListener('click', () => {
+          learnStage = Number(b.dataset.learnStage);
+          loadLearn();
+        });
+      });
 
       el.querySelectorAll('.learn-complete-form').forEach(form => {
         form.addEventListener('submit', async (e) => {
@@ -3298,6 +3324,7 @@
   let allResources = [];
   let resourcesTab = 'all';
   let resourcesQuery = '';
+  let resourcesStage = 0;
 
   const RESOURCE_TYPE_LABELS = { recording: 'Video', slide: 'Slides', book: 'Book', article: 'Article', guide: 'Guide', template: 'Template' };
   const RESOURCE_ACTION_LABELS = { recording: 'Watch', slide: 'View', book: 'Read', article: 'Read', guide: 'Read', template: 'Open' };
@@ -3322,20 +3349,6 @@
   function stageIndexFor(title) {
     const key = normTitle(title);
     return LEARN_STAGES.findIndex(st => st.modules.includes(key));
-  }
-  function stageDividerHtml(i) {
-    const st = LEARN_STAGES[i];
-    return `<div class="rl-stage-divider" id="rl-stage-${i + 1}"><div class="k">Stage ${pad2(i + 1)}</div><h2>${escapeHtml(st.name)}</h2><p>${escapeHtml(st.desc)}</p></div>`;
-  }
-  // Walks modules in order and drops a stage header in wherever the stage changes.
-  function withStageDividers(list, getTitle, renderOne) {
-    let last = -2;
-    return list.map(item => {
-      const idx = stageIndexFor(getTitle(item));
-      const head = idx >= 0 && idx !== last ? stageDividerHtml(idx) : '';
-      if (idx >= 0) last = idx;
-      return head + renderOne(item);
-    }).join('');
   }
 
   // FOUNDER TESTS - the checkpoints a student should pass before moving on.
@@ -3416,25 +3429,59 @@
       pass: 'They explain it back correctly, without your jargon.' },
   ];
 
+  function testSlug(t) { return 'test-' + t.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+  // One compact line per module that links into the Founder Tests tab,
+  // instead of the full test text inline.
+  function moduleCheckLineHtml(title) {
+    const tests = testsForModule(title);
+    if (!tests.length) return '';
+    return `<div class="rl-checkline"><span class="k">Checkpoint</span>${tests.map(t => `<a data-open-test="${testSlug(t)}">${escapeHtml(t.name)}</a>`).join('<span aria-hidden="true">&middot;</span>')}</div>`;
+  }
+
+  // Opens Resources > Founder Tests and scrolls to one test (works from Learn too).
+  function openFounderTest(slug) {
+    resourcesTab = 'tests';
+    document.querySelectorAll('[data-resource-tab]').forEach(b => b.classList.toggle('active', b.dataset.resourceTab === 'tests'));
+    const section = document.getElementById('resourcesSection');
+    if (section && section.classList.contains('hidden')) {
+      const nav = document.querySelector('.sidebar-item[data-section="resources"]');
+      if (nav) nav.click();
+    } else {
+      renderResourcesGrid();
+    }
+    const tryScroll = (n) => {
+      const el = document.getElementById(slug);
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+      else if (n > 0) setTimeout(() => tryScroll(n - 1), 150);
+    };
+    tryScroll(20);
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-open-test]');
+    if (a) { e.preventDefault(); openFounderTest(a.dataset.openTest); }
+  });
+
+  // Stage switcher shared by Resources and Learn.
+  function stageNavHtml(stageMods, active, attr) {
+    return `<div class="rl-stagenav" role="tablist">${stageMods.map((mods, i) => mods.length ? `
+      <button class="rl-stagebtn${i === active ? ' active' : ''}" ${attr}="${i}" role="tab">
+        <span class="sn">${pad2(i + 1)}</span>
+        <span class="sname">${escapeHtml(LEARN_STAGES[i].name)}</span>
+        <span class="scount">${mods.length} module${mods.length === 1 ? '' : 's'}</span>
+      </button>` : '').join('')}</div>
+      <p class="rl-stage-intro">${escapeHtml(LEARN_STAGES[active].desc)}</p>`;
+  }
+  function nextStageHtml(stageMods, active, attr) {
+    let next = -1;
+    for (let i = active + 1; i < stageMods.length; i++) { if (stageMods[i].length) { next = i; break; } }
+    if (next < 0) return '';
+    return `<button class="rl-nextstage" ${attr}="${next}" data-scroll-top="1"><span><span class="k">Next &middot; Stage ${pad2(next + 1)}</span><span class="t">${escapeHtml(LEARN_STAGES[next].name)}</span></span><span class="arrow">&rarr;</span></button>`;
+  }
+
   function testsForModule(title) {
     const key = normTitle(title);
     return FOUNDER_TESTS.filter(t => t.modules.includes(key));
-  }
-
-  function moduleCheckpointHtml(title) {
-    const tests = testsForModule(title);
-    if (!tests.length) return '';
-    return `
-      <div class="rl-check">
-        <div class="rl-label" style="margin-bottom:4px;">Pass the test${tests.length > 1 ? 's' : ''} before moving on</div>
-        ${tests.map(t => `
-          <div class="rl-check-item">
-            <div class="rl-check-name">${escapeHtml(t.name)}${t.source ? `<span class="src">${escapeHtml(t.source)}</span>` : ''}</div>
-            <div class="rl-check-how">${escapeHtml(t.how)}</div>
-            <div class="rl-check-pass"><b>Pass</b>${escapeHtml(t.pass)}</div>
-          </div>`).join('')}
-      </div>
-    `;
   }
 
   function founderTestsHtml(q) {
@@ -3444,11 +3491,11 @@
     if (!list.length) return `<p class="rl-empty">No test matches &ldquo;${escapeHtml(resourcesQuery)}&rdquo;.</p>`;
     const stages = [...new Set(list.map(t => t.stage))];
     return `
-      <p class="rl-tests-intro">The checkpoints between &ldquo;I have an idea&rdquo; and &ldquo;I have evidence.&rdquo; Each one shows up at the end of its module &mdash; don&rsquo;t move on until you&rsquo;ve passed it.</p>
+      <p class="rl-tests-intro">The checkpoints between &ldquo;I have an idea&rdquo; and &ldquo;I have evidence.&rdquo; Each module links to the ones you need &mdash; don&rsquo;t move on until you&rsquo;ve passed them.</p>
       ${stages.map(stage => `
         <div class="rl-stage">${escapeHtml(stage)}</div>
         <div class="rl-tests">${list.filter(t => t.stage === stage).map(t => `
-          <div class="rl-test">
+          <div class="rl-test" id="${testSlug(t)}">
             <div>
               <div class="rl-test-name">${escapeHtml(t.name)}</div>
               <div class="rl-test-checks">${escapeHtml(t.checks)}</div>
@@ -3515,7 +3562,7 @@
           <span class="rl-read-title" style="display:block;">${escapeHtml(r.title)}</span>
           ${desc ? `<span class="rl-read-desc" style="display:block;">${escapeHtml(desc)}</span>` : ''}
         </span>
-        <span class="rl-read-go">${host ? `<span class="host">${escapeHtml(host)}</span>` : ''}${RESOURCE_ACTION_LABELS[r.resource_type] || 'Open'} <span class="arrow">&rarr;</span></span>
+        <span class="rl-read-go">${RESOURCE_ACTION_LABELS[r.resource_type] || 'Open'} <span class="arrow">&rarr;</span></span>
       </a>
     `;
   }
@@ -3633,35 +3680,37 @@
         const ordered = numbered.flatMap(g => { const sv = splitVideosAndMaterials(g.items); return [...sv.videos, ...sv.materials]; });
         html += resourcesHeroHtml(first, ordered.filter(r => r !== first).slice(0, 2));
       }
-      const staged = LEARN_STAGES.map((st, i) => ({ st, i, mods: numbered.filter(g => stageIndexFor(g.title) === i) })).filter(x => x.mods.length);
-      if (staged.length > 1) {
-        html += `<nav class="rl-syllabus" aria-label="Curriculum">${staged.map(({ st, i, mods }) => `
-          <div class="rl-syllabus-col">
-            <div class="rl-syllabus-stage">Stage ${pad2(i + 1)}</div>
-            <div class="rl-syllabus-name">${escapeHtml(st.name)}</div>
-            ${mods.map(g => `<a href="#rl-module-${g.moduleNumber}" data-rl-jump="${g.moduleNumber}"><span class="n">${pad2(g.moduleNumber)}</span>${escapeHtml(g.title)}</a>`).join('')}
-          </div>`).join('')}</nav>`;
-      } else if (numbered.length > 1) {
-        html += `<div class="rl-contents-label">Modules</div><nav class="rl-contents" aria-label="Modules">${numbered.map(g => `
-          <a href="#rl-module-${g.moduleNumber}" data-rl-jump="${g.moduleNumber}"><span class="n">${pad2(g.moduleNumber)}</span>${escapeHtml(g.title)}<span class="c">${g.items.length}</span></a>
-        `).join('')}</nav>`;
-      }
     }
 
-    if (groups.length === 1 && groups[0].moduleNumber == null) {
+    const renderGroup = (g, withCheck) => `
+      <section class="rl-module" ${g.moduleNumber != null ? `id="rl-module-${g.moduleNumber}"` : ''}>
+        ${moduleHeadHtml({ ...g, title: g.moduleNumber != null ? g.title : 'Not tied to a specific module' })}
+        <div class="rl-module-body">${videosAndMaterialsHtml(g.items)}${withCheck && g.moduleNumber != null ? moduleCheckLineHtml(g.title) : ''}</div>
+      </section>
+    `;
+
+    const stageMods = LEARN_STAGES.map((st, i) => numbered.filter(g => stageIndexFor(g.title) === i));
+    const unstaged = groups.filter(g => g.moduleNumber == null || stageIndexFor(g.title) < 0);
+    if (browsing && stageMods.filter(m => m.length).length > 1) {
+      if (!stageMods[resourcesStage] || !stageMods[resourcesStage].length) resourcesStage = stageMods.findIndex(m => m.length);
+      html += stageNavHtml(stageMods, resourcesStage, 'data-res-stage');
+      html += stageMods[resourcesStage].map(g => renderGroup(g, true)).join('');
+      const nxt = nextStageHtml(stageMods, resourcesStage, 'data-res-stage');
+      html += nxt || unstaged.map(g => renderGroup(g, false)).join('');
+    } else if (groups.length === 1 && groups[0].moduleNumber == null) {
       html += `<section class="rl-module">${videosAndMaterialsHtml(groups[0].items)}</section>`;
     } else {
-      const renderGroup = g => `
-        <section class="rl-module" ${g.moduleNumber != null ? `id="rl-module-${g.moduleNumber}"` : ''}>
-          ${moduleHeadHtml({ ...g, title: g.moduleNumber != null ? g.title : 'Not tied to a specific module' })}
-          <div class="rl-module-body">${videosAndMaterialsHtml(g.items)}${browsing && g.moduleNumber != null ? moduleCheckpointHtml(g.title) : ''}</div>
-        </section>
-      `;
-      html += browsing
-        ? withStageDividers(groups, g => g.moduleNumber != null ? g.title : '', renderGroup)
-        : groups.map(renderGroup).join('');
+      html += groups.map(g => renderGroup(g, browsing)).join('');
     }
     grid.innerHTML = html;
+
+    grid.querySelectorAll('[data-res-stage]').forEach(b => {
+      b.addEventListener('click', () => {
+        resourcesStage = Number(b.dataset.resStage);
+        renderResourcesGrid();
+        if (b.dataset.scrollTop) document.querySelector('#resourcesGrid .rl-stagenav').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
 
     grid.querySelectorAll('[data-rl-jump]').forEach(a => {
       a.addEventListener('click', (e) => {
