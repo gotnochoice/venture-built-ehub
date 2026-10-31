@@ -459,47 +459,49 @@
   /* Course player (desktop): sticky outline left, one module right */
   .rc { display: none; }
   @media (min-width: 1100px) {
-    .rc { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 56px; align-items: start; }
+    .rc { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 80px; align-items: start; margin-top: 12px; }
     .rl-classic { display: none; }
   }
-  .rc-outline { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; padding-right: 8px; scrollbar-width: thin; }
+  .rc-outline { min-width: 0; }
   .rc-prog { margin-bottom: 26px; }
   .rc-prog-top { display: flex; align-items: baseline; justify-content: space-between; font-size: 15px; color: var(--text-secondary); margin-bottom: 8px; }
-  .rc-prog-top b { font-family: var(--font-display); font-size: 24px; font-weight: 800; color: var(--text-primary); }
-  .rc-stage { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin: 22px 0 6px; padding-left: 14px; }
+  .rc-prog-top b { font-family: var(--font-display); font-size: 20px; font-weight: 800; color: var(--text-primary); }
+  .rc-stage { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); opacity: 0.8; margin: 28px 0 8px; padding-left: 14px; }
   .rc-stage:first-of-type { margin-top: 0; }
-  .rc-item { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; width: 100%; text-align: left; background: none; border: none; border-left: 3px solid transparent; padding: 10px 10px 10px 11px; border-radius: 0 8px 8px 0; cursor: pointer; font-family: inherit; color: var(--text-primary); transition: background 0.15s; }
+  .rc-item { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; width: 100%; text-align: left; background: none; border: none; border-left: 2px solid transparent; padding: 9px 10px 9px 12px; border-radius: 0 8px 8px 0; cursor: pointer; font-family: inherit; color: var(--text-primary); transition: background 0.15s; }
   .rc-item:hover { background: rgba(10,10,10,0.04); }
   [data-theme="dark"] .rc-item:hover { background: rgba(255,255,255,0.05); }
-  .rc-item .n { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-secondary); }
-  .rc-item .t { font-size: 15.5px; font-weight: 600; line-height: 1.35; }
+  .rc-item .n { font-size: 13px; color: var(--text-secondary); opacity: 0.7; font-variant-numeric: tabular-nums; }
+  .rc-item .t { font-size: 15.5px; font-weight: 500; line-height: 1.4; color: var(--text-secondary); }
   .rc-item .s { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
   .rc-item.done .s { color: var(--color-forest); font-weight: 700; }
   [data-theme="dark"] .rc-item.done .s { color: var(--color-bright-light); }
-  .rc-item.active { background: rgba(62,189,121,0.10); border-left-color: var(--color-bright); }
+  .rc-item.active { background: rgba(62,189,121,0.08); border-left-color: var(--color-bright); }
+  .rc-item:hover .t { color: var(--text-primary); }
   .rc-item.active .t { color: var(--color-forest); font-weight: 700; }
   [data-theme="dark"] .rc-item.active .t { color: var(--color-bright-light); }
   .rc-tests-link { display: block; margin-top: 26px; padding: 14px; border-top: 1px solid var(--border-subtle); font-size: 15px; font-weight: 700; color: var(--text-primary); background: none; border-left: none; border-right: none; border-bottom: none; width: 100%; text-align: left; cursor: pointer; font-family: inherit; }
   .rc-tests-link:hover { color: var(--color-forest-light); }
   .rc-main { min-width: 0; }
-  .rc-eyebrow { font-family: var(--font-mono); font-size: 13.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-forest); margin-bottom: 10px; }
+  .rc-eyebrow { font-size: 15px; font-weight: 600; color: var(--color-forest); margin-bottom: 12px; }
   [data-theme="dark"] .rc-eyebrow { color: var(--color-bright-light); }
-  .rc-title { font-family: var(--font-display); font-size: 42px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; }
-  .rc-desc { font-size: 19.5px; line-height: 1.55; color: var(--text-secondary); margin-top: 12px; max-width: 62ch; }
+  .rc-title { font-family: var(--font-display); font-size: 36px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .rc-desc { font-size: 18px; line-height: 1.6; color: var(--text-secondary); margin-top: 14px; max-width: 60ch; }
   .rc-meta { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 16px; color: var(--text-secondary); }
   .rc-meta .done { color: var(--color-forest); font-weight: 700; }
   [data-theme="dark"] .rc-meta .done { color: var(--color-bright-light); }
-  .rc-body { margin-top: 36px; }
-  .rc-feature { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px; align-items: center; text-decoration: none; color: inherit; margin-bottom: 40px; }
+  .rc-body { margin-top: 48px; }
+  .rc-feature { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px; align-items: center; text-decoration: none; color: inherit; margin-bottom: 56px; }
   .rc-feature .rl-video-media { margin-bottom: 0; border-radius: 14px; }
-  .rc-feature-k { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; }
-  .rc-feature-t { font-family: var(--font-display); font-size: 26px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.2; }
+  .rc-feature-k { font-size: 14.5px; font-weight: 600; color: var(--color-forest); margin-bottom: 10px; }
+  [data-theme="dark"] .rc-feature-k { color: var(--color-bright-light); }
+  .rc-feature-t { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.2; }
   .rc-feature-d { font-size: 17px; line-height: 1.55; color: var(--text-secondary); margin-top: 8px; }
   .rc-feature-cta { display: inline-block; margin-top: 14px; font-size: 17px; font-weight: 700; color: var(--color-forest); }
   [data-theme="dark"] .rc-feature-cta { color: var(--color-bright-light); }
   .rc-feature:hover .rl-video-media img { transform: scale(1.03); }
   .rc-feature:hover .rl-play { background: var(--color-bright); color: #04140E; }
-  .rc-sub { font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin: 8px 0 16px; }
+  .rc-sub { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--text-primary); margin: 16px 0 20px; }
   .rc-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--border-subtle); }
   .rc-pager button { background: none; border: 1px solid var(--border-subtle); border-radius: 12px; padding: 18px 20px; text-align: left; cursor: pointer; font-family: inherit; color: var(--text-primary); transition: border-color 0.15s, background 0.15s; }
   .rc-pager button:hover { border-color: var(--color-bright); background: rgba(62,189,121,0.05); }
@@ -601,7 +603,7 @@
   .rl-videos + .rl-label { margin-top: var(--spacing-2xl); }
   .rl-read { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: var(--spacing-lg); align-items: baseline; padding: 20px 4px; border-bottom: 1px solid var(--border-subtle); text-decoration: none; color: inherit; transition: background 0.15s; }
   .rl-read:hover { background: rgba(62,189,121,0.05); }
-  .rl-read-type { font-family: var(--font-mono); font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+  .rl-read-type { font-size: 12.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); opacity: 0.8; }
   .rl-read-title { font-size: 20.5px; font-weight: 700; color: var(--text-primary); line-height: 1.35; }
   .rl-read-desc { font-size: 17px; line-height: 1.5; color: var(--text-secondary); margin-top: 3px; }
   .rl-read-go { font-size: 17px; font-weight: 700; color: var(--color-forest); white-space: nowrap; display: flex; gap: 10px; align-items: baseline; }
@@ -1234,8 +1236,8 @@
         <div id="learnSection" class="hidden">
           <div class="page-header">
             <div>
-              <h1 style="font-size:40px;">Learn</h1>
-              <div class="sub" style="font-size:18.5px; margin-top:8px;">Free and self-paced. Work through it in order, and mark each module done as you go.</div>
+              <h1 style="font-size:32px;">Learn</h1>
+              <div class="sub" style="font-size:17px; margin-top:6px;">Free and self-paced. Work through it in order, and mark each module done as you go.</div>
             </div>
           </div>
           <div class="rl-toolbar">
@@ -1403,8 +1405,8 @@
         <div id="resourcesSection" class="hidden">
           <div class="page-header">
             <div>
-              <h1 style="font-size:40px;">Resources Library</h1>
-              <div class="sub" style="font-size:18.5px; margin-top:8px;">Work through it in order &mdash; each module builds on the one before.</div>
+              <h1 style="font-size:32px;">Resources Library</h1>
+              <div class="sub" style="font-size:17px; margin-top:6px;">Work through it in order &mdash; each module builds on the one before.</div>
             </div>
           </div>
           <div class="rl-toolbar">
@@ -3850,11 +3852,11 @@
     groups.forEach(g => {
       if (g.stageIdx !== lastStage) {
         lastStage = g.stageIdx;
-        outline += `<div class="rc-stage">${g.stageIdx >= 0 ? `${pad2(g.stageIdx + 1)} &middot; ${escapeHtml(LEARN_STAGES[g.stageIdx].name)}` : 'More'}</div>`;
+        outline += `<div class="rc-stage">${g.stageIdx >= 0 ? escapeHtml(LEARN_STAGES[g.stageIdx].name) : 'More'}</div>`;
       }
       const status = showDone ? (g.done ? '&#10003;' : '') : (g.items.length || '');
       outline += `<button class="rc-item${g === sel ? ' active' : ''}${showDone && g.done ? ' done' : ''}" data-course-sel="${g.key}" data-course-page="${page}">
-        <span class="n">${g.moduleNumber != null ? pad2(g.moduleNumber) : '&middot;'}</span><span class="t">${escapeHtml(g.title)}</span><span class="s">${status}</span></button>`;
+        <span class="n">${g.moduleNumber != null ? g.moduleNumber : '&middot;'}</span><span class="t">${escapeHtml(g.title)}</span><span class="s">${status}</span></button>`;
     });
     outline += `<button class="rc-tests-link" data-course-tests="${page}">Founder Tests &rarr;</button>`;
 
@@ -3862,7 +3864,7 @@
     const { videos, materials } = splitVideosAndMaterials(sel.items);
     const feature = videos[0];
     const restVideos = videos.slice(1);
-    const stageLabel = sel.stageIdx >= 0 ? `Stage ${pad2(sel.stageIdx + 1)} &middot; ${escapeHtml(LEARN_STAGES[sel.stageIdx].name)}` : 'Library';
+    const stageLabel = sel.stageIdx >= 0 ? `Stage ${sel.stageIdx + 1}: ${escapeHtml(LEARN_STAGES[sel.stageIdx].name)}` : 'Library';
     let body = '';
     if (feature) {
       const thumb = youtubeThumbnail(feature.file_url);
@@ -3873,12 +3875,12 @@
         <span class="rc-feature-cta">Watch &rarr;</span></div></a>`;
     }
     if (restVideos.length) body += `<div class="rc-sub">More to watch</div><div class="rl-videos">${restVideos.map(videoTileHtml).join('')}</div>`;
-    if (materials.length) body += `<div class="rc-sub" style="margin-top:${restVideos.length || feature ? '44px' : '0'}">Read</div><div class="rl-reads">${materials.map(readRowHtml).join('')}</div>`;
+    if (materials.length) body += `<div class="rc-sub" style="margin-top:${restVideos.length || feature ? '52px' : '0'}">Read</div><div class="rl-reads">${materials.map(readRowHtml).join('')}</div>`;
     if (!sel.items.length) body += '<p class="rl-empty">Resources for this module are on the way.</p>';
     body += sel.extra || '';
 
     const main = `
-      <div class="rc-eyebrow">${stageLabel}${sel.moduleNumber != null ? ` &middot; Module ${pad2(sel.moduleNumber)}` : ''}</div>
+      <div class="rc-eyebrow">${sel.moduleNumber != null ? `Module ${sel.moduleNumber} &middot; ` : ''}${stageLabel}</div>
       <h2 class="rc-title">${escapeHtml(sel.title)}</h2>
       ${sel.description ? `<p class="rc-desc">${escapeHtml(sel.description)}</p>` : ''}
       <div class="rc-meta"><span>${sel.items.length ? countLabel(sel.items) : 'Coming soon'}</span>${showDone && sel.done ? '<span class="done">Done &#10003;</span>' : ''}</div>
