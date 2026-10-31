@@ -31,6 +31,9 @@ module.exports = async (req, res) => {
       return respondError(res, 401, 'Invalid credentials');
     }
 
+    // Best-effort "last seen" bump (column added by backend/messaging_v1.sql).
+    pool.query('UPDATE users SET last_seen_at = NOW() WHERE id = $1', [user.id]).catch(() => {});
+
     const token = generateToken({ id: user.id, email: user.email, role: user.role, chapterId: user.chapter_id });
 
     respondSuccess(res, 200, {
