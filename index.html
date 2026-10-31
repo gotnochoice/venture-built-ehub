@@ -1174,6 +1174,12 @@
               <div class="sub">Free, self-paced. Work through these at your own speed - mark each one done as you go.</div>
             </div>
           </div>
+          <div class="rl-toolbar">
+            <div class="rl-tabs" role="tablist">
+              <button class="rl-tab active" data-learn-view="modules" role="tab">Modules</button>
+              <button class="rl-tab" data-learn-view="tests" role="tab">Founder Tests<span class="count" data-learn-count="tests"></span></button>
+            </div>
+          </div>
           <div id="learnModules"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
 
@@ -1608,7 +1614,12 @@
   const COHORT_TIER_ROLES = ['cohort_member', 'club_member', 'chapter_admin', 'super_admin'];
   function applyTierNavVisibility() {
     const hasCohortAccess = COHORT_TIER_ROLES.includes(currentUser.role);
-    ['curriculum', 'leaderboard'].forEach(section => {
+    // Cohort/Club-only: Curriculum + Leaderboard (no cohort to pull from),
+    // My Venture (ventures belong to a cohort - the API refuses to create
+    // one without an admitted membership), Progress Track (it's cohort
+    // assignment completion), and Resources (Community gets the same
+    // curriculum through Learn, so Resources would just duplicate it).
+    ['curriculum', 'leaderboard', 'venture', 'progress', 'resources'].forEach(section => {
       const item = document.querySelector(`.sidebar-item[data-section="${section}"]`);
       if (item) item.classList.toggle('hidden', !hasCohortAccess);
     });
@@ -2105,8 +2116,8 @@
       prefill: 'I sketched a first version of ',
     },
     {
-      title: 'Explore the Resources library',
-      body: "Not sure where to start? Read one guide and log what you learned.",
+      title: 'Learn something new',
+      body: "Not sure where to start? Watch or read one thing from your modules and log what you learned.",
       milestoneType: 'completed_resource',
       prefill: 'I read ',
     },
@@ -3270,8 +3281,16 @@
   // (no admin review), so clicking "Mark as done" posts immediately;
   // there's nothing to wait on an admin for.
   let learnStage = null;
+  let learnView = 'modules';
   async function loadLearn() {
     const el = document.getElementById('learnModules');
+    const testsCount = document.querySelector('[data-learn-count="tests"]');
+    if (testsCount) testsCount.textContent = FOUNDER_TESTS.length;
+    document.querySelectorAll('[data-learn-view]').forEach(b => b.classList.toggle('active', b.dataset.learnView === learnView));
+    if (learnView === 'tests') {
+      el.innerHTML = founderTestsHtml('');
+      return;
+    }
     el.innerHTML = skeletonHTML();
     try {
       const { data: modules } = await apiFetch('/v1/learn');
@@ -3352,6 +3371,10 @@
       el.innerHTML = `<p style="color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
     }
   }
+
+  document.querySelectorAll('[data-learn-view]').forEach(btn => {
+    btn.addEventListener('click', () => { learnView = btn.dataset.learnView; loadLearn(); });
+  });
 
   // RESOURCES LIBRARY
   let allResources = [];
@@ -3474,6 +3497,24 @@
 
   // Opens Resources > Founder Tests and scrolls to one test (works from Learn too).
   function openFounderTest(slug) {
+    const tryScroll = (n) => {
+      const el = document.getElementById(slug);
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+      else if (n > 0) setTimeout(() => tryScroll(n - 1), 150);
+    };
+    // Community has no Resources tab - their copy of the tests lives in Learn.
+    if (!COHORT_TIER_ROLES.includes(currentUser.role)) {
+      learnView = 'tests';
+      const learnSection = document.getElementById('learnSection');
+      if (learnSection && learnSection.classList.contains('hidden')) {
+        const nav = document.querySelector('.sidebar-item[data-section="learn"]');
+        if (nav) nav.click();
+      } else {
+        loadLearn();
+      }
+      tryScroll(20);
+      return;
+    }
     resourcesTab = 'tests';
     document.querySelectorAll('[data-resource-tab]').forEach(b => b.classList.toggle('active', b.dataset.resourceTab === 'tests'));
     const section = document.getElementById('resourcesSection');
@@ -3483,11 +3524,6 @@
     } else {
       renderResourcesGrid();
     }
-    const tryScroll = (n) => {
-      const el = document.getElementById(slug);
-      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
-      else if (n > 0) setTimeout(() => tryScroll(n - 1), 150);
-    };
     tryScroll(20);
   }
   document.addEventListener('click', (e) => {
