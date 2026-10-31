@@ -2281,14 +2281,15 @@
 
   function ventureCreateFormHtml() {
     return `
-      <div class="surface" style="padding: var(--spacing-xl); max-width:520px;">
-        <h3 style="margin-bottom:4px;">Start your venture</h3>
-        <p style="color:var(--text-secondary); font-size:13px; margin-bottom:var(--spacing-lg);">This becomes the home for your team and your pitch deck draft as you work through the weeks.</p>
+      <div class="up-next" style="flex-direction:column; align-items:stretch; max-width:640px; margin:0;">
+        <div class="up-next-label">START YOUR VENTURE</div>
+        <div class="up-next-title" style="margin-bottom:8px;">Give your venture a name</div>
+        <p style="color:var(--text-secondary); font-size:14.5px; line-height:1.5; margin-bottom:var(--spacing-xl); max-width:480px;">This becomes the home for your team and your pitch deck draft as you work through the weeks.</p>
         <form id="ventureCreateForm">
-          <div style="margin-bottom:var(--spacing-md);"><input class="search-input" style="margin-bottom:0;" id="ventureNameInput" placeholder="Venture name" required></div>
+          <div style="margin-bottom:var(--spacing-md);"><input class="search-input" style="margin-bottom:0; font-weight:600;" id="ventureNameInput" placeholder="Venture name" required></div>
           <div style="margin-bottom:var(--spacing-md);"><input class="search-input" style="margin-bottom:0;" id="ventureTaglineInput" placeholder="One-line tagline (optional)"></div>
-          <div style="margin-bottom:var(--spacing-md);"><textarea class="submission-content" id="ventureDescInput" rows="3" placeholder="What are you building? (optional)"></textarea></div>
-          <button type="submit" class="list-item-action filled">Create Venture</button>
+          <div style="margin-bottom:var(--spacing-lg);"><textarea class="submission-content" id="ventureDescInput" rows="3" placeholder="What are you building? (optional)"></textarea></div>
+          <button type="submit" class="btn-pill" style="max-width:280px;">Create Venture</button>
           <div class="submission-note" id="ventureCreateNote"></div>
         </form>
       </div>
