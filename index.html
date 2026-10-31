@@ -399,7 +399,7 @@
   .list-item-content h3 { font-size: 14.5px; font-weight: 600; margin-bottom: 3px; }
   .list-item-content p { font-size: 12.5px; color: var(--text-secondary); }
   .list-item-action {
-    font-size: 12px; background: transparent; color: var(--color-forest); padding: 7px 14px; border-radius: var(--radius-btn);
+    font-size: 13px; background: transparent; color: var(--color-forest); padding: 8px 16px; border-radius: var(--radius-btn);
     cursor: pointer; font-weight: 700; border: 1.5px solid var(--color-forest); white-space: nowrap; transition: all 0.15s var(--ease-out); flex-shrink: 0;
   }
   .list-item-action:hover { background: var(--color-forest); color: var(--color-white); }
@@ -416,19 +416,19 @@
   .search-input:focus { outline: none; border-color: var(--color-bright); }
 
   /* Card grids: directory + resources */
-  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--spacing-lg); }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: var(--spacing-lg); }
   .person-card, .resource-card {
-    background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--spacing-lg);
+    background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--spacing-xl);
     transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
   }
   .person-card:hover, .resource-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
   .person-card-top { display: flex; align-items: center; gap: var(--spacing-md); margin-bottom: var(--spacing-md); }
-  .person-card h3 { font-size: 14.5px; font-weight: 700; }
-  .person-card .meta { font-size: 12px; color: var(--text-secondary); }
+  .person-card h3 { font-size: 16px; font-weight: 700; }
+  .person-card .meta { font-size: 13px; color: var(--text-secondary); }
   .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--spacing-md); }
-  .chip { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-full); background: rgba(62,189,121,0.12); color: var(--color-forest); }
+  .chip { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-full); background: rgba(62,189,121,0.12); color: var(--color-forest); }
 
-  .resource-badge { width: 34px; height: 34px; border-radius: 9px; background: rgba(15,61,46,0.08); color: var(--color-forest); display: flex; align-items: center; justify-content: center; margin-bottom: var(--spacing-md); }
+  .resource-badge { width: 40px; height: 40px; border-radius: 10px; background: rgba(15,61,46,0.08); color: var(--color-forest); display: flex; align-items: center; justify-content: center; margin-bottom: var(--spacing-md); }
 
   /* My Pod */
   .pod-hero { display: flex; align-items: center; gap: var(--spacing-lg); background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--spacing-xl); margin-bottom: var(--spacing-xl); box-shadow: var(--shadow-card-rest); }
@@ -441,8 +441,8 @@
   .pod-member-card { display: flex; flex-direction: column; }
   .pod-member-card .meta { font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
   @media (max-width: 720px) { .pod-hero { flex-wrap: wrap; } .pod-message-btn { width: 100%; } }
-  .resource-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
-  .resource-card .meta { font-size: 12px; color: var(--text-secondary); margin-bottom: var(--spacing-md); }
+  .resource-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .resource-card .meta { font-size: 13px; color: var(--text-secondary); margin-bottom: var(--spacing-md); }
 
   /* Progress */
   .progress-track { margin-bottom: var(--spacing-xl); }
@@ -3160,10 +3160,10 @@
   let resourcesTypeFilter = '';
 
   const RESOURCE_ICONS = {
-    recording: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4V8z"/></svg>',
-    slide: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>',
+    recording: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4V8z"/></svg>',
+    slide: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>',
   };
-  const DEFAULT_RESOURCE_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 016.5 2H20v17H6.5A2.5 2.5 0 004 21.5v-17z"/><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/></svg>';
+  const DEFAULT_RESOURCE_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 016.5 2H20v17H6.5A2.5 2.5 0 004 21.5v-17z"/><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/></svg>';
   const RESOURCE_ACTION_LABELS = { recording: 'Watch', slide: 'View', book: 'Read', article: 'Read', guide: 'Read' };
 
   async function loadResources() {
