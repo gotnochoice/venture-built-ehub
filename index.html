@@ -258,7 +258,7 @@
   .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: var(--spacing-sm); color: var(--text-primary); }
   .form-group input {
     width: 100%; padding: 13px var(--spacing-lg); border: 1.5px solid var(--border-subtle); border-radius: 10px;
-    font-size: 14.5px; background: var(--bg-page); transition: border-color 0.15s var(--ease-out), background 0.15s var(--ease-out);
+    font-size: 14.5px; background: var(--bg-page); color: var(--text-primary); transition: border-color 0.15s var(--ease-out), background 0.15s var(--ease-out);
   }
   .form-group input::placeholder { color: #A8B0AB; }
   .form-group input:focus { outline: none; border-color: var(--color-bright); background: var(--color-white); }
@@ -309,7 +309,7 @@
   .sidebar-overlay { display: none; }
 
   /* ============ MAIN CONTENT ============ */
-  .main-content { padding: var(--spacing-2xl) var(--spacing-3xl); max-width: 1100px; }
+  .main-content { padding: var(--spacing-2xl) var(--spacing-3xl); max-width: 1280px; margin: 0 auto; }
   .main-content > div[id$="Section"]:not(.hidden) { animation: view-fade-in 0.25s var(--ease-out); }
   @keyframes view-fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
   @media (prefers-reduced-motion: reduce) { .main-content > div[id$="Section"]:not(.hidden) { animation: none; } }
@@ -411,7 +411,7 @@
   .filter-pill { padding: 8px 16px; border-radius: var(--radius-full); font-size: 13px; font-weight: 600; border: 1.5px solid var(--border-subtle); background: var(--bg-card); color: var(--text-secondary); cursor: pointer; transition: all 0.15s; }
   .filter-pill.active { background: var(--color-forest); border-color: var(--color-forest); color: var(--color-white); }
 
-  .search-input { width: 100%; padding: 13px var(--spacing-lg); border: 1.5px solid var(--border-subtle); border-radius: 10px; font-size: 14px; margin-bottom: var(--spacing-lg); background: var(--bg-card); }
+  .search-input { width: 100%; padding: 13px var(--spacing-lg); border: 1.5px solid var(--border-subtle); border-radius: 10px; font-size: 14px; margin-bottom: var(--spacing-lg); background: var(--bg-card); color: var(--text-primary); }
   .select-input { width: 100%; padding: 12px var(--spacing-lg); border: 1.5px solid var(--border-subtle); border-radius: 10px; font-size: 13.5px; background: var(--bg-card); color: var(--text-primary); }
   .search-input:focus { outline: none; border-color: var(--color-bright); }
 
@@ -501,7 +501,7 @@
   .assignment-feedback.status-approved { background: rgba(62,189,121,0.14); }
   .assignment-feedback.status-needs-revision { background: var(--error-bg); color: var(--error-text); }
   .submission-form { margin-top: var(--spacing-sm); }
-  .submission-content { width: 100%; padding: var(--spacing-sm) var(--spacing-md); border: 1.5px solid var(--border-subtle); border-radius: 9px; font-size: 13px; font-family: inherit; resize: vertical; background: var(--bg-page); }
+  .submission-content { width: 100%; padding: var(--spacing-sm) var(--spacing-md); border: 1.5px solid var(--border-subtle); border-radius: 9px; font-size: 13px; font-family: inherit; resize: vertical; background: var(--bg-page); color: var(--text-primary); }
   .submission-content:focus { outline: none; border-color: var(--color-bright); background: var(--color-white, #fff); }
   .submission-row { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-sm); margin-top: var(--spacing-sm); }
   .submission-row input[type="file"] { font-size: 11.5px; max-width: 160px; }
