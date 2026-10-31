@@ -428,34 +428,99 @@
   .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--spacing-md); }
   .chip { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-full); background: rgba(62,189,121,0.12); color: var(--color-forest); }
 
-  .resource-badge { width: 40px; height: 40px; border-radius: 10px; background: rgba(15,61,46,0.08); color: var(--color-forest); display: flex; align-items: center; justify-content: center; margin-bottom: var(--spacing-md); }
-  .resource-thumb {
-    position: relative; margin: calc(-1 * var(--spacing-xl)) calc(-1 * var(--spacing-xl)) var(--spacing-md);
-    border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; aspect-ratio: 16 / 9; background: var(--bg-page);
-  }
-  .resource-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .resource-thumb-play {
-    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff;
-    background: linear-gradient(0deg, rgba(0,0,0,0.35), rgba(0,0,0,0) 55%); pointer-events: none;
-  }
-  .resource-thumb-play svg { width: 40px; height: 40px; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.45)); }
+  /* Resources library + Learn - editorial layout: a "Start here" feature,
+     a contents strip, then each module as a section with a ghost numeral,
+     videos as thumbnail tiles and materials as a quiet reading list. */
+  .rl-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-lg); flex-wrap: wrap; border-bottom: 1px solid var(--border-subtle); margin-bottom: var(--spacing-2xl); }
+  .rl-tabs { display: flex; gap: var(--spacing-xl); }
+  .rl-tab { background: none; border: none; padding: 12px 0; margin-bottom: -1px; font-size: 14px; font-weight: 600; color: var(--text-secondary); cursor: pointer; border-bottom: 2px solid transparent; transition: color 0.15s, border-color 0.15s; }
+  .rl-tab:hover { color: var(--text-primary); }
+  .rl-tab.active { color: var(--text-primary); border-bottom-color: var(--color-bright); }
+  .rl-tab .count { font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--text-secondary); margin-left: 6px; }
+  .rl-search { position: relative; width: 260px; max-width: 100%; margin-bottom: 8px; }
+  .rl-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }
+  .rl-search input { width: 100%; padding: 9px 12px 9px 34px; border: 1px solid var(--border-subtle); border-radius: var(--radius-btn); background: var(--bg-card); color: var(--text-primary); font-size: 13.5px; }
+  .rl-search input:focus { outline: none; border-color: var(--color-bright); }
 
-  .resource-group { margin-bottom: var(--spacing-2xl); padding-bottom: var(--spacing-2xl); border-bottom: 1px solid var(--border-subtle); }
-  .resource-group:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
-  .resource-group-head { display: flex; align-items: flex-start; gap: var(--spacing-md); margin-bottom: var(--spacing-lg); }
-  .resource-group-num {
-    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-    background: rgba(62,189,121,0.12); color: var(--color-forest); font-family: var(--font-display); font-weight: 800; font-size: 14px; margin-top: 1px;
+  .rl-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); background: #04140E; border-radius: 14px; overflow: hidden; margin-bottom: var(--spacing-2xl); color: #F5F6F3; text-decoration: none; }
+  [data-theme="dark"] .rl-hero { border: 1px solid rgba(255,255,255,0.08); }
+  .rl-hero-media { position: relative; aspect-ratio: 16 / 9; background: #0B2219; overflow: hidden; }
+  .rl-hero-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s var(--ease-out); }
+  .rl-hero:hover .rl-hero-media img { transform: scale(1.03); }
+  .rl-hero-body { padding: 36px 40px; display: flex; flex-direction: column; justify-content: center; }
+  .rl-hero-eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-bright); margin-bottom: 14px; }
+  .rl-hero-title { font-family: var(--font-display); font-size: 26px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; color: #fff; margin-bottom: 10px; }
+  .rl-hero-desc { font-size: 14.5px; line-height: 1.6; color: rgba(245,246,243,0.68); margin-bottom: 22px; max-width: 46ch; }
+  .rl-hero-cta { font-size: 14px; font-weight: 700; color: var(--color-bright); display: inline-flex; align-items: center; gap: 6px; }
+  .rl-hero-cta .arrow { transition: transform 0.2s var(--ease-out); }
+  .rl-hero:hover .rl-hero-cta .arrow { transform: translateX(4px); }
+
+  .rl-contents { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); column-gap: var(--spacing-2xl); border-top: 1px solid var(--border-subtle); margin-bottom: var(--spacing-3xl); }
+  .rl-contents a { display: flex; gap: 12px; align-items: baseline; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--border-subtle); text-decoration: none; color: var(--text-primary); font-size: 14px; font-weight: 600; transition: color 0.15s; }
+  .rl-contents a:hover { color: var(--color-forest-light); }
+  [data-theme="dark"] .rl-contents a:hover { color: var(--color-bright-light); }
+  .rl-contents .n { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; color: var(--text-secondary); }
+  .rl-contents .c { margin-left: auto; font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--text-secondary); white-space: nowrap; }
+
+  .rl-module { padding-top: var(--spacing-2xl); margin-bottom: var(--spacing-3xl); border-top: 1px solid var(--border-subtle); scroll-margin-top: 24px; }
+  .rl-module:first-child, .rl-contents + .rl-module, .rl-hero + .rl-module { border-top: none; padding-top: 0; }
+  .rl-module-head { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: var(--spacing-lg); align-items: start; margin-bottom: var(--spacing-xl); }
+  .rl-ghost { font-family: var(--font-display); font-size: 64px; font-weight: 800; line-height: 0.9; letter-spacing: -0.04em; color: rgba(15,61,46,0.13); }
+  [data-theme="dark"] .rl-ghost { color: rgba(62,189,121,0.2); }
+  .rl-eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-forest); margin-bottom: 6px; }
+  [data-theme="dark"] .rl-eyebrow { color: var(--color-bright-light); }
+  .rl-module-title { font-family: var(--font-display); font-size: 22px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.25; color: var(--text-primary); }
+  .rl-module-desc { font-size: 14px; line-height: 1.6; color: var(--text-secondary); max-width: 62ch; margin-top: 6px; }
+  .rl-module-body { padding-left: calc(88px + var(--spacing-lg)); }
+  .rl-done { font-size: 12.5px; font-weight: 700; color: var(--color-forest); white-space: nowrap; padding-top: 4px; }
+  [data-theme="dark"] .rl-done { color: var(--color-bright-light); }
+
+  .rl-label { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: var(--spacing-md); }
+  .rl-videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--spacing-xl) var(--spacing-lg); }
+  .rl-video { display: block; text-decoration: none; color: inherit; min-width: 0; }
+  .rl-video-media { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #04140E; margin-bottom: 12px; }
+  .rl-video-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s var(--ease-out); }
+  .rl-video:hover .rl-video-media img { transform: scale(1.04); }
+  .rl-play { position: absolute; left: 12px; bottom: 12px; width: 34px; height: 34px; border-radius: 50%; background: rgba(4,20,14,0.82); color: #fff; display: flex; align-items: center; justify-content: center; transition: background 0.2s, transform 0.2s var(--ease-out); }
+  .rl-video:hover .rl-play { background: var(--color-bright); color: #04140E; transform: scale(1.08); }
+  .rl-video-media.no-thumb { display: flex; align-items: center; justify-content: center; color: rgba(245,246,243,0.5); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .rl-video-title { font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--text-primary); margin-bottom: 4px; }
+  .rl-video:hover .rl-video-title { text-decoration: underline; text-decoration-color: var(--color-bright); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .rl-video-meta { font-size: 13px; line-height: 1.5; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .rl-reads { border-top: 1px solid var(--border-subtle); }
+  .rl-videos + .rl-label { margin-top: var(--spacing-2xl); }
+  .rl-read { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: var(--spacing-lg); align-items: baseline; padding: 16px 4px; border-bottom: 1px solid var(--border-subtle); text-decoration: none; color: inherit; transition: background 0.15s; }
+  .rl-read:hover { background: rgba(62,189,121,0.05); }
+  .rl-read-type { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+  .rl-read-title { font-size: 15px; font-weight: 700; color: var(--text-primary); line-height: 1.35; }
+  .rl-read-desc { font-size: 13px; line-height: 1.5; color: var(--text-secondary); margin-top: 3px; }
+  .rl-read-go { font-size: 13px; font-weight: 700; color: var(--color-forest); white-space: nowrap; display: flex; gap: 10px; align-items: baseline; }
+  [data-theme="dark"] .rl-read-go { color: var(--color-bright-light); }
+  .rl-read-go .host { font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--text-secondary); }
+  .rl-read-go .arrow { display: inline-block; transition: transform 0.2s var(--ease-out); }
+  .rl-read:hover .rl-read-go .arrow { transform: translateX(3px); }
+  .rl-empty { padding: var(--spacing-2xl) 0; color: var(--text-secondary); font-size: 14px; }
+
+  @media (max-width: 900px) {
+    .rl-hero { grid-template-columns: 1fr; }
+    .rl-hero-body { padding: 24px; }
+    .rl-hero-title { font-size: 22px; }
   }
-  [data-theme="dark"] .resource-group-num { color: var(--color-bright-light); }
-  .resource-group-title { font-family: var(--font-display); font-size: 19px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; margin-bottom: 2px; }
-  .resource-group-desc { font-size: 13.5px; color: var(--text-secondary); max-width: 560px; }
-  .resource-subhead {
-    display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
-    color: var(--color-forest); margin-bottom: var(--spacing-md);
+  @media (max-width: 720px) {
+    .rl-toolbar { flex-direction: column-reverse; align-items: stretch; border-bottom: none; }
+    .rl-tabs { border-bottom: 1px solid var(--border-subtle); }
+    .rl-search { width: 100%; }
+    .rl-module-head { grid-template-columns: 1fr auto; }
+    .rl-ghost { grid-column: 1 / -1; font-size: 44px; margin-bottom: -6px; }
+    .rl-module-body { padding-left: 0; }
+    .rl-read { grid-template-columns: minmax(0, 1fr) auto; }
+    .rl-read-type { grid-column: 1 / -1; margin-bottom: -10px; }
+    .rl-read-go .host { display: none; }
   }
-  [data-theme="dark"] .resource-subhead { color: var(--color-bright-light); }
-  .resource-subhead svg { flex-shrink: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .rl-hero-media img, .rl-video-media img, .rl-play, .rl-read-go .arrow, .rl-hero-cta .arrow { transition: none; }
+  }
 
   .learn-complete-box { background: rgba(62,189,121,0.06); border: 1px dashed var(--border-subtle); border-radius: var(--radius-md); padding: var(--spacing-lg); margin-top: var(--spacing-xl); }
   .learn-complete-label { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-secondary); margin-bottom: var(--spacing-sm); }
@@ -1194,14 +1259,19 @@
           <div class="page-header">
             <div>
               <h1>Resources Library</h1>
-              <div class="sub">Templates, recordings, and guides from every session.</div>
+              <div class="sub">Work through it in order &mdash; each module builds on the one before.</div>
             </div>
           </div>
-          <div class="filter-row" id="resourcesFilterRow">
-            <button class="filter-pill active" data-resource-filter="">All</button>
-            <button class="filter-pill" data-resource-filter="recording">Recordings</button>
-            <button class="filter-pill" data-resource-filter="template">Templates</button>
-            <button class="filter-pill" data-resource-filter="guide">Guides</button>
+          <div class="rl-toolbar">
+            <div class="rl-tabs" id="resourcesTabs" role="tablist">
+              <button class="rl-tab active" data-resource-tab="all" role="tab">All<span class="count" data-count="all"></span></button>
+              <button class="rl-tab" data-resource-tab="videos" role="tab">Videos<span class="count" data-count="videos"></span></button>
+              <button class="rl-tab" data-resource-tab="materials" role="tab">Materials<span class="count" data-count="materials"></span></button>
+            </div>
+            <label class="rl-search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+              <input type="search" id="resourcesSearch" placeholder="Search resources" aria-label="Search resources">
+            </label>
           </div>
           <div id="resourcesGrid"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
@@ -3133,18 +3203,11 @@
         return;
       }
       el.innerHTML = modules.map(m => {
-        const items = m.resources.map(r => ({ title: r.title, resource_type: r.resourceType, file_url: r.fileUrl, description: null, category: null }));
+        const items = m.resources.map(r => ({ title: r.title, resource_type: r.resourceType, file_url: r.fileUrl, description: r.description || null, category: null }));
         return `
-        <div class="resource-group" data-module-id="${m.id}">
-          <div class="resource-group-head">
-            <div class="resource-group-num">${m.moduleNumber}</div>
-            <div style="flex:1; min-width:0;">
-              <div class="up-next-label">MODULE${m.resources.length ? ` &middot; ${m.resources.length} RESOURCE${m.resources.length === 1 ? '' : 'S'}` : ''}</div>
-              <div class="resource-group-title">${escapeHtml(m.title)}</div>
-              ${m.description ? `<div class="resource-group-desc">${escapeHtml(m.description)}</div>` : ''}
-            </div>
-            ${m.completed ? '<span class="chip" style="background: rgba(62,189,121,0.22); white-space:nowrap;">Done &#10003;</span>' : ''}
-          </div>
+        <section class="rl-module" data-module-id="${m.id}">
+          ${moduleHeadHtml({ moduleNumber: m.moduleNumber, title: m.title, description: m.description, items, done: m.completed })}
+          <div class="rl-module-body">
           ${items.length ? videosAndMaterialsHtml(items) : ''}
           ${m.completed ? '' : `
             <div class="learn-complete-box">
@@ -3155,7 +3218,8 @@
               </form>
             </div>
           `}
-        </div>
+          </div>
+        </section>
       `; }).join('');
 
       el.querySelectorAll('.learn-complete-form').forEach(form => {
@@ -3182,14 +3246,12 @@
 
   // RESOURCES LIBRARY
   let allResources = [];
-  let resourcesTypeFilter = '';
+  let resourcesTab = 'all';
+  let resourcesQuery = '';
 
-  const RESOURCE_ICONS = {
-    recording: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4V8z"/></svg>',
-    slide: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>',
-  };
-  const DEFAULT_RESOURCE_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 016.5 2H20v17H6.5A2.5 2.5 0 004 21.5v-17z"/><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/></svg>';
-  const RESOURCE_ACTION_LABELS = { recording: 'Watch', slide: 'View', book: 'Read', article: 'Read', guide: 'Read' };
+  const RESOURCE_TYPE_LABELS = { recording: 'Video', slide: 'Slides', book: 'Book', article: 'Article', guide: 'Guide', template: 'Template' };
+  const RESOURCE_ACTION_LABELS = { recording: 'Watch', slide: 'View', book: 'Read', article: 'Read', guide: 'Read', template: 'Open' };
+  const PLAY_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
 
   async function loadResources() {
     const grid = document.getElementById('resourcesGrid');
@@ -3212,60 +3274,90 @@
     return match ? `https://img.youtube.com/vi/${match[1]}/hqdefault.jpg` : null;
   }
 
-  function resourceCardHtml(r) {
+  function isVideoResource(r) {
+    return !!youtubeThumbnail(r.file_url) || r.resource_type === 'recording';
+  }
+
+  function resourceHost(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
+  }
+
+  function videoTileHtml(r) {
     const thumb = youtubeThumbnail(r.file_url);
+    const meta = r.description || r.category || '';
     return `
-      <div class="resource-card">
-        ${thumb
-          ? `<div class="resource-thumb"><img src="${thumb}" alt="" loading="lazy"><div class="resource-thumb-play">${RESOURCE_ICONS.recording}</div></div>`
-          : `<div class="resource-badge">${RESOURCE_ICONS[r.resource_type] || DEFAULT_RESOURCE_ICON}</div>`}
-        <h3>${escapeHtml(r.title)}</h3>
-        <div class="meta">${escapeHtml(r.description || r.category || r.resource_type || '')}</div>
-        <a class="list-item-action" href="${escapeHtml(r.file_url)}" target="_blank" rel="noopener">${RESOURCE_ACTION_LABELS[r.resource_type] || 'Download'}</a>
-      </div>
+      <a class="rl-video" href="${escapeHtml(r.file_url)}" target="_blank" rel="noopener">
+        <div class="rl-video-media${thumb ? '' : ' no-thumb'}">
+          ${thumb ? `<img src="${thumb}" alt="" loading="lazy">` : escapeHtml(resourceHost(r.file_url) || 'Video')}
+          <span class="rl-play" aria-hidden="true">${PLAY_SVG}</span>
+        </div>
+        <div class="rl-video-title">${escapeHtml(r.title)}</div>
+        ${meta ? `<div class="rl-video-meta">${escapeHtml(meta)}</div>` : ''}
+      </a>
     `;
   }
 
-  const VIDEO_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="M22 8l-5 4 5 4V8z"/></svg>';
-  const MATERIAL_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 016.5 2H20v17H6.5A2.5 2.5 0 004 21.5v-17z"/><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/></svg>';
+  function readRowHtml(r) {
+    const desc = r.description || r.category || '';
+    const host = resourceHost(r.file_url);
+    return `
+      <a class="rl-read" href="${escapeHtml(r.file_url)}" target="_blank" rel="noopener">
+        <span class="rl-read-type">${escapeHtml(RESOURCE_TYPE_LABELS[r.resource_type] || r.resource_type || 'File')}</span>
+        <span>
+          <span class="rl-read-title" style="display:block;">${escapeHtml(r.title)}</span>
+          ${desc ? `<span class="rl-read-desc" style="display:block;">${escapeHtml(desc)}</span>` : ''}
+        </span>
+        <span class="rl-read-go">${host ? `<span class="host">${escapeHtml(host)}</span>` : ''}${RESOURCE_ACTION_LABELS[r.resource_type] || 'Open'} <span class="arrow">&rarr;</span></span>
+      </a>
+    `;
+  }
 
-  // Videos up top, reading materials below - a wall of mixed cards made it
-  // hard to tell at a glance what's a quick watch vs. a longer read.
+  // Videos up top as thumbnail tiles, reading materials below as a quiet
+  // list - quick watches and longer reads are told apart at a glance.
   function splitVideosAndMaterials(items) {
-    const videos = items.filter(r => youtubeThumbnail(r.file_url) || r.resource_type === 'recording');
-    const videoIds = new Set(videos);
-    return { videos, materials: items.filter(r => !videoIds.has(r)) };
+    const videos = items.filter(isVideoResource);
+    const videoSet = new Set(videos);
+    return { videos, materials: items.filter(r => !videoSet.has(r)) };
   }
 
   function videosAndMaterialsHtml(items) {
     const { videos, materials } = splitVideosAndMaterials(items);
     let html = '';
-    if (videos.length) {
-      html += `<div class="resource-subhead">${VIDEO_SVG}Videos</div><div class="card-grid">${videos.map(resourceCardHtml).join('')}</div>`;
-    }
-    if (materials.length) {
-      html += `<div class="resource-subhead" style="margin-top:${videos.length ? 'var(--spacing-xl)' : '0'};">${MATERIAL_SVG}Materials</div><div class="card-grid">${materials.map(resourceCardHtml).join('')}</div>`;
-    }
+    if (videos.length) html += `<div class="rl-label">Watch</div><div class="rl-videos">${videos.map(videoTileHtml).join('')}</div>`;
+    if (materials.length) html += `<div class="rl-label">Read</div><div class="rl-reads">${materials.map(readRowHtml).join('')}</div>`;
     return html;
   }
 
-  function renderResourcesGrid() {
-    const grid = document.getElementById('resourcesGrid');
-    const filtered = resourcesTypeFilter
-      ? allResources.filter(r => r.resource_type === resourcesTypeFilter)
-      : allResources;
-    if (filtered.length === 0) {
-      grid.innerHTML = '<p style="color:var(--text-secondary); font-size:13.5px;">No resources here yet.</p>';
-      return;
-    }
+  function countLabel(items) {
+    const { videos, materials } = splitVideosAndMaterials(items);
+    const parts = [];
+    if (videos.length) parts.push(`${videos.length} video${videos.length === 1 ? '' : 's'}`);
+    if (materials.length) parts.push(`${materials.length} read${materials.length === 1 ? '' : 's'}`);
+    return parts.join(' &middot; ');
+  }
 
-    // Group under their module's heading, in syllabus order - "what do I
-    // need to know first" - instead of one flat grid. Resources with no
-    // module (or when nothing here has one) fall into a single plain
-    // grid with no heading, same as before this existed.
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function moduleHeadHtml({ moduleNumber, title, description, items, done }) {
+    const numbered = moduleNumber != null;
+    const counts = items && items.length ? countLabel(items) : '';
+    return `
+      <header class="rl-module-head">
+        <span class="rl-ghost" aria-hidden="true">${numbered ? pad2(moduleNumber) : ''}</span>
+        <div>
+          <div class="rl-eyebrow">${numbered ? `Module ${pad2(moduleNumber)}` : 'Also in the library'}${counts ? ` &middot; ${counts}` : ''}</div>
+          <h2 class="rl-module-title">${escapeHtml(title)}</h2>
+          ${description ? `<p class="rl-module-desc">${escapeHtml(description)}</p>` : ''}
+        </div>
+        ${done ? '<span class="rl-done">Done &#10003;</span>' : '<span></span>'}
+      </header>
+    `;
+  }
+
+  function groupByModule(items) {
     const groups = [];
     const byModule = new Map();
-    filtered.forEach(r => {
+    items.forEach(r => {
       const key = r.module_number != null ? r.module_number : '__none__';
       if (!byModule.has(key)) {
         byModule.set(key, { moduleNumber: r.module_number, title: r.module_title, description: r.module_description, items: [] });
@@ -3273,35 +3365,95 @@
       }
       byModule.get(key).items.push(r);
     });
-    groups.sort((a, b) => (a.moduleNumber == null ? Infinity : a.moduleNumber) - (b.moduleNumber == null ? Infinity : b.moduleNumber));
+    return groups.sort((a, b) => (a.moduleNumber == null ? Infinity : a.moduleNumber) - (b.moduleNumber == null ? Infinity : b.moduleNumber));
+  }
 
-    if (groups.length === 1 && groups[0].moduleNumber == null) {
-      grid.innerHTML = videosAndMaterialsHtml(filtered);
+  // "Start here": the first video of the earliest module, so a new member
+  // lands on one obvious next thing instead of a wall of options.
+  function resourcesHeroHtml(r) {
+    const thumb = youtubeThumbnail(r.file_url);
+    const eyebrow = r.module_number != null ? `Start here &middot; Module ${pad2(r.module_number)}` : 'Start here';
+    return `
+      <a class="rl-hero" href="${escapeHtml(r.file_url)}" target="_blank" rel="noopener">
+        <div class="rl-hero-media">${thumb ? `<img src="${thumb.replace('hqdefault', 'sddefault')}" onerror="this.onerror=null;this.src='${thumb}'" alt="">` : ''}</div>
+        <div class="rl-hero-body">
+          <div class="rl-hero-eyebrow">${eyebrow}</div>
+          <div class="rl-hero-title">${escapeHtml(r.title)}</div>
+          ${r.description ? `<p class="rl-hero-desc">${escapeHtml(r.description)}</p>` : ''}
+          <span class="rl-hero-cta">${isVideoResource(r) ? 'Watch first' : 'Read first'} <span class="arrow">&rarr;</span></span>
+        </div>
+      </a>
+    `;
+  }
+
+  function renderResourcesGrid() {
+    const grid = document.getElementById('resourcesGrid');
+    const { videos, materials } = splitVideosAndMaterials(allResources);
+    const setCount = (k, n) => { const el = document.querySelector(`[data-count="${k}"]`); if (el) el.textContent = n || ''; };
+    setCount('all', allResources.length); setCount('videos', videos.length); setCount('materials', materials.length);
+
+    if (allResources.length === 0) {
+      grid.innerHTML = '<p class="rl-empty">No resources here yet &mdash; check back after the first session.</p>';
       return;
     }
 
-    grid.innerHTML = groups.map(g => `
-      <div class="resource-group">
-        <div class="resource-group-head">
-          ${g.moduleNumber != null ? `<div class="resource-group-num">${g.moduleNumber}</div>` : ''}
-          <div>
-            <div class="up-next-label">${g.moduleNumber != null ? 'MODULE' : 'MORE RESOURCES'}${g.items.length ? ` &middot; ${g.items.length} RESOURCE${g.items.length === 1 ? '' : 'S'}` : ''}</div>
-            <div class="resource-group-title">${g.moduleNumber != null ? escapeHtml(g.title) : 'Not tied to a specific module'}</div>
-            ${g.description ? `<div class="resource-group-desc">${escapeHtml(g.description)}</div>` : ''}
-          </div>
-        </div>
-        ${videosAndMaterialsHtml(g.items)}
-      </div>
-    `).join('');
+    const q = resourcesQuery.toLowerCase();
+    let filtered = resourcesTab === 'videos' ? videos : resourcesTab === 'materials' ? materials : allResources;
+    if (q) {
+      filtered = filtered.filter(r => [r.title, r.description, r.category, r.module_title].some(v => v && v.toLowerCase().includes(q)));
+    }
+    if (filtered.length === 0) {
+      grid.innerHTML = `<p class="rl-empty">Nothing matches &ldquo;${escapeHtml(resourcesQuery)}&rdquo;.</p>`;
+      return;
+    }
+
+    const groups = groupByModule(filtered);
+    const browsing = resourcesTab === 'all' && !q;
+    const numbered = groups.filter(g => g.moduleNumber != null);
+    let html = '';
+
+    if (browsing) {
+      const first = numbered.length ? (numbered[0].items.find(isVideoResource) || numbered[0].items[0]) : null;
+      if (first) html += resourcesHeroHtml(first);
+      if (numbered.length > 1) {
+        html += `<nav class="rl-contents" aria-label="Modules">${numbered.map(g => `
+          <a href="#rl-module-${g.moduleNumber}" data-rl-jump="${g.moduleNumber}"><span class="n">${pad2(g.moduleNumber)}</span>${escapeHtml(g.title)}<span class="c">${g.items.length}</span></a>
+        `).join('')}</nav>`;
+      }
+    }
+
+    if (groups.length === 1 && groups[0].moduleNumber == null) {
+      html += `<section class="rl-module">${videosAndMaterialsHtml(groups[0].items)}</section>`;
+    } else {
+      html += groups.map(g => `
+        <section class="rl-module" ${g.moduleNumber != null ? `id="rl-module-${g.moduleNumber}"` : ''}>
+          ${moduleHeadHtml({ ...g, title: g.moduleNumber != null ? g.title : 'Not tied to a specific module' })}
+          <div class="rl-module-body">${videosAndMaterialsHtml(g.items)}</div>
+        </section>
+      `).join('');
+    }
+    grid.innerHTML = html;
+
+    grid.querySelectorAll('[data-rl-jump]').forEach(a => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = document.getElementById(`rl-module-${a.dataset.rlJump}`);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
   }
 
-  document.querySelectorAll('[data-resource-filter]').forEach(btn => {
+  document.querySelectorAll('[data-resource-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-resource-filter]').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('[data-resource-tab]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      resourcesTypeFilter = btn.dataset.resourceFilter;
+      resourcesTab = btn.dataset.resourceTab;
       renderResourcesGrid();
     });
+  });
+  document.getElementById('resourcesSearch').addEventListener('input', (e) => {
+    resourcesQuery = e.target.value.trim();
+    renderResourcesGrid();
   });
 
   // SIDEBAR NAVIGATION
