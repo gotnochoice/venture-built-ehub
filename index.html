@@ -456,6 +456,16 @@
   .rl-hero:hover .rl-hero-cta .arrow { transform: translateX(4px); }
 
   /* Stage switcher - one stage on screen at a time */
+  .rl-progress { margin-bottom: var(--spacing-2xl); }
+  .rl-progress-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--spacing-lg); flex-wrap: wrap; margin-bottom: 12px; }
+  .rl-progress-count { font-size: 17px; color: var(--text-secondary); }
+  .rl-progress-count b { font-family: var(--font-display); font-size: 34px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.02em; margin-right: 6px; }
+  .rl-progress-next { background: none; border: none; padding: 0; cursor: pointer; font-family: inherit; font-size: 17px; font-weight: 700; color: var(--color-forest); text-align: left; }
+  .rl-progress-next:hover { text-decoration: underline; text-underline-offset: 4px; }
+  [data-theme="dark"] .rl-progress-next { color: var(--color-bright-light); }
+  .rl-progress .progress-bar-bg { height: 10px; }
+  .rl-stagebtn .scount.all-done { color: var(--color-forest); font-weight: 700; }
+  [data-theme="dark"] .rl-stagebtn .scount.all-done { color: var(--color-bright-light); }
   .rl-stagenav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--spacing-md); margin-bottom: var(--spacing-xl); }
   .rl-stagebtn { text-align: left; background: none; border: none; border-top: 3px solid var(--border-subtle); padding: 14px 4px 6px 0; cursor: pointer; color: var(--text-secondary); transition: border-color 0.2s, color 0.2s; font-family: inherit; }
   .rl-stagebtn:hover { border-top-color: var(--text-secondary); color: var(--text-primary); }
@@ -1170,8 +1180,8 @@
         <div id="learnSection" class="hidden">
           <div class="page-header">
             <div>
-              <h1>Learn</h1>
-              <div class="sub">Free, self-paced. Work through these at your own speed - mark each one done as you go.</div>
+              <h1 style="font-size:40px;">Learn</h1>
+              <div class="sub" style="font-size:18.5px; margin-top:8px;">Free and self-paced. Work through it in order, and mark each module done as you go.</div>
             </div>
           </div>
           <div class="rl-toolbar">
@@ -1617,9 +1627,10 @@
     // Cohort/Club-only: Curriculum + Leaderboard (no cohort to pull from),
     // My Venture (ventures belong to a cohort - the API refuses to create
     // one without an admitted membership), Progress Track (it's cohort
-    // assignment completion), and Resources (Community gets the same
-    // curriculum through Learn, so Resources would just duplicate it).
-    ['curriculum', 'leaderboard', 'venture', 'progress', 'resources'].forEach(section => {
+    // assignment completion), Resources (Community gets the same
+    // curriculum through Learn, so Resources would just duplicate it), and
+    // Attendance (check-in is for in-person cohort sessions).
+    ['curriculum', 'leaderboard', 'venture', 'progress', 'resources', 'attendance'].forEach(section => {
       const item = document.querySelector(`.sidebar-item[data-section="${section}"]`);
       if (item) item.classList.toggle('hidden', !hasCohortAccess);
     });
@@ -3281,6 +3292,24 @@
   // (no admin review), so clicking "Mark as done" posts immediately;
   // there's nothing to wait on an admin for.
   let learnStage = null;
+  // "5 of 16 modules done" + a jump to the next unfinished module.
+  function learnProgressHtml(modules) {
+    const total = modules.length;
+    const done = modules.filter(m => m.completed).length;
+    const next = modules.find(m => !m.completed);
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    return `
+      <div class="rl-progress">
+        <div class="rl-progress-top">
+          <span class="rl-progress-count"><b>${done}<span style="color:var(--text-secondary); font-weight:700;">/${total}</span></b>modules done</span>
+          ${next
+            ? `<button class="rl-progress-next" data-learn-goto="${next.moduleNumber}">Next up: Module ${pad2(next.moduleNumber)} &middot; ${escapeHtml(next.title)} &rarr;</button>`
+            : '<span class="rl-progress-next" style="cursor:default;">You&rsquo;ve finished every module &#10003;</span>'}
+        </div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }
   let learnView = 'modules';
   async function loadLearn() {
     const el = document.getElementById('learnModules');
@@ -3332,7 +3361,7 @@
           openModules.learn.add('m' + firstOpen.moduleNumber);
         }
         const nxt = nextStageHtml(stageMods, learnStage, 'data-learn-stage');
-        el.innerHTML = stageNavHtml(stageMods, learnStage, 'data-learn-stage')
+        el.innerHTML = learnProgressHtml(modules) + stageNavHtml(stageMods, learnStage, 'data-learn-stage', m => m.completed)
           + `<div class="rl-modlist">${stageMods[learnStage].map(renderLearnModule).join('')}${nxt ? '' : unstaged.map(renderLearnModule).join('')}</div>`
           + nxt;
       } else {
@@ -3341,8 +3370,22 @@
           const firstOpen = modules.find(m => !m.completed) || modules[0];
           openModules.learn.add('m' + firstOpen.moduleNumber);
         }
-        el.innerHTML = `<div class="rl-modlist">${modules.map(renderLearnModule).join('')}</div>`;
+        el.innerHTML = learnProgressHtml(modules) + `<div class="rl-modlist">${modules.map(renderLearnModule).join('')}</div>`;
       }
+      el.querySelectorAll('[data-learn-goto]').forEach(b => {
+        b.addEventListener('click', () => {
+          const n = Number(b.dataset.learnGoto);
+          const target = modules.find(m => m.moduleNumber === n);
+          if (!target) return;
+          const st = stageIndexFor(target.title);
+          if (st >= 0) learnStage = st;
+          openModules.learn.add('m' + n);
+          loadLearn().then(() => {
+            const sec = document.querySelector(`#learnModules [data-mod-key="m${n}"]`);
+            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        });
+      });
       el.querySelectorAll('[data-learn-stage]').forEach(b => {
         b.addEventListener('click', () => {
           learnStage = Number(b.dataset.learnStage);
@@ -3532,12 +3575,17 @@
   });
 
   // Stage switcher shared by Resources and Learn.
-  function stageNavHtml(stageMods, active, attr) {
+  function stageNavHtml(stageMods, active, attr, isDone) {
+    const countHtml = mods => {
+      if (!isDone) return `<span class="scount">${mods.length} module${mods.length === 1 ? '' : 's'}</span>`;
+      const d = mods.filter(isDone).length;
+      return `<span class="scount${d === mods.length ? ' all-done' : ''}">${d === mods.length ? 'All done &#10003;' : `${d} of ${mods.length} done`}</span>`;
+    };
     return `<div class="rl-stagenav" role="tablist">${stageMods.map((mods, i) => mods.length ? `
       <button class="rl-stagebtn${i === active ? ' active' : ''}" ${attr}="${i}" role="tab">
         <span class="sn">${pad2(i + 1)}</span>
         <span class="sname">${escapeHtml(LEARN_STAGES[i].name)}</span>
-        <span class="scount">${mods.length} module${mods.length === 1 ? '' : 's'}</span>
+        ${countHtml(mods)}
       </button>` : '').join('')}</div>
       <p class="rl-stage-intro">${escapeHtml(LEARN_STAGES[active].desc)}</p>`;
   }
