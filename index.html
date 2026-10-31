@@ -455,6 +455,23 @@
   .rl-hero-cta .arrow { transition: transform 0.2s var(--ease-out); }
   .rl-hero:hover .rl-hero-cta .arrow { transform: translateX(4px); }
 
+  .rl-syllabus { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--spacing-xl); margin-bottom: var(--spacing-3xl); }
+  .rl-syllabus-col { border-top: 2px solid var(--text-primary); padding-top: 12px; min-width: 0; }
+  .rl-syllabus-stage { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+  .rl-syllabus-name { font-family: var(--font-display); font-size: 18px; font-weight: 800; letter-spacing: -0.01em; color: var(--text-primary); margin: 2px 0 10px; }
+  .rl-syllabus a { display: flex; gap: 8px; align-items: baseline; padding: 7px 0; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--text-primary); text-decoration: none; border-top: 1px solid var(--border-subtle); transition: color 0.15s; }
+  .rl-syllabus a:hover { color: var(--color-forest-light); }
+  [data-theme="dark"] .rl-syllabus a:hover { color: var(--color-bright-light); }
+  .rl-syllabus a .n { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--text-secondary); flex-shrink: 0; }
+  .rl-stage-divider { border-top: 2px solid var(--text-primary); padding-top: var(--spacing-lg); margin: var(--spacing-3xl) 0 var(--spacing-2xl); scroll-margin-top: 24px; }
+  .rl-stage-divider:first-child { margin-top: 0; }
+  .rl-stage-divider .k { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-forest); }
+  [data-theme="dark"] .rl-stage-divider .k { color: var(--color-bright-light); }
+  .rl-stage-divider h2 { font-family: var(--font-display); font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-top: 4px; }
+  .rl-stage-divider p { font-size: 17px; line-height: 1.55; color: var(--text-secondary); margin-top: 6px; max-width: 60ch; }
+  .rl-stage-divider + .rl-module { border-top: none; padding-top: 0; }
+  @media (max-width: 1100px) { .rl-syllabus { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 720px) { .rl-syllabus { grid-template-columns: 1fr; } .rl-stage-divider h2 { font-size: 28px; } }
   .rl-contents { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); column-gap: var(--spacing-2xl); border-top: 1px solid var(--border-subtle); margin-bottom: var(--spacing-3xl); }
   .rl-contents a { display: flex; gap: 12px; align-items: baseline; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--border-subtle); text-decoration: none; color: var(--text-primary); font-size: 16px; font-weight: 600; transition: color 0.15s; }
   .rl-contents a:hover { color: var(--color-forest-light); }
@@ -3234,7 +3251,7 @@
         el.innerHTML = '<div class="surface" style="padding: var(--spacing-xl); text-align:center; color: var(--text-secondary); font-size: 13.5px;">Nothing here yet - check back soon.</div>';
         return;
       }
-      el.innerHTML = modules.map(m => {
+      el.innerHTML = withStageDividers(modules, m => m.title, m => {
         const items = m.resources.map(r => ({ title: r.title, resource_type: r.resourceType, file_url: r.fileUrl, description: r.description || null, category: null }));
         return `
         <section class="rl-module" data-module-id="${m.id}">
@@ -3253,7 +3270,7 @@
           `}
           </div>
         </section>
-      `; }).join('');
+      `; });
 
       el.querySelectorAll('.learn-complete-form').forEach(form => {
         form.addEventListener('submit', async (e) => {
@@ -3285,6 +3302,41 @@
   const RESOURCE_TYPE_LABELS = { recording: 'Video', slide: 'Slides', book: 'Book', article: 'Article', guide: 'Guide', template: 'Template' };
   const RESOURCE_ACTION_LABELS = { recording: 'Watch', slide: 'View', book: 'Read', article: 'Read', guide: 'Read', template: 'Open' };
   const PLAY_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+
+  // STAGES - the 16 Learn modules grouped into 5 stages (see
+  // docs/LEARN_CURRICULUM_PLAN.md). Matched by module title so a renumber
+  // in the DB doesn't break it; modules not listed simply get no stage.
+  const LEARN_STAGES = [
+    { name: 'The problem', desc: 'Find a problem worth solving, and prove it is real before you build anything.',
+      modules: ['finding a real problem', 'problem validation', 'idea validation', 'market size & why now', 'competitive analysis & positioning'] },
+    { name: 'The solution', desc: 'Test what to build, build the smallest version, and find the people who want it.',
+      modules: ['solution validation', 'building a first prototype / mvp', 'getting your first customers', 'product-market fit'] },
+    { name: 'The business', desc: 'Make the numbers work, then grow.',
+      modules: ['business model & unit economics', 'basic growth & metrics'] },
+    { name: 'Team & company', desc: 'Who you build with, and setting the company up properly.',
+      modules: ['co-founder dynamics', 'hiring & team building', 'startup legal basics (nigeria)'] },
+    { name: 'Pitch & raise', desc: 'Tell the story clearly, raise the money, and avoid the classic mistakes.',
+      modules: ['pitching basics', 'fundraising in africa', 'common founder mistakes'] },
+  ];
+  function normTitle(t) { return (t || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+  function stageIndexFor(title) {
+    const key = normTitle(title);
+    return LEARN_STAGES.findIndex(st => st.modules.includes(key));
+  }
+  function stageDividerHtml(i) {
+    const st = LEARN_STAGES[i];
+    return `<div class="rl-stage-divider" id="rl-stage-${i + 1}"><div class="k">Stage ${pad2(i + 1)}</div><h2>${escapeHtml(st.name)}</h2><p>${escapeHtml(st.desc)}</p></div>`;
+  }
+  // Walks modules in order and drops a stage header in wherever the stage changes.
+  function withStageDividers(list, getTitle, renderOne) {
+    let last = -2;
+    return list.map(item => {
+      const idx = stageIndexFor(getTitle(item));
+      const head = idx >= 0 && idx !== last ? stageDividerHtml(idx) : '';
+      if (idx >= 0) last = idx;
+      return head + renderOne(item);
+    }).join('');
+  }
 
   // FOUNDER TESTS - the checkpoints a student should pass before moving on.
   // Keyed to modules by title (lowercased), so they show up at the end of
@@ -3365,7 +3417,7 @@
   ];
 
   function testsForModule(title) {
-    const key = (title || '').trim().toLowerCase();
+    const key = normTitle(title);
     return FOUNDER_TESTS.filter(t => t.modules.includes(key));
   }
 
@@ -3581,7 +3633,15 @@
         const ordered = numbered.flatMap(g => { const sv = splitVideosAndMaterials(g.items); return [...sv.videos, ...sv.materials]; });
         html += resourcesHeroHtml(first, ordered.filter(r => r !== first).slice(0, 2));
       }
-      if (numbered.length > 1) {
+      const staged = LEARN_STAGES.map((st, i) => ({ st, i, mods: numbered.filter(g => stageIndexFor(g.title) === i) })).filter(x => x.mods.length);
+      if (staged.length > 1) {
+        html += `<nav class="rl-syllabus" aria-label="Curriculum">${staged.map(({ st, i, mods }) => `
+          <div class="rl-syllabus-col">
+            <div class="rl-syllabus-stage">Stage ${pad2(i + 1)}</div>
+            <div class="rl-syllabus-name">${escapeHtml(st.name)}</div>
+            ${mods.map(g => `<a href="#rl-module-${g.moduleNumber}" data-rl-jump="${g.moduleNumber}"><span class="n">${pad2(g.moduleNumber)}</span>${escapeHtml(g.title)}</a>`).join('')}
+          </div>`).join('')}</nav>`;
+      } else if (numbered.length > 1) {
         html += `<div class="rl-contents-label">Modules</div><nav class="rl-contents" aria-label="Modules">${numbered.map(g => `
           <a href="#rl-module-${g.moduleNumber}" data-rl-jump="${g.moduleNumber}"><span class="n">${pad2(g.moduleNumber)}</span>${escapeHtml(g.title)}<span class="c">${g.items.length}</span></a>
         `).join('')}</nav>`;
@@ -3591,12 +3651,15 @@
     if (groups.length === 1 && groups[0].moduleNumber == null) {
       html += `<section class="rl-module">${videosAndMaterialsHtml(groups[0].items)}</section>`;
     } else {
-      html += groups.map(g => `
+      const renderGroup = g => `
         <section class="rl-module" ${g.moduleNumber != null ? `id="rl-module-${g.moduleNumber}"` : ''}>
           ${moduleHeadHtml({ ...g, title: g.moduleNumber != null ? g.title : 'Not tied to a specific module' })}
           <div class="rl-module-body">${videosAndMaterialsHtml(g.items)}${browsing && g.moduleNumber != null ? moduleCheckpointHtml(g.title) : ''}</div>
         </section>
-      `).join('');
+      `;
+      html += browsing
+        ? withStageDividers(groups, g => g.moduleNumber != null ? g.title : '', renderGroup)
+        : groups.map(renderGroup).join('');
     }
     grid.innerHTML = html;
 
