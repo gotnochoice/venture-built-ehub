@@ -430,6 +430,11 @@
 
   .resource-badge { width: 40px; height: 40px; border-radius: 10px; background: rgba(15,61,46,0.08); color: var(--color-forest); display: flex; align-items: center; justify-content: center; margin-bottom: var(--spacing-md); }
 
+  .resource-group { margin-bottom: var(--spacing-2xl); }
+  .resource-group-head { margin-bottom: var(--spacing-lg); }
+  .resource-group-title { font-family: var(--font-display); font-size: 19px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; margin-bottom: 2px; }
+  .resource-group-desc { font-size: 13.5px; color: var(--text-secondary); max-width: 560px; }
+
   /* My Pod */
   .pod-hero { display: flex; align-items: center; gap: var(--spacing-lg); background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--spacing-xl); margin-bottom: var(--spacing-xl); box-shadow: var(--shadow-card-rest); }
   .pod-hero-icon { width: 52px; height: 52px; border-radius: 50%; background: rgba(62,189,121,0.14); color: var(--color-forest); font-family: var(--font-display); font-size: 24px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -1173,7 +1178,7 @@
             <button class="filter-pill" data-resource-filter="template">Templates</button>
             <button class="filter-pill" data-resource-filter="guide">Guides</button>
           </div>
-          <div class="card-grid" id="resourcesGrid"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
+          <div id="resourcesGrid"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
 
         <!-- PROGRESS -->
@@ -3178,6 +3183,17 @@
     }
   }
 
+  function resourceCardHtml(r) {
+    return `
+      <div class="resource-card">
+        <div class="resource-badge">${RESOURCE_ICONS[r.resource_type] || DEFAULT_RESOURCE_ICON}</div>
+        <h3>${escapeHtml(r.title)}</h3>
+        <div class="meta">${escapeHtml(r.description || r.category || r.resource_type || '')}</div>
+        <a class="list-item-action" href="${escapeHtml(r.file_url)}" target="_blank" rel="noopener">${RESOURCE_ACTION_LABELS[r.resource_type] || 'Download'}</a>
+      </div>
+    `;
+  }
+
   function renderResourcesGrid() {
     const grid = document.getElementById('resourcesGrid');
     const filtered = resourcesTypeFilter
@@ -3187,12 +3203,36 @@
       grid.innerHTML = '<p style="color:var(--text-secondary); font-size:13.5px;">No resources here yet.</p>';
       return;
     }
-    grid.innerHTML = filtered.map(r => `
-      <div class="resource-card">
-        <div class="resource-badge">${RESOURCE_ICONS[r.resource_type] || DEFAULT_RESOURCE_ICON}</div>
-        <h3>${escapeHtml(r.title)}</h3>
-        <div class="meta">${escapeHtml(r.description || r.category || r.resource_type || '')}</div>
-        <a class="list-item-action" href="${escapeHtml(r.file_url)}" target="_blank" rel="noopener">${RESOURCE_ACTION_LABELS[r.resource_type] || 'Download'}</a>
+
+    // Group under their module's heading, in syllabus order - "what do I
+    // need to know first" - instead of one flat grid. Resources with no
+    // module (or when nothing here has one) fall into a single plain
+    // grid with no heading, same as before this existed.
+    const groups = [];
+    const byModule = new Map();
+    filtered.forEach(r => {
+      const key = r.module_number != null ? r.module_number : '__none__';
+      if (!byModule.has(key)) {
+        byModule.set(key, { moduleNumber: r.module_number, title: r.module_title, description: r.module_description, items: [] });
+        groups.push(byModule.get(key));
+      }
+      byModule.get(key).items.push(r);
+    });
+    groups.sort((a, b) => (a.moduleNumber == null ? Infinity : a.moduleNumber) - (b.moduleNumber == null ? Infinity : b.moduleNumber));
+
+    if (groups.length === 1 && groups[0].moduleNumber == null) {
+      grid.innerHTML = `<div class="card-grid">${filtered.map(resourceCardHtml).join('')}</div>`;
+      return;
+    }
+
+    grid.innerHTML = groups.map(g => `
+      <div class="resource-group">
+        <div class="resource-group-head">
+          <div class="up-next-label">${g.moduleNumber != null ? `MODULE ${g.moduleNumber}` : 'MORE RESOURCES'}</div>
+          <div class="resource-group-title">${g.moduleNumber != null ? escapeHtml(g.title) : 'Not tied to a specific module'}</div>
+          ${g.description ? `<div class="resource-group-desc">${escapeHtml(g.description)}</div>` : ''}
+        </div>
+        <div class="card-grid">${g.items.map(resourceCardHtml).join('')}</div>
       </div>
     `).join('');
   }
