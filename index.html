@@ -2505,7 +2505,9 @@
       if (application && ['applied', 'waitlisted', 'declined'].includes(application.status)) {
         container.innerHTML = `
           <p style="margin-bottom:4px; font-weight:600; color:var(--text-primary);">${escapeHtml(application.cohort_name)} · ${escapeHtml(application.chapter_name)}</p>
-          <p>${APPLICATION_STATUS_LABEL[application.status]}</p>
+          <p style="margin-bottom:var(--spacing-md);">${APPLICATION_STATUS_LABEL[application.status]}</p>
+          <p style="margin-bottom:var(--spacing-sm); font-size:13px;">While you wait, meet student builders from across Africa in our community.</p>
+          <a href="https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS?s=cl&p=i&mlu=0&ilr=4" target="_blank" rel="noopener" class="list-item-action filled">Join our WhatsApp community</a>
         `;
         return;
       }
