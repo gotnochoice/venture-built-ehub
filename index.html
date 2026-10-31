@@ -129,7 +129,7 @@
   .sidebar .theme-toggle:hover { background: var(--bg-page); color: var(--text-primary); }
 
   body { font-family: var(--font-family); background: var(--bg-page); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
-  button, input { font-family: inherit; }
+  button, input, textarea, select { font-family: inherit; }
 
   /* Global heading scale - every h1-h4 in the app (list items, feed
      entries, modals) inherits one consistent voice instead of raw
@@ -456,6 +456,56 @@
   .rl-hero:hover .rl-hero-cta .arrow { transform: translateX(4px); }
 
   /* Stage switcher - one stage on screen at a time */
+  /* Course player (desktop): sticky outline left, one module right */
+  .rc { display: none; }
+  @media (min-width: 1100px) {
+    .rc { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 56px; align-items: start; }
+    .rl-classic { display: none; }
+  }
+  .rc-outline { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; padding-right: 8px; scrollbar-width: thin; }
+  .rc-prog { margin-bottom: 26px; }
+  .rc-prog-top { display: flex; align-items: baseline; justify-content: space-between; font-size: 15px; color: var(--text-secondary); margin-bottom: 8px; }
+  .rc-prog-top b { font-family: var(--font-display); font-size: 24px; font-weight: 800; color: var(--text-primary); }
+  .rc-stage { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin: 22px 0 6px; padding-left: 14px; }
+  .rc-stage:first-of-type { margin-top: 0; }
+  .rc-item { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; width: 100%; text-align: left; background: none; border: none; border-left: 3px solid transparent; padding: 10px 10px 10px 11px; border-radius: 0 8px 8px 0; cursor: pointer; font-family: inherit; color: var(--text-primary); transition: background 0.15s; }
+  .rc-item:hover { background: rgba(10,10,10,0.04); }
+  [data-theme="dark"] .rc-item:hover { background: rgba(255,255,255,0.05); }
+  .rc-item .n { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-secondary); }
+  .rc-item .t { font-size: 15.5px; font-weight: 600; line-height: 1.35; }
+  .rc-item .s { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+  .rc-item.done .s { color: var(--color-forest); font-weight: 700; }
+  [data-theme="dark"] .rc-item.done .s { color: var(--color-bright-light); }
+  .rc-item.active { background: rgba(62,189,121,0.10); border-left-color: var(--color-bright); }
+  .rc-item.active .t { color: var(--color-forest); font-weight: 700; }
+  [data-theme="dark"] .rc-item.active .t { color: var(--color-bright-light); }
+  .rc-tests-link { display: block; margin-top: 26px; padding: 14px; border-top: 1px solid var(--border-subtle); font-size: 15px; font-weight: 700; color: var(--text-primary); background: none; border-left: none; border-right: none; border-bottom: none; width: 100%; text-align: left; cursor: pointer; font-family: inherit; }
+  .rc-tests-link:hover { color: var(--color-forest-light); }
+  .rc-main { min-width: 0; }
+  .rc-eyebrow { font-family: var(--font-mono); font-size: 13.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-forest); margin-bottom: 10px; }
+  [data-theme="dark"] .rc-eyebrow { color: var(--color-bright-light); }
+  .rc-title { font-family: var(--font-display); font-size: 42px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; }
+  .rc-desc { font-size: 19.5px; line-height: 1.55; color: var(--text-secondary); margin-top: 12px; max-width: 62ch; }
+  .rc-meta { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 16px; color: var(--text-secondary); }
+  .rc-meta .done { color: var(--color-forest); font-weight: 700; }
+  [data-theme="dark"] .rc-meta .done { color: var(--color-bright-light); }
+  .rc-body { margin-top: 36px; }
+  .rc-feature { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px; align-items: center; text-decoration: none; color: inherit; margin-bottom: 40px; }
+  .rc-feature .rl-video-media { margin-bottom: 0; border-radius: 14px; }
+  .rc-feature-k { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; }
+  .rc-feature-t { font-family: var(--font-display); font-size: 26px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.2; }
+  .rc-feature-d { font-size: 17px; line-height: 1.55; color: var(--text-secondary); margin-top: 8px; }
+  .rc-feature-cta { display: inline-block; margin-top: 14px; font-size: 17px; font-weight: 700; color: var(--color-forest); }
+  [data-theme="dark"] .rc-feature-cta { color: var(--color-bright-light); }
+  .rc-feature:hover .rl-video-media img { transform: scale(1.03); }
+  .rc-feature:hover .rl-play { background: var(--color-bright); color: #04140E; }
+  .rc-sub { font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin: 8px 0 16px; }
+  .rc-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--border-subtle); }
+  .rc-pager button { background: none; border: 1px solid var(--border-subtle); border-radius: 12px; padding: 18px 20px; text-align: left; cursor: pointer; font-family: inherit; color: var(--text-primary); transition: border-color 0.15s, background 0.15s; }
+  .rc-pager button:hover { border-color: var(--color-bright); background: rgba(62,189,121,0.05); }
+  .rc-pager .next { text-align: right; grid-column: 2; }
+  .rc-pager .k { display: block; font-size: 14px; color: var(--text-secondary); margin-bottom: 4px; }
+  .rc-pager .t { display: block; font-size: 18px; font-weight: 700; }
   .rl-progress { margin-bottom: var(--spacing-2xl); }
   .rl-progress-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--spacing-lg); flex-wrap: wrap; margin-bottom: 12px; }
   .rl-progress-count { font-size: 17px; color: var(--text-secondary); }
@@ -594,7 +644,7 @@
     .rl-read { grid-template-columns: minmax(0, 1fr) auto; }
     .rl-toggle { grid-template-columns: minmax(0, 1fr) 36px; padding: 22px 0; }
     .rl-module.acc .rl-module-body { padding-left: 0; }
-    .rl-tabs { overflow-x: auto; scrollbar-width: none; gap: var(--spacing-lg); }
+    .rl-tabs { overflow-x: auto; scrollbar-width: none; gap: var(--spacing-lg); min-width: 0; max-width: 100%; }
     .rl-tabs::-webkit-scrollbar { display: none; }
     .rl-tab { white-space: nowrap; flex-shrink: 0; }
     .rl-toggle .rl-ghost { display: none; }
@@ -607,6 +657,10 @@
     .rl-hero-media img, .rl-video-media img, .rl-play, .rl-read-go .arrow, .rl-hero-cta .arrow { transition: none; }
   }
 
+  .rl-module-body .learn-complete-box, .rc-main .learn-complete-box { margin-top: var(--spacing-xl); padding: 22px 24px; border: 1px solid rgba(62,189,121,0.35); border-style: solid; border-radius: 14px; background: rgba(62,189,121,0.06); }
+  .rl-module-body .learn-complete-label, .rc-main .learn-complete-label { font-family: var(--font-display); font-size: 20px; font-weight: 800; letter-spacing: -0.01em; text-transform: none; color: var(--text-primary); margin-bottom: 12px; }
+  .rl-module-body .learn-complete-form textarea, .rc-main .learn-complete-form textarea { font-size: 16px; min-height: 80px !important; padding: 14px 16px; background: var(--bg-card); }
+  .rl-module-body .learn-complete-form .btn-pill, .rc-main .learn-complete-form .btn-pill { font-size: 16px; padding: 12px 28px !important; }
   .learn-complete-box { background: rgba(62,189,121,0.06); border: 1px dashed var(--border-subtle); border-radius: var(--radius-md); padding: var(--spacing-lg); margin-top: var(--spacing-xl); }
   .learn-complete-label { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-secondary); margin-bottom: var(--spacing-sm); }
 
@@ -3323,6 +3377,28 @@
     el.innerHTML = skeletonHTML();
     try {
       const { data: modules } = await apiFetch('/v1/learn');
+      learnModulesCache = modules;
+      renderLearn(modules);
+    } catch (error) {
+      el.innerHTML = `<p style="color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  let learnModulesCache = [];
+  function learnCompleteFormHtml(m) {
+    return m.completed ? '' : `
+      <div class="learn-complete-box">
+        <div class="learn-complete-label">Reflect &amp; mark complete</div>
+        <form class="learn-complete-form" data-module-id="${m.id}">
+          <textarea class="search-input" placeholder="What did you take away from this? (optional)" style="margin-bottom: var(--spacing-sm); min-height:50px; resize:vertical;"></textarea>
+          <button type="submit" class="btn-pill" style="width:auto; padding: 10px 24px;">Mark as done</button>
+        </form>
+      </div>`;
+  }
+  function renderLearn(modules) {
+    const el = document.getElementById('learnModules');
+    if (learnView === 'tests') { el.innerHTML = founderTestsHtml(''); return; }
+    {
       if (modules.length === 0) {
         el.innerHTML = '<div class="surface" style="padding: var(--spacing-xl); text-align:center; color: var(--text-secondary); font-size: 13.5px;">Nothing here yet - check back soon.</div>';
         return;
@@ -3336,16 +3412,22 @@
           body: `
           ${items.length ? videosAndMaterialsHtml(items) : ''}
           ${moduleCheckLineHtml(m.title)}
-          ${m.completed ? '' : `
-            <div class="learn-complete-box">
-              <div class="learn-complete-label">Reflect &amp; mark complete</div>
-              <form class="learn-complete-form" data-module-id="${m.id}">
-                <textarea class="search-input" placeholder="What did you take away from this? (optional)" style="margin-bottom: var(--spacing-sm); min-height:50px; resize:vertical;"></textarea>
-                <button type="submit" class="btn-pill" style="width:auto; padding: 10px 24px;">Mark as done</button>
-              </form>
-            </div>
-          `}
+          ${learnCompleteFormHtml(m)}
         ` }); };
+      const learnItems = m => m.resources.map(r => ({ title: r.title, resource_type: r.resourceType, file_url: r.fileUrl, description: r.description || null, category: null }));
+      const ordered = [...modules].sort((a, b) => {
+        const sa = stageIndexFor(a.title), sb = stageIndexFor(b.title);
+        return (sa < 0 ? 99 : sa) - (sb < 0 ? 99 : sb) || a.moduleNumber - b.moduleNumber;
+      });
+      const doneCount = modules.filter(m => m.completed).length;
+      const courseHtml = coursePlayerHtml('learn', ordered.map(m => ({
+        key: 'm' + m.moduleNumber, moduleNumber: m.moduleNumber, title: m.title, description: m.description,
+        items: learnItems(m), done: m.completed, stageIdx: stageIndexFor(m.title),
+        extra: moduleCheckLineHtml(m.title) + learnCompleteFormHtml(m),
+      })), {
+        showDone: true,
+        progress: `<div class="rc-prog"><div class="rc-prog-top"><span><b>${doneCount}</b> of ${modules.length} done</span></div><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${modules.length ? Math.round(doneCount / modules.length * 100) : 0}%"></div></div></div>`,
+      });
 
       const stageMods = LEARN_STAGES.map((st, i) => modules.filter(m => stageIndexFor(m.title) === i));
       if (stageMods.filter(x => x.length).length > 1) {
@@ -3361,16 +3443,16 @@
           openModules.learn.add('m' + firstOpen.moduleNumber);
         }
         const nxt = nextStageHtml(stageMods, learnStage, 'data-learn-stage');
-        el.innerHTML = learnProgressHtml(modules) + stageNavHtml(stageMods, learnStage, 'data-learn-stage', m => m.completed)
+        el.innerHTML = `<div class="rl-classic">` + learnProgressHtml(modules) + stageNavHtml(stageMods, learnStage, 'data-learn-stage', m => m.completed)
           + `<div class="rl-modlist">${stageMods[learnStage].map(renderLearnModule).join('')}${nxt ? '' : unstaged.map(renderLearnModule).join('')}</div>`
-          + nxt;
+          + nxt + '</div>' + courseHtml;
       } else {
         if (!seededStages.learn.has(-1) && modules.length) {
           seededStages.learn.add(-1);
           const firstOpen = modules.find(m => !m.completed) || modules[0];
           openModules.learn.add('m' + firstOpen.moduleNumber);
         }
-        el.innerHTML = learnProgressHtml(modules) + `<div class="rl-modlist">${modules.map(renderLearnModule).join('')}</div>`;
+        el.innerHTML = `<div class="rl-classic">` + learnProgressHtml(modules) + `<div class="rl-modlist">${modules.map(renderLearnModule).join('')}</div></div>` + courseHtml;
       }
       el.querySelectorAll('[data-learn-goto]').forEach(b => {
         b.addEventListener('click', () => {
@@ -3380,16 +3462,15 @@
           const st = stageIndexFor(target.title);
           if (st >= 0) learnStage = st;
           openModules.learn.add('m' + n);
-          loadLearn().then(() => {
-            const sec = document.querySelector(`#learnModules [data-mod-key="m${n}"]`);
-            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          });
+          renderLearn(modules);
+          const sec = document.querySelector(`#learnModules [data-mod-key="m${n}"]`);
+          if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
       });
       el.querySelectorAll('[data-learn-stage]').forEach(b => {
         b.addEventListener('click', () => {
           learnStage = Number(b.dataset.learnStage);
-          loadLearn();
+          renderLearn(modules);
         });
       });
 
@@ -3403,6 +3484,7 @@
               method: 'POST',
               body: JSON.stringify({ moduleId: form.dataset.moduleId, reflection: form.querySelector('textarea').value.trim() || undefined }),
             });
+            courseSel.learn = null; // move on to the next unfinished module
             loadLearn();
           } catch (error) {
             alert(error.message || 'Could not mark this as done.');
@@ -3410,8 +3492,6 @@
           }
         });
       });
-    } catch (error) {
-      el.innerHTML = `<p style="color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
     }
   }
 
@@ -3750,6 +3830,83 @@
     if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleModuleEl(t.closest('.rl-module')); }
   });
 
+  // COURSE PLAYER (desktop). groups: [{ key, moduleNumber, title, description,
+  // items, done, stageIdx, extra }] in order. Selection lives in courseSel[page].
+  const courseSel = { resources: null, learn: null };
+  function coursePlayerHtml(page, groups, { showDone, progress } = {}) {
+    if (!groups.length) return '';
+    let sel = groups.find(g => g.key === courseSel[page]);
+    if (!sel) {
+      sel = (showDone && groups.find(g => !g.done)) || groups[0];
+      courseSel[page] = sel.key;
+    }
+    const idx = groups.indexOf(sel);
+    const prev = groups[idx - 1], next = groups[idx + 1];
+
+    // Outline
+    let outline = '';
+    if (progress) outline += progress;
+    let lastStage = null;
+    groups.forEach(g => {
+      if (g.stageIdx !== lastStage) {
+        lastStage = g.stageIdx;
+        outline += `<div class="rc-stage">${g.stageIdx >= 0 ? `${pad2(g.stageIdx + 1)} &middot; ${escapeHtml(LEARN_STAGES[g.stageIdx].name)}` : 'More'}</div>`;
+      }
+      const status = showDone ? (g.done ? '&#10003;' : '') : (g.items.length || '');
+      outline += `<button class="rc-item${g === sel ? ' active' : ''}${showDone && g.done ? ' done' : ''}" data-course-sel="${g.key}" data-course-page="${page}">
+        <span class="n">${g.moduleNumber != null ? pad2(g.moduleNumber) : '&middot;'}</span><span class="t">${escapeHtml(g.title)}</span><span class="s">${status}</span></button>`;
+    });
+    outline += `<button class="rc-tests-link" data-course-tests="${page}">Founder Tests &rarr;</button>`;
+
+    // Main
+    const { videos, materials } = splitVideosAndMaterials(sel.items);
+    const feature = videos[0];
+    const restVideos = videos.slice(1);
+    const stageLabel = sel.stageIdx >= 0 ? `Stage ${pad2(sel.stageIdx + 1)} &middot; ${escapeHtml(LEARN_STAGES[sel.stageIdx].name)}` : 'Library';
+    let body = '';
+    if (feature) {
+      const thumb = youtubeThumbnail(feature.file_url);
+      body += `<a class="rc-feature" href="${escapeHtml(feature.file_url)}" target="_blank" rel="noopener">
+        <div class="rl-video-media${thumb ? '' : ' no-thumb'}">${thumb ? `<img src="${thumb.replace('hqdefault', 'sddefault')}" onerror="this.onerror=null;this.src='${thumb}'" alt="" loading="lazy">` : 'Video'}<span class="rl-play" aria-hidden="true">${PLAY_SVG}</span></div>
+        <div><div class="rc-feature-k">Start with this</div><div class="rc-feature-t">${escapeHtml(feature.title)}</div>
+        ${feature.description ? `<p class="rc-feature-d">${escapeHtml(feature.description)}</p>` : ''}
+        <span class="rc-feature-cta">Watch &rarr;</span></div></a>`;
+    }
+    if (restVideos.length) body += `<div class="rc-sub">More to watch</div><div class="rl-videos">${restVideos.map(videoTileHtml).join('')}</div>`;
+    if (materials.length) body += `<div class="rc-sub" style="margin-top:${restVideos.length || feature ? '44px' : '0'}">Read</div><div class="rl-reads">${materials.map(readRowHtml).join('')}</div>`;
+    if (!sel.items.length) body += '<p class="rl-empty">Resources for this module are on the way.</p>';
+    body += sel.extra || '';
+
+    const main = `
+      <div class="rc-eyebrow">${stageLabel}${sel.moduleNumber != null ? ` &middot; Module ${pad2(sel.moduleNumber)}` : ''}</div>
+      <h2 class="rc-title">${escapeHtml(sel.title)}</h2>
+      ${sel.description ? `<p class="rc-desc">${escapeHtml(sel.description)}</p>` : ''}
+      <div class="rc-meta"><span>${sel.items.length ? countLabel(sel.items) : 'Coming soon'}</span>${showDone && sel.done ? '<span class="done">Done &#10003;</span>' : ''}</div>
+      <div class="rc-body">${body}</div>
+      <div class="rc-pager">
+        ${prev ? `<button class="prev" data-course-sel="${prev.key}" data-course-page="${page}" data-course-scroll="1"><span class="k">&larr; Previous</span><span class="t">${escapeHtml(prev.title)}</span></button>` : ''}
+        ${next ? `<button class="next" data-course-sel="${next.key}" data-course-page="${page}" data-course-scroll="1"><span class="k">Next &rarr;</span><span class="t">${escapeHtml(next.title)}</span></button>` : ''}
+      </div>`;
+    return `<div class="rc"><aside class="rc-outline" aria-label="Modules">${outline}</aside><div class="rc-main" id="rc-main-${page}">${main}</div></div>`;
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-course-sel]');
+    if (b) {
+      const page = b.dataset.coursePage;
+      courseSel[page] = b.dataset.courseSel;
+      if (page === 'learn') renderLearn(learnModulesCache); else renderResourcesGrid();
+      const main = document.getElementById(`rc-main-${page}`);
+      if (main && (b.dataset.courseScroll || main.getBoundingClientRect().top < 0)) main.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    const t = e.target.closest('[data-course-tests]');
+    if (t) {
+      const sel = t.dataset.courseTests === 'learn' ? '[data-learn-view="tests"]' : '[data-resource-tab="tests"]';
+      const tab = document.querySelector(sel);
+      if (tab) { tab.click(); tab.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    }
+  });
+
   function groupByModule(items) {
     const groups = [];
     const byModule = new Map();
@@ -3836,6 +3993,12 @@
     const stageMods = LEARN_STAGES.map((st, i) => numbered.filter(g => stageIndexFor(g.title) === i));
     const unstaged = groups.filter(g => g.moduleNumber == null || stageIndexFor(g.title) < 0);
     if (browsing && stageMods.filter(m => m.length).length > 1) {
+      const courseGroups = [
+        ...stageMods.flatMap((mods, i) => mods.map(g => ({ ...g, key: keyOf(g), stageIdx: i, extra: moduleCheckLineHtml(g.title) }))),
+        ...unstaged.map(g => ({ ...g, key: keyOf(g), stageIdx: -1, title: g.moduleNumber != null ? g.title : 'Also in the library', description: g.moduleNumber != null ? g.description : 'Resources not tied to a specific module.' })),
+      ];
+      const courseHtml = coursePlayerHtml('resources', courseGroups);
+      html = `<div class="rl-classic">${html}`;
       if (!stageMods[resourcesStage] || !stageMods[resourcesStage].length) resourcesStage = stageMods.findIndex(m => m.length);
       // First visit to a stage: open its first module so there's always something to start with.
       if (!seededStages.resources.has(resourcesStage)) {
@@ -3845,7 +4008,7 @@
       html += stageNavHtml(stageMods, resourcesStage, 'data-res-stage');
       const nxt = nextStageHtml(stageMods, resourcesStage, 'data-res-stage');
       html += `<div class="rl-modlist">${stageMods[resourcesStage].map(g => renderGroup(g, true, false)).join('')}${nxt ? '' : unstaged.map(g => renderGroup(g, false, false)).join('')}</div>`;
-      html += nxt;
+      html += nxt + '</div>' + courseHtml;
     } else if (groups.length === 1 && groups[0].moduleNumber == null) {
       html += `<section class="rl-module">${videosAndMaterialsHtml(groups[0].items)}</section>`;
     } else {
