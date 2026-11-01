@@ -499,7 +499,8 @@
   .dir-grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; align-items: start; }
   .dir-card { display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 22px 24px; transition: border-color 0.2s, box-shadow 0.2s var(--ease-out); }
   .dir-card:hover { border-color: rgba(62,189,121,0.45); box-shadow: var(--shadow-card-hover); }
-  .dir-card-top { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .dir-card-top { display: flex; align-items: center; gap: 14px; }
+  .dir-card-top + * { margin-top: 16px; }
   .dir-card-name { font-size: 18px; font-weight: 700; line-height: 1.3; }
   .dir-tier { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-top: 2px; }
   .dir-tier.cohort { color: var(--color-forest); }
@@ -511,9 +512,9 @@
   .dir-tag.open { background: rgba(62,189,121,0.12); border-color: rgba(62,189,121,0.35); color: var(--color-forest); }
   [data-theme="dark"] .dir-tag.open { color: var(--color-bright-light); }
   .dir-card-foot { margin-top: auto; padding-top: 18px; }
-  .dir-connect { background: none; border: none; padding: 0; font-family: inherit; font-size: 15.5px; font-weight: 700; color: var(--color-forest); cursor: pointer; }
-  .dir-connect:hover { text-decoration: underline; text-underline-offset: 4px; }
-  .dir-connect:disabled { color: var(--text-secondary); cursor: default; text-decoration: none; }
+  .dir-connect { flex-shrink: 0; align-self: center; background: rgba(62,189,121,0.12); border: 1px solid rgba(62,189,121,0.35); border-radius: 999px; padding: 7px 14px; font-family: inherit; font-size: 14px; font-weight: 700; color: var(--color-forest); cursor: pointer; transition: background 0.15s; }
+  .dir-connect:hover { background: rgba(62,189,121,0.22); }
+  .dir-connect:disabled { color: var(--text-secondary); background: var(--bg-page); border-color: var(--border-subtle); cursor: default; }
   [data-theme="dark"] .dir-connect { color: var(--color-bright-light); }
   .dir-empty { grid-column: 1 / -1; padding: 40px 0; text-align: center; font-size: 16px; color: var(--text-secondary); }
   @media (max-width: 900px) {
@@ -1012,6 +1013,25 @@
     .dir-line { font-size: 14.5px; }
     .dir-search input, .dir-select, .dir-toggle { font-size: 14.5px; }
     .dir-field input, .dir-field select { font-size: 15px; padding: 11px 12px; }
+
+    .dir-me-row { flex-wrap: wrap; align-items: flex-start; }
+    .dir-me-text { flex: 1 1 calc(100% - 60px); }
+    .dir-me-row > .dir-link { margin-left: 58px; }
+    .dir-toolbar { gap: 8px; }
+    .dir-search { flex: 0 0 100%; }
+    .dir-select, .dir-toggle { flex: 1 1 0; min-width: 0; padding: 9px 10px; font-size: 13.5px; border-radius: 999px; }
+    .dir-toggle { flex: 0 0 auto; white-space: nowrap; padding: 9px 10px; font-size: 13px; }
+    .dir-select { padding: 9px 6px 9px 10px; }
+    .dir-grid-cards { gap: 12px; }
+    .dir-card-top + * { margin-top: 12px; }
+    .dir-connect { padding: 6px 12px; font-size: 13.5px; }
+    .dir-tag { font-size: 12px; padding: 3px 9px; }
+    .dir-line b { font-size: 11px; }
+
+    /* Dashboard: calmer buttons and cards on small screens */
+    .up-next { padding: 18px; gap: 14px; }
+    .up-next .btn-pill { padding: 10px 18px; font-size: 14.5px; width: auto; align-self: flex-start; }
+    .session-meta, .up-next-meta { font-size: 13px; }
 
     /* Messages */
     .chat-item-name { font-size: 15px; }
@@ -1574,8 +1594,8 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
               <input type="search" id="directorySearch" placeholder="Search by name" aria-label="Search members">
             </label>
-            <select id="filterLookingForRole" class="dir-select" aria-label="Looking for">
-              <option value="">Looking for: Any</option>
+            <select id="filterLookingForRole" class="dir-select" aria-label="Role they are looking for">
+              <option value="">Role: Any</option>
               <option value="Product">Product</option>
               <option value="Design">Design</option>
               <option value="Engineering">Engineering</option>
@@ -2257,7 +2277,7 @@
         document.getElementById('upNextFormatBadge').textContent = `Up Next · ${WEEK_FORMAT_LABEL[next.format] || next.format}`;
         document.getElementById('upNextTitle').textContent = next.title;
         document.getElementById('upNextMeta').textContent =
-          `${new Date(next.starts_at).toLocaleString()}${next.location ? ' · ' + next.location : ''}`;
+          `${formatWhen(next.starts_at)}${next.location ? ' · ' + next.location : ''}`;
         const rsvpBtn = document.getElementById('upNextRsvpBtn');
         const going = next.my_rsvp_status === 'going';
         rsvpBtn.textContent = going ? 'Going ✓' : 'RSVP';
@@ -2874,7 +2894,7 @@
         <div class="module-row">
           <div class="module-icon locked"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/></svg></div>
           <div>
-            <h3>${escapeHtml(a.title)} <span style="font-weight:400; color:var(--text-secondary); font-size:12px;">· ${new Date(a.created_at).toLocaleDateString()}</span></h3>
+            <h3>${escapeHtml(a.title)} <span style="font-weight:400; color:var(--text-secondary); font-size:12px;">· ${formatDay(a.created_at)}</span></h3>
             <p>${escapeHtml(a.body)}</p>
           </div>
         </div>
@@ -3199,6 +3219,21 @@
     });
   }
 
+  // Friendly dates: "Mon, 2 Nov · 12:08 PM" (year only when it isn't this year).
+  function formatWhen(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    const sameYear = d.getFullYear() === new Date().getFullYear();
+    const day = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric' });
+    return `${day} · ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+  }
+  function formatDay(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    const sameYear = d.getFullYear() === new Date().getFullYear();
+    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric' });
+  }
+
   function escapeHtml(str) {
     const div = document.createElement('div');
     div.textContent = str ?? '';
@@ -3364,7 +3399,7 @@
         <div class="session-row">
           <div>
             <div>${weekPrefix}${escapeHtml(s.title)}</div>
-            <div class="session-meta">${new Date(s.starts_at).toLocaleString()}${s.location ? ' · ' + escapeHtml(s.location) : ''}</div>
+            <div class="session-meta">${formatWhen(s.starts_at)}${s.location ? ' · ' + escapeHtml(s.location) : ''}</div>
           </div>
           <div class="session-actions">
             ${!isPast ? joinLink : ''}
@@ -3570,17 +3605,15 @@
           <div class="dir-card">
             <div class="dir-card-top">
               <div class="avatar dir-avatar">${inits}</div>
-              <div style="min-width:0;">
+              <div style="min-width:0; flex:1;">
                 <div class="dir-card-name">${escapeHtml(person.first_name)} ${escapeHtml(person.last_name)}</div>
                 <div class="dir-tier${isCohort || person.role === 'club_member' ? ' cohort' : ''}">${escapeHtml(meta)}</div>
               </div>
+              <button class="dir-connect connect-btn" data-user-id="${person.id}" data-name="${escapeHtml(person.first_name)}">Connect</button>
             </div>
             ${person.what_building ? `<div class="dir-line"><b>Building</b>${escapeHtml(person.what_building)}</div>` : ''}
             ${looking ? `<div class="dir-line"><b>Looking for</b>${person.looking_for_role ? escapeHtml(person.looking_for_role) + (person.looking_for ? ' &mdash; ' + escapeHtml(person.looking_for) : '') : looking}</div>` : ''}
             ${tags ? `<div class="dir-tags">${tags}</div>` : ''}
-            <div class="dir-card-foot">
-              <button class="dir-connect connect-btn" data-user-id="${person.id}" data-name="${escapeHtml(person.first_name)}">Connect &rarr;</button>
-            </div>
           </div>
         `;
       }).join('');
@@ -3722,7 +3755,7 @@
             <div>
               <div class="up-next-label">Open for check-in</div>
               <div class="up-next-title">${escapeHtml(openNow.title)}</div>
-              <div class="up-next-meta">${new Date(openNow.starts_at).toLocaleString()}${openNow.location ? ' · ' + escapeHtml(openNow.location) : ''}</div>
+              <div class="up-next-meta">${formatWhen(openNow.starts_at)}${openNow.location ? ' · ' + escapeHtml(openNow.location) : ''}</div>
             </div>
             <button class="btn-pill" id="attendanceCheckinBtn" data-session-id="${openNow.id}">Check In</button>
           </div>
@@ -3741,7 +3774,7 @@
             <div class="list-item">
               <div class="list-item-content">
                 <h3>${escapeHtml(s.title)}</h3>
-                <p>${new Date(s.starts_at).toLocaleDateString()} · ${WEEK_FORMAT_LABEL[s.format] || s.format}</p>
+                <p>${formatDay(s.starts_at)} · ${WEEK_FORMAT_LABEL[s.format] || s.format}</p>
               </div>
             </div>
           `).join('')
