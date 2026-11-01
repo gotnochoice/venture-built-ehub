@@ -31,6 +31,14 @@ module.exports = async (req, res) => {
       return respondError(res, 401, 'Invalid credentials');
     }
 
+    // Suspended accounts can't sign in (column added by backend/safety_v1.sql).
+    try {
+      const s = await pool.query('SELECT suspended_at FROM users WHERE id = $1', [user.id]);
+      if (s.rows[0] && s.rows[0].suspended_at) {
+        return respondError(res, 403, 'Your account is suspended. If you think this is a mistake, contact the Venture Built team.');
+      }
+    } catch (e) { /* column not there yet */ }
+
     // Best-effort "last seen" bump (column added by backend/messaging_v1.sql).
     pool.query('UPDATE users SET last_seen_at = NOW() WHERE id = $1', [user.id]).catch(() => {});
 

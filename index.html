@@ -520,6 +520,23 @@
   .pv-actions { margin-top: 26px; display: flex; gap: 12px; flex-wrap: wrap; }
   .pv-source { font-size: 12.5px; color: var(--text-secondary); margin-top: 6px; }
 
+  /* Report + guidelines */
+  .rp-panel { max-width: 520px; }
+  .rp-reasons { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+  .rp-reason { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 12px; cursor: pointer; font-size: 15.5px; }
+  .rp-reason:has(input:checked) { border-color: var(--color-bright); background: rgba(62,189,121,0.07); }
+  .rp-reason input { margin-top: 3px; accent-color: var(--color-bright-dark); }
+  .rp-reason small { display: block; color: var(--text-secondary); font-size: 13.5px; margin-top: 2px; }
+  .rp-panel textarea { width: 100%; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 10px; font-size: 15px; background: var(--bg-page); color: var(--text-primary); resize: vertical; min-height: 80px; }
+  .rp-foot { font-size: 13.5px; color: var(--text-secondary); margin-top: 12px; line-height: 1.5; }
+  .rp-link { background: none; border: none; padding: 0; font: inherit; color: var(--color-forest); font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  [data-theme="dark"] .rp-link { color: var(--color-bright-light); }
+  .pv-report { background: none; border: none; padding: 0; font-family: inherit; font-size: 14px; color: var(--text-secondary); cursor: pointer; margin-left: auto; align-self: center; }
+  .pv-report:hover { color: var(--error-text); text-decoration: underline; }
+  .chat-report { margin-left: auto; background: none; border: none; font-family: inherit; font-size: 14px; color: var(--text-secondary); cursor: pointer; padding: 6px 4px; }
+  .chat-report:hover { color: var(--error-text); }
+  .gl-list { margin: 18px 0 14px 18px; display: flex; flex-direction: column; gap: 10px; font-size: 15.5px; line-height: 1.5; }
+
   /* Member Directory */
   .dir-me { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 20px 24px; margin-bottom: 32px; }
   .dir-me-row { display: flex; align-items: center; gap: 16px; }
@@ -1929,7 +1946,7 @@
           <div class="page-header">
             <div>
               <h1 class="page-title">Messages</h1>
-              <div class="sub page-sub">Private chats with your connections.</div>
+              <div class="sub page-sub">Private chats with your connections. <button type="button" class="rp-link" data-open-guidelines>Guidelines</button></div>
             </div>
           </div>
           <div class="chat-shell" id="chatShell">
@@ -1978,6 +1995,29 @@
   <div class="pv-panel" role="dialog" aria-modal="true" aria-label="Member profile">
     <button type="button" class="pv-close" id="profileOverlayClose" aria-label="Close">&times;</button>
     <div id="profileOverlayBody"></div>
+  </div>
+</div>
+<div class="pv-overlay hidden" id="reportOverlay" aria-hidden="true">
+  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+    <button type="button" class="pv-close" data-close-overlay="reportOverlay" aria-label="Close">&times;</button>
+    <div id="reportBody"></div>
+  </div>
+</div>
+<div class="pv-overlay hidden" id="guidelinesOverlay" aria-hidden="true">
+  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="guidelinesTitle">
+    <button type="button" class="pv-close" data-close-overlay="guidelinesOverlay" aria-label="Close">&times;</button>
+    <h2 class="pv-name" id="guidelinesTitle">Community guidelines</h2>
+    <p class="pv-meta" style="margin-top:6px;">Venture Built is a place to learn and build together. Some members are under 18, so these apply everywhere in the hub.</p>
+    <ul class="gl-list">
+      <li><b>Be respectful.</b> Disagree with ideas, never attack people.</li>
+      <li><b>No harassment or bullying.</b> That includes repeated unwanted messages.</li>
+      <li><b>Keep it appropriate.</b> Profile photos and messages should be fine to show anyone.</li>
+      <li><b>No spam or scams.</b> Don&rsquo;t sell, recruit for schemes or ask for money.</li>
+      <li><b>Protect privacy.</b> Don&rsquo;t share other people&rsquo;s personal details or private chats.</li>
+      <li><b>Be yourself.</b> Don&rsquo;t pretend to be someone else.</li>
+      <li><b>Say something.</b> If anything feels off, report it. You won&rsquo;t get in trouble for reporting in good faith.</li>
+    </ul>
+    <p class="pv-meta">Breaking these can lead to content being removed or an account being suspended.</p>
   </div>
 </div>
 <script>
@@ -2108,6 +2148,15 @@
       },
     });
     const data = await response.json().catch(() => ({}));
+    if (response.status === 403 && data.suspended) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      if (typeof stopMessagePolling === 'function') stopMessagePolling();
+      document.getElementById('portalScreen').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      showError('loginError', data.error);
+      throw new Error(data.error);
+    }
     if (!response.ok) {
       throw new Error(data.error || `Request failed (${response.status})`);
     }
@@ -2940,8 +2989,11 @@
       <div style="min-width:0;">
         <div class="chat-head-name">${escapeHtml(t.label)}</div>
         <div class="chat-head-status${p && p.online ? ' online' : ''}">${t.type === 'pod' ? escapeHtml(t.sub) : escapeHtml((p && p.text) || 'Direct message')}</div>
-      </div>`;
+      </div>
+      ${t.type === 'dm' ? '<button type="button" class="chat-report" id="chatReportBtn">Report</button>' : ''}`;
     h.querySelector('.chat-back').addEventListener('click', () => document.getElementById('chatShell').classList.remove('show-thread'));
+    const rb = h.querySelector('#chatReportBtn');
+    if (rb) rb.addEventListener('click', () => openReport(t.id, t.label, 'messages'));
   }
 
   function selectThread(key, focus) {
@@ -3791,6 +3843,65 @@
     }
   });
 
+  // REPORTING: anyone can report a profile or a chat. Admins see the report
+  // with a snapshot of the evidence; the reported person isn't told who.
+  const REPORT_REASONS = [
+    ['harassment', 'Harassment or bullying', 'Unwanted, hurtful or threatening behaviour'],
+    ['inappropriate', 'Inappropriate photo or content', 'Something that shouldn\'t be in the hub'],
+    ['spam', 'Spam or scam', 'Selling, schemes or asking for money'],
+    ['impersonation', 'Pretending to be someone else', ''],
+    ['safety', 'I\'m worried about someone\'s safety', ''],
+    ['other', 'Something else', ''],
+  ];
+  function openOverlay(id) {
+    const ov = document.getElementById(id);
+    ov.classList.remove('hidden'); ov.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeOverlay(id) {
+    const ov = document.getElementById(id);
+    ov.classList.add('hidden'); ov.setAttribute('aria-hidden', 'true');
+    if (document.querySelectorAll('.pv-overlay:not(.hidden)').length === 0) document.body.style.overflow = '';
+  }
+  document.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-close-overlay]');
+    if (c) closeOverlay(c.dataset.closeOverlay);
+    if (e.target.classList && e.target.classList.contains('pv-overlay') && e.target.id !== 'profileOverlay') closeOverlay(e.target.id);
+    if (e.target.closest('[data-open-guidelines]')) openOverlay('guidelinesOverlay');
+  });
+  function openReport(userId, name, kind) {
+    const body = document.getElementById('reportBody');
+    body.innerHTML = `
+      <h2 class="pv-name" id="reportTitle">Report ${escapeHtml(name)}</h2>
+      <p class="pv-meta" style="margin-top:6px;">${kind === 'messages' ? 'We\'ll include your recent messages with them so an admin can see what happened.' : 'Tell us what\'s wrong with this profile.'}</p>
+      <form id="reportForm">
+        <div class="rp-reasons">
+          ${REPORT_REASONS.map(([v, label, hint]) => `<label class="rp-reason"><input type="radio" name="reportReason" value="${v}" required><span>${escapeHtml(label)}${hint ? `<small>${escapeHtml(hint)}</small>` : ''}</span></label>`).join('')}
+        </div>
+        <textarea id="reportDetails" maxlength="1000" placeholder="Anything else we should know? (optional)"></textarea>
+        <div class="dir-actions" style="margin-top:16px;">
+          <button type="submit" class="btn-pill" style="width:auto; padding:12px 26px;">Send report</button>
+          <span class="dir-note" id="reportNote"></span>
+        </div>
+        <p class="rp-foot">An admin will review this. ${escapeHtml(name)} won&rsquo;t be told who reported them. If someone is in danger, contact a trusted adult or local emergency services first. <button type="button" class="rp-link" data-open-guidelines>Community guidelines</button></p>
+      </form>`;
+    openOverlay('reportOverlay');
+    document.getElementById('reportForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const reason = (document.querySelector('input[name="reportReason"]:checked') || {}).value;
+      const note = document.getElementById('reportNote');
+      note.textContent = 'Sending…';
+      try {
+        await apiFetch('/v1/reports', { method: 'POST', body: JSON.stringify({ targetUserId: userId, kind, reason, details: document.getElementById('reportDetails').value }) });
+        body.innerHTML = `<h2 class="pv-name">Thanks for telling us</h2>
+          <p class="pv-bio">An admin will look at this. ${escapeHtml(name)} won&rsquo;t know it was you. You can keep using the hub as normal.</p>
+          <div class="pv-actions"><button type="button" class="btn-pill" style="width:auto; padding:11px 22px;" data-close-overlay="reportOverlay">Done</button></div>`;
+      } catch (err) {
+        note.textContent = err.message || 'Could not send that report.';
+      }
+    });
+  }
+
   // PROFILE VIEW (overlay): who someone is, plus activity the hub recorded.
   const MILESTONE_SHORT = { validated_problem: 'Validated a problem', talked_to_users: 'Talked to users', first_prototype: 'First prototype', completed_resource: 'Learned something', shipped: 'Shipped something', other: 'Milestone' };
   function closeProfile() {
@@ -3844,10 +3955,13 @@
         <div class="pv-actions">
           ${data.isSelf
             ? '<button type="button" class="btn-pill" style="width:auto; padding:11px 22px;" id="pvEditSelf">Edit profile</button>'
-            : `<button type="button" class="btn-pill" style="width:auto; padding:11px 22px;" id="pvConnect" data-user-id="${escapeHtml(u.id)}" data-name="${escapeHtml(u.first_name || '')}">Connect</button>`}
+            : `<button type="button" class="btn-pill" style="width:auto; padding:11px 22px;" id="pvConnect" data-user-id="${escapeHtml(u.id)}" data-name="${escapeHtml(u.first_name || '')}">Connect</button>
+               <button type="button" class="pv-report" id="pvReport">Report profile</button>`}
         </div>`;
       const c = document.getElementById('pvConnect');
       if (c) c.addEventListener('click', () => connectToUser(c.dataset.userId, c.dataset.name, c));
+      const rp = document.getElementById('pvReport');
+      if (rp) rp.addEventListener('click', () => openReport(u.id, `${u.first_name || ''} ${u.last_name || ''}`.trim() || 'this member', 'profile'));
       const ed = document.getElementById('pvEditSelf');
       if (ed) ed.addEventListener('click', () => {
         closeProfile();
@@ -3862,7 +3976,13 @@
   }
   document.getElementById('profileOverlayClose').addEventListener('click', closeProfile);
   document.getElementById('profileOverlay').addEventListener('click', (e) => { if (e.target.id === 'profileOverlay') closeProfile(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('profileOverlay').classList.contains('hidden')) closeProfile(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    for (const id of ['guidelinesOverlay', 'reportOverlay']) {
+      if (!document.getElementById(id).classList.contains('hidden')) { closeOverlay(id); return; }
+    }
+    if (!document.getElementById('profileOverlay').classList.contains('hidden')) closeProfile();
+  });
 
   async function loadConnectionRequests() {
     const container = document.getElementById('connectionRequests');

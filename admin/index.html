@@ -120,6 +120,24 @@
   .btn-sm { padding: 7px 14px; font-size: 12.5px; }
   .btn-block { width: 100%; }
 
+  .nav-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #DC2626; color: #fff; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+  .rep-card { border: 1px solid var(--border-subtle); border-radius: 12px; padding: 18px; margin-top: 14px; }
+  .rep-card.closed { opacity: 0.7; }
+  .rep-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; }
+  .rep-who { font-size: 16px; font-weight: 800; }
+  .rep-tag { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--bg-elevated, #F1F3F2); color: var(--text-secondary); }
+  .rep-tag.reason { background: rgba(220,38,38,0.1); color: #B91C1C; }
+  .rep-tag.susp { background: #B91C1C; color: #fff; }
+  .rep-meta { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+  .rep-details { font-size: 14.5px; margin-top: 10px; line-height: 1.5; }
+  .rep-evidence { margin-top: 12px; background: var(--bg-page, #F9FAFB); border-radius: 10px; padding: 12px 14px; font-size: 14px; max-height: 260px; overflow-y: auto; }
+  .rep-evidence .msg { padding: 4px 0; }
+  .rep-evidence .msg b { font-weight: 800; }
+  .rep-evidence .msg.reported b { color: #B91C1C; }
+  .rep-evidence img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+  .rep-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .btn-danger { background: #B91C1C; color: #fff; border: none; }
+  .btn-danger:hover { background: #991B1B; }
   .alert { border-radius: 9px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; }
   .alert-error { background: var(--error-bg); color: var(--error-text); border: 1px solid var(--error-border); }
   .alert-success { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); }
@@ -291,6 +309,10 @@
       <button type="button" class="nav-item" data-view="members">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
         Members
+      </button>
+      <button type="button" class="nav-item" data-view="reports">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+        Reports <span class="nav-badge hidden" id="reportsNavBadge"></span>
       </button>
       <button type="button" class="nav-item" data-view="announcements">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a2 2 0 11-3.2 2.4"/></svg>
@@ -629,6 +651,30 @@
       </div>
 
       <!-- PODS -->
+      <div id="view-reports" class="view hidden">
+        <div class="view-head">
+          <h1>Reports</h1>
+          <p class="view-sub">Profiles and chats members have reported. Each report keeps a snapshot of what was reported. Reporters stay anonymous to the person they reported.</p>
+        </div>
+        <div class="card">
+          <div class="inline-form" style="align-items:flex-end; margin-bottom:12px;">
+            <div class="field" style="max-width:320px;"><label>Chapter</label><select id="reportsChapterSelect"></select></div>
+            <div class="field" style="max-width:200px;"><label>Show</label>
+              <select id="reportsStatusSelect"><option value="open">Open reports</option><option value="all">All reports</option></select></div>
+          </div>
+          <div id="reportsAlert"></div>
+          <div id="reportsList"></div>
+        </div>
+        <div class="card">
+          <h2>Suspended members</h2>
+          <div class="sub">Suspended members can't sign in or use the hub, and are hidden from the Directory.</div>
+          <table>
+            <thead><tr><th>Member</th><th>Reason</th><th>Suspended</th><th></th></tr></thead>
+            <tbody id="suspendedTableBody"><tr class="empty-row"><td colspan="4">Select a chapter above.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
       <div id="view-pods" class="view hidden">
         <div class="view-head">
           <h1>Pods</h1>
@@ -986,12 +1032,14 @@
     document.getElementById('cohortChapterSelect').innerHTML = options;
     document.getElementById('resourcesChapterSelect').innerHTML = options;
     document.getElementById('podsChapterSelect').innerHTML = options;
+    document.getElementById('reportsChapterSelect').innerHTML = options;
     document.getElementById('spotlightsChapterSelect').innerHTML = options;
     document.getElementById('membersChapterSelect').innerHTML = options;
     document.getElementById('announcementsChapterSelect').innerHTML = options;
     if (chapters.length) loadCohorts(chapters[0].id);
     if (chapters.length) loadResources(chapters[0].id);
     if (chapters.length) loadPods(chapters[0].id);
+    if (chapters.length) loadReports(chapters[0].id);
     if (chapters.length) loadSpotlights(chapters[0].id);
     if (chapters.length) loadMembers(chapters[0].id);
     if (chapters.length) loadAnnouncements(chapters[0].id);
@@ -1601,6 +1649,118 @@
 
   // PODS
   let currentPodId = null;
+
+  // REPORTS + MODERATION
+  const REPORT_REASON_LABEL = { harassment: 'Harassment or bullying', inappropriate: 'Inappropriate photo or content', spam: 'Spam or scam', impersonation: 'Impersonation', safety: 'Safety concern', other: 'Something else' };
+  document.getElementById('reportsChapterSelect').addEventListener('change', (e) => { if (e.target.value) loadReports(e.target.value); });
+  document.getElementById('reportsStatusSelect').addEventListener('change', () => {
+    const c = document.getElementById('reportsChapterSelect').value; if (c) loadReports(c);
+  });
+  function evidenceHtml(r) {
+    const ev = r.evidence || {};
+    if (ev.messages) {
+      if (!ev.messages.length) return '<div class="rep-evidence">No messages between them yet.</div>';
+      return `<div class="rep-evidence">${ev.messages.map(m => `<div class="msg ${m.from}"><b>${m.from === 'reported' ? escapeHtml(r.target_first) : escapeHtml(r.reporter_first || 'Reporter')}:</b> ${escapeHtml(m.body)} <span style="color:var(--text-secondary); font-size:12px;">${new Date(m.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span></div>`).join('')}</div>`;
+    }
+    if (ev.profile) {
+      const p = ev.profile;
+      return `<div class="rep-evidence">
+        ${p.profile_image_url ? `<img src="${escapeHtml(p.profile_image_url)}" alt="Reported photo"><br>` : ''}
+        ${p.bio ? `<div><b>Bio:</b> ${escapeHtml(p.bio)}</div>` : ''}
+        ${p.what_building ? `<div><b>Building:</b> ${escapeHtml(p.what_building)}</div>` : ''}
+        ${p.looking_for ? `<div><b>Looking for:</b> ${escapeHtml(p.looking_for)}</div>` : ''}
+        ${(!p.profile_image_url && !p.bio && !p.what_building && !p.looking_for) ? 'Profile was empty when reported.' : ''}
+      </div>`;
+    }
+    return '';
+  }
+  async function loadReports(chapterId) {
+    const list = document.getElementById('reportsList');
+    const status = document.getElementById('reportsStatusSelect').value;
+    list.innerHTML = skeletonHTML(3);
+    document.getElementById('reportsAlert').innerHTML = '';
+    try {
+      const { data } = await apiFetch(`/v1/reports?chapterId=${encodeURIComponent(chapterId)}&status=${status}`);
+      const badge = document.getElementById('reportsNavBadge');
+      const openCount = data.filter(r => r.status === 'open').length;
+      badge.textContent = openCount; badge.classList.toggle('hidden', !openCount);
+      list.innerHTML = data.length ? data.map(r => `
+        <div class="rep-card${r.status !== 'open' ? ' closed' : ''}">
+          <div class="rep-head">
+            <span class="rep-who">${escapeHtml(r.target_first)} ${escapeHtml(r.target_last)}</span>
+            <span class="rep-tag reason">${escapeHtml(REPORT_REASON_LABEL[r.reason] || r.reason)}</span>
+            <span class="rep-tag">${r.kind === 'messages' ? 'Chat' : 'Profile'}</span>
+            ${r.target_report_count > 1 ? `<span class="rep-tag">${r.target_report_count} reports in total</span>` : ''}
+            ${r.target_suspended_at ? '<span class="rep-tag susp">Suspended</span>' : ''}
+            ${r.status !== 'open' ? `<span class="rep-tag">${escapeHtml(r.status)}</span>` : ''}
+          </div>
+          <div class="rep-meta">Reported by ${escapeHtml(r.reporter_first || 'a former member')} ${escapeHtml(r.reporter_last || '')} &middot; ${new Date(r.created_at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${r.admin_note ? ` &middot; Note: ${escapeHtml(r.admin_note)}` : ''}</div>
+          ${r.details ? `<div class="rep-details">&ldquo;${escapeHtml(r.details)}&rdquo;</div>` : ''}
+          ${evidenceHtml(r)}
+          <div class="rep-actions">
+            ${r.status === 'open' ? `
+              <button class="btn btn-sm" data-rep-act="resolve" data-id="${r.id}">Mark resolved</button>
+              <button class="btn btn-outline btn-sm" data-rep-act="dismiss" data-id="${r.id}">Dismiss</button>` : ''}
+            ${r.kind === 'profile' ? `
+              <button class="btn btn-outline btn-sm" data-rep-act="remove-photo" data-user="${r.target_id}" data-report="${r.id}">Remove photo</button>
+              <button class="btn btn-outline btn-sm" data-rep-act="clear-profile" data-user="${r.target_id}" data-report="${r.id}">Clear profile text</button>` : ''}
+            ${r.target_suspended_at
+              ? `<button class="btn btn-outline btn-sm" data-rep-act="unsuspend" data-user="${r.target_id}" data-report="${r.id}">Unsuspend</button>`
+              : `<button class="btn btn-danger btn-sm" data-rep-act="suspend" data-user="${r.target_id}" data-report="${r.id}">Suspend account</button>`}
+          </div>
+        </div>`).join('') : `<div class="rep-meta" style="padding:10px 0;">${status === 'open' ? 'No open reports. Good news.' : 'No reports yet.'}</div>`;
+      list.querySelectorAll('[data-rep-act]').forEach(b => b.addEventListener('click', () => moderate(b)));
+    } catch (error) {
+      list.innerHTML = `<div class="alert alert-error">${escapeHtml(error.message)}</div>`;
+    }
+    loadSuspended(chapterId);
+  }
+  async function moderate(btn) {
+    const act = btn.dataset.repAct;
+    const prompts = {
+      resolve: 'Optional note: what did you do? (only admins see this)',
+      dismiss: 'Optional note: why are you dismissing this?',
+      suspend: 'Reason for suspending (only admins see this):',
+    };
+    const confirms = {
+      'remove-photo': 'Remove this member\'s profile photo?',
+      'clear-profile': 'Clear this member\'s bio, project and links?',
+      unsuspend: 'Let this member use the hub again?',
+    };
+    let note = '';
+    if (prompts[act]) { const v = prompt(prompts[act]); if (v === null) return; note = v; }
+    if (act === 'suspend' && !confirm('Suspend this account? They will be signed out and blocked from the hub until unsuspended.')) return;
+    if (confirms[act] && !confirm(confirms[act])) return;
+    btn.disabled = true;
+    try {
+      const body = (act === 'resolve' || act === 'dismiss')
+        ? { action: act, id: btn.dataset.id, note }
+        : { action: act, userId: btn.dataset.user, reportId: btn.dataset.report || null, note };
+      await apiFetch('/v1/reports', { method: 'POST', body: JSON.stringify(body) });
+      document.getElementById('reportsAlert').innerHTML = '<div class="alert alert-success">Done.</div>';
+      loadReports(document.getElementById('reportsChapterSelect').value);
+    } catch (error) {
+      document.getElementById('reportsAlert').innerHTML = `<div class="alert alert-error">${escapeHtml(error.message)}</div>`;
+      btn.disabled = false;
+    }
+  }
+  async function loadSuspended(chapterId) {
+    const body = document.getElementById('suspendedTableBody');
+    body.innerHTML = skeletonRowHTML(4, 1);
+    try {
+      const { data } = await apiFetch(`/v1/reports?chapterId=${encodeURIComponent(chapterId)}&suspended=1`);
+      body.innerHTML = data.length ? data.map(u => `
+        <tr>
+          <td>${escapeHtml(u.first_name)} ${escapeHtml(u.last_name)}<div style="font-size:12px; color:var(--text-secondary);">${escapeHtml(u.email)}</div></td>
+          <td>${escapeHtml(u.suspended_reason || '—')}</td>
+          <td>${new Date(u.suspended_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}${u.by_first ? `<div style="font-size:12px; color:var(--text-secondary);">by ${escapeHtml(u.by_first)}</div>` : ''}</td>
+          <td><button class="btn btn-outline btn-sm" data-rep-act="unsuspend" data-user="${u.id}">Unsuspend</button></td>
+        </tr>`).join('') : '<tr class="empty-row"><td colspan="4">No suspended members.</td></tr>';
+      body.querySelectorAll('[data-rep-act]').forEach(b => b.addEventListener('click', () => moderate(b)));
+    } catch (error) {
+      body.innerHTML = `<tr class="empty-row"><td colspan="4">${escapeHtml(error.message)}</td></tr>`;
+    }
+  }
 
   document.getElementById('podsChapterSelect').addEventListener('change', (e) => {
     if (e.target.value) loadPods(e.target.value);

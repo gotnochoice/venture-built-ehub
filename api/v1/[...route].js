@@ -39,6 +39,10 @@ const messages = require('../../lib/ehub/messages');
 const learn = require('../../lib/ehub/learn');
 const investors = require('../../lib/ehub/investors');
 const problems = require('../../lib/ehub/problems');
+const reports = require('../../lib/ehub/reports');
+const { verifyToken } = require('../../lib/auth');
+const { getPool } = require('../../lib/db');
+const { isSuspended, SUSPENDED_MESSAGE } = require('../../lib/ehub/suspension');
 
 // Storage guard: nothing a member types should be huge. Caps every string
 // field in a JSON body (and list sizes) before any handler touches the
@@ -58,7 +62,7 @@ const resourceHandlers = {
   assignments, submissions, profile, directory, connections, reviews,
   ventures, attendance, resources: resourceLibrary,
   'builder-log': builderLog, leaderboard, spotlights, pods,
-  members, announcements, messages, learn, investors, problems,
+  members, announcements, messages, learn, investors, problems, reports,
 };
 
 module.exports = async (req, res) => {
@@ -66,6 +70,12 @@ module.exports = async (req, res) => {
 
   if (req.body && oversized(req.body)) {
     return respondError(res, 413, 'That is too long. Please shorten it and try again.');
+  }
+
+  // Suspended accounts can't use the API at all, whatever their token says.
+  const tokenUser = verifyToken(req);
+  if (tokenUser && await isSuspended(getPool(), tokenUser.id)) {
+    return res.status(403).json({ error: SUSPENDED_MESSAGE, suspended: true });
   }
 
   // Parsed straight from req.url rather than relying on Vercel's

@@ -1,4 +1,6 @@
 const { put } = require('@vercel/blob');
+const { getPool } = require('../lib/db');
+const { isSuspended, SUSPENDED_MESSAGE } = require('../lib/ehub/suspension');
 const { respondError, respondSuccess, applyCors, verifyToken } = require('../lib/auth');
 
 const MAX_SIZE_BYTES = 4 * 1024 * 1024; // 4MB - stays under Vercel's serverless request body limit
@@ -14,6 +16,9 @@ module.exports = async (req, res) => {
   // who found the URL could fill the blob store with PDFs.
   if (!verifyToken(req)) {
     return respondError(res, 401, 'Please sign in to upload files.');
+  }
+  if (await isSuspended(getPool(), verifyToken(req).id)) {
+    return res.status(403).json({ error: SUSPENDED_MESSAGE, suspended: true });
   }
 
   try {
