@@ -537,6 +537,30 @@
   .chat-report:hover { color: var(--error-text); }
   .gl-list { margin: 18px 0 14px 18px; display: flex; flex-direction: column; gap: 10px; font-size: 15.5px; line-height: 1.5; }
 
+  /* Projects */
+  .dir-projects { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-subtle); font-size: 15px; }
+  .dir-projects .lbl { font-weight: 700; margin-right: 4px; }
+  .pj-chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--bg-page); font-family: inherit; font-size: 14px; color: var(--text-primary); cursor: pointer; }
+  .pj-chip:hover { border-color: var(--color-bright); }
+  .pj-chip.hidden-flag { border-style: dashed; color: var(--text-secondary); }
+  .pj-cover { aspect-ratio: 16 / 9; border-radius: 12px; background: linear-gradient(135deg, #04140E, #0F3D2E); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.55); font-size: 14px; overflow: hidden; }
+  .pj-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pj-add-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .pj-add-row .dir-select { flex: 1 1 180px; }
+  .pj-team-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border-subtle); }
+  .pj-team-row .avatar { width: 38px; height: 38px; font-size: 13px; flex-shrink: 0; }
+  .pj-team-row .who { flex: 1; min-width: 0; font-size: 15px; }
+  .pj-team-row .who small { display: block; color: var(--text-secondary); font-size: 13px; }
+  .pj-stage { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(62,189,121,0.14); color: var(--color-forest); }
+  [data-theme="dark"] .pj-stage { color: var(--color-bright-light); }
+  .pj-card { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px; border: 1px solid var(--border-subtle); border-radius: 12px; cursor: pointer; background: var(--bg-card); text-align: left; width: 100%; font-family: inherit; color: var(--text-primary); }
+  .pj-card + .pj-card { margin-top: 8px; }
+  .pj-card:hover { border-color: var(--color-bright); }
+  .pj-card .pj-cover { aspect-ratio: 4 / 3; border-radius: 8px; font-size: 0; }
+  .pj-card b { display: block; font-size: 16px; }
+  .pj-card small { display: block; font-size: 13.5px; color: var(--text-secondary); margin-top: 2px; }
+  .pj-hidden-note { font-size: 13.5px; color: var(--error-text); margin-top: 8px; }
+
   /* Member Directory */
   .dir-me { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 20px 24px; margin-bottom: 32px; }
   .dir-me-row { display: flex; align-items: center; gap: 16px; }
@@ -1657,6 +1681,7 @@
                 <button type="button" class="dir-link" id="dirMeToggle" aria-expanded="false">Edit profile</button>
               </div>
             </div>
+            <div class="dir-projects" id="dirMyProjects"></div>
             <form id="profileForm" class="dir-form hidden">
               <p class="pf-note">Everything here is optional. Fill in what you like and come back to the rest any time.</p>
 
@@ -2018,6 +2043,62 @@
       <li><b>Say something.</b> If anything feels off, report it. You won&rsquo;t get in trouble for reporting in good faith.</li>
     </ul>
     <p class="pv-meta">Breaking these can lead to content being removed or an account being suspended.</p>
+  </div>
+</div>
+<div class="pv-overlay hidden" id="projectOverlay" aria-hidden="true">
+  <div class="pv-panel" role="dialog" aria-modal="true" aria-label="Project">
+    <button type="button" class="pv-close" data-close-overlay="projectOverlay" aria-label="Close">&times;</button>
+    <div id="projectBody"></div>
+  </div>
+</div>
+<div class="pv-overlay hidden" id="projectEditOverlay" aria-hidden="true">
+  <div class="pv-panel" role="dialog" aria-modal="true" aria-labelledby="projectEditTitle">
+    <button type="button" class="pv-close" data-close-overlay="projectEditOverlay" aria-label="Close">&times;</button>
+    <h2 class="pv-name" id="projectEditTitle">Add a project</h2>
+    <p class="pv-meta" style="margin-top:6px;">An idea, an experiment, a side project or a startup. Only the name is required.</p>
+    <form id="projectForm" style="margin-top:18px;">
+      <div class="pj-cover" id="pjCoverPreview"><span>Optional cover image</span></div>
+      <div style="margin:8px 0 4px;">
+        <label class="dir-link pf-photo-btn">Upload image<input type="file" id="pjCoverInput" accept="image/*" hidden></label>
+        <button type="button" class="dir-link pf-photo-remove hidden" id="pjCoverRemove">Remove</button>
+        <span class="pf-hint" id="pjCoverNote" style="margin-left:10px;"></span>
+      </div>
+      <div class="dir-grid" style="margin-top:14px;">
+        <label class="dir-field dir-span-all"><span>Project name</span><input type="text" id="pjName" maxlength="120" required placeholder="e.g. Medicare"></label>
+        <label class="dir-field dir-span-all"><span>One-line summary</span><input type="text" id="pjSummary" maxlength="200" placeholder="e.g. Find medicine in stock near campus"></label>
+        <label class="dir-field"><span>Stage</span>
+          <select id="pjStage">
+            <option value="exploring">Exploring a problem</option>
+            <option value="idea">Developing an idea</option>
+            <option value="testing">Testing an idea</option>
+            <option value="prototype">Building a prototype</option>
+            <option value="product">Developing a product</option>
+            <option value="launched">Launched</option>
+          </select></label>
+        <label class="dir-field"><span>Your role</span><input type="text" id="pjRole" maxlength="80" placeholder="e.g. Founder, Designer"></label>
+        <label class="dir-field dir-span-all"><span>The problem</span><textarea id="pjProblem" maxlength="1500" rows="3" placeholder="Who has the problem, and what makes it painful?"></textarea></label>
+        <label class="dir-field dir-span-all"><span>What you&rsquo;re building</span><textarea id="pjBuilding" maxlength="1500" rows="3" placeholder="Your solution or experiment so far. Leave blank if you're still exploring."></textarea></label>
+        <label class="dir-field dir-span-all"><span>Links <small style="font-weight:500; color:var(--text-secondary);">up to 3: demo, deck, website</small></span>
+          <input type="text" id="pjLink1" maxlength="300" placeholder="https://">
+          <input type="text" id="pjLink2" maxlength="300" placeholder="https://" style="margin-top:8px;">
+          <input type="text" id="pjLink3" maxlength="300" placeholder="https://" style="margin-top:8px;"></label>
+      </div>
+      <div id="pjTeamBlock" class="hidden">
+        <div class="pf-section">Team</div>
+        <div id="pjTeamList"></div>
+        <div class="pj-add-row">
+          <select id="pjAddUser" class="dir-select"><option value="">Add a teammate from your connections</option></select>
+          <input type="text" id="pjAddRole" class="dir-select" maxlength="80" placeholder="Their role">
+          <button type="button" class="dir-link" id="pjAddBtn">Add</button>
+        </div>
+      </div>
+      <div class="dir-actions" style="margin-top:22px;">
+        <button type="submit" class="btn-pill" style="width:auto; padding:12px 26px;">Save project</button>
+        <button type="button" class="dir-link" data-close-overlay="projectEditOverlay">Cancel</button>
+        <button type="button" class="dir-link hidden" id="pjDelete" style="margin-left:auto; color:var(--error-text);">Delete project</button>
+        <span id="pjNote" class="dir-note"></span>
+      </div>
+    </form>
   </div>
 </div>
 <script>
@@ -3810,6 +3891,7 @@
       fillProfileForm(null);
     }
     loadConnectionRequests();
+    loadMyProjects();
     fetchAndRenderDirectory();
   }
 
@@ -3869,11 +3951,11 @@
     if (e.target.classList && e.target.classList.contains('pv-overlay') && e.target.id !== 'profileOverlay') closeOverlay(e.target.id);
     if (e.target.closest('[data-open-guidelines]')) openOverlay('guidelinesOverlay');
   });
-  function openReport(userId, name, kind) {
+  function openReport(userId, name, kind, projectId, projectName) {
     const body = document.getElementById('reportBody');
     body.innerHTML = `
-      <h2 class="pv-name" id="reportTitle">Report ${escapeHtml(name)}</h2>
-      <p class="pv-meta" style="margin-top:6px;">${kind === 'messages' ? 'We\'ll include your recent messages with them so an admin can see what happened.' : 'Tell us what\'s wrong with this profile.'}</p>
+      <h2 class="pv-name" id="reportTitle">Report ${escapeHtml(kind === 'project' ? (projectName || 'project') : name)}</h2>
+      <p class="pv-meta" style="margin-top:6px;">${kind === 'messages' ? 'We\'ll include your recent messages with them so an admin can see what happened.' : kind === 'project' ? 'Tell us what\'s wrong with this project.' : 'Tell us what\'s wrong with this profile.'}</p>
       <form id="reportForm">
         <div class="rp-reasons">
           ${REPORT_REASONS.map(([v, label, hint]) => `<label class="rp-reason"><input type="radio" name="reportReason" value="${v}" required><span>${escapeHtml(label)}${hint ? `<small>${escapeHtml(hint)}</small>` : ''}</span></label>`).join('')}
@@ -3892,7 +3974,7 @@
       const note = document.getElementById('reportNote');
       note.textContent = 'Sending…';
       try {
-        await apiFetch('/v1/reports', { method: 'POST', body: JSON.stringify({ targetUserId: userId, kind, reason, details: document.getElementById('reportDetails').value }) });
+        await apiFetch('/v1/reports', { method: 'POST', body: JSON.stringify({ targetUserId: userId, kind, projectId: projectId || undefined, reason, details: document.getElementById('reportDetails').value }) });
         body.innerHTML = `<h2 class="pv-name">Thanks for telling us</h2>
           <p class="pv-bio">An admin will look at this. ${escapeHtml(name)} won&rsquo;t know it was you. You can keep using the hub as normal.</p>
           <div class="pv-actions"><button type="button" class="btn-pill" style="width:auto; padding:11px 22px;" data-close-overlay="reportOverlay">Done</button></div>`;
@@ -3900,6 +3982,199 @@
         note.textContent = err.message || 'Could not send that report.';
       }
     });
+  }
+
+  // PROJECTS: any member can show projects on their profile; teammates
+  // (added from your connections) see them on theirs too.
+  const PROJECT_STAGE_LABEL = { exploring: 'Exploring a problem', idea: 'Developing an idea', testing: 'Testing an idea', prototype: 'Building a prototype', product: 'Developing a product', launched: 'Launched' };
+  let myProjects = [];
+  let editingProject = null;     // null = new
+  let pendingCoverUrl;           // undefined = unchanged, null = removed, string = new
+
+  async function loadMyProjects() {
+    const el = document.getElementById('dirMyProjects');
+    try {
+      const { data } = await apiFetch('/v1/projects?mine=1');
+      myProjects = data;
+      el.innerHTML = `<span class="lbl">Projects</span>${data.map(p => `<button type="button" class="pj-chip${p.hidden_at ? ' hidden-flag' : ''}" data-open-project="${p.id}">${escapeHtml(p.name)}</button>`).join('')}
+        <button type="button" class="dir-link" id="dirAddProject">+ Add a project</button>`;
+      document.getElementById('dirAddProject').addEventListener('click', () => openProjectEditor(null));
+    } catch (e) {
+      el.innerHTML = ''; // projects not switched on yet
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-open-project]');
+    if (b) openProject(b.dataset.openProject);
+  });
+
+  function coverInner(url) { return url ? `<img src="${escapeHtml(url)}" alt="" loading="lazy">` : ''; }
+
+  // Cover: crop to 16:9 and shrink to 1200px wide JPEG on the device.
+  function shrinkCover(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image(); const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const w = img.naturalWidth, h = img.naturalHeight, target = 16 / 9;
+        let sw = w, sh = Math.round(w / target);
+        if (sh > h) { sh = h; sw = Math.round(h * target); }
+        const outW = Math.min(1200, sw), outH = Math.round(outW / target);
+        const c = document.createElement('canvas'); c.width = outW; c.height = outH;
+        c.getContext('2d').drawImage(img, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, outW, outH);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.82).split(',')[1]);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file doesn\'t look like an image.')); };
+      img.src = url;
+    });
+  }
+
+  async function openProjectEditor(project) {
+    editingProject = project;
+    pendingCoverUrl = undefined;
+    const p = project || {};
+    const me = (p.team || []).find(m => m.id === currentUser.id);
+    document.getElementById('projectEditTitle').textContent = project ? 'Edit project' : 'Add a project';
+    document.getElementById('pjName').value = p.name || '';
+    document.getElementById('pjSummary').value = p.summary || '';
+    document.getElementById('pjStage').value = p.stage || 'exploring';
+    document.getElementById('pjRole').value = (me && me.role) || (project ? '' : 'Founder');
+    document.getElementById('pjProblem').value = p.problem || '';
+    document.getElementById('pjBuilding').value = p.building || '';
+    [0, 1, 2].forEach(i => { document.getElementById(`pjLink${i + 1}`).value = (p.links || [])[i] || ''; });
+    document.getElementById('pjCoverPreview').innerHTML = p.image_url ? coverInner(p.image_url) : '<span>Optional cover image</span>';
+    document.getElementById('pjCoverRemove').classList.toggle('hidden', !p.image_url);
+    document.getElementById('pjCoverNote').textContent = '';
+    document.getElementById('pjNote').textContent = '';
+    document.getElementById('pjDelete').classList.toggle('hidden', !project);
+    document.getElementById('pjTeamBlock').classList.toggle('hidden', !project);
+    if (project) renderProjectTeam(project);
+    closeOverlay('projectOverlay');
+    openOverlay('projectEditOverlay');
+  }
+
+  async function renderProjectTeam(project) {
+    document.getElementById('pjTeamList').innerHTML = (project.team || []).map(m => `
+      <div class="pj-team-row">
+        <div class="avatar">${avatarInner(m.profile_image_url, m.first_name, m.last_name)}</div>
+        <div class="who">${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}<small>${escapeHtml(m.role || 'Teammate')}${m.id === project.owner_id ? ' · Owner' : ''}</small></div>
+        ${m.id !== project.owner_id ? `<button type="button" class="dir-link" style="color:var(--text-secondary);" data-pj-remove="${m.id}">Remove</button>` : ''}
+      </div>`).join('');
+    document.querySelectorAll('[data-pj-remove]').forEach(b => b.addEventListener('click', async () => {
+      if (!confirm('Remove this teammate from the project?')) return;
+      try {
+        await apiFetch('/v1/projects', { method: 'POST', body: JSON.stringify({ action: 'remove-member', id: project.id, userId: b.dataset.pjRemove }) });
+        const { data } = await apiFetch(`/v1/projects?id=${encodeURIComponent(project.id)}`);
+        editingProject = data; renderProjectTeam(data);
+      } catch (err) { document.getElementById('pjNote').textContent = err.message; }
+    }));
+    const sel = document.getElementById('pjAddUser');
+    sel.innerHTML = '<option value="">Add a teammate from your connections</option>';
+    try {
+      const [{ data: rec }, { data: sent }] = await Promise.all([apiFetch('/v1/connections?box=received'), apiFetch('/v1/connections?box=sent')]);
+      const onTeam = new Set((project.team || []).map(m => m.id));
+      const people = [...rec, ...sent].filter(c => c.status === 'accepted' && !onTeam.has(c.other_user_id));
+      sel.innerHTML += people.map(c => `<option value="${escapeHtml(c.other_user_id)}">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)}</option>`).join('');
+      if (!people.length) sel.innerHTML = '<option value="">Connect with people in the Directory to add them</option>';
+    } catch (e) { /* leave the placeholder */ }
+  }
+  document.getElementById('pjAddBtn').addEventListener('click', async () => {
+    const userId = document.getElementById('pjAddUser').value;
+    if (!userId || !editingProject) return;
+    try {
+      await apiFetch('/v1/projects', { method: 'POST', body: JSON.stringify({ action: 'add-member', id: editingProject.id, userId, role: document.getElementById('pjAddRole').value }) });
+      document.getElementById('pjAddRole').value = '';
+      const { data } = await apiFetch(`/v1/projects?id=${encodeURIComponent(editingProject.id)}`);
+      editingProject = data; renderProjectTeam(data);
+    } catch (err) { document.getElementById('pjNote').textContent = err.message; }
+  });
+  document.getElementById('pjCoverInput').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    const note = document.getElementById('pjCoverNote'); note.textContent = 'Uploading…';
+    try {
+      const dataBase64 = await shrinkCover(file);
+      const { url } = await apiFetch('/upload', { method: 'POST', body: JSON.stringify({ kind: 'project', filename: 'cover.jpg', dataBase64 }) });
+      pendingCoverUrl = url;
+      document.getElementById('pjCoverPreview').innerHTML = coverInner(url);
+      document.getElementById('pjCoverRemove').classList.remove('hidden');
+      note.textContent = 'Save the project to keep it.';
+    } catch (err) { note.textContent = err.message || 'Could not upload that image.'; }
+  });
+  document.getElementById('pjCoverRemove').addEventListener('click', () => {
+    pendingCoverUrl = null;
+    document.getElementById('pjCoverPreview').innerHTML = '<span>Optional cover image</span>';
+    document.getElementById('pjCoverRemove').classList.add('hidden');
+  });
+  document.getElementById('projectForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const note = document.getElementById('pjNote'); note.textContent = 'Saving…';
+    const v = id => document.getElementById(id).value.trim();
+    const body = {
+      name: v('pjName'), summary: v('pjSummary'), stage: v('pjStage'), myRole: v('pjRole'),
+      problem: v('pjProblem'), building: v('pjBuilding'),
+      links: [v('pjLink1'), v('pjLink2'), v('pjLink3')].filter(Boolean),
+    };
+    if (pendingCoverUrl !== undefined) body.imageUrl = pendingCoverUrl || '';
+    try {
+      let id = editingProject && editingProject.id;
+      if (id) await apiFetch('/v1/projects', { method: 'POST', body: JSON.stringify({ action: 'update', id, ...body }) });
+      else ({ id } = await apiFetch('/v1/projects', { method: 'POST', body: JSON.stringify({ action: 'create', ...body }) }));
+      closeOverlay('projectEditOverlay');
+      showToast('Project', 'Saved', body.name);
+      loadMyProjects();
+      openProject(id);
+    } catch (err) { note.textContent = err.message || 'Could not save.'; }
+  });
+  document.getElementById('pjDelete').addEventListener('click', async () => {
+    if (!editingProject || !confirm(`Delete "${editingProject.name}"? This can't be undone.`)) return;
+    try {
+      await apiFetch('/v1/projects', { method: 'POST', body: JSON.stringify({ action: 'delete', id: editingProject.id }) });
+      closeOverlay('projectEditOverlay');
+      loadMyProjects();
+    } catch (err) { document.getElementById('pjNote').textContent = err.message; }
+  });
+
+  async function openProject(id) {
+    const body = document.getElementById('projectBody');
+    body.innerHTML = skeletonHTML(4);
+    openOverlay('projectOverlay');
+    try {
+      const { data: p } = await apiFetch(`/v1/projects?id=${encodeURIComponent(id)}`);
+      const owner = (p.team || []).find(m => m.id === p.owner_id);
+      body.innerHTML = `
+        ${p.image_url ? `<div class="pj-cover" style="margin:-4px 0 18px;">${coverInner(p.image_url)}</div>` : ''}
+        <span class="pj-stage">${escapeHtml(PROJECT_STAGE_LABEL[p.stage] || p.stage)}</span>
+        <h2 class="pv-name" style="margin-top:10px; padding-right:40px;">${escapeHtml(p.name)}</h2>
+        ${p.summary ? `<p class="pv-meta" style="font-size:16.5px;">${escapeHtml(p.summary)}</p>` : ''}
+        ${p.hidden_at ? '<p class="pj-hidden-note">Hidden by an admin after a report. Only your team can see it.</p>' : ''}
+        ${p.problem ? `<div class="pv-block"><div class="pv-label">The problem</div><p class="pv-text">${escapeHtml(p.problem)}</p></div>` : ''}
+        ${p.building ? `<div class="pv-block"><div class="pv-label">What they&rsquo;re building</div><p class="pv-text">${escapeHtml(p.building)}</p></div>` : ''}
+        <div class="pv-block"><div class="pv-label">Team</div>
+          ${(p.team || []).map(m => `<div class="pj-team-row" style="cursor:pointer;" data-open-member="${m.id}">
+            <div class="avatar">${avatarInner(m.profile_image_url, m.first_name, m.last_name)}</div>
+            <div class="who">${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}<small>${escapeHtml(m.role || 'Teammate')}</small></div></div>`).join('')}
+        </div>
+        ${(p.links || []).length ? `<div class="pv-links" style="margin-top:18px;">${p.links.map(l => `<a href="${escapeHtml(l)}" target="_blank" rel="noopener nofollow">${escapeHtml(resourceHost(l) || 'Link')} &rarr;</a>`).join('')}</div>` : ''}
+        <div class="pv-actions">
+          ${p.isOwner ? '<button type="button" class="btn-pill" style="width:auto; padding:11px 22px;" id="pjEditBtn">Edit project</button>' : ''}
+          ${!p.isOwner && p.onTeam ? '<button type="button" class="dir-link" id="pjLeaveBtn" style="color:var(--text-secondary);">Leave project</button>' : ''}
+          ${!p.onTeam ? '<button type="button" class="pv-report" id="pjReportBtn">Report project</button>' : ''}
+        </div>`;
+      body.querySelectorAll('[data-open-member]').forEach(r => r.addEventListener('click', () => { closeOverlay('projectOverlay'); openProfile(r.dataset.openMember); }));
+      const eb = document.getElementById('pjEditBtn'); if (eb) eb.addEventListener('click', () => openProjectEditor(p));
+      const lb = document.getElementById('pjLeaveBtn'); if (lb) lb.addEventListener('click', async () => {
+        if (!confirm('Leave this project? It will disappear from your profile.')) return;
+        try { await apiFetch('/v1/projects', { method: 'POST', body: JSON.stringify({ action: 'remove-member', id: p.id, userId: currentUser.id }) }); closeOverlay('projectOverlay'); loadMyProjects(); }
+        catch (err) { alert(err.message); }
+      });
+      const rb = document.getElementById('pjReportBtn'); if (rb) rb.addEventListener('click', () => {
+        closeOverlay('projectOverlay');
+        openReport(p.owner_id, owner ? `${owner.first_name} ${owner.last_name}` : 'this project', 'project', p.id, p.name);
+      });
+    } catch (err) {
+      body.innerHTML = `<p class="rl-empty" style="color:var(--error-text);">${escapeHtml(err.message)}</p>`;
+    }
   }
 
   // PROFILE VIEW (overlay): who someone is, plus activity the hub recorded.
@@ -3950,6 +4225,13 @@
           </div>
           <div class="pv-source">Recorded by the hub</div>
         </div>
+        ${((data.projects || []).length || data.isSelf) ? `<div class="pv-block"><div class="pv-label">Projects</div>
+          ${(data.projects || []).map(pj => `<button type="button" class="pj-card" data-open-project="${pj.id}">
+            <div class="pj-cover">${coverInner(pj.image_url)}</div>
+            <div><b>${escapeHtml(pj.name)}</b><small>${escapeHtml(PROJECT_STAGE_LABEL[pj.stage] || pj.stage)}${pj.summary ? ` · ${escapeHtml(pj.summary)}` : ''}</small>
+              <small>${(pj.team || []).length} ${(pj.team || []).length === 1 ? 'person' : 'people'}${pj.hidden_at ? ' · Hidden by an admin' : ''}</small></div></button>`).join('')}
+          ${data.isSelf ? '<button type="button" class="dir-link" style="margin-top:10px;" id="pvAddProject">+ Add a project</button>' : ''}
+        </div>` : ''}
         ${a.venture ? `<div class="pv-block"><div class="pv-label">Venture</div><div class="pv-text"><b>${escapeHtml(a.venture.name)}</b>${a.venture.tagline ? ` &mdash; ${escapeHtml(a.venture.tagline)}` : ''}${a.venture.role ? `<div class="pv-source" style="margin-top:2px;">${escapeHtml(a.venture.role)}</div>` : ''}</div></div>` : ''}
         ${(a.recentJourney || []).length ? `<div class="pv-block"><div class="pv-label">Recently</div>${a.recentJourney.map(j => `<div class="pv-entry">${escapeHtml(j.body)}<small>${escapeHtml(MILESTONE_SHORT[j.milestone_type] || '')}${j.milestone_type ? ' · ' : ''}${formatDay(j.created_at)}</small></div>`).join('')}</div>` : ''}
         <div class="pv-actions">
@@ -3962,6 +4244,9 @@
       if (c) c.addEventListener('click', () => connectToUser(c.dataset.userId, c.dataset.name, c));
       const rp = document.getElementById('pvReport');
       if (rp) rp.addEventListener('click', () => openReport(u.id, `${u.first_name || ''} ${u.last_name || ''}`.trim() || 'this member', 'profile'));
+      const ap = document.getElementById('pvAddProject');
+      if (ap) ap.addEventListener('click', () => { closeProfile(); openProjectEditor(null); });
+      body.querySelectorAll('[data-open-project]').forEach(b => b.addEventListener('click', () => closeProfile()));
       const ed = document.getElementById('pvEditSelf');
       if (ed) ed.addEventListener('click', () => {
         closeProfile();
@@ -3978,7 +4263,7 @@
   document.getElementById('profileOverlay').addEventListener('click', (e) => { if (e.target.id === 'profileOverlay') closeProfile(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    for (const id of ['guidelinesOverlay', 'reportOverlay']) {
+    for (const id of ['guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
       if (!document.getElementById(id).classList.contains('hidden')) { closeOverlay(id); return; }
     }
     if (!document.getElementById('profileOverlay').classList.contains('hidden')) closeProfile();

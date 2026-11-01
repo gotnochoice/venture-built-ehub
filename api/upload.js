@@ -33,7 +33,7 @@ module.exports = async (req, res) => {
 
     // Profile photos: the hub shrinks them on the device first, so a real
     // photo is well under this. Checked by magic bytes, not the file name.
-    if (kind === 'avatar') {
+    if (kind === 'avatar' || kind === 'project') {
       if (buffer.length > 800 * 1024) return respondError(res, 400, 'That photo is too large. Please try another.');
       const b = buffer;
       const type = (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) ? 'image/jpeg'
@@ -42,7 +42,8 @@ module.exports = async (req, res) => {
         : null;
       if (!type) return respondError(res, 400, 'Please upload a JPG, PNG or WebP photo.');
       const ext = type.split('/')[1].replace('jpeg', 'jpg');
-      const blob = await put(`avatars/${uploader.id}.${ext}`, buffer, { access: 'public', contentType: type, addRandomSuffix: true });
+      const folder = kind === 'project' ? 'projects' : 'avatars';
+      const blob = await put(`${folder}/${uploader.id}.${ext}`, buffer, { access: 'public', contentType: type, addRandomSuffix: true });
       return respondSuccess(res, 200, { url: blob.url });
     }
 

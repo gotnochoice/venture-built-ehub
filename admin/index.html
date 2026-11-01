@@ -1662,6 +1662,17 @@
       if (!ev.messages.length) return '<div class="rep-evidence">No messages between them yet.</div>';
       return `<div class="rep-evidence">${ev.messages.map(m => `<div class="msg ${m.from}"><b>${m.from === 'reported' ? escapeHtml(r.target_first) : escapeHtml(r.reporter_first || 'Reporter')}:</b> ${escapeHtml(m.body)} <span style="color:var(--text-secondary); font-size:12px;">${new Date(m.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span></div>`).join('')}</div>`;
     }
+    if (ev.project) {
+      const pj = ev.project;
+      return `<div class="rep-evidence">
+        ${pj.image_url ? `<img src="${escapeHtml(pj.image_url)}" alt="Reported cover" style="width:160px; height:90px; border-radius:8px;"><br>` : ''}
+        <div><b>Project:</b> ${escapeHtml(pj.name)}</div>
+        ${pj.summary ? `<div><b>Summary:</b> ${escapeHtml(pj.summary)}</div>` : ''}
+        ${pj.problem ? `<div><b>Problem:</b> ${escapeHtml(pj.problem)}</div>` : ''}
+        ${pj.building ? `<div><b>Building:</b> ${escapeHtml(pj.building)}</div>` : ''}
+        ${(pj.links || []).length ? `<div><b>Links:</b> ${pj.links.map(escapeHtml).join(', ')}</div>` : ''}
+      </div>`;
+    }
     if (ev.profile) {
       const p = ev.profile;
       return `<div class="rep-evidence">
@@ -1689,7 +1700,7 @@
           <div class="rep-head">
             <span class="rep-who">${escapeHtml(r.target_first)} ${escapeHtml(r.target_last)}</span>
             <span class="rep-tag reason">${escapeHtml(REPORT_REASON_LABEL[r.reason] || r.reason)}</span>
-            <span class="rep-tag">${r.kind === 'messages' ? 'Chat' : 'Profile'}</span>
+            <span class="rep-tag">${r.kind === 'messages' ? 'Chat' : r.kind === 'project' ? 'Project' : 'Profile'}</span>
             ${r.target_report_count > 1 ? `<span class="rep-tag">${r.target_report_count} reports in total</span>` : ''}
             ${r.target_suspended_at ? '<span class="rep-tag susp">Suspended</span>' : ''}
             ${r.status !== 'open' ? `<span class="rep-tag">${escapeHtml(r.status)}</span>` : ''}
@@ -1701,6 +1712,9 @@
             ${r.status === 'open' ? `
               <button class="btn btn-sm" data-rep-act="resolve" data-id="${r.id}">Mark resolved</button>
               <button class="btn btn-outline btn-sm" data-rep-act="dismiss" data-id="${r.id}">Dismiss</button>` : ''}
+            ${r.kind === 'project' && r.evidence && r.evidence.project ? `
+              <button class="btn btn-outline btn-sm" data-rep-act="hide-project" data-project="${r.evidence.project.id}" data-id="${r.id}">Hide project</button>
+              <button class="btn btn-outline btn-sm" data-rep-act="unhide-project" data-project="${r.evidence.project.id}" data-id="${r.id}">Unhide</button>` : ''}
             ${r.kind === 'profile' ? `
               <button class="btn btn-outline btn-sm" data-rep-act="remove-photo" data-user="${r.target_id}" data-report="${r.id}">Remove photo</button>
               <button class="btn btn-outline btn-sm" data-rep-act="clear-profile" data-user="${r.target_id}" data-report="${r.id}">Clear profile text</button>` : ''}
@@ -1727,6 +1741,19 @@
       'clear-profile': 'Clear this member\'s bio, project and links?',
       unsuspend: 'Let this member use the hub again?',
     };
+    if (act === 'hide-project' || act === 'unhide-project') {
+      const hide = act === 'hide-project';
+      if (!confirm(hide ? 'Hide this project from everyone except its team?' : 'Show this project again?')) return;
+      btn.disabled = true;
+      try {
+        await apiFetch('/v1/projects', { method: 'POST', body: JSON.stringify({ action: hide ? 'hide' : 'unhide', id: btn.dataset.project }) });
+        document.getElementById('reportsAlert').innerHTML = '<div class="alert alert-success">Done.</div>';
+      } catch (error) {
+        document.getElementById('reportsAlert').innerHTML = `<div class="alert alert-error">${escapeHtml(error.message)}</div>`;
+      }
+      btn.disabled = false;
+      return;
+    }
     let note = '';
     if (prompts[act]) { const v = prompt(prompts[act]); if (v === null) return; note = v; }
     if (act === 'suspend' && !confirm('Suspend this account? They will be signed out and blocked from the hub until unsuspended.')) return;
