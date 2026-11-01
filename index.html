@@ -1033,6 +1033,10 @@
     .up-next .btn-pill { padding: 10px 18px; font-size: 14.5px; width: auto; align-self: flex-start; }
     .session-meta, .up-next-meta { font-size: 13px; }
 
+    .hide-phone { display: none !important; }
+    .journey-row { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .journey-row .select-input, .journey-row .search-input { font-size: 14.5px; padding: 11px 12px; min-width: 0; }
+
     /* Messages */
     .chat-item-name { font-size: 15px; }
     .chat-item-prev { font-size: 13.5px; }
@@ -1467,7 +1471,7 @@
           <div class="page-header">
             <div>
               <h1 class="page-title">Learn</h1>
-              <div class="sub page-sub">Free and self-paced. Work through it in order, and mark each module done as you go.</div>
+              <div class="sub page-sub">Free and self-paced. Mark modules done as you go.</div>
             </div>
           </div>
           <div class="rl-toolbar">
@@ -1518,7 +1522,7 @@
           <div class="page-header">
             <div>
               <h1>My Venture</h1>
-              <div class="sub">Your startup profile, your team, and your pitch deck taking shape.</div>
+              <div class="sub">Your startup, your team, your pitch.</div>
             </div>
           </div>
           <div id="ventureContent"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
@@ -1538,7 +1542,7 @@
               <div class="avatar dir-avatar" id="dirMeAvatar">?</div>
               <div class="dir-me-text">
                 <div class="dir-me-name">Your profile</div>
-                <div class="dir-me-sum" id="dirMeSummary">Tell people what you're building so the right co-builders can find you.</div>
+                <div class="dir-me-sum" id="dirMeSummary">Add what you're building so co-builders can find you.</div>
               </div>
               <button type="button" class="dir-link" id="dirMeToggle" aria-expanded="false">Edit profile</button>
             </div>
@@ -1620,7 +1624,7 @@
           <div class="page-header">
             <div>
               <h1>Events & Sessions</h1>
-              <div class="sub">Every masterclass and webinar in your cohort.</div>
+              <div class="sub">Masterclasses and webinars for your cohort.</div>
             </div>
           </div>
           <div class="filter-row">
@@ -1635,7 +1639,7 @@
           <div class="page-header">
             <div>
               <h1>Attendance</h1>
-              <div class="sub">Check in to a session that's happening now, and see your record of what you've attended.</div>
+              <div class="sub">Check in to live sessions and see your record.</div>
             </div>
           </div>
           <div id="attendanceOpenNow"></div>
@@ -1648,7 +1652,7 @@
           <div class="page-header">
             <div>
               <h1 class="page-title">Resources Library</h1>
-              <div class="sub page-sub">Work through it in order &mdash; each module builds on the one before.</div>
+              <div class="sub page-sub">Work through it in order.</div>
             </div>
           </div>
           <div class="rl-toolbar">
@@ -1671,7 +1675,7 @@
           <div class="page-header">
             <div>
               <h1>Learning Progress</h1>
-              <div class="sub">Your path through the Venture Built curriculum.</div>
+              <div class="sub">How far you are through the curriculum.</div>
             </div>
           </div>
           <div class="progress-track">
@@ -1689,17 +1693,17 @@
           <div class="page-header">
             <div>
               <h1>My Journey</h1>
-              <div class="sub">Your record of what you've built and done, Cohort assignments and self-logged milestones together.</div>
+              <div class="sub">Everything you've built and done, in one place.</div>
             </div>
           </div>
           <div class="surface" style="padding: var(--spacing-lg); margin-bottom: var(--spacing-xl);">
             <h3 style="margin-bottom:4px;">Log what you did</h3>
-            <div class="sub" style="margin-bottom:12px;">No one reviews this - it's your own record, and it's what builds your Leaderboard score.</div>
+            <div class="sub hide-phone" style="margin-bottom:12px;">Your own record. No one reviews it.</div>
             <form id="builderLogForm">
-              <textarea id="builderLogBody" class="search-input" style="margin-bottom:10px; min-height:70px; resize:vertical;" placeholder="What did you do? e.g. Talked to 5 potential users about the problem..." required></textarea>
-              <div class="form-row" style="margin-bottom:10px;">
+              <textarea id="builderLogBody" class="search-input" style="margin-bottom:10px; min-height:70px; resize:vertical;" placeholder="What did you do? e.g. Talked to 5 users" required></textarea>
+              <div class="form-row journey-row" style="margin-bottom:10px;">
                 <select id="builderLogMilestone" class="select-input">
-                  <option value="">Tag a milestone (optional)...</option>
+                  <option value="">Milestone (optional)</option>
                   <option value="validated_problem">Validated a problem</option>
                   <option value="talked_to_users">Talked to users</option>
                   <option value="first_prototype">Built a first prototype</option>
@@ -1708,9 +1712,9 @@
                   <option value="completed_resource">Completed a resource</option>
                   <option value="other">Other</option>
                 </select>
-                <input type="url" id="builderLogEvidence" class="search-input" style="margin-bottom:0;" placeholder="Evidence link (optional)">
+                <input type="url" id="builderLogEvidence" class="search-input" style="margin-bottom:0;" placeholder="Link (optional)">
               </div>
-              <button type="submit" class="btn-pill" style="width:auto; padding:11px 22px;">Post Entry</button>
+              <button type="submit" class="btn-pill" style="width:auto; padding:11px 22px;">Post</button>
               <span id="builderLogNote" style="font-size:12px; color:var(--text-secondary); margin-left:10px;"></span>
             </form>
           </div>
@@ -1722,7 +1726,7 @@
           <div class="page-header">
             <div>
               <h1 id="leaderboardTitle">Leaderboard</h1>
-              <div class="sub">Rolling 90 days, effort only - logged milestones, approved assignments, and attendance. Opt in from the Member Directory to show up here.</div>
+              <div class="sub">Effort over the last 90 days. Opt in from your profile.</div>
             </div>
           </div>
           <div class="surface" id="leaderboardMine" style="margin-bottom: var(--spacing-xl); display:none;"></div>
@@ -1734,7 +1738,7 @@
           <div class="page-header">
             <div>
               <h1>My Pod</h1>
-              <div class="sub">A small group of founders to build alongside, not just browse in the directory.</div>
+              <div class="sub">A small group to build alongside.</div>
             </div>
           </div>
           <div class="surface" id="podContent"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
@@ -1745,7 +1749,7 @@
           <div class="page-header">
             <div>
               <h1 class="page-title">Messages</h1>
-              <div class="sub page-sub">Chat with people you're connected with. Only the two of you can see your messages.</div>
+              <div class="sub page-sub">Private chats with your connections.</div>
             </div>
           </div>
           <div class="chat-shell" id="chatShell">
@@ -1778,7 +1782,7 @@
           <div class="page-header">
             <div>
               <h1>Announcements</h1>
-              <div class="sub">Updates from the Venture Built team.</div>
+              <div class="sub">Updates from the team.</div>
             </div>
           </div>
           <div class="surface" id="announcementsFeed"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
@@ -2192,17 +2196,17 @@
     } else if (membership && assignments.length > 0) {
       nextStepLabel.textContent = 'Your Next Step';
       nextStepTitle.textContent = "You're caught up";
-      nextStepMeta.textContent = 'Every posted assignment is submitted or approved.';
+      nextStepMeta.textContent = 'All caught up.';
       nextStepAction.classList.add('hidden');
     } else if (membership) {
       nextStepLabel.textContent = 'Your Next Step';
       nextStepTitle.textContent = 'No assignments posted yet';
-      nextStepMeta.textContent = 'Check back once your chapter admin adds this week\'s work.';
+      nextStepMeta.textContent = 'This week\'s work isn\'t posted yet.';
       nextStepAction.classList.add('hidden');
     } else {
       nextStepLabel.textContent = 'Get Involved';
       nextStepTitle.textContent = 'Browse upcoming webinars';
-      nextStepMeta.textContent = "You're a community member - cohort assignments unlock once you're admitted.";
+      nextStepMeta.textContent = "Join a cohort to unlock assignments.";
       nextStepAction.textContent = 'Open Events';
       nextStepAction.classList.remove('hidden');
       nextStepAction.onclick = () => document.querySelector('.sidebar-item[data-section="events"]').click();
@@ -2416,25 +2420,25 @@
   const STARTER_PROMPTS = [
     {
       title: 'Validate a problem',
-      body: "Talk to 3 people about something that frustrates them. Log what you heard.",
+      body: "Ask 3 people what frustrates them. Log what you heard.",
       milestoneType: 'validated_problem',
       prefill: 'I talked to 3 people about ',
     },
     {
       title: 'Talk to potential users',
-      body: "Ask 5 people if they'd use what you're thinking of building.",
+      body: "Ask 5 people how they handle the problem today.",
       milestoneType: 'talked_to_users',
       prefill: 'I asked 5 people whether they would use ',
     },
     {
       title: 'Sketch a first version',
-      body: "Doesn't need to be code - a mockup, a doc, or a rough sketch works.",
+      body: "A mockup, a doc or a sketch is enough.",
       milestoneType: 'first_prototype',
       prefill: 'I sketched a first version of ',
     },
     {
       title: 'Learn something new',
-      body: "Not sure where to start? Watch or read one thing from your modules and log what you learned.",
+      body: "Watch or read one thing and log what you learned.",
       milestoneType: 'completed_resource',
       prefill: 'I read ',
     },
@@ -2476,7 +2480,7 @@
 
       if (feed.length === 0) {
         feedEl.innerHTML = `
-          <div class="module-row"><div><h3>Nothing logged yet</h3><p>No idea or product needed - pick one of these to get your first entry started.</p></div></div>
+          <div class="module-row"><div><h3>Nothing logged yet</h3><p>Start with one of these. No idea needed.</p></div></div>
           ${STARTER_PROMPTS.map((p, i) => `
             <div class="module-row starter-prompt-row" data-prompt-index="${i}" style="cursor:pointer;">
               <div class="module-icon locked">${i + 1}</div>
@@ -2564,7 +2568,7 @@
         `;
       } else {
         mineEl.style.display = 'block';
-        mineEl.innerHTML = '<div class="module-row"><div><h3>Not ranked yet</h3><p>Opt in from the Member Directory, then log some entries, to show up here.</p></div></div>';
+        mineEl.innerHTML = '<div class="module-row"><div><h3>Not ranked yet</h3><p>Turn on &ldquo;Show me on the Leaderboard&rdquo; in your profile, then log some entries.</p></div></div>';
       }
 
       if (data.top.length === 0) {
@@ -3455,7 +3459,7 @@
     ].filter(Boolean);
     document.getElementById('dirMeSummary').textContent = bits.length
       ? bits.join(' · ')
-      : "Tell people what you're building so the right co-builders can find you.";
+      : "Add what you're building so co-builders can find you.";
     return bits.length > 0;
   }
   document.getElementById('dirMeToggle').addEventListener('click', () => {
@@ -3673,11 +3677,11 @@
       let data;
       if (membership.data) {
         // Cohort member: full calendar, masterclasses + webinars.
-        subEl.textContent = 'Every masterclass and webinar in your cohort.';
+        subEl.textContent = 'Masterclasses and webinars for your cohort.';
         ({ data } = await apiFetch(`/v1/sessions?cohortId=${encodeURIComponent(membership.data.cohort_id)}`));
       } else if (currentUser.chapterId) {
         // Community member: webinars only, open to the whole chapter.
-        subEl.textContent = 'Upcoming webinars open to the community.';
+        subEl.textContent = 'Webinars open to everyone.';
         ({ data } = await apiFetch(`/v1/sessions?chapterId=${encodeURIComponent(currentUser.chapterId)}&scope=network`));
       } else {
         listEl.innerHTML = '<p style="padding: var(--spacing-lg); color:var(--text-secondary); font-size:13.5px;">Nothing to show yet.</p>';
@@ -4130,7 +4134,7 @@
     if (!list.length) return `<p class="rl-empty">No test matches &ldquo;${escapeHtml(resourcesQuery)}&rdquo;.</p>`;
     const stages = [...new Set(list.map(t => t.stage))];
     return `
-      <p class="rl-tests-intro">The checkpoints between &ldquo;I have an idea&rdquo; and &ldquo;I have evidence.&rdquo; Each module links to the ones you need &mdash; don&rsquo;t move on until you&rsquo;ve passed them.</p>
+      <p class="rl-tests-intro">The checks between an idea and real evidence. Pass them before moving on.</p>
       ${stages.map(stage => `
         <div class="rl-stage">${escapeHtml(stage)}</div>
         <div class="rl-tests">${list.filter(t => t.stage === stage).map(t => `
