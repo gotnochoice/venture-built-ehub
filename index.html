@@ -458,6 +458,22 @@
   .select-input { width: 100%; padding: 12px var(--spacing-lg); border: 1.5px solid var(--border-subtle); border-radius: 10px; font-size: 13.5px; background: var(--bg-card); color: var(--text-primary); }
   .search-input:focus { outline: none; border-color: var(--color-bright); }
 
+  /* Investor Network + Problems to Solve */
+  .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; align-items: start; }
+  .inv-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; }
+  .inv-type { font-size: 12.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-forest); margin-bottom: 6px; }
+  [data-theme="dark"] .inv-type { color: var(--color-bright-light); }
+  .inv-name { font-family: var(--font-display); font-size: 20px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; }
+  .inv-focus { font-size: 15px; color: var(--text-secondary); margin-top: 4px; }
+  .inv-desc { font-size: 15.5px; line-height: 1.6; color: var(--text-primary); margin-top: 12px; }
+  .inv-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+  .inv-link { font-size: 15px; font-weight: 700; color: var(--color-forest); text-decoration: none; white-space: nowrap; }
+  .inv-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+  [data-theme="dark"] .inv-link { color: var(--color-bright-light); }
+  .prob-affected { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-subtle); font-size: 15px; line-height: 1.5; color: var(--text-primary); }
+  .prob-affected b { display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 3px; }
+  .inv-note { margin-top: 28px; font-size: 14px; line-height: 1.6; color: var(--text-secondary); max-width: 70ch; }
+
   /* Member Directory */
   .dir-me { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 20px 24px; margin-bottom: 32px; }
   .dir-me-row { display: flex; align-items: center; gap: 16px; }
@@ -1036,6 +1052,17 @@
     .hide-phone { display: none !important; }
     .journey-row { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
     .journey-row .select-input, .journey-row .search-input { font-size: 14.5px; padding: 11px 12px; min-width: 0; }
+
+    .inv-grid { grid-template-columns: 1fr; gap: 12px; }
+    .inv-card { padding: 16px 18px; }
+    .inv-type { font-size: 11.5px; }
+    .inv-name { font-size: 17.5px; }
+    .inv-focus { font-size: 14px; }
+    .inv-desc { font-size: 14.5px; margin-top: 8px; }
+    .inv-foot { margin-top: 12px; }
+    .inv-link { font-size: 14px; }
+    .prob-affected { font-size: 14px; margin-top: 10px; padding-top: 10px; }
+    .inv-note { font-size: 13px; }
 
     /* Messages */
     .chat-item-name { font-size: 15px; }
@@ -1682,37 +1709,41 @@
         <div id="investorsSection" class="hidden">
           <div class="page-header">
             <div>
-              <h1>Investor Network</h1>
-              <div class="sub">A curated list of funds and angels actively investing in early-stage African startups.</div>
+              <h1 class="page-title">Investor Network</h1>
+              <div class="sub page-sub">Funds and angels backing early-stage African startups.</div>
             </div>
           </div>
-          <div class="filter-row" id="investorsFilterRow">
-            <button class="filter-pill active" data-investor-filter="">All Stages</button>
-            <button class="filter-pill" data-investor-filter="pre-seed">Pre-Seed</button>
-            <button class="filter-pill" data-investor-filter="seed">Seed</button>
-            <button class="filter-pill" data-investor-filter="series-a">Series A</button>
-            <button class="filter-pill" data-investor-filter="angel">Angel</button>
+          <div class="rl-toolbar">
+            <div class="rl-tabs" id="investorsFilterRow" role="tablist">
+              <button class="rl-tab active" data-investor-filter="">All<span class="count" data-inv-count=""></span></button>
+              <button class="rl-tab" data-investor-filter="pre-seed">Pre-seed<span class="count" data-inv-count="pre-seed"></span></button>
+              <button class="rl-tab" data-investor-filter="seed">Seed<span class="count" data-inv-count="seed"></span></button>
+              <button class="rl-tab" data-investor-filter="series-a">Series A<span class="count" data-inv-count="series-a"></span></button>
+              <button class="rl-tab" data-investor-filter="angel">Angels<span class="count" data-inv-count="angel"></span></button>
+            </div>
           </div>
           <div id="investorsGrid"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
-          <p style="margin-top:var(--spacing-xl); font-size:12.5px; color:var(--text-secondary); line-height:1.6;">Researched and updated periodically, not official investor endorsements of Venture Built. Check sizes and focus areas change often &mdash; verify directly with each investor before reaching out.</p>
+          <p class="inv-note">Researched by Venture Built and updated from time to time. Not endorsements. Cheque sizes and focus change often, so check with each investor before reaching out.</p>
         </div>
 
         <!-- PROBLEMS TO SOLVE -->
         <div id="problemsSection" class="hidden">
           <div class="page-header">
             <div>
-              <h1>Problems to Solve</h1>
-              <div class="sub">Real, sourced problems across Africa worth building a startup around.</div>
+              <h1 class="page-title">Problems to Solve</h1>
+              <div class="sub page-sub">Real, sourced problems worth building a startup around.</div>
             </div>
           </div>
-          <div class="filter-row" id="problemsFilterRow">
-            <button class="filter-pill active" data-problem-filter="">All Sectors</button>
-            <button class="filter-pill" data-problem-filter="fintech">Fintech</button>
-            <button class="filter-pill" data-problem-filter="agriculture">Agriculture</button>
-            <button class="filter-pill" data-problem-filter="healthcare">Healthcare</button>
-            <button class="filter-pill" data-problem-filter="education">Education</button>
-            <button class="filter-pill" data-problem-filter="logistics">Logistics</button>
-            <button class="filter-pill" data-problem-filter="energy">Energy</button>
+          <div class="rl-toolbar">
+            <div class="rl-tabs" id="problemsFilterRow" role="tablist">
+              <button class="rl-tab active" data-problem-filter="">All</button>
+              <button class="rl-tab" data-problem-filter="fintech">Fintech</button>
+              <button class="rl-tab" data-problem-filter="agriculture">Agriculture</button>
+              <button class="rl-tab" data-problem-filter="healthcare">Healthcare</button>
+              <button class="rl-tab" data-problem-filter="education">Education</button>
+              <button class="rl-tab" data-problem-filter="logistics">Logistics</button>
+              <button class="rl-tab" data-problem-filter="energy">Energy</button>
+            </div>
           </div>
           <div id="problemsGrid"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
@@ -4548,15 +4579,20 @@
     }
   }
 
+  const INVESTOR_STAGE_LABEL = { 'pre-seed': 'Pre-seed', seed: 'Seed', 'series-a': 'Series A', angel: 'Angel' };
   function investorCardHtml(inv) {
+    const stages = (inv.stages || []).map(st => `<span class="dir-tag">${escapeHtml(INVESTOR_STAGE_LABEL[st] || st)}</span>`).join('');
     return `
-      <div class="resource-card">
-        <div class="resource-badge">${INVESTOR_ICON}</div>
-        <h3>${escapeHtml(inv.name)}</h3>
-        <div class="meta">${escapeHtml(inv.type)} &middot; ${escapeHtml(inv.focus)}</div>
-        <div class="meta" style="margin-bottom:var(--spacing-md);">${escapeHtml(inv.description)}</div>
-        ${inv.url ? `<a class="list-item-action" href="${escapeHtml(inv.url)}" target="_blank" rel="noopener">Read more</a>` : ''}
-      </div>
+      <article class="inv-card">
+        <div class="inv-type">${escapeHtml(inv.type)}</div>
+        <h3 class="inv-name">${escapeHtml(inv.name)}</h3>
+        <div class="inv-focus">${escapeHtml(inv.focus)}</div>
+        <p class="inv-desc">${escapeHtml(inv.description)}</p>
+        <div class="inv-foot">
+          <div class="dir-tags" style="margin-top:0;">${stages}</div>
+          ${inv.url ? `<a class="inv-link" href="${escapeHtml(inv.url)}" target="_blank" rel="noopener">Source &rarr;</a>` : ''}
+        </div>
+      </article>
     `;
   }
 
@@ -4568,10 +4604,14 @@
       ? allInvestors.filter(inv => (inv.stages || []).includes(investorsStageFilter))
       : allInvestors;
     if (filtered.length === 0) {
-      grid.innerHTML = '<p style="color:var(--text-secondary); font-size:13.5px;">No investors match that filter.</p>';
+      grid.innerHTML = '<p class="rl-empty">No investors match that filter.</p>';
       return;
     }
-    grid.innerHTML = `<div class="card-grid">${filtered.map(investorCardHtml).join('')}</div>`;
+    document.querySelectorAll('[data-inv-count]').forEach(el => {
+      const k = el.dataset.invCount;
+      el.textContent = k ? allInvestors.filter(i => (i.stages || []).includes(k)).length : allInvestors.length;
+    });
+    grid.innerHTML = `<div class="inv-grid">${filtered.map(investorCardHtml).join('')}</div>`;
   }
 
   document.querySelectorAll('[data-investor-filter]').forEach(btn => {
@@ -4603,13 +4643,12 @@
 
   function problemCardHtml(p) {
     return `
-      <div class="resource-card">
-        <div class="resource-badge">${PROBLEM_ICON}</div>
-        <h3>${escapeHtml(p.title)}</h3>
-        <div class="meta" style="text-transform:uppercase; font-weight:700; letter-spacing:0.4px; font-size:11px;">${escapeHtml(p.sector)}</div>
-        <div class="meta" style="margin-bottom:var(--spacing-md);">${escapeHtml(p.description)}</div>
-        <div class="meta" style="font-weight:600;">Affected: ${escapeHtml(p.affected)}</div>
-      </div>
+      <article class="inv-card">
+        <div class="inv-type">${escapeHtml(p.sector.charAt(0).toUpperCase() + p.sector.slice(1))}</div>
+        <h3 class="inv-name">${escapeHtml(p.title)}</h3>
+        <p class="inv-desc">${escapeHtml(p.description)}</p>
+        <div class="prob-affected"><b>Who&rsquo;s affected</b>${escapeHtml(p.affected)}</div>
+      </article>
     `;
   }
 
@@ -4619,10 +4658,10 @@
       ? allProblems.filter(p => p.sector === problemsSectorFilter)
       : allProblems;
     if (filtered.length === 0) {
-      grid.innerHTML = '<p style="color:var(--text-secondary); font-size:13.5px;">No problems match that filter.</p>';
+      grid.innerHTML = '<p class="rl-empty">No problems match that filter.</p>';
       return;
     }
-    grid.innerHTML = `<div class="card-grid">${filtered.map(problemCardHtml).join('')}</div>`;
+    grid.innerHTML = `<div class="inv-grid">${filtered.map(problemCardHtml).join('')}</div>`;
   }
 
   document.querySelectorAll('[data-problem-filter]').forEach(btn => {
