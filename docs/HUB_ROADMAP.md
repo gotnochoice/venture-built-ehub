@@ -12,8 +12,8 @@
 | # | Phase | Status |
 |---|-------|--------|
 | 1 | Profile v1: bio, department/level, photo, interests, "what are you looking for", links; profile page with auto activity; interest filter; fields can be cleared | Done (needs backend/profiles_v1.sql) |
-| 2 | Safety basics: report profile/message, admin reports list, suspend account | Next |
-| 3 | Projects: multiple per student (all pathways), stages, team, links | Planned |
+| 2 | Safety basics: report profile/chat, guidelines, admin Reports view, suspend/unsuspend, moderation log | Done (needs backend/safety_v1.sql) |
+| 3 | Projects: multiple per student (all pathways), stages, team, links | Next |
 | 4 | Onboarding checklist + profile completion indicator | Planned |
 | 5 | Opportunity Board | Planned |
 | 6 | My Pod (Club), notification settings, admin analytics, global search | Planned |
