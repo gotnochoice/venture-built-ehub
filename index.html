@@ -760,7 +760,7 @@
     .rl-toggle .rl-ghost { display: none; }
     .rl-toggle .rl-module-title { font-size: 24px; }
     .rl-chev { width: 36px; height: 36px; }
-    .rl-read-type { grid-column: 1 / -1; margin-bottom: -10px; }
+    .rl-read-type { grid-column: 1 / -1; }
     .rl-read-go .host { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -917,6 +917,108 @@
 
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
+  }
+
+  /* ===== Page titles ===== */
+  .page-title { font-size: 32px; }
+  .page-sub { font-size: 17px; margin-top: 6px; }
+
+  /* ===== Phone scale (<= 720px): smaller type, tighter spacing, swipeable video rows ===== */
+  @media (max-width: 720px) {
+    .page-header { margin-bottom: 18px; }
+    .page-title { font-size: 26px; }
+    .page-sub { font-size: 15px; line-height: 1.5; }
+    .rl-toolbar { margin-bottom: 20px; }
+    .rl-tab { font-size: 15px; padding: 10px 0; }
+    .rl-tab .count { font-size: 11.5px; }
+    .rl-search input { font-size: 15px; padding: 10px 12px 10px 34px; }
+
+    /* Learn progress + stage tabs */
+    .rl-progress { margin-bottom: 18px; }
+    .rl-progress-top { gap: 6px; margin-bottom: 10px; }
+    .rl-progress-count { font-size: 14.5px; }
+    .rl-progress-count b { font-size: 24px; }
+    .rl-progress-next { font-size: 14.5px; }
+    .rl-progress .progress-bar-bg { height: 8px; }
+    .rl-stagenav { gap: 14px; margin-bottom: 12px; }
+    .rl-stagebtn { flex: 0 0 124px; padding-top: 10px; border-top-width: 2px; }
+    .rl-stagebtn .sn { font-size: 12px; }
+    .rl-stagebtn .sname { font-size: 16.5px; margin-top: 2px; }
+    .rl-stagebtn .scount { font-size: 13px; }
+    .rl-stage-intro { font-size: 15.5px; margin-bottom: 14px; }
+
+    /* Collapsible module rows */
+    .rl-toggle { padding: 18px 0; gap: 10px; }
+    .rl-toggle .rl-module-title { font-size: 19px; }
+    .rl-toggle .rl-module-desc { font-size: 14.5px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .rl-meta { font-size: 13.5px; margin-top: 6px; }
+    .rl-chev { width: 32px; height: 32px; }
+    .rl-module.acc .rl-module-body { padding-bottom: 26px; }
+
+    /* Videos: swipe sideways instead of stacking full-width */
+    .rl-videos { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; gap: 12px; margin: 0 -16px; padding: 0 16px 6px; scrollbar-width: none; }
+    .rl-videos::-webkit-scrollbar { display: none; }
+    .rl-video { flex: 0 0 76%; scroll-snap-align: start; }
+    .rl-video-media { margin-bottom: 8px; border-radius: 10px; }
+    .rl-play { width: 32px; height: 32px; left: 10px; bottom: 10px; }
+    .rl-video-title { font-size: 15.5px; line-height: 1.35; }
+    .rl-video-meta { font-size: 13.5px; }
+    .rl-videos + .rl-reads { margin-top: 22px; }
+
+    /* Reading rows */
+    .rl-read { padding: 14px 2px; gap: 4px 12px; }
+    .rl-read-type { font-size: 11.5px; }
+    .rl-read-title { margin-top: 2px; }
+    .rl-read-title { font-size: 16px; }
+    .rl-read-desc { font-size: 14px; }
+    .rl-read-go { font-size: 14.5px; }
+    .rl-checkline { font-size: 14.5px; padding: 12px 14px; margin-top: 18px; }
+
+    /* Resources "Start here" + next-stage panel */
+    .rl-hero-body { padding: 18px 18px 20px; }
+    .rl-hero-eyebrow { font-size: 11.5px; margin-bottom: 8px; }
+    .rl-hero-title { font-size: 20px; }
+    .rl-hero-desc { font-size: 14.5px; margin-bottom: 10px; }
+    .rl-hero-cta { font-size: 15px; }
+    .rl-nextstage { padding: 18px; margin-top: 14px; }
+    .rl-nextstage .k { font-size: 12px; }
+    .rl-nextstage .t { font-size: 19px; }
+
+    /* Founder Tests */
+    .rl-tests-intro { font-size: 15.5px; margin-bottom: 20px; }
+    .rl-stage { font-size: 12.5px; margin-top: 28px; }
+    .rl-test { padding: 16px 0; gap: 8px; }
+    .rl-test-name { font-size: 18.5px; }
+    .rl-test-checks { font-size: 14.5px; }
+    .rl-test-col b { font-size: 11.5px; margin-bottom: 3px; }
+    .rl-test-col p { font-size: 15px; }
+
+    /* Learn mark-as-done box */
+    .rl-module-body .learn-complete-box { padding: 16px; }
+    .rl-module-body .learn-complete-label { font-size: 17px; }
+    .rl-module-body .learn-complete-form textarea { font-size: 15px; min-height: 64px !important; }
+
+    /* Directory */
+    .dir-me { padding: 16px; margin-bottom: 22px; }
+    .dir-me-name { font-size: 16px; }
+    .dir-me-sum, .dir-link { font-size: 14.5px; }
+    .dir-avatar { width: 42px; height: 42px; font-size: 14px; }
+    .dir-section-title { font-size: 17px; }
+    .dir-request { padding: 14px; }
+    .dir-request .who { font-size: 15px; }
+    .dir-card { padding: 16px 18px; }
+    .dir-card-top { margin-bottom: 12px; }
+    .dir-card-name { font-size: 16.5px; }
+    .dir-line { font-size: 14.5px; }
+    .dir-search input, .dir-select, .dir-toggle { font-size: 14.5px; }
+    .dir-field input, .dir-field select { font-size: 15px; padding: 11px 12px; }
+
+    /* Messages */
+    .chat-item-name { font-size: 15px; }
+    .chat-item-prev { font-size: 13.5px; }
+    .chat-bubble { font-size: 15px; }
+    .chat-head-name { font-size: 16px; }
+    .chat-head-status { font-size: 13px; }
   }
 </style>
 </head>
@@ -1344,8 +1446,8 @@
         <div id="learnSection" class="hidden">
           <div class="page-header">
             <div>
-              <h1 style="font-size:32px;">Learn</h1>
-              <div class="sub" style="font-size:17px; margin-top:6px;">Free and self-paced. Work through it in order, and mark each module done as you go.</div>
+              <h1 class="page-title">Learn</h1>
+              <div class="sub page-sub">Free and self-paced. Work through it in order, and mark each module done as you go.</div>
             </div>
           </div>
           <div class="rl-toolbar">
@@ -1406,8 +1508,8 @@
         <div id="directorySection" class="hidden">
           <div class="page-header">
             <div>
-              <h1 style="font-size:32px;">Member Directory</h1>
-              <div class="sub" style="font-size:17px; margin-top:6px;">Find co-builders in your chapter.</div>
+              <h1 class="page-title">Member Directory</h1>
+              <div class="sub page-sub">Find co-builders in your chapter.</div>
             </div>
           </div>
 
@@ -1525,8 +1627,8 @@
         <div id="resourcesSection" class="hidden">
           <div class="page-header">
             <div>
-              <h1 style="font-size:32px;">Resources Library</h1>
-              <div class="sub" style="font-size:17px; margin-top:6px;">Work through it in order &mdash; each module builds on the one before.</div>
+              <h1 class="page-title">Resources Library</h1>
+              <div class="sub page-sub">Work through it in order &mdash; each module builds on the one before.</div>
             </div>
           </div>
           <div class="rl-toolbar">
@@ -1622,8 +1724,8 @@
         <div id="messagesSection" class="hidden">
           <div class="page-header">
             <div>
-              <h1 style="font-size:32px;">Messages</h1>
-              <div class="sub" style="font-size:17px; margin-top:6px;">Chat with people you're connected with. Only the two of you can see your messages.</div>
+              <h1 class="page-title">Messages</h1>
+              <div class="sub page-sub">Chat with people you're connected with. Only the two of you can see your messages.</div>
             </div>
           </div>
           <div class="chat-shell" id="chatShell">
