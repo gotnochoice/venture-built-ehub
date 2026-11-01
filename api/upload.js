@@ -17,13 +17,29 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { filename, contentType, dataBase64 } = req.body;
+    const { filename, contentType, dataBase64, kind } = req.body;
+    const uploader = verifyToken(req);
 
     if (!filename || !dataBase64) {
       return respondError(res, 400, 'filename and dataBase64 are required');
     }
 
     const buffer = Buffer.from(dataBase64, 'base64');
+
+    // Profile photos: the hub shrinks them on the device first, so a real
+    // photo is well under this. Checked by magic bytes, not the file name.
+    if (kind === 'avatar') {
+      if (buffer.length > 800 * 1024) return respondError(res, 400, 'That photo is too large. Please try another.');
+      const b = buffer;
+      const type = (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) ? 'image/jpeg'
+        : (b[0] === 0x89 && b.subarray(1, 4).toString('ascii') === 'PNG') ? 'image/png'
+        : (b.subarray(0, 4).toString('ascii') === 'RIFF' && b.subarray(8, 12).toString('ascii') === 'WEBP') ? 'image/webp'
+        : null;
+      if (!type) return respondError(res, 400, 'Please upload a JPG, PNG or WebP photo.');
+      const ext = type.split('/')[1].replace('jpeg', 'jpg');
+      const blob = await put(`avatars/${uploader.id}.${ext}`, buffer, { access: 'public', contentType: type, addRandomSuffix: true });
+      return respondSuccess(res, 200, { url: blob.url });
+    }
 
     if (buffer.length > MAX_SIZE_BYTES) {
       return respondError(res, 400, 'File is too large. Please upload a file under 4MB.');

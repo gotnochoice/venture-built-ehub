@@ -474,6 +474,52 @@
   .prob-affected b { display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 3px; }
   .inv-note { margin-top: 28px; font-size: 14px; line-height: 1.6; color: var(--text-secondary); max-width: 70ch; }
 
+  /* Profile editor + profile view */
+  .pf-note { font-size: 15px; color: var(--text-secondary); background: rgba(62,189,121,0.07); border-radius: 10px; padding: 12px 14px; margin-bottom: 20px; }
+  .pf-section { font-family: var(--font-display); font-size: 17px; font-weight: 700; margin: 26px 0 12px; }
+  .pf-section span { font-family: var(--font-family); font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 6px; }
+  .pf-hint { font-size: 13.5px; color: var(--text-secondary); margin-top: 4px; }
+  .pf-photo-row { display: flex; align-items: center; gap: 18px; }
+  .pf-photo { width: 76px; height: 76px; font-size: 24px; overflow: hidden; flex-shrink: 0; }
+  .pf-photo-btn { cursor: pointer; }
+  .pf-photo-remove { margin-left: 16px; color: var(--text-secondary) !important; }
+  .av-img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+  .avatar { overflow: hidden; }
+  .pf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pf-chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--bg-card); color: var(--text-primary); font-family: inherit; font-size: 14.5px; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+  .pf-chip:hover { border-color: var(--text-secondary); }
+  .pf-chip.on { background: rgba(62,189,121,0.14); border-color: var(--color-bright); color: var(--color-forest); font-weight: 600; }
+  [data-theme="dark"] .pf-chip.on { color: var(--color-bright-light); }
+  .dir-span-all { grid-column: 1 / -1; }
+  .dir-span-2 { grid-column: auto; }
+  .dir-field textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 10px; font-size: 15.5px; background: var(--bg-page); color: var(--text-primary); resize: vertical; line-height: 1.5; }
+  .dir-field textarea:focus { outline: none; border-color: var(--color-bright); background: var(--bg-card); }
+  .dir-me-actions { display: flex; gap: 18px; flex-shrink: 0; }
+  .dir-card { cursor: pointer; }
+  .pv-overlay { position: fixed; inset: 0; z-index: 300; background: rgba(4,20,14,0.55); display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; }
+  .pv-overlay.hidden { display: none; }
+  .pv-panel { position: relative; width: 100%; max-width: 680px; background: var(--bg-card); border-radius: 18px; padding: 32px; box-shadow: var(--shadow-elevated); }
+  .pv-close { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--bg-page); font-size: 24px; line-height: 1; cursor: pointer; color: var(--text-primary); }
+  .pv-head { display: flex; gap: 18px; align-items: center; padding-right: 40px; }
+  .pv-avatar { width: 84px; height: 84px; font-size: 26px; flex-shrink: 0; }
+  .pv-name { font-family: var(--font-display); font-size: 26px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.2; }
+  .pv-meta { font-size: 15px; color: var(--text-secondary); margin-top: 4px; line-height: 1.5; }
+  .pv-bio { font-size: 16.5px; line-height: 1.6; margin-top: 18px; }
+  .pv-links { display: flex; gap: 18px; margin-top: 12px; flex-wrap: wrap; }
+  .pv-links a { font-size: 15px; font-weight: 700; color: var(--color-forest); text-decoration: none; }
+  [data-theme="dark"] .pv-links a { color: var(--color-bright-light); }
+  .pv-block { margin-top: 24px; }
+  .pv-label { font-size: 12.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; }
+  .pv-text { font-size: 16px; line-height: 1.55; }
+  .pv-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pv-stat { background: var(--bg-page); border-radius: 12px; padding: 14px; }
+  .pv-stat b { display: block; font-family: var(--font-display); font-size: 24px; font-weight: 800; }
+  .pv-stat span { font-size: 13.5px; color: var(--text-secondary); }
+  .pv-entry { font-size: 15px; line-height: 1.5; padding: 10px 0; border-top: 1px solid var(--border-subtle); }
+  .pv-entry small { display: block; color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
+  .pv-actions { margin-top: 26px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .pv-source { font-size: 12.5px; color: var(--text-secondary); margin-top: 6px; }
+
   /* Member Directory */
   .dir-me { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 20px 24px; margin-bottom: 32px; }
   .dir-me-row { display: flex; align-items: center; gap: 16px; }
@@ -485,9 +531,7 @@
   .dir-link:hover { text-decoration: underline; text-underline-offset: 4px; }
   [data-theme="dark"] .dir-link { color: var(--color-bright-light); }
   .dir-form { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--border-subtle); }
-  .dir-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px 20px; }
-  .dir-grid .dir-field:nth-child(1), .dir-grid .dir-field:nth-child(2) { grid-column: span 1; }
-  .dir-span { grid-column: 3; }
+  .dir-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
   .dir-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
   .dir-field span { font-size: 14px; font-weight: 600; color: var(--text-primary); }
   .dir-field input, .dir-field select { width: 100%; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 10px; font-size: 15.5px; background: var(--bg-page); color: var(--text-primary); }
@@ -535,7 +579,6 @@
   .dir-empty { grid-column: 1 / -1; padding: 40px 0; text-align: center; font-size: 16px; color: var(--text-secondary); }
   @media (max-width: 900px) {
     .dir-grid { grid-template-columns: 1fr; }
-    .dir-span { grid-column: auto; }
     .dir-me-row { flex-wrap: wrap; }
     .dir-request { flex-wrap: wrap; }
     .dir-select, .dir-toggle { flex: 1 1 140px; }
@@ -1032,7 +1075,6 @@
 
     .dir-me-row { flex-wrap: wrap; align-items: flex-start; }
     .dir-me-text { flex: 1 1 calc(100% - 60px); }
-    .dir-me-row > .dir-link { margin-left: 58px; }
     .dir-toolbar { gap: 8px; }
     .dir-search { flex: 0 0 100%; }
     .dir-select, .dir-toggle { flex: 1 1 0; min-width: 0; padding: 9px 10px; font-size: 13.5px; border-radius: 999px; }
@@ -1063,6 +1105,20 @@
     .inv-link { font-size: 14px; }
     .prob-affected { font-size: 14px; margin-top: 10px; padding-top: 10px; }
     .inv-note { font-size: 13px; }
+
+    .dir-span-2 { grid-column: auto; }
+    .pf-chip { font-size: 13.5px; padding: 7px 12px; }
+    .pf-section { font-size: 16px; margin-top: 22px; }
+    .pf-note { font-size: 14px; }
+    .dir-me-actions { margin-left: 58px; }
+    .pv-overlay { padding: 0; align-items: stretch; }
+    .pv-panel { border-radius: 0; min-height: 100%; padding: 22px 18px 32px; }
+    .pv-avatar { width: 68px; height: 68px; font-size: 22px; }
+    .pv-name { font-size: 21px; }
+    .pv-bio { font-size: 15.5px; }
+    .pv-stat b { font-size: 20px; }
+    .pv-stat span { font-size: 12.5px; }
+    .dir-toolbar .dir-select, .dir-toolbar .dir-toggle { flex: 1 1 40%; }
 
     /* Messages */
     .chat-item-name { font-size: 15px; }
@@ -1579,16 +1635,55 @@
                 <div class="dir-me-name">Your profile</div>
                 <div class="dir-me-sum" id="dirMeSummary">Add what you're building so co-builders can find you.</div>
               </div>
-              <button type="button" class="dir-link" id="dirMeToggle" aria-expanded="false">Edit profile</button>
+              <div class="dir-me-actions">
+                <button type="button" class="dir-link" id="dirMeView">View</button>
+                <button type="button" class="dir-link" id="dirMeToggle" aria-expanded="false">Edit profile</button>
+              </div>
             </div>
             <form id="profileForm" class="dir-form hidden">
+              <p class="pf-note">Everything here is optional. Fill in what you like and come back to the rest any time.</p>
+
+              <div class="pf-photo-row">
+                <div class="avatar pf-photo" id="pfPhotoPreview">?</div>
+                <div>
+                  <label class="dir-link pf-photo-btn">Upload photo<input type="file" id="pfPhotoInput" accept="image/*" hidden></label>
+                  <button type="button" class="dir-link pf-photo-remove hidden" id="pfPhotoRemove">Remove</button>
+                  <div class="pf-hint" id="pfPhotoNote">A clear photo of your face works best.</div>
+                </div>
+              </div>
+
+              <div class="pf-section">About you</div>
               <div class="dir-grid">
-                <label class="dir-field"><span>What are you building?</span>
-                  <input type="text" id="profileWhatBuilding" placeholder="e.g. A marketplace for campus tutors"></label>
-                <label class="dir-field"><span>What are you looking for?</span>
-                  <input type="text" id="profileLookingFor" placeholder="e.g. A designer who loves fintech"></label>
-                <label class="dir-field dir-span"><span>Skills</span>
-                  <input type="text" id="profileSkills" placeholder="Comma separated, e.g. React, Figma, Sales"></label>
+                <label class="dir-field dir-span-all"><span>Short bio</span>
+                  <textarea id="profileBio" maxlength="600" rows="3" placeholder="A line or two about you. e.g. 200L Economics student curious about fintech."></textarea></label>
+                <label class="dir-field"><span>Course or department</span>
+                  <input type="text" id="profileDepartment" maxlength="100" placeholder="e.g. Computer Science"></label>
+                <label class="dir-field"><span>Level</span>
+                  <select id="profileYearLevel">
+                    <option value="">Choose your level</option>
+                    <option>100 Level</option><option>200 Level</option><option>300 Level</option><option>400 Level</option><option>500 Level</option>
+                    <option>Postgraduate</option><option>Graduate</option><option>Other</option>
+                  </select></label>
+              </div>
+
+              <div class="pf-section">Interests <span>pick any</span></div>
+              <div class="pf-chips" id="pfInterests"></div>
+
+              <div class="pf-section">What are you looking for? <span>pick any</span></div>
+              <div class="pf-chips" id="pfLookingOptions"></div>
+
+              <div class="pf-section">What you&rsquo;re building <span>if anything yet</span></div>
+              <div class="dir-grid">
+                <label class="dir-field dir-span-all"><span>Project or idea</span>
+                  <input type="text" id="profileWhatBuilding" maxlength="300" placeholder="Leave blank if you're still exploring"></label>
+                <label class="dir-field"><span>Stage</span>
+                  <select id="profileStage">
+                    <option value="">Not started</option>
+                    <option value="idea">Just an idea</option>
+                    <option value="validating">Validating</option>
+                    <option value="building">Building</option>
+                    <option value="has_users">Has users</option>
+                  </select></label>
                 <label class="dir-field"><span>Looking for (role)</span>
                   <select id="profileLookingForRole">
                     <option value="">Not looking right now</option>
@@ -1598,14 +1693,6 @@
                     <option value="Sales & Marketing">Sales & Marketing</option>
                     <option value="Operations">Operations</option>
                   </select></label>
-                <label class="dir-field"><span>Stage</span>
-                  <select id="profileStage">
-                    <option value="">Choose a stage</option>
-                    <option value="idea">Just an idea</option>
-                    <option value="validating">Validating</option>
-                    <option value="building">Building</option>
-                    <option value="has_users">Has users</option>
-                  </select></label>
                 <label class="dir-field"><span>Availability</span>
                   <select id="profileAvailability">
                     <option value="">Choose availability</option>
@@ -1613,7 +1700,19 @@
                     <option value="Part-time">Part-time</option>
                     <option value="Full-time">Full-time</option>
                   </select></label>
+                <label class="dir-field dir-span-2"><span>Anything else you&rsquo;re looking for?</span>
+                  <input type="text" id="profileLookingFor" maxlength="300" placeholder="e.g. A designer who loves fintech"></label>
               </div>
+
+              <div class="pf-section">Skills <span>ones you have or are learning</span></div>
+              <label class="dir-field"><input type="text" id="profileSkills" placeholder="Comma separated, e.g. Writing, Figma, Sales"></label>
+
+              <div class="pf-section">Links</div>
+              <div class="dir-grid">
+                <label class="dir-field"><span>LinkedIn</span><input type="text" id="profileLinkedin" maxlength="300" placeholder="linkedin.com/in/your-name"></label>
+                <label class="dir-field"><span>Website or portfolio</span><input type="text" id="profileWebsite" maxlength="300" placeholder="your-site.com"></label>
+              </div>
+
               <div class="dir-checks">
                 <label><input type="checkbox" id="profileOpenToCoBuild"> Show me as open to co-build</label>
                 <label id="profileLeaderboardRow"><input type="checkbox" id="profileLeaderboardOptIn"> Show me on the Leaderboard</label>
@@ -1647,6 +1746,9 @@
               <option value="validating">Validating</option>
               <option value="building">Building</option>
               <option value="has_users">Has users</option>
+            </select>
+            <select id="filterInterest" class="dir-select" aria-label="Interest">
+              <option value="">Interest: Any</option>
             </select>
             <button type="button" class="dir-toggle" id="filterOpenToCoBuild">Open to co-build</button>
           </div>
@@ -1872,6 +1974,12 @@
 
 <div class="toast-container" id="toastContainer"></div>
 
+<div class="pv-overlay hidden" id="profileOverlay" aria-hidden="true">
+  <div class="pv-panel" role="dialog" aria-modal="true" aria-label="Member profile">
+    <button type="button" class="pv-close" id="profileOverlayClose" aria-label="Close">&times;</button>
+    <div id="profileOverlayBody"></div>
+  </div>
+</div>
 <script>
   const API_URL = '/api';
   let currentUser = null;
@@ -3523,8 +3631,29 @@
   }
 
   // DIRECTORY, PROFILE & CONNECTIONS
-  // Directory "Your profile" card: a one-line summary, with the editor tucked
-  // away until someone asks for it (or has nothing filled in yet).
+  // Every profile field is optional; empty means empty (the API clears it).
+  const PROFILE_INTERESTS = ['Technology', 'Artificial intelligence', 'Fintech', 'Healthcare', 'Agriculture', 'Education', 'Climate and sustainability', 'Consumer products', 'Business and finance', 'Product management', 'Design', 'Research', 'Marketing and growth', 'Operations', 'Logistics', 'Energy'];
+  const PROFILE_LOOKING_OPTIONS = ['Looking for a co-builder', 'Looking to join an existing project', 'Looking for a technical collaborator', 'Looking for a business or product collaborator', 'Looking for a mentor', 'Open to networking', 'Just exploring'];
+  let myProfile = null;
+  let pendingPhotoUrl; // undefined = unchanged, null = removed, string = new
+
+  function avatarInner(url, first, last) {
+    return url ? `<img class="av-img" src="${escapeHtml(url)}" alt="" loading="lazy">` : escapeHtml(initials(first, last));
+  }
+  function chipsHtml(options, selected) {
+    const set = new Set(selected || []);
+    return options.map(o => `<button type="button" class="pf-chip${set.has(o) ? ' on' : ''}" data-chip="${escapeHtml(o)}" aria-pressed="${set.has(o)}">${escapeHtml(o)}</button>`).join('');
+  }
+  function chipValues(containerId) {
+    return [...document.querySelectorAll(`#${containerId} .pf-chip.on`)].map(b => b.dataset.chip);
+  }
+  document.addEventListener('click', (e) => {
+    const chip = e.target.closest('.pf-chip');
+    if (!chip) return;
+    chip.classList.toggle('on');
+    chip.setAttribute('aria-pressed', chip.classList.contains('on'));
+  });
+
   function setDirProfileOpen(open) {
     document.getElementById('profileForm').classList.toggle('hidden', !open);
     const t = document.getElementById('dirMeToggle');
@@ -3533,42 +3662,100 @@
   }
   function renderDirProfileSummary(profile) {
     const p = profile || {};
-    document.getElementById('dirMeAvatar').textContent = initials(currentUser.firstName, currentUser.lastName);
+    document.getElementById('dirMeAvatar').innerHTML = avatarInner(p.profile_image_url, currentUser.firstName, currentUser.lastName);
     document.querySelector('#dirMe .dir-me-name').textContent = `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || 'Your profile';
     const bits = [
       p.what_building ? `Building ${p.what_building}` : '',
-      p.looking_for_role ? `Looking for ${p.looking_for_role}` : '',
-      p.open_to_co_build ? 'Open to co-build' : '',
+      (p.looking_for_options && p.looking_for_options[0]) || (p.looking_for_role ? `Looking for ${p.looking_for_role}` : ''),
+      (p.interests && p.interests.length) ? p.interests.slice(0, 2).join(', ') : '',
     ].filter(Boolean);
     document.getElementById('dirMeSummary').textContent = bits.length
       ? bits.join(' · ')
-      : "Add what you're building so co-builders can find you.";
-    return bits.length > 0;
+      : (p.bio || "Add a line about you so co-builders can find you. Everything is optional.");
+    return bits.length > 0 || !!p.bio;
+  }
+  function fillProfileForm(p) {
+    p = p || {};
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    set('profileBio', p.bio); set('profileDepartment', p.department); set('profileYearLevel', p.year_level);
+    set('profileWhatBuilding', p.what_building); set('profileLookingFor', p.looking_for);
+    set('profileSkills', (p.skills || []).join(', ')); set('profileLookingForRole', p.looking_for_role);
+    set('profileStage', p.stage); set('profileAvailability', p.availability);
+    set('profileLinkedin', p.linkedin_url); set('profileWebsite', p.website_url);
+    document.getElementById('profileOpenToCoBuild').checked = !!p.open_to_co_build;
+    document.getElementById('profileLeaderboardOptIn').checked = !!p.leaderboard_opt_in;
+    document.getElementById('pfInterests').innerHTML = chipsHtml(PROFILE_INTERESTS, p.interests);
+    document.getElementById('pfLookingOptions').innerHTML = chipsHtml(PROFILE_LOOKING_OPTIONS, p.looking_for_options);
+    pendingPhotoUrl = undefined;
+    renderPhotoPreview(p.profile_image_url);
+  }
+  function renderPhotoPreview(url) {
+    document.getElementById('pfPhotoPreview').innerHTML = avatarInner(url, currentUser.firstName, currentUser.lastName);
+    document.getElementById('pfPhotoRemove').classList.toggle('hidden', !url);
   }
   document.getElementById('dirMeToggle').addEventListener('click', () => {
-    setDirProfileOpen(document.getElementById('profileForm').classList.contains('hidden'));
+    const opening = document.getElementById('profileForm').classList.contains('hidden');
+    if (opening) fillProfileForm(myProfile);
+    setDirProfileOpen(opening);
   });
   document.getElementById('dirMeCancel').addEventListener('click', () => setDirProfileOpen(false));
+  document.getElementById('dirMeView').addEventListener('click', () => openProfile(currentUser.id));
+
+  // Photo: crop to a centred square and shrink to 400px JPEG on the device,
+  // so uploads are small (~50KB) whatever the phone camera produces.
+  function shrinkPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        const size = Math.min(400, side);
+        const canvas = document.createElement('canvas');
+        canvas.width = size; canvas.height = size;
+        canvas.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/jpeg', 0.85).split(',')[1]);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file doesn\'t look like a photo.')); };
+      img.src = url;
+    });
+  }
+  document.getElementById('pfPhotoInput').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const note = document.getElementById('pfPhotoNote');
+    note.textContent = 'Uploading…';
+    try {
+      const dataBase64 = await shrinkPhoto(file);
+      const { url } = await apiFetch('/upload', { method: 'POST', body: JSON.stringify({ kind: 'avatar', filename: 'avatar.jpg', dataBase64 }) });
+      pendingPhotoUrl = url;
+      renderPhotoPreview(url);
+      note.textContent = 'Looks good. Save your profile to keep it.';
+    } catch (err) {
+      note.textContent = err.message || 'Could not upload that photo.';
+    }
+  });
+  document.getElementById('pfPhotoRemove').addEventListener('click', () => {
+    pendingPhotoUrl = null;
+    renderPhotoPreview(null);
+    document.getElementById('pfPhotoNote').textContent = 'Photo removed. Save your profile to confirm.';
+  });
 
   async function loadDirectory() {
     // The Leaderboard opt-in only means something for tiers that are ranked.
     document.getElementById('profileLeaderboardRow').classList.toggle('hidden', !COHORT_TIER_ROLES.includes(currentUser.role));
+    const interestSel = document.getElementById('filterInterest');
+    if (interestSel.options.length <= 1) interestSel.insertAdjacentHTML('beforeend', PROFILE_INTERESTS.map(o => `<option>${escapeHtml(o)}</option>`).join(''));
     try {
       const { data: profile } = await apiFetch('/v1/profile');
+      myProfile = profile;
       const hasProfile = renderDirProfileSummary(profile);
+      fillProfileForm(profile);
       setDirProfileOpen(!hasProfile);
-      if (profile) {
-        document.getElementById('profileWhatBuilding').value = profile.what_building || '';
-        document.getElementById('profileLookingFor').value = profile.looking_for || '';
-        document.getElementById('profileSkills').value = (profile.skills || []).join(', ');
-        document.getElementById('profileLookingForRole').value = profile.looking_for_role || '';
-        document.getElementById('profileStage').value = profile.stage || '';
-        document.getElementById('profileAvailability').value = profile.availability || '';
-        document.getElementById('profileOpenToCoBuild').checked = !!profile.open_to_co_build;
-        document.getElementById('profileLeaderboardOptIn').checked = !!profile.leaderboard_opt_in;
-      }
     } catch (error) {
       // Non-fatal: profile editor just stays blank if this fails.
+      fillProfileForm(null);
     }
     loadConnectionRequests();
     fetchAndRenderDirectory();
@@ -3578,35 +3765,104 @@
     e.preventDefault();
     const note = document.getElementById('profileSaveNote');
     note.textContent = 'Saving…';
+    const val = id => document.getElementById(id).value.trim();
+    const body = {
+      bio: val('profileBio'), department: val('profileDepartment'), yearLevel: val('profileYearLevel'),
+      whatBuilding: val('profileWhatBuilding'), lookingFor: val('profileLookingFor'),
+      skills: val('profileSkills').split(',').map(x => x.trim()).filter(Boolean),
+      lookingForRole: val('profileLookingForRole'), stage: val('profileStage'), availability: val('profileAvailability'),
+      interests: chipValues('pfInterests'), lookingForOptions: chipValues('pfLookingOptions'),
+      linkedinUrl: val('profileLinkedin'), websiteUrl: val('profileWebsite'),
+      openToCoBuild: document.getElementById('profileOpenToCoBuild').checked,
+      leaderboardOptIn: document.getElementById('profileLeaderboardOptIn').checked,
+    };
+    if (pendingPhotoUrl !== undefined) body.profileImageUrl = pendingPhotoUrl || '';
     try {
-      const skills = document.getElementById('profileSkills').value
-        .split(',').map(s => s.trim()).filter(Boolean);
-      await apiFetch('/v1/profile', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          whatBuilding: document.getElementById('profileWhatBuilding').value.trim() || null,
-          lookingFor: document.getElementById('profileLookingFor').value.trim() || null,
-          skills,
-          lookingForRole: document.getElementById('profileLookingForRole').value || null,
-          stage: document.getElementById('profileStage').value || null,
-          availability: document.getElementById('profileAvailability').value || null,
-          openToCoBuild: document.getElementById('profileOpenToCoBuild').checked,
-          leaderboardOptIn: document.getElementById('profileLeaderboardOptIn').checked,
-        }),
-      });
+      const { data } = await apiFetch('/v1/profile', { method: 'PATCH', body: JSON.stringify(body) });
+      myProfile = data;
+      pendingPhotoUrl = undefined;
       note.textContent = '';
-      renderDirProfileSummary({
-        what_building: document.getElementById('profileWhatBuilding').value.trim(),
-        looking_for_role: document.getElementById('profileLookingForRole').value,
-        open_to_co_build: document.getElementById('profileOpenToCoBuild').checked,
-      });
+      renderDirProfileSummary(data);
       setDirProfileOpen(false);
-      showToast('Profile', 'Saved', 'Co-builders will see your updated profile.');
+      showToast('Profile', 'Saved', 'Your profile is up to date.');
       fetchAndRenderDirectory();
     } catch (error) {
       note.textContent = error.message || 'Could not save.';
     }
   });
+
+  // PROFILE VIEW (overlay): who someone is, plus activity the hub recorded.
+  const MILESTONE_SHORT = { validated_problem: 'Validated a problem', talked_to_users: 'Talked to users', first_prototype: 'First prototype', completed_resource: 'Learned something', shipped: 'Shipped something', other: 'Milestone' };
+  function closeProfile() {
+    const ov = document.getElementById('profileOverlay');
+    ov.classList.add('hidden'); ov.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+  async function openProfile(userId) {
+    const ov = document.getElementById('profileOverlay');
+    const body = document.getElementById('profileOverlayBody');
+    body.innerHTML = skeletonHTML(4);
+    ov.classList.remove('hidden'); ov.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    try {
+      const { data } = await apiFetch(`/v1/profile?userId=${encodeURIComponent(userId)}&view=1`);
+      const u = data.user || {}, p = data.profile || {}, a = data.activity || {};
+      const tier = ['cohort_member', 'chapter_admin', 'super_admin'].includes(u.role) ? 'Cohort member' : u.role === 'club_member' ? 'Club member' : 'Community';
+      const meta = [tier, u.university_name || u.chapter_name, p.department, p.year_level].filter(Boolean).join(' · ');
+      const tags = (list, cls) => (list || []).map(x => `<span class="dir-tag${cls || ''}">${escapeHtml(x)}</span>`).join('');
+      const building = p.what_building ? `${escapeHtml(p.what_building)}${p.stage ? ` <span class="dir-tag" style="margin-left:6px;">${escapeHtml(STAGE_LABEL[p.stage] || p.stage)}</span>` : ''}` : '';
+      const looking = [...(p.looking_for_options || []), p.looking_for_role ? `Looking for: ${p.looking_for_role}` : ''].filter(Boolean);
+      const empty = !p.bio && !building && !looking.length && !(p.interests || []).length && !(p.skills || []).length;
+      body.innerHTML = `
+        <div class="pv-head">
+          <div class="avatar pv-avatar">${avatarInner(p.profile_image_url, u.first_name, u.last_name)}</div>
+          <div style="min-width:0;">
+            <div class="pv-name">${escapeHtml(`${u.first_name || ''} ${u.last_name || ''}`.trim())}</div>
+            <div class="pv-meta">${escapeHtml(meta)}</div>
+          </div>
+        </div>
+        ${p.bio ? `<p class="pv-bio">${escapeHtml(p.bio)}</p>` : ''}
+        ${(p.linkedin_url || p.website_url) ? `<div class="pv-links">
+          ${p.linkedin_url ? `<a href="${escapeHtml(p.linkedin_url)}" target="_blank" rel="noopener nofollow">LinkedIn &rarr;</a>` : ''}
+          ${p.website_url ? `<a href="${escapeHtml(p.website_url)}" target="_blank" rel="noopener nofollow">Website &rarr;</a>` : ''}</div>` : ''}
+        ${looking.length ? `<div class="pv-block"><div class="pv-label">Looking for</div><div class="dir-tags">${tags(looking, ' open')}</div>${p.looking_for ? `<p class="pv-text" style="margin-top:8px;">${escapeHtml(p.looking_for)}</p>` : ''}</div>` : ''}
+        ${building ? `<div class="pv-block"><div class="pv-label">Building</div><div class="pv-text">${building}</div></div>` : ''}
+        ${(p.interests || []).length ? `<div class="pv-block"><div class="pv-label">Interests</div><div class="dir-tags">${tags(p.interests)}</div></div>` : ''}
+        ${(p.skills || []).length ? `<div class="pv-block"><div class="pv-label">Skills</div><div class="dir-tags">${tags(p.skills)}</div><div class="pv-source">Self-reported</div></div>` : ''}
+        ${empty ? `<p class="pv-text" style="margin-top:18px; color:var(--text-secondary);">${data.isSelf ? 'Your profile is empty for now. Add as much or as little as you like.' : 'Nothing added yet. Everyone starts somewhere.'}</p>` : ''}
+        <div class="pv-block">
+          <div class="pv-label">On Venture Built</div>
+          <div class="pv-stats">
+            <div class="pv-stat"><b>${a.modulesDone || 0}</b><span>modules done</span></div>
+            <div class="pv-stat"><b>${a.sessionsAttended || 0}</b><span>sessions attended</span></div>
+            <div class="pv-stat"><b>${a.journeyEntries || 0}</b><span>journey entries</span></div>
+          </div>
+          <div class="pv-source">Recorded by the hub</div>
+        </div>
+        ${a.venture ? `<div class="pv-block"><div class="pv-label">Venture</div><div class="pv-text"><b>${escapeHtml(a.venture.name)}</b>${a.venture.tagline ? ` &mdash; ${escapeHtml(a.venture.tagline)}` : ''}${a.venture.role ? `<div class="pv-source" style="margin-top:2px;">${escapeHtml(a.venture.role)}</div>` : ''}</div></div>` : ''}
+        ${(a.recentJourney || []).length ? `<div class="pv-block"><div class="pv-label">Recently</div>${a.recentJourney.map(j => `<div class="pv-entry">${escapeHtml(j.body)}<small>${escapeHtml(MILESTONE_SHORT[j.milestone_type] || '')}${j.milestone_type ? ' · ' : ''}${formatDay(j.created_at)}</small></div>`).join('')}</div>` : ''}
+        <div class="pv-actions">
+          ${data.isSelf
+            ? '<button type="button" class="btn-pill" style="width:auto; padding:11px 22px;" id="pvEditSelf">Edit profile</button>'
+            : `<button type="button" class="btn-pill" style="width:auto; padding:11px 22px;" id="pvConnect" data-user-id="${escapeHtml(u.id)}" data-name="${escapeHtml(u.first_name || '')}">Connect</button>`}
+        </div>`;
+      const c = document.getElementById('pvConnect');
+      if (c) c.addEventListener('click', () => connectToUser(c.dataset.userId, c.dataset.name, c));
+      const ed = document.getElementById('pvEditSelf');
+      if (ed) ed.addEventListener('click', () => {
+        closeProfile();
+        const dirNav = document.querySelector('.sidebar-item[data-section="directory"]');
+        if (document.getElementById('directorySection').classList.contains('hidden') && dirNav) dirNav.click();
+        fillProfileForm(myProfile); setDirProfileOpen(true);
+        document.getElementById('dirMe').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    } catch (err) {
+      body.innerHTML = `<p class="rl-empty" style="color:var(--error-text);">${escapeHtml(err.message)}</p>`;
+    }
+  }
+  document.getElementById('profileOverlayClose').addEventListener('click', closeProfile);
+  document.getElementById('profileOverlay').addEventListener('click', (e) => { if (e.target.id === 'profileOverlay') closeProfile(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('profileOverlay').classList.contains('hidden')) closeProfile(); });
 
   async function loadConnectionRequests() {
     const container = document.getElementById('connectionRequests');
@@ -3655,7 +3911,7 @@
   }
 
   const STAGE_LABEL = { idea: 'Just an idea', validating: 'Validating', building: 'Building', has_users: 'Has users' };
-  const directoryFilters = { search: '', lookingForRole: '', stage: '', openToCoBuildOnly: false };
+  const directoryFilters = { search: '', lookingForRole: '', stage: '', interest: '', openToCoBuildOnly: false };
 
   async function fetchAndRenderDirectory() {
     const grid = document.getElementById('directoryGrid');
@@ -3665,6 +3921,7 @@
       if (directoryFilters.search) params.set('search', directoryFilters.search);
       if (directoryFilters.lookingForRole) params.set('lookingForRole', directoryFilters.lookingForRole);
       if (directoryFilters.stage) params.set('stage', directoryFilters.stage);
+      if (directoryFilters.interest) params.set('interest', directoryFilters.interest);
       if (directoryFilters.openToCoBuildOnly) params.set('openToCoBuildOnly', '1');
       const qs = params.toString() ? `?${params.toString()}` : '';
       const { data } = await apiFetch(`/v1/directory${qs}`);
@@ -3678,20 +3935,22 @@
         const inits = ((person.first_name?.[0] || '') + (person.last_name?.[0] || '')).toUpperCase() || '?';
         const isCohort = ['cohort_member', 'chapter_admin', 'super_admin'].includes(person.role);
         const tier = isCohort ? 'Cohort member' : person.role === 'club_member' ? 'Club member' : 'Community';
-        const meta = [tier, person.year_level, person.department].filter(Boolean).join(' · ');
+        const meta = [tier, person.department, person.year_level].filter(Boolean).join(' · ');
         const looking = person.looking_for_role
           ? person.looking_for_role + (person.looking_for ? ` &mdash; ${escapeHtml(person.looking_for)}` : '')
           : (person.looking_for ? escapeHtml(person.looking_for) : '');
         const tags = [
           person.open_to_co_build ? '<span class="dir-tag open">Open to co-build</span>' : '',
+          ...((person.looking_for_options || []).slice(0, 1).map(o => `<span class="dir-tag open">${escapeHtml(o)}</span>`)),
+          ...((person.interests || []).slice(0, 3).map(i => `<span class="dir-tag">${escapeHtml(i)}</span>`)),
           person.stage ? `<span class="dir-tag">${escapeHtml(STAGE_LABEL[person.stage] || person.stage)}</span>` : '',
           person.availability ? `<span class="dir-tag">${escapeHtml(person.availability)}</span>` : '',
-          ...(person.skills || []).slice(0, 4).map(sk => `<span class="dir-tag">${escapeHtml(sk)}</span>`),
-        ].filter(Boolean).join('');
+          ...(person.skills || []).slice(0, 2).map(sk => `<span class="dir-tag">${escapeHtml(sk)}</span>`),
+        ].filter(Boolean).slice(0, 5).join('');
         return `
-          <div class="dir-card">
+          <div class="dir-card" data-open-profile="${person.id}" tabindex="0" role="button" aria-label="View ${escapeHtml(person.first_name)}'s profile">
             <div class="dir-card-top">
-              <div class="avatar dir-avatar">${inits}</div>
+              <div class="avatar dir-avatar">${person.profile_image_url ? `<img class="av-img" src="${escapeHtml(person.profile_image_url)}" alt="" loading="lazy">` : inits}</div>
               <div style="min-width:0; flex:1;">
                 <div class="dir-card-name">${escapeHtml(person.first_name)} ${escapeHtml(person.last_name)}</div>
                 <div class="dir-tier${isCohort || person.role === 'club_member' ? ' cohort' : ''}">${escapeHtml(meta)}</div>
@@ -3705,7 +3964,11 @@
         `;
       }).join('');
       grid.querySelectorAll('.connect-btn').forEach(btn => {
-        btn.addEventListener('click', () => connectToUser(btn.dataset.userId, btn.dataset.name, btn));
+        btn.addEventListener('click', (e) => { e.stopPropagation(); connectToUser(btn.dataset.userId, btn.dataset.name, btn); });
+      });
+      grid.querySelectorAll('[data-open-profile]').forEach(card => {
+        card.addEventListener('click', () => openProfile(card.dataset.openProfile));
+        card.addEventListener('keydown', (e) => { if (e.key === 'Enter') openProfile(card.dataset.openProfile); });
       });
     } catch (error) {
       grid.innerHTML = `<p style="color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
@@ -3720,6 +3983,10 @@
   });
   document.getElementById('filterLookingForRole').addEventListener('change', (e) => {
     directoryFilters.lookingForRole = e.target.value;
+    fetchAndRenderDirectory();
+  });
+  document.getElementById('filterInterest').addEventListener('change', (e) => {
+    directoryFilters.interest = e.target.value;
     fetchAndRenderDirectory();
   });
   document.getElementById('filterStage').addEventListener('change', (e) => {

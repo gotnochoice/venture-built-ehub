@@ -1,0 +1,26 @@
+# eHub roadmap (from the Product Improvements brief, Nov 2026)
+
+## Decisions
+- Every profile field is optional; empty means empty (never "None").
+- Community members can create projects (Projects phase).
+- Profile photos: yes (resized on device to 400px, stored in Vercel Blob under avatars/).
+- Members can be under 18: profiles visible to signed-in members only; no
+  public or external visibility by default; get a legal check (Nigeria Data
+  Protection Act 2023) before any partner access or public showcase.
+
+## Build order
+| # | Phase | Status |
+|---|-------|--------|
+| 1 | Profile v1: bio, department/level, photo, interests, "what are you looking for", links; profile page with auto activity; interest filter; fields can be cleared | Done (needs backend/profiles_v1.sql) |
+| 2 | Safety basics: report profile/message, admin reports list, suspend account | Next |
+| 3 | Projects: multiple per student (all pathways), stages, team, links | Planned |
+| 4 | Onboarding checklist + profile completion indicator | Planned |
+| 5 | Opportunity Board | Planned |
+| 6 | My Pod (Club), notification settings, admin analytics, global search | Planned |
+| 7 | Approved partner access, public showcase, Summit (after legal check) | Later |
+
+## Evidence labels in use
+- "Self-reported": skills, interests, bio (typed by the student)
+- "Recorded by the hub": modules done, sessions attended, journey entries
+- "Reviewed": cohort submissions approved by an admin (shown in My Journey)
+- "Verified": not built yet
