@@ -1747,7 +1747,7 @@
             <h3 style="margin-bottom:4px;">Log what you did</h3>
             <div class="sub hide-phone" style="margin-bottom:12px;">Your own record. No one reviews it.</div>
             <form id="builderLogForm">
-              <textarea id="builderLogBody" class="search-input" style="margin-bottom:10px; min-height:70px; resize:vertical;" placeholder="What did you do? e.g. Talked to 5 users" required></textarea>
+              <textarea id="builderLogBody" class="search-input" style="margin-bottom:10px; min-height:70px; resize:vertical;" placeholder="What did you do? e.g. Talked to 5 users" maxlength="2000" required></textarea>
               <div class="form-row journey-row" style="margin-bottom:10px;">
                 <select id="builderLogMilestone" class="select-input">
                   <option value="">Milestone (optional)</option>
@@ -1815,7 +1815,7 @@
                 <div class="chat-empty-state">Connect with someone in the Member Directory to start a conversation.</div>
               </div>
               <form id="messageSendForm" class="chat-input-row">
-                <textarea id="messageBody" rows="1" placeholder="Write a message" autocomplete="off" disabled></textarea>
+                <textarea id="messageBody" rows="1" maxlength="2000" placeholder="Write a message" autocomplete="off" disabled></textarea>
                 <button type="submit" disabled aria-label="Send">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                 </button>
@@ -2680,6 +2680,7 @@
   let chatSignature = '';    // skip re-rendering when nothing changed
   let chatOther = null;      // { last_seen_at } of the DM partner
   let chatTick = 0;
+  let chatIdleTicks = 0;   // polls since anything changed; slows polling when a chat goes quiet
 
   function stopMessagePolling() {
     if (messagePollTimer) { clearInterval(messagePollTimer); messagePollTimer = null; }
@@ -2749,11 +2750,14 @@
       else if (window.innerWidth > 760) selectThread(chatThreads[0].key, false);
       stopMessagePolling();
       chatTick = 0;
+      // Every 4s while a chat is active; after ~30s with nothing new, every 12s.
       messagePollTimer = setInterval(async () => {
         if (document.hidden) return;
         chatTick++;
-        if (currentThread) loadThread();
-        if (chatTick % 5 === 0) { try { await fetchChatThreads(); renderChatSidebar(); } catch (e) {} }
+        chatIdleTicks++;
+        const quiet = chatIdleTicks > 8;
+        if (currentThread && (!quiet || chatTick % 3 === 0)) loadThread();
+        if (chatTick % (quiet ? 10 : 5) === 0) { try { await fetchChatThreads(); renderChatSidebar(); } catch (e) {} }
       }, 4000);
     } catch (error) {
       sidebar.innerHTML = `<div class="chat-sidebar-empty" style="color:var(--error-text);">${escapeHtml(error.message)}</div>`;
@@ -2842,6 +2846,7 @@
     const msgs = chatMessages;
     const sig = msgs.map(m => m.id + (m.read_at ? 'r' : '') + (m.pending ? 'p' : '')).join('|');
     if (sig === chatSignature && !forceScroll) return;
+    if (sig !== chatSignature) chatIdleTicks = 0; // something new: poll fast again
     chatSignature = sig;
     if (!msgs.length) {
       listEl.innerHTML = `<div class="chat-empty-state">

@@ -40,6 +40,19 @@ const learn = require('../../lib/ehub/learn');
 const investors = require('../../lib/ehub/investors');
 const problems = require('../../lib/ehub/problems');
 
+// Storage guard: nothing a member types should be huge. Caps every string
+// field in a JSON body (and list sizes) before any handler touches the
+// database, so a pasted novel or a script can't bloat the tables.
+const MAX_STRING = 10000;   // e.g. an assignment write-up
+const MAX_LIST = 50;        // e.g. skills
+function oversized(value, depth = 0) {
+  if (depth > 4) return false;
+  if (typeof value === 'string') return value.length > MAX_STRING;
+  if (Array.isArray(value)) return value.length > MAX_LIST || value.some(v => oversized(v, depth + 1));
+  if (value && typeof value === 'object') return Object.values(value).some(v => oversized(v, depth + 1));
+  return false;
+}
+
 const resourceHandlers = {
   chapters, cohorts, weeks, memberships, sessions, users, rsvps,
   assignments, submissions, profile, directory, connections, reviews,
@@ -50,6 +63,10 @@ const resourceHandlers = {
 
 module.exports = async (req, res) => {
   if (applyCors(req, res)) return;
+
+  if (req.body && oversized(req.body)) {
+    return respondError(res, 413, 'That is too long. Please shorten it and try again.');
+  }
 
   // Parsed straight from req.url rather than relying on Vercel's
   // auto-populated req.query.route for this bracket file - on at

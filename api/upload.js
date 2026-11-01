@@ -1,5 +1,5 @@
 const { put } = require('@vercel/blob');
-const { respondError, respondSuccess, applyCors } = require('../lib/auth');
+const { respondError, respondSuccess, applyCors, verifyToken } = require('../lib/auth');
 
 const MAX_SIZE_BYTES = 4 * 1024 * 1024; // 4MB - stays under Vercel's serverless request body limit
 
@@ -8,6 +8,12 @@ module.exports = async (req, res) => {
 
   if (req.method !== 'POST') {
     return respondError(res, 405, 'Method not allowed');
+  }
+
+  // Only signed-in members can put files in storage - without this, anyone
+  // who found the URL could fill the blob store with PDFs.
+  if (!verifyToken(req)) {
+    return respondError(res, 401, 'Please sign in to upload files.');
   }
 
   try {
