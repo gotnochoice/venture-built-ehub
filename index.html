@@ -1330,6 +1330,14 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8l7-5 7 5M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8"/></svg>
           Resources
         </a>
+        <a href="#" class="sidebar-item" data-section="investors">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          Investor Network
+        </a>
+        <a href="#" class="sidebar-item" data-section="problems">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+          Problems to Solve
+        </a>
         <a href="#" class="sidebar-item" data-section="progress">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9"/></svg>
           Progress Track
@@ -1668,6 +1676,45 @@
             </label>
           </div>
           <div id="resourcesGrid"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
+        </div>
+
+        <!-- INVESTOR NETWORK -->
+        <div id="investorsSection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1>Investor Network</h1>
+              <div class="sub">A curated list of funds and angels actively investing in early-stage African startups.</div>
+            </div>
+          </div>
+          <div class="filter-row" id="investorsFilterRow">
+            <button class="filter-pill active" data-investor-filter="">All Stages</button>
+            <button class="filter-pill" data-investor-filter="pre-seed">Pre-Seed</button>
+            <button class="filter-pill" data-investor-filter="seed">Seed</button>
+            <button class="filter-pill" data-investor-filter="series-a">Series A</button>
+            <button class="filter-pill" data-investor-filter="angel">Angel</button>
+          </div>
+          <div id="investorsGrid"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
+          <p style="margin-top:var(--spacing-xl); font-size:12.5px; color:var(--text-secondary); line-height:1.6;">Researched and updated periodically, not official investor endorsements of Venture Built. Check sizes and focus areas change often &mdash; verify directly with each investor before reaching out.</p>
+        </div>
+
+        <!-- PROBLEMS TO SOLVE -->
+        <div id="problemsSection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1>Problems to Solve</h1>
+              <div class="sub">Real, sourced problems across Africa worth building a startup around.</div>
+            </div>
+          </div>
+          <div class="filter-row" id="problemsFilterRow">
+            <button class="filter-pill active" data-problem-filter="">All Sectors</button>
+            <button class="filter-pill" data-problem-filter="fintech">Fintech</button>
+            <button class="filter-pill" data-problem-filter="agriculture">Agriculture</button>
+            <button class="filter-pill" data-problem-filter="healthcare">Healthcare</button>
+            <button class="filter-pill" data-problem-filter="education">Education</button>
+            <button class="filter-pill" data-problem-filter="logistics">Logistics</button>
+            <button class="filter-pill" data-problem-filter="energy">Energy</button>
+          </div>
+          <div id="problemsGrid"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
 
         <!-- PROGRESS -->
@@ -4480,6 +4527,108 @@
     });
   }
 
+  // INVESTOR NETWORK
+  let allInvestors = [];
+  let investorsStageFilter = '';
+
+  async function loadInvestors() {
+    const grid = document.getElementById('investorsGrid');
+    grid.innerHTML = skeletonHTML();
+    try {
+      const { data } = await apiFetch('/v1/investors');
+      allInvestors = data;
+      renderInvestorsGrid();
+    } catch (error) {
+      grid.innerHTML = `<p style="color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  function investorCardHtml(inv) {
+    return `
+      <div class="resource-card">
+        <div class="resource-badge">${INVESTOR_ICON}</div>
+        <h3>${escapeHtml(inv.name)}</h3>
+        <div class="meta">${escapeHtml(inv.type)} &middot; ${escapeHtml(inv.focus)}</div>
+        <div class="meta" style="margin-bottom:var(--spacing-md);">${escapeHtml(inv.description)}</div>
+        ${inv.url ? `<a class="list-item-action" href="${escapeHtml(inv.url)}" target="_blank" rel="noopener">Read more</a>` : ''}
+      </div>
+    `;
+  }
+
+  const INVESTOR_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>';
+
+  function renderInvestorsGrid() {
+    const grid = document.getElementById('investorsGrid');
+    const filtered = investorsStageFilter
+      ? allInvestors.filter(inv => (inv.stages || []).includes(investorsStageFilter))
+      : allInvestors;
+    if (filtered.length === 0) {
+      grid.innerHTML = '<p style="color:var(--text-secondary); font-size:13.5px;">No investors match that filter.</p>';
+      return;
+    }
+    grid.innerHTML = `<div class="card-grid">${filtered.map(investorCardHtml).join('')}</div>`;
+  }
+
+  document.querySelectorAll('[data-investor-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-investor-filter]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      investorsStageFilter = btn.dataset.investorFilter;
+      renderInvestorsGrid();
+    });
+  });
+
+  // PROBLEMS TO SOLVE
+  let allProblems = [];
+  let problemsSectorFilter = '';
+
+  async function loadProblems() {
+    const grid = document.getElementById('problemsGrid');
+    grid.innerHTML = skeletonHTML();
+    try {
+      const { data } = await apiFetch('/v1/problems');
+      allProblems = data;
+      renderProblemsGrid();
+    } catch (error) {
+      grid.innerHTML = `<p style="color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  const PROBLEM_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>';
+
+  function problemCardHtml(p) {
+    return `
+      <div class="resource-card">
+        <div class="resource-badge">${PROBLEM_ICON}</div>
+        <h3>${escapeHtml(p.title)}</h3>
+        <div class="meta" style="text-transform:uppercase; font-weight:700; letter-spacing:0.4px; font-size:11px;">${escapeHtml(p.sector)}</div>
+        <div class="meta" style="margin-bottom:var(--spacing-md);">${escapeHtml(p.description)}</div>
+        <div class="meta" style="font-weight:600;">Affected: ${escapeHtml(p.affected)}</div>
+      </div>
+    `;
+  }
+
+  function renderProblemsGrid() {
+    const grid = document.getElementById('problemsGrid');
+    const filtered = problemsSectorFilter
+      ? allProblems.filter(p => p.sector === problemsSectorFilter)
+      : allProblems;
+    if (filtered.length === 0) {
+      grid.innerHTML = '<p style="color:var(--text-secondary); font-size:13.5px;">No problems match that filter.</p>';
+      return;
+    }
+    grid.innerHTML = `<div class="card-grid">${filtered.map(problemCardHtml).join('')}</div>`;
+  }
+
+  document.querySelectorAll('[data-problem-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-problem-filter]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      problemsSectorFilter = btn.dataset.problemFilter;
+      renderProblemsGrid();
+    });
+  });
+
   document.querySelectorAll('[data-resource-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('[data-resource-tab]').forEach(b => b.classList.remove('active'));
@@ -4512,6 +4661,8 @@
       if (section === 'attendance') loadAttendance();
       if (section === 'learn') loadLearn();
       if (section === 'resources') loadResources();
+      if (section === 'investors') loadInvestors();
+      if (section === 'problems') loadProblems();
       if (section === 'progress') loadProgress();
       if (section === 'journey') loadJourney();
       if (section === 'leaderboard') loadLeaderboard();
