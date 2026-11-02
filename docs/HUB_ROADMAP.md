@@ -14,8 +14,9 @@
 | 1 | Profile v1: bio, department/level, photo, interests, "what are you looking for", links; profile page with auto activity; interest filter; fields can be cleared | Done (needs backend/profiles_v1.sql) |
 | 2 | Safety basics: report profile/chat, guidelines, admin Reports view, suspend/unsuspend, moderation log | Done (needs backend/safety_v1.sql) |
 | 3 | Projects: multiple per student (all pathways), stages, team, links, cover image, report + admin hide | Done (needs backend/projects_v1.sql) |
-| 4 | Onboarding checklist + profile completion indicator | Next |
-| 5 | Opportunity Board | Planned |
+| 3b | My Venture folded into Projects (program venture flag) | Done (needs backend/ventures_to_projects_v1.sql after projects_v1) |
+| 4 | Welcome screen (no startup needed), Get started checklist, What's included, profile completion | Done |
+| 5 | Opportunity Board | Next |
 | 6 | My Pod (Club), notification settings, admin analytics, global search | Planned |
 | 7 | Approved partner access, public showcase, Summit (after legal check) | Later |
 

@@ -565,6 +565,36 @@
   .pj-badge { display: inline-block; margin-left: 8px; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #04140E; color: var(--color-bright); }
   .pj-hidden-note { font-size: 13.5px; color: var(--error-text); margin-top: 8px; }
 
+  /* Onboarding welcome (dark card) */
+  .ob-label { font-size: 14px; font-weight: 700; color: rgba(255,255,255,0.9); margin: 16px 0 8px; }
+  .ob-label span { font-weight: 500; opacity: 0.6; margin-left: 4px; }
+  .ob-chips .pf-chip { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.18); color: rgba(255,255,255,0.88); font-size: 13.5px; padding: 7px 12px; }
+  .ob-chips .pf-chip.on { background: rgba(62,189,121,0.22); border-color: var(--color-bright); color: #fff; }
+
+  /* Dashboard "Get started" checklist */
+  .gs-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 22px 24px; margin-bottom: 24px; }
+  .gs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .gs-title { font-family: var(--font-display); font-size: 20px; font-weight: 800; }
+  .gs-count { font-size: 14.5px; color: var(--text-secondary); }
+  .gs-sub { font-size: 15px; color: var(--text-secondary); margin-top: 4px; }
+  .gs-bar { margin: 14px 0 6px; }
+  .gs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin-top: 12px; }
+  .gs-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-page); text-align: left; font-family: inherit; color: var(--text-primary); cursor: pointer; width: 100%; }
+  .gs-item:hover { border-color: var(--color-bright); }
+  .gs-item .tick { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; color: #fff; }
+  .gs-item.done .tick { background: var(--color-bright); border-color: var(--color-bright); }
+  .gs-item.done .t { color: var(--text-secondary); text-decoration: line-through; text-decoration-color: rgba(0,0,0,0.25); }
+  .gs-item .t { font-size: 15px; font-weight: 600; }
+  .gs-item .t small { display: block; font-weight: 500; font-size: 13px; color: var(--text-secondary); text-decoration: none; }
+  .gs-foot { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; }
+  .pc-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); font-size: 14.5px; color: var(--text-secondary); }
+  .pc-meter { width: 120px; height: 6px; border-radius: 999px; background: var(--border-subtle); overflow: hidden; }
+  .pc-meter span { display: block; height: 100%; background: var(--color-bright); border-radius: 999px; }
+  .inc-list { margin: 16px 0 0; display: flex; flex-direction: column; gap: 10px; }
+  .inc-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; font-size: 15.5px; line-height: 1.45; }
+  .inc-row .ic { color: var(--color-bright-dark); font-weight: 800; }
+  .inc-row small { display: block; color: var(--text-secondary); font-size: 13.5px; }
+
   /* Member Directory */
   .dir-me { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 20px 24px; margin-bottom: 32px; }
   .dir-me-row { display: flex; align-items: center; gap: 16px; }
@@ -1165,6 +1195,11 @@
     .pv-stat span { font-size: 12.5px; }
     .dir-toolbar .dir-select, .dir-toolbar .dir-toggle { flex: 1 1 40%; }
 
+    .gs-card { padding: 16px; }
+    .gs-title { font-size: 17.5px; }
+    .gs-list { grid-template-columns: 1fr; }
+    .gs-item { padding: 10px 12px; }
+
     /* Messages */
     .chat-item-name { font-size: 15px; }
     .chat-item-prev { font-size: 13.5px; }
@@ -1354,60 +1389,21 @@
 
       <div class="cover-auth-wrap cover-anim" style="animation-delay:0.3s">
         <div class="cover-auth-card">
-          <h1>Set up your profile</h1>
-          <p>Takes under a minute. You can always edit this later from the Member Directory.</p>
+          <h1>Welcome to Venture Built</h1>
+          <p>You don&rsquo;t need a startup, skills or a project to belong here. Tell us a little so the right people can find you, or skip and explore.</p>
           <div id="onboardError" class="auth-error hidden"></div>
           <form id="onboardForm">
-            <div class="form-group">
-              <label for="onboardWhatBuilding">What are you building?</label>
-              <input type="text" id="onboardWhatBuilding" placeholder="e.g. A marketplace for campus services">
+            <div class="ob-label">What are you interested in? <span>pick any</span></div>
+            <div class="pf-chips ob-chips" id="obInterests"></div>
+            <div class="ob-label">What are you here for? <span>pick any</span></div>
+            <div class="pf-chips ob-chips" id="obLooking"></div>
+            <div class="form-group" style="margin-top:16px;">
+              <label for="obBio">A line about you <span style="opacity:0.6; font-weight:500;">(optional)</span></label>
+              <input type="text" id="obBio" maxlength="600" placeholder="e.g. 200L Economics student curious about fintech">
             </div>
-            <div class="form-group">
-              <label for="onboardLookingFor">What are you looking for?</label>
-              <input type="text" id="onboardLookingFor" placeholder="e.g. A technical co-founder, or beta users">
-            </div>
-            <div class="form-group">
-              <label for="onboardSkills">Your skills</label>
-              <input type="text" id="onboardSkills" placeholder="Comma separated, e.g. React, Figma">
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label for="onboardLookingForRole">Looking for (role)</label>
-                <select id="onboardLookingForRole" class="select-input">
-                  <option value="">Not sure yet</option>
-                  <option value="Product">Product</option>
-                  <option value="Design">Design</option>
-                  <option value="Engineering">Engineering</option>
-                  <option value="Sales & Marketing">Sales & Marketing</option>
-                  <option value="Operations">Operations</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="onboardStage">Stage</label>
-                <select id="onboardStage" class="select-input">
-                  <option value="">No venture yet</option>
-                  <option value="idea">Just an idea</option>
-                  <option value="validating">Validating</option>
-                  <option value="building">Building</option>
-                  <option value="has_users">Has users</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="onboardAvailability">Availability</label>
-              <select id="onboardAvailability" class="select-input">
-                <option value="">Prefer not to say</option>
-                <option value="A few hours/week">A few hours/week</option>
-                <option value="Part-time">Part-time</option>
-                <option value="Full-time">Full-time</option>
-              </select>
-            </div>
-            <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; color:rgba(255,255,255,0.65); margin-bottom:18px;">
-              <input type="checkbox" id="onboardOpenToCoBuild"> Open to co-build - show me as available in the directory
-            </label>
-            <button type="submit" class="btn-pill">Finish Setup</button>
+            <button type="submit" class="btn-pill">Continue</button>
           </form>
-          <p class="auth-switch"><a href="#" id="skipOnboarding">Skip for now</a></p>
+          <p class="auth-switch"><a href="#" id="skipOnboarding">Skip for now</a> &middot; you can do all of this later</p>
         </div>
       </div>
     </div>
@@ -1530,6 +1526,7 @@
               <div class="sub" id="dashboardSub">Here's where things stand today.</div>
             </div>
           </div>
+          <div id="getStarted"></div>
 
           <div class="up-next" id="nextStepCard">
             <div>
@@ -2106,6 +2103,12 @@
     </form>
   </div>
 </div>
+<div class="pv-overlay hidden" id="includedOverlay" aria-hidden="true">
+  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="includedTitle">
+    <button type="button" class="pv-close" data-close-overlay="includedOverlay" aria-label="Close">&times;</button>
+    <div id="includedBody"></div>
+  </div>
+</div>
 <script>
   const API_URL = '/api';
   let currentUser = null;
@@ -2177,6 +2180,7 @@
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
         document.getElementById('loginScreen').classList.add('hidden');
+        renderOnboardingChips();
         document.getElementById('onboardingScreen').classList.remove('hidden');
       } else {
         showError('registerError', data.error || 'Registration failed');
@@ -2186,29 +2190,31 @@
     }
   });
 
-  // ONBOARDING (co-builder profile, shown once right after signup)
+  // ONBOARDING: a short, skippable welcome right after signup. Nothing is
+  // required - no startup, skills or project needed to belong here.
+  function renderOnboardingChips() {
+    document.getElementById('obInterests').innerHTML = chipsHtml(PROFILE_INTERESTS.slice(0, 12), []);
+    document.getElementById('obLooking').innerHTML = chipsHtml(['Learning how to build a startup', 'Just exploring', 'Looking for a co-builder', 'Looking to join a project', 'Open to networking', 'Looking for a mentor'], []);
+  }
   document.getElementById('onboardForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     hideError('onboardError');
+    const interests = chipValues('obInterests');
+    const looking = chipValues('obLooking');
+    const bio = document.getElementById('obBio').value.trim();
+    // Map the friendlier "here for" options onto the profile's looking-for list.
+    const lookingMap = { 'Learning how to build a startup': 'Just exploring', 'Looking to join a project': 'Looking to join an existing project' };
+    const lookingForOptions = [...new Set(looking.map(x => lookingMap[x] || x))];
     try {
-      const skills = document.getElementById('onboardSkills').value
-        .split(',').map(s => s.trim()).filter(Boolean);
-      await apiFetch('/v1/profile', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          whatBuilding: document.getElementById('onboardWhatBuilding').value.trim() || null,
-          lookingFor: document.getElementById('onboardLookingFor').value.trim() || null,
-          skills,
-          lookingForRole: document.getElementById('onboardLookingForRole').value || null,
-          stage: document.getElementById('onboardStage').value || null,
-          availability: document.getElementById('onboardAvailability').value || null,
-          openToCoBuild: document.getElementById('onboardOpenToCoBuild').checked,
-        }),
-      });
+      const body = {};
+      if (interests.length) body.interests = interests;
+      if (lookingForOptions.length) body.lookingForOptions = lookingForOptions;
+      if (bio) body.bio = bio;
+      if (Object.keys(body).length) await apiFetch('/v1/profile', { method: 'PATCH', body: JSON.stringify(body) });
       document.getElementById('onboardingScreen').classList.add('hidden');
       showPortal();
     } catch (error) {
-      showError('onboardError', error.message || 'Could not save your profile. Please try again.');
+      showError('onboardError', error.message || 'Could not save that. You can skip and add it later.');
     }
   });
   document.getElementById('skipOnboarding').addEventListener('click', (e) => {
@@ -2442,6 +2448,7 @@
   // Attendance isn't factored in yet because there's no check-in
   // mechanism to source it from.
   async function loadDashboard() {
+    loadGetStarted();
     const sub = document.getElementById('dashboardSub');
     const nextStepCard = document.getElementById('nextStepCard');
     const nextStepLabel = document.getElementById('nextStepLabel');
@@ -3801,6 +3808,7 @@
   }
   function renderDirProfileSummary(profile) {
     const p = profile || {};
+    try { renderProfileCompletion(p); } catch (e) {}
     document.getElementById('dirMeAvatar').innerHTML = avatarInner(p.profile_image_url, currentUser.firstName, currentUser.lastName);
     document.querySelector('#dirMe .dir-me-name').textContent = `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || 'Your profile';
     const bits = [
@@ -3988,6 +3996,119 @@
         note.textContent = err.message || 'Could not send that report.';
       }
     });
+  }
+
+  // GET STARTED: a dashboard checklist ticked off from real activity.
+  // Encourages, never blocks; can be hidden, disappears when complete.
+  const PATHWAY_INCLUDED = {
+    community: { name: 'Community', blurb: 'Free and open. Learn the fundamentals at your own pace and meet other student builders.', items: [
+      ['Learn', '16 free modules in 5 stages, plus the Founder Tests'], ['Events', 'Webinars open to everyone'], ['Member Directory and Messages', 'Find and talk to co-builders'],
+      ['Projects and My Journey', 'Show what you\'re exploring and log what you do'], ['Investor Network and Problems to Solve', 'See who funds early African startups and which problems are worth solving']] },
+    club: { name: 'Club', blurb: 'A self-paced building track with a curriculum and light accountability.', items: [
+      ['Curriculum (Club Track)', 'Weekly material and assignments at your own pace'], ['Resources', 'All 16 learning modules, session materials and Founder Tests'], ['Events and Attendance', 'Club events and sessions'],
+      ['Program venture', 'Mark one of your projects as your Club venture'], ['Leaderboard and Progress', 'Optional ranking on effort, and your progress'], ['Directory, Messages, Investors, Problems', 'Everything in Community too']] },
+    cohort: { name: 'Cohort', blurb: 'The full 12-week programme: a weekly schedule, in-person masterclasses, reviewed assignments and the Grand Pitch.', items: [
+      ['Curriculum', 'Your 12-week roadmap with weekly assignments, reviewed by the team'], ['Masterclasses and webinars', 'In person and online, with attendance'], ['Resources', 'All 16 learning modules, session materials and Founder Tests'],
+      ['Program venture', 'Mark one of your projects as your Cohort venture'], ['Leaderboard and Progress', 'Optional ranking on effort, and your progress'], ['Grand Pitch', 'Pitch to investors and partners at the end']] },
+  };
+  function myPathwayKey() {
+    if (currentUser.role === 'club_member') return 'club';
+    if (['cohort_member', 'chapter_admin', 'super_admin'].includes(currentUser.role)) return 'cohort';
+    return 'community';
+  }
+  function openIncluded() {
+    const pw = PATHWAY_INCLUDED[myPathwayKey()];
+    document.getElementById('includedBody').innerHTML = `
+      <h2 class="pv-name" id="includedTitle">What&rsquo;s included in ${pw.name}</h2>
+      <p class="pv-meta" style="margin-top:6px;">${escapeHtml(pw.blurb)}</p>
+      <div class="inc-list">${pw.items.map(([t, d]) => `<div class="inc-row"><span class="ic">&#10003;</span><span><b>${escapeHtml(t)}</b><small>${escapeHtml(d)}</small></span></div>`).join('')}</div>
+      <p class="rp-foot" style="margin-top:18px;">Pathways are different ways to take part. You don&rsquo;t have to move from one to the next.</p>`;
+    openOverlay('includedOverlay');
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-open-included]')) openIncluded(); });
+
+  function goSection(section, then) {
+    const nav = document.querySelector(`.sidebar-item[data-section="${section}"]`);
+    if (nav && !nav.classList.contains('hidden')) nav.click();
+    if (then) setTimeout(then, 450);
+  }
+  function openProfileEditorSoon() {
+    goSection('directory', () => {
+      fillProfileForm(myProfile); setDirProfileOpen(true);
+      document.getElementById('dirMe').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+  const gsHideKey = () => `vb_gs_hidden_${currentUser.id || currentUser.email}`;
+  async function loadGetStarted() {
+    const el = document.getElementById('getStarted');
+    let hidden = false;
+    try { hidden = localStorage.getItem(gsHideKey()) === '1'; } catch (e) {}
+    if (hidden) { el.innerHTML = ''; return; }
+    let d;
+    try { ({ data: d } = await apiFetch('/v1/profile?onboarding=1')); } catch (e) { el.innerHTML = ''; return; }
+    const pw = myPathwayKey();
+    let sawCurriculum = false;
+    try { sawCurriculum = localStorage.getItem(`vb_seen_curriculum_${currentUser.id}`) === '1'; } catch (e) {}
+    const items = [
+      { done: d.about, t: 'Add a line about you', s: 'A sentence is enough', go: openProfileEditorSoon },
+      { done: d.interests, t: 'Pick your interests', s: 'So people with the same interests find you', go: openProfileEditorSoon },
+      { done: d.photo, t: 'Add a photo', s: 'Optional', go: openProfileEditorSoon },
+      { done: d.connections > 0, t: 'Connect with someone', s: 'Say hi in the Member Directory', go: () => goSection('directory') },
+      pw === 'community'
+        ? { done: d.modulesDone > 0, t: 'Finish your first Learn module', s: 'Start with Finding a Real Problem', go: () => goSection('learn') }
+        : { done: d.submissions > 0 || sawCurriculum, t: 'Open your curriculum', s: 'See this week\'s work', go: () => goSection('curriculum') },
+      { done: d.journey > 0, t: 'Log something in My Journey', s: 'Anything you learned or did', go: () => goSection('journey') },
+      { done: d.projects > 0, t: 'Add a project', s: 'Optional. Ideas count too', go: () => goSection('directory', () => openProjectEditor(null)) },
+    ];
+    const doneCount = items.filter(i => i.done).length;
+    if (doneCount === items.length) { el.innerHTML = ''; return; }
+    el.innerHTML = `
+      <div class="gs-card">
+        <div class="gs-head"><div class="gs-title">Get started</div><div class="gs-count">${doneCount} of ${items.length} done</div></div>
+        <div class="gs-sub">A few small steps to get the most out of Venture Built. Do them in any order.</div>
+        <div class="progress-bar-bg gs-bar"><div class="progress-bar-fill" style="width:${Math.round(doneCount / items.length * 100)}%"></div></div>
+        <div class="gs-list">${items.map((it, i) => `
+          <button type="button" class="gs-item${it.done ? ' done' : ''}" data-gs="${i}"><span class="tick">${it.done ? '&#10003;' : ''}</span><span class="t">${escapeHtml(it.t)}<small>${escapeHtml(it.s)}</small></span></button>`).join('')}</div>
+        <div class="gs-foot">
+          <button type="button" class="dir-link" data-open-included>What&rsquo;s included in ${PATHWAY_INCLUDED[pw].name}</button>
+          <button type="button" class="dir-link" style="color:var(--text-secondary);" id="gsHide">Hide this</button>
+        </div>
+      </div>`;
+    el.querySelectorAll('[data-gs]').forEach(b => b.addEventListener('click', () => items[Number(b.dataset.gs)].go()));
+    document.getElementById('gsHide').addEventListener('click', () => {
+      try { localStorage.setItem(gsHideKey(), '1'); } catch (e) {}
+      el.innerHTML = '';
+      showToast('Get started', 'Hidden', 'You can find "What\'s included" in your profile card any time.');
+    });
+  }
+
+  // Profile completeness: an encouragement shown on your profile card.
+  function profileCompletion(p) {
+    p = p || {};
+    const parts = [
+      ['a line about you', !!(p.bio || p.department || p.year_level)],
+      ['your interests', (p.interests || []).length > 0],
+      ['what you\'re looking for', (p.looking_for_options || []).length > 0 || !!p.looking_for_role],
+      ['a photo', !!p.profile_image_url],
+      ['your skills', (p.skills || []).length > 0],
+      ['a link', !!(p.linkedin_url || p.website_url)],
+    ];
+    const done = parts.filter(x => x[1]).length;
+    const next = parts.find(x => !x[1]);
+    return { pct: Math.round(done / parts.length * 100), next: next && next[0] };
+  }
+  function renderProfileCompletion(p) {
+    let el = document.getElementById('dirCompletion');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'dirCompletion';
+      document.getElementById('dirMyProjects').insertAdjacentElement('beforebegin', el);
+    }
+    const c = profileCompletion(p);
+    el.innerHTML = c.pct >= 100 ? '' : `<div class="pc-line"><span class="pc-meter"><span style="width:${c.pct}%"></span></span>
+      <span>Profile ${c.pct}% complete${c.next ? ` &middot; Next: <button type="button" class="dir-link" style="font-size:inherit;" id="pcNext">add ${escapeHtml(c.next)}</button>` : ''}</span>
+      <button type="button" class="dir-link" style="font-size:inherit; margin-left:auto;" data-open-included>What&rsquo;s included</button></div>`;
+    const n = document.getElementById('pcNext');
+    if (n) n.addEventListener('click', () => { fillProfileForm(myProfile); setDirProfileOpen(true); });
   }
 
   // PROJECTS: any member can show projects on their profile; teammates
@@ -4277,7 +4398,7 @@
   document.getElementById('profileOverlay').addEventListener('click', (e) => { if (e.target.id === 'profileOverlay') closeProfile(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    for (const id of ['guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
+    for (const id of ['includedOverlay', 'guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
       if (!document.getElementById(id).classList.contains('hidden')) { closeOverlay(id); return; }
     }
     if (!document.getElementById('profileOverlay').classList.contains('hidden')) closeProfile();
@@ -5381,6 +5502,7 @@
       const section = item.dataset.section;
       document.querySelectorAll('.main-content > div[id$="Section"]').forEach(s => s.classList.add('hidden'));
       document.getElementById(section + 'Section').classList.remove('hidden');
+      if (section === 'curriculum') { try { localStorage.setItem(`vb_seen_curriculum_${currentUser.id}`, '1'); } catch (e) {} }
       if (section === 'curriculum' && !curriculumLoaded) {
         curriculumLoaded = true;
         loadCurriculum();
