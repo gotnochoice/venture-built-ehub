@@ -426,6 +426,20 @@
   .chat-input-row button:disabled { opacity: 0.4; cursor: not-allowed; }
   .chat-empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text-secondary); font-size: 15.5px; text-align: center; padding: 24px; line-height: 1.55; }
 
+  .fr-notice { font-size: 13.5px; line-height: 1.45; color: var(--text-secondary); background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin: 0 0 6px; }
+  .fr-actions { display: flex; gap: 12px; margin: 3px 6px 0; }
+  .fr-act { background: none; border: none; padding: 2px 0; font-family: inherit; font-size: 12.5px; color: var(--text-secondary); cursor: pointer; }
+  .fr-act:hover { color: var(--text-primary); text-decoration: underline; }
+  .fr-act.danger:hover { color: var(--error-text); }
+  .fr-quote { border-left: 3px solid var(--color-bright); background: rgba(62,189,121,0.10); border-radius: 6px; padding: 4px 9px; margin: 0 0 6px; font-size: 13.5px; line-height: 1.4; color: var(--text-secondary); }
+  .fr-quote b { display: block; font-size: 12.5px; color: var(--text-primary); }
+  .chat-row.mine .fr-quote { background: rgba(255,255,255,0.16); border-left-color: #fff; color: rgba(255,255,255,0.9); }
+  .chat-row.mine .fr-quote b { color: #fff; }
+  .chat-bubble.removed { font-style: italic; color: var(--text-secondary); background: transparent; border-style: dashed; }
+  .chat-row.mine .chat-bubble.removed { background: transparent; color: var(--text-secondary); border-color: var(--border-subtle); }
+  .fr-replystrip { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-top: 1px solid var(--border-subtle); background: var(--bg-card); font-size: 14px; color: var(--text-secondary); }
+  .fr-replystrip span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-av.room { background: #04140E; color: var(--color-bright); }
   @media (max-width: 760px) {
     .chat-shell { height: calc(100vh - 190px); min-height: 480px; }
     .chat-sidebar { width: 100%; border-right: none; }
@@ -1493,6 +1507,10 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/><path d="M12 11v4M8.5 16.2L5 17.5M15.5 16.2L19 17.5"/></svg>
           My Pod
         </a>
+        <a href="#" class="sidebar-item" data-section="community">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+          Community
+        </a>
         <a href="#" class="sidebar-item" data-section="messages">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
           Messages
@@ -2018,6 +2036,40 @@
               </div>
               <form id="messageSendForm" class="chat-input-row">
                 <textarea id="messageBody" rows="1" maxlength="2000" placeholder="Write a message" autocomplete="off" disabled></textarea>
+                <button type="submit" disabled aria-label="Send">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                </button>
+              </form>
+            </section>
+          </div>
+        </div>
+
+        <!-- COMMUNITY ROOMS -->
+        <div id="communitySection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Community</h1>
+              <div class="sub page-sub">Open rooms where everyone in Venture Built can talk. Pick a room and jump in. <button type="button" class="rp-link" data-open-guidelines>Guidelines</button></div>
+            </div>
+          </div>
+          <div class="chat-shell" id="forumShell">
+            <aside class="chat-sidebar">
+              <div class="chat-sidebar-head">
+                <label class="chat-search">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+                  <input type="search" id="forumSearch" placeholder="Search rooms" aria-label="Search rooms">
+                </label>
+              </div>
+              <div class="chat-list" id="forumRooms"></div>
+            </aside>
+            <section class="chat-main">
+              <header class="chat-main-header" id="forumHeader"><span class="chat-head-placeholder">Pick a room to start talking</span></header>
+              <div class="chat-messages" id="forumMessages">
+                <div class="chat-empty-state">Pick a room on the left to read and join the conversation.</div>
+              </div>
+              <div class="fr-replystrip hidden" id="forumReplyStrip"><span id="forumReplyText"></span><button type="button" class="fr-act" id="forumReplyCancel">Cancel</button></div>
+              <form id="forumSendForm" class="chat-input-row">
+                <textarea id="forumBody" rows="1" maxlength="1500" placeholder="Write a message" autocomplete="off" disabled></textarea>
                 <button type="submit" disabled aria-label="Send">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                 </button>
@@ -3247,6 +3299,218 @@
     }
   });
 
+  // COMMUNITY ROOMS: open topic rooms, polled like the private chats
+  let forumRooms = [];
+  let forumCurrent = null;
+  let forumMsgs = [];
+  let forumV = '';
+  let forumTimer = null;
+  let forumTick = 0;
+  let forumReplyTo = null;
+  const forumIsAdmin = () => ['chapter_admin', 'super_admin'].includes(currentUser.role);
+
+  function stopForumPolling() { if (forumTimer) { clearInterval(forumTimer); forumTimer = null; } }
+
+  async function fetchForumRooms() {
+    const { data } = await apiFetch('/v1/forum');
+    forumRooms = data || [];
+    if (forumCurrent) {
+      const fresh = forumRooms.find(r => r.id === forumCurrent.id);
+      if (fresh) { fresh.unread = 0; forumCurrent = fresh; }
+    }
+  }
+
+  async function loadCommunity() {
+    const list = document.getElementById('forumRooms');
+    list.innerHTML = skeletonHTML();
+    try {
+      await fetchForumRooms();
+      renderForumRooms();
+      if (!forumCurrent && window.innerWidth > 760 && forumRooms.length) selectForumRoom(forumRooms[0].id, false);
+      else if (forumCurrent) loadForumRoom(true);
+      stopForumPolling();
+      forumTick = 0;
+      forumTimer = setInterval(async () => {
+        if (document.hidden) return;
+        forumTick++;
+        if (forumCurrent) loadForumRoom(false);
+        if (forumTick % 5 === 0) { try { await fetchForumRooms(); renderForumRooms(); } catch (e) {} }
+      }, 4000);
+    } catch (error) {
+      list.innerHTML = `<div class="chat-sidebar-empty" style="color:var(--error-text);">${escapeHtml(error.message)}</div>`;
+    }
+  }
+
+  function renderForumRooms() {
+    const list = document.getElementById('forumRooms');
+    const q = (document.getElementById('forumSearch').value || '').trim().toLowerCase();
+    const rooms = q ? forumRooms.filter(r => r.name.toLowerCase().includes(q)) : forumRooms;
+    if (!rooms.length) {
+      list.innerHTML = `<div class="chat-sidebar-empty">${forumRooms.length ? `No rooms match &ldquo;${escapeHtml(q)}&rdquo;.` : 'No rooms yet. The team is setting them up. Check back soon.'}</div>`;
+      return;
+    }
+    list.innerHTML = rooms.map(r => {
+      const active = forumCurrent && forumCurrent.id === r.id;
+      const prev = r.last_body ? `${r.last_sender_id === currentUser.id ? 'You' : r.last_first}: ${r.last_body}` : (r.description || 'Be the first to say something');
+      return `
+        <button class="chat-item${active ? ' active' : ''}${r.unread ? ' unread' : ''}" data-room-id="${r.id}">
+          <span class="chat-av room">#</span>
+          <span style="min-width:0;">
+            <span class="chat-item-name" style="display:block;">${escapeHtml(r.name)}</span>
+            <span class="chat-item-prev" style="display:block;">${escapeHtml(prev)}</span>
+          </span>
+          <span class="chat-item-side">
+            <span class="chat-item-time">${shortTime(r.last_at)}</span>
+            ${r.unread ? `<span class="chat-badge">${r.unread >= 99 ? '99+' : r.unread}</span>` : ''}
+          </span>
+        </button>`;
+    }).join('');
+    list.querySelectorAll('[data-room-id]').forEach(b => b.addEventListener('click', () => selectForumRoom(b.dataset.roomId, true)));
+  }
+  document.getElementById('forumSearch').addEventListener('input', renderForumRooms);
+
+  function renderForumHeader() {
+    const h = document.getElementById('forumHeader');
+    if (!forumCurrent) { h.innerHTML = '<span class="chat-head-placeholder">Pick a room to start talking</span>'; return; }
+    h.innerHTML = `
+      <button class="chat-back" type="button" aria-label="Back to rooms"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <span class="chat-av room">#</span>
+      <div style="min-width:0;">
+        <div class="chat-head-name">${escapeHtml(forumCurrent.name)}</div>
+        <div class="chat-head-status">${escapeHtml(forumCurrent.description || (forumCurrent.chapter_id ? 'Your chapter' : 'Open to everyone'))}</div>
+      </div>`;
+    h.querySelector('.chat-back').addEventListener('click', () => document.getElementById('forumShell').classList.remove('show-thread'));
+  }
+
+  function setForumReply(m) {
+    forumReplyTo = m || null;
+    const strip = document.getElementById('forumReplyStrip');
+    strip.classList.toggle('hidden', !m);
+    if (m) document.getElementById('forumReplyText').textContent = `Replying to ${m.first_name}: ${m.body}`;
+  }
+  document.getElementById('forumReplyCancel').addEventListener('click', () => setForumReply(null));
+
+  function selectForumRoom(id, focus) {
+    const r = forumRooms.find(x => x.id === id);
+    if (!r) return;
+    const changed = !forumCurrent || forumCurrent.id !== id;
+    forumCurrent = r;
+    if (changed) { forumMsgs = []; forumV = ''; setForumReply(null); document.getElementById('forumMessages').innerHTML = skeletonHTML(2); }
+    r.unread = 0;
+    renderForumRooms();
+    renderForumHeader();
+    document.getElementById('forumShell').classList.add('show-thread');
+    const input = document.getElementById('forumBody');
+    input.disabled = false;
+    updateForumSend();
+    loadForumRoom(true);
+    if (focus && window.innerWidth > 760) input.focus();
+  }
+
+  async function loadForumRoom(force) {
+    if (!forumCurrent) return;
+    const room = forumCurrent;
+    try {
+      const res = await apiFetch(`/v1/forum?roomId=${encodeURIComponent(room.id)}${!force && forumV ? `&v=${encodeURIComponent(forumV)}` : ''}`);
+      if (!forumCurrent || forumCurrent.id !== room.id) return;
+      if (res.unchanged) return;
+      forumMsgs = res.data;
+      forumV = res.v;
+      renderForumMessages(force);
+    } catch (error) {
+      if (force) document.getElementById('forumMessages').innerHTML = `<div class="chat-empty-state" style="color:var(--error-text);">${escapeHtml(error.message)}</div>`;
+    }
+  }
+
+  function renderForumMessages(forceScroll) {
+    const listEl = document.getElementById('forumMessages');
+    const notice = '<div class="fr-notice">This room is open to lots of members. Keep it kind, and don&rsquo;t share phone numbers, addresses or other private details. Use Report if something feels wrong.</div>';
+    if (!forumMsgs.length) {
+      listEl.innerHTML = `${notice}<div class="chat-empty-state"><div style="font-size:18px; font-weight:700; color:var(--text-primary);">Start the conversation in #${escapeHtml(forumCurrent.name)}</div><div>Nobody has posted yet. Say hello.</div></div>`;
+      return;
+    }
+    const nearBottom = listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 80;
+    const msgs = forumMsgs;
+    let html = notice;
+    msgs.forEach((m, i) => {
+      const d = new Date(m.created_at);
+      const prev = msgs[i - 1], next = msgs[i + 1];
+      if (!prev || !sameDay(new Date(prev.created_at), d)) html += `<div class="chat-day">${dayLabel(d)}</div>`;
+      const mine = m.sender_id === currentUser.id;
+      const close = (a, b) => a && b && a.sender_id === b.sender_id && !a.removed && !b.removed && Math.abs(new Date(a.created_at) - new Date(b.created_at)) < 5 * 60000 && sameDay(new Date(a.created_at), new Date(b.created_at));
+      const first = !close(prev, m), last = !close(m, next);
+      const name = `${m.first_name || ''} ${m.last_name || ''}`.trim();
+      const quote = m.reply_to_id
+        ? `<div class="fr-quote"><b>${escapeHtml(m.reply_first || 'Someone')}</b>${m.reply_body ? escapeHtml(m.reply_body) : '<i>Message removed</i>'}</div>` : '';
+      const acts = [];
+      if (!m.removed) acts.push(`<button type="button" class="fr-act" data-fr="reply" data-id="${m.id}">Reply</button>`);
+      if (!m.removed && !mine) acts.push(`<button type="button" class="fr-act danger" data-fr="report" data-id="${m.id}">Report</button>`);
+      if (!m.removed && (mine || forumIsAdmin())) acts.push(`<button type="button" class="fr-act danger" data-fr="delete" data-id="${m.id}">Delete</button>`);
+      html += `
+        <div class="chat-row${mine ? ' mine' : ''}${first ? ' first' : ''}${last ? ' last' : ''}">
+          ${mine ? '' : `<span class="mini-av">${escapeHtml(initials(m.first_name, m.last_name))}</span>`}
+          <div class="chat-col">
+            ${!mine && first ? `<div class="chat-sender">${escapeHtml(name)}</div>` : ''}
+            <div class="chat-bubble${m.removed ? ' removed' : ''}">${m.removed ? 'This message was removed' : quote + escapeHtml(m.body)}</div>
+            ${last ? `<div class="chat-time">${clock(d)}</div>` : ''}
+            ${acts.length ? `<div class="fr-actions">${acts.join('')}</div>` : ''}
+          </div>
+        </div>`;
+    });
+    listEl.innerHTML = html;
+    if (forceScroll || nearBottom) listEl.scrollTop = listEl.scrollHeight;
+  }
+
+  document.getElementById('forumMessages').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-fr]');
+    if (!btn) return;
+    const m = forumMsgs.find(x => x.id === btn.dataset.id);
+    if (!m) return;
+    if (btn.dataset.fr === 'reply') {
+      setForumReply(m);
+      document.getElementById('forumBody').focus();
+    } else if (btn.dataset.fr === 'report') {
+      openReport(m.sender_id, `${m.first_name} ${m.last_name || ''}`.trim(), 'room_message', undefined, undefined, m.id);
+    } else if (btn.dataset.fr === 'delete') {
+      if (!confirm(m.sender_id === currentUser.id ? 'Delete your message?' : 'Remove this message for everyone?')) return;
+      btn.disabled = true;
+      try {
+        await apiFetch(`/v1/forum/${encodeURIComponent(m.id)}`, { method: 'DELETE' });
+        loadForumRoom(true);
+      } catch (err) {
+        alert(err.message || 'Could not remove that message.');
+        btn.disabled = false;
+      }
+    }
+  });
+
+  function updateForumSend() {
+    const input = document.getElementById('forumBody');
+    document.querySelector('#forumSendForm button').disabled = input.disabled || !input.value.trim();
+  }
+  const forumInput = document.getElementById('forumBody');
+  forumInput.addEventListener('input', () => { autoGrow(forumInput); updateForumSend(); });
+  forumInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); document.getElementById('forumSendForm').requestSubmit(); }
+  });
+  document.getElementById('forumSendForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = forumInput.value.trim();
+    if (!text || !forumCurrent) return;
+    const sendBtn = document.querySelector('#forumSendForm button');
+    sendBtn.disabled = true;
+    const reply = forumReplyTo;
+    try {
+      await apiFetch('/v1/forum', { method: 'POST', body: JSON.stringify({ roomId: forumCurrent.id, body: text, replyToId: reply ? reply.id : undefined }) });
+      forumInput.value = ''; autoGrow(forumInput); setForumReply(null);
+      await loadForumRoom(true);
+      fetchForumRooms().then(renderForumRooms).catch(() => {});
+    } catch (error) {
+      alert(error.message || 'Could not send that message.');
+    }
+    updateForumSend();
+  });
+
   // ANNOUNCEMENTS (member-facing feed)
   async function loadAnnouncementsFeed() {
     const el = document.getElementById('announcementsFeed');
@@ -3991,11 +4255,11 @@
     if (e.target.classList && e.target.classList.contains('pv-overlay') && e.target.id !== 'profileOverlay') closeOverlay(e.target.id);
     if (e.target.closest('[data-open-guidelines]')) openOverlay('guidelinesOverlay');
   });
-  function openReport(userId, name, kind, projectId, projectName) {
+  function openReport(userId, name, kind, projectId, projectName, messageId) {
     const body = document.getElementById('reportBody');
     body.innerHTML = `
       <h2 class="pv-name" id="reportTitle">Report ${escapeHtml(kind === 'project' ? (projectName || 'project') : name)}</h2>
-      <p class="pv-meta" style="margin-top:6px;">${kind === 'messages' ? 'We\'ll include your recent messages with them so an admin can see what happened.' : kind === 'project' ? 'Tell us what\'s wrong with this project.' : 'Tell us what\'s wrong with this profile.'}</p>
+      <p class="pv-meta" style="margin-top:6px;">${kind === 'room_message' ? 'We\'ll include this message and the conversation around it so an admin can see what happened.' : kind === 'messages' ? 'We\'ll include your recent messages with them so an admin can see what happened.' : kind === 'project' ? 'Tell us what\'s wrong with this project.' : 'Tell us what\'s wrong with this profile.'}</p>
       <form id="reportForm">
         <div class="rp-reasons">
           ${REPORT_REASONS.map(([v, label, hint]) => `<label class="rp-reason"><input type="radio" name="reportReason" value="${v}" required><span>${escapeHtml(label)}${hint ? `<small>${escapeHtml(hint)}</small>` : ''}</span></label>`).join('')}
@@ -4014,7 +4278,7 @@
       const note = document.getElementById('reportNote');
       note.textContent = 'Sending…';
       try {
-        await apiFetch('/v1/reports', { method: 'POST', body: JSON.stringify({ targetUserId: userId, kind, projectId: projectId || undefined, reason, details: document.getElementById('reportDetails').value }) });
+        await apiFetch('/v1/reports', { method: 'POST', body: JSON.stringify({ targetUserId: userId, kind, projectId: projectId || undefined, messageId: messageId || undefined, reason, details: document.getElementById('reportDetails').value }) });
         body.innerHTML = `<h2 class="pv-name">Thanks for telling us</h2>
           <p class="pv-bio">An admin will look at this. ${escapeHtml(name)} won&rsquo;t know it was you. You can keep using the hub as normal.</p>
           <div class="pv-actions"><button type="button" class="btn-pill" style="width:auto; padding:11px 22px;" data-close-overlay="reportOverlay">Done</button></div>`;
@@ -5621,6 +5885,8 @@
       if (section === 'pod') loadPod();
       if (section === 'messages') loadMessagesSection();
       else stopMessagePolling();
+      if (section === 'community') loadCommunity();
+      else stopForumPolling();
       if (section === 'announcements') loadAnnouncementsFeed();
       closeSidebar();
     });

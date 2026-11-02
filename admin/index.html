@@ -314,6 +314,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
         Reports <span class="nav-badge hidden" id="reportsNavBadge"></span>
       </button>
+      <button type="button" class="nav-item" data-view="rooms">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+        Community rooms
+      </button>
       <button type="button" class="nav-item" data-view="announcements">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a2 2 0 11-3.2 2.4"/></svg>
         Announcements
@@ -650,6 +654,34 @@
           <table>
             <thead><tr><th>Title</th><th>Audience</th><th>Posted</th></tr></thead>
             <tbody id="announcementsTableBody"><tr class="empty-row"><td colspan="3">Select a chapter above.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- COMMUNITY ROOMS -->
+      <div id="view-rooms" class="view hidden">
+        <div class="view-head">
+          <h1>Community rooms</h1>
+          <p class="view-sub">Open rooms where members chat. A network-wide room is open to every chapter; a chapter room only to that chapter. Archiving hides a room from members but keeps its messages. Reported messages show up in Reports, where you can remove them.</p>
+        </div>
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:18px;">
+            <label>Chapter</label>
+            <select id="roomsChapterSelect"></select>
+          </div>
+          <div id="roomsAlert"></div>
+          <form id="roomForm" class="inline-form">
+            <div class="field"><label>Room name</label><input type="text" id="roomName" maxlength="60" required placeholder="e.g. Fintech builders"></div>
+            <div class="field"><label>Short description (optional)</label><input type="text" id="roomDescription" maxlength="200"></div>
+            <div class="field" style="max-width:240px;"><label>Open to</label>
+              <select id="roomScope"><option value="chapter">This chapter only</option><option value="network" id="roomScopeNetwork">Everyone (all chapters)</option></select></div>
+            <button type="submit" class="btn btn-sm">Create room</button>
+          </form>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Room</th><th>Open to</th><th>Messages</th><th>Status</th><th></th></tr></thead>
+            <tbody id="roomsTableBody"><tr class="empty-row"><td colspan="5">Select a chapter above.</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -1088,6 +1120,7 @@
     document.getElementById('membersChapterSelect').innerHTML = options;
     document.getElementById('announcementsChapterSelect').innerHTML = options;
     document.getElementById('oppChapterSelect').innerHTML = options;
+    document.getElementById('roomsChapterSelect').innerHTML = options;
     if (chapters.length) loadCohorts(chapters[0].id);
     if (chapters.length) loadResources(chapters[0].id);
     if (chapters.length) loadPods(chapters[0].id);
@@ -1096,6 +1129,7 @@
     if (chapters.length) loadMembers(chapters[0].id);
     if (chapters.length) loadAnnouncements(chapters[0].id);
     if (chapters.length) loadOpps(chapters[0].id);
+    if (chapters.length) loadRooms(chapters[0].id);
   }
 
   document.getElementById('chapterForm').addEventListener('submit', async (e) => {
@@ -1711,6 +1745,9 @@
   });
   function evidenceHtml(r) {
     const ev = r.evidence || {};
+    if (ev.room) {
+      return `<div class="rep-evidence"><div style="color:var(--text-secondary); font-size:12.5px; margin-bottom:6px;">In #${escapeHtml(ev.room)}. The reported message is highlighted.</div>${(ev.messages || []).map(m => `<div class="msg ${m.from}"><b>${escapeHtml(m.name || '')}:</b> ${escapeHtml(m.body)} <span style="color:var(--text-secondary); font-size:12px;">${new Date(m.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span></div>`).join('')}</div>`;
+    }
     if (ev.messages) {
       if (!ev.messages.length) return '<div class="rep-evidence">No messages between them yet.</div>';
       return `<div class="rep-evidence">${ev.messages.map(m => `<div class="msg ${m.from}"><b>${m.from === 'reported' ? escapeHtml(r.target_first) : escapeHtml(r.reporter_first || 'Reporter')}:</b> ${escapeHtml(m.body)} <span style="color:var(--text-secondary); font-size:12px;">${new Date(m.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span></div>`).join('')}</div>`;
@@ -1753,7 +1790,7 @@
           <div class="rep-head">
             <span class="rep-who">${escapeHtml(r.target_first)} ${escapeHtml(r.target_last)}</span>
             <span class="rep-tag reason">${escapeHtml(REPORT_REASON_LABEL[r.reason] || r.reason)}</span>
-            <span class="rep-tag">${r.kind === 'messages' ? 'Chat' : r.kind === 'project' ? 'Project' : 'Profile'}</span>
+            <span class="rep-tag">${r.kind === 'messages' ? 'Chat' : r.kind === 'room_message' ? 'Community room' : r.kind === 'project' ? 'Project' : 'Profile'}</span>
             ${r.target_report_count > 1 ? `<span class="rep-tag">${r.target_report_count} reports in total</span>` : ''}
             ${r.target_suspended_at ? '<span class="rep-tag susp">Suspended</span>' : ''}
             ${r.status !== 'open' ? `<span class="rep-tag">${escapeHtml(r.status)}</span>` : ''}
@@ -1768,6 +1805,8 @@
             ${r.kind === 'project' && r.evidence && r.evidence.project ? `
               <button class="btn btn-outline btn-sm" data-rep-act="hide-project" data-project="${r.evidence.project.id}" data-id="${r.id}">Hide project</button>
               <button class="btn btn-outline btn-sm" data-rep-act="unhide-project" data-project="${r.evidence.project.id}" data-id="${r.id}">Unhide</button>` : ''}
+            ${r.kind === 'room_message' && r.evidence && r.evidence.messageId ? `
+              <button class="btn btn-outline btn-sm" data-rep-act="remove-message" data-message="${r.evidence.messageId}" data-id="${r.id}">Remove message</button>` : ''}
             ${r.kind === 'profile' ? `
               <button class="btn btn-outline btn-sm" data-rep-act="remove-photo" data-user="${r.target_id}" data-report="${r.id}">Remove photo</button>
               <button class="btn btn-outline btn-sm" data-rep-act="clear-profile" data-user="${r.target_id}" data-report="${r.id}">Clear profile text</button>` : ''}
@@ -1801,6 +1840,18 @@
       try {
         await apiFetch('/v1/projects', { method: 'POST', body: JSON.stringify({ action: hide ? 'hide' : 'unhide', id: btn.dataset.project }) });
         document.getElementById('reportsAlert').innerHTML = '<div class="alert alert-success">Done.</div>';
+      } catch (error) {
+        document.getElementById('reportsAlert').innerHTML = `<div class="alert alert-error">${escapeHtml(error.message)}</div>`;
+      }
+      btn.disabled = false;
+      return;
+    }
+    if (act === 'remove-message') {
+      if (!confirm('Remove this message for everyone in the room?')) return;
+      btn.disabled = true;
+      try {
+        await apiFetch(`/v1/forum/${encodeURIComponent(btn.dataset.message)}`, { method: 'DELETE' });
+        document.getElementById('reportsAlert').innerHTML = '<div class="alert alert-success">Message removed. Mark the report resolved when you are done.</div>';
       } catch (error) {
         document.getElementById('reportsAlert').innerHTML = `<div class="alert alert-error">${escapeHtml(error.message)}</div>`;
       }
@@ -2195,6 +2246,73 @@
       document.getElementById('announcementForm').reset();
       alertBox.innerHTML = alertHtml('success', 'Announcement posted.');
       loadAnnouncements(chapterId);
+    } catch (error) {
+      alertBox.innerHTML = alertHtml('error', error.message);
+    }
+  });
+
+  // COMMUNITY ROOMS
+  document.getElementById('roomsChapterSelect').addEventListener('change', (e) => { if (e.target.value) loadRooms(e.target.value); });
+
+  async function loadRooms(chapterId) {
+    const body = document.getElementById('roomsTableBody');
+    document.getElementById('roomScopeNetwork').disabled = currentUser.role !== 'super_admin';
+    body.innerHTML = '<tr class="empty-row"><td colspan="5"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
+    try {
+      const { data } = await apiFetch(`/v1/forum?admin=1&chapterId=${encodeURIComponent(chapterId)}`);
+      if (!data.length) { body.innerHTML = '<tr class="empty-row"><td colspan="5">No rooms yet.</td></tr>'; return; }
+      body.innerHTML = data.map(r => {
+        const canManage = r.chapter_id ? true : currentUser.role === 'super_admin';
+        return `
+        <tr>
+          <td>#${escapeHtml(r.name)}${r.description ? `<div style="font-size:12px; color:var(--text-secondary);">${escapeHtml(r.description)}</div>` : ''}</td>
+          <td>${r.chapter_id ? 'This chapter' : 'Everyone'}</td>
+          <td>${r.message_count}</td>
+          <td>${r.archived ? 'Archived' : 'Live'}</td>
+          <td>${canManage ? `<button type="button" class="btn btn-sm btn-outline" data-room-act="${r.archived ? 'restore' : 'archive'}" data-id="${r.id}">${r.archived ? 'Restore' : 'Archive'}</button>` : ''}</td>
+        </tr>`;
+      }).join('');
+    } catch (error) {
+      body.innerHTML = `<tr class="empty-row"><td colspan="5">${escapeHtml(error.message)}</td></tr>`;
+    }
+  }
+
+  document.getElementById('roomsTableBody').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-room-act]');
+    if (!btn) return;
+    const archive = btn.dataset.roomAct === 'archive';
+    if (archive && !confirm('Archive this room? Members will no longer see it. Messages are kept.')) return;
+    btn.disabled = true;
+    try {
+      await apiFetch('/v1/forum', { method: 'POST', body: JSON.stringify({ action: 'set-archived', roomId: btn.dataset.id, archived: archive }) });
+      document.getElementById('roomsAlert').innerHTML = '';
+      loadRooms(document.getElementById('roomsChapterSelect').value);
+    } catch (error) {
+      document.getElementById('roomsAlert').innerHTML = alertHtml('error', error.message);
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('roomForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alertBox = document.getElementById('roomsAlert');
+    const chapterId = document.getElementById('roomsChapterSelect').value;
+    alertBox.innerHTML = '';
+    const network = document.getElementById('roomScope').value === 'network';
+    if (!network && !chapterId) { alertBox.innerHTML = alertHtml('error', 'Select a chapter first.'); return; }
+    try {
+      await apiFetch('/v1/forum', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'create-room',
+          chapterId: network ? null : chapterId,
+          name: document.getElementById('roomName').value,
+          description: document.getElementById('roomDescription').value,
+        }),
+      });
+      document.getElementById('roomForm').reset();
+      alertBox.innerHTML = alertHtml('success', 'Room created. Members will see it straight away.');
+      loadRooms(chapterId);
     } catch (error) {
       alertBox.innerHTML = alertHtml('error', error.message);
     }

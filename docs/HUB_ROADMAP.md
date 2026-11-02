@@ -17,7 +17,8 @@
 | 3b | My Venture folded into Projects (program venture flag) | Done (needs backend/ventures_to_projects_v1.sql after projects_v1) |
 | 4 | Welcome screen (no startup needed), Get started checklist, What's included, profile completion | Done |
 | 5 | Opportunity Board: admin-posted internships, competitions, hackathons, fellowships, collaborator calls; deadlines, filters, archive | Done (needs backend/opportunities_v1.sql) |
-| 6 | My Pod (Club), notification settings, admin analytics, global search | Planned |
+| 5b | Community rooms (replaces My Pod): open topic rooms for everyone, live chat with replies, unread counts, report/remove message, admin-managed rooms | Done (needs backend/forum_v1.sql after safety_v1) |
+| 6 | Notification settings, admin analytics, global search | Planned |
 | 7 | Approved partner access, public showcase, Summit (after legal check) | Later |
 
 ## Evidence labels in use
