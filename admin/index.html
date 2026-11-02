@@ -322,6 +322,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a2 2 0 11-3.2 2.4"/></svg>
         Announcements
       </button>
+      <button type="button" class="nav-item" data-view="problems">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+        Problems to Solve
+      </button>
       <button type="button" class="nav-item" data-view="opportunities">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
         Opportunities
@@ -682,6 +686,47 @@
           <table>
             <thead><tr><th>Room</th><th>Open to</th><th>Messages</th><th>Status</th><th></th></tr></thead>
             <tbody id="roomsTableBody"><tr class="empty-row"><td colspan="5">Select a chapter above.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PROBLEMS TO SOLVE -->
+      <div id="view-problems" class="view hidden">
+        <div class="view-head">
+          <h1>Problems to Solve</h1>
+          <p class="view-sub">Post real problems, including ones raised by businesses and organisations. Members say which ones they want to work on, see who else is on them, and link their projects. Archive a problem to hide it without losing who was interested.</p>
+        </div>
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:18px;">
+            <label>Chapter</label>
+            <select id="problemsChapterSelect"></select>
+          </div>
+          <div id="problemsAlert"></div>
+          <form id="problemForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
+            <div class="field"><label id="problemFormLabel">New problem</label><input type="text" id="problemTitle" maxlength="200" required placeholder="e.g. Students can't find safe, affordable housing near campus"></div>
+            <div class="inline-form">
+              <div class="field" style="min-width:180px;"><label>Sector</label>
+                <select id="problemSector">
+                  <option value="fintech">Fintech</option><option value="agriculture">Agriculture</option><option value="healthcare">Healthcare</option>
+                  <option value="education">Education</option><option value="logistics">Logistics</option><option value="energy">Energy</option>
+                  <option value="climate">Climate</option><option value="ecommerce">E-commerce</option><option value="other">Other</option>
+                </select></div>
+              <div class="field"><label>Raised by (optional)</label><input type="text" id="problemOrg" maxlength="120" placeholder="A business, NGO or organisation"></div>
+              <div class="field" style="max-width:240px;" id="problemScopeField"><label>Open to</label>
+                <select id="problemScope"><option value="chapter">This chapter only</option><option value="network" id="problemScopeNetwork">Everyone (all chapters)</option></select></div>
+            </div>
+            <div class="field"><label>The problem</label><textarea id="problemDescription" rows="3" maxlength="2000" style="width:100%; padding:11px 14px; border:1.5px solid var(--border-subtle); border-radius:9px; font-size:14px; background:var(--bg-page); color:var(--text-primary); font-family:inherit;" placeholder="What is going wrong, and what evidence is there? Link a source if you can."></textarea></div>
+            <div class="field"><label>Who&rsquo;s affected (optional)</label><input type="text" id="problemAffected" maxlength="300"></div>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <button type="submit" class="btn btn-sm" id="problemSubmit">Post problem</button>
+              <button type="button" class="btn btn-sm btn-outline hidden" id="problemCancel">Cancel edit</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Problem</th><th>Open to</th><th>Interested</th><th>Status</th><th></th></tr></thead>
+            <tbody id="problemsTableBody"><tr class="empty-row"><td colspan="5">Select a chapter above.</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -1121,6 +1166,7 @@
     document.getElementById('announcementsChapterSelect').innerHTML = options;
     document.getElementById('oppChapterSelect').innerHTML = options;
     document.getElementById('roomsChapterSelect').innerHTML = options;
+    document.getElementById('problemsChapterSelect').innerHTML = options;
     if (chapters.length) loadCohorts(chapters[0].id);
     if (chapters.length) loadResources(chapters[0].id);
     if (chapters.length) loadPods(chapters[0].id);
@@ -1130,6 +1176,7 @@
     if (chapters.length) loadAnnouncements(chapters[0].id);
     if (chapters.length) loadOpps(chapters[0].id);
     if (chapters.length) loadRooms(chapters[0].id);
+    if (chapters.length) loadProblemsAdmin(chapters[0].id);
   }
 
   document.getElementById('chapterForm').addEventListener('submit', async (e) => {
@@ -2246,6 +2293,111 @@
       document.getElementById('announcementForm').reset();
       alertBox.innerHTML = alertHtml('success', 'Announcement posted.');
       loadAnnouncements(chapterId);
+    } catch (error) {
+      alertBox.innerHTML = alertHtml('error', error.message);
+    }
+  });
+
+  // PROBLEMS TO SOLVE
+  const SECTOR_NAMES = { fintech: 'Fintech', agriculture: 'Agriculture', healthcare: 'Healthcare', education: 'Education', logistics: 'Logistics', energy: 'Energy', climate: 'Climate', ecommerce: 'E-commerce', other: 'Other' };
+  let adminProblems = [];
+  let editingProblemId = null;
+  document.getElementById('problemsChapterSelect').addEventListener('change', (e) => { if (e.target.value) { resetProblemForm(); loadProblemsAdmin(e.target.value); } });
+
+  function resetProblemForm() {
+    editingProblemId = null;
+    document.getElementById('problemForm').reset();
+    document.getElementById('problemFormLabel').textContent = 'New problem';
+    document.getElementById('problemSubmit').textContent = 'Post problem';
+    document.getElementById('problemCancel').classList.add('hidden');
+    document.getElementById('problemScopeField').classList.remove('hidden');
+  }
+
+  async function loadProblemsAdmin(chapterId) {
+    const body = document.getElementById('problemsTableBody');
+    document.getElementById('problemScopeNetwork').disabled = currentUser.role !== 'super_admin';
+    body.innerHTML = '<tr class="empty-row"><td colspan="5"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
+    try {
+      const { data } = await apiFetch(`/v1/problems?admin=1&chapterId=${encodeURIComponent(chapterId)}`);
+      adminProblems = data;
+      if (!data.length) { body.innerHTML = '<tr class="empty-row"><td colspan="5">No problems yet.</td></tr>'; return; }
+      body.innerHTML = data.map(p => {
+        const canManage = p.chapter_id ? true : currentUser.role === 'super_admin';
+        return `
+        <tr>
+          <td>${escapeHtml(p.title)}<div style="font-size:12px; color:var(--text-secondary);">${escapeHtml(SECTOR_NAMES[p.sector] || p.sector)}${p.organisation ? ' · ' + escapeHtml(p.organisation) : ''}</div></td>
+          <td>${p.chapter_id ? 'This chapter' : 'Everyone'}</td>
+          <td>${p.interest_count}</td>
+          <td>${p.archived ? 'Archived' : 'Live'}</td>
+          <td style="white-space:nowrap;">${canManage ? `
+            <button type="button" class="btn btn-sm btn-outline" data-problem-act="edit" data-id="${p.id}">Edit</button>
+            <button type="button" class="btn btn-sm btn-outline" data-problem-act="${p.archived ? 'restore' : 'archive'}" data-id="${p.id}">${p.archived ? 'Restore' : 'Archive'}</button>` : ''}</td>
+        </tr>`;
+      }).join('');
+    } catch (error) {
+      body.innerHTML = `<tr class="empty-row"><td colspan="5">${escapeHtml(error.message)}</td></tr>`;
+    }
+  }
+
+  document.getElementById('problemsTableBody').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-problem-act]');
+    if (!btn) return;
+    const act = btn.dataset.problemAct;
+    const alertBox = document.getElementById('problemsAlert');
+    if (act === 'edit') {
+      const p = adminProblems.find(x => x.id === btn.dataset.id);
+      if (!p) return;
+      editingProblemId = p.id;
+      document.getElementById('problemTitle').value = p.title;
+      document.getElementById('problemSector').value = p.sector;
+      document.getElementById('problemOrg').value = p.organisation || '';
+      document.getElementById('problemDescription').value = p.description || '';
+      document.getElementById('problemAffected').value = p.affected || '';
+      document.getElementById('problemFormLabel').textContent = 'Editing problem';
+      document.getElementById('problemSubmit').textContent = 'Save changes';
+      document.getElementById('problemCancel').classList.remove('hidden');
+      document.getElementById('problemScopeField').classList.add('hidden');
+      document.getElementById('problemTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (act === 'archive' && !confirm('Archive this problem? Members will no longer see it, but who was interested is kept.')) return;
+    btn.disabled = true;
+    try {
+      await apiFetch('/v1/problems', { method: 'POST', body: JSON.stringify({ action: 'set-archived', id: btn.dataset.id, archived: act === 'archive' }) });
+      alertBox.innerHTML = '';
+      loadProblemsAdmin(document.getElementById('problemsChapterSelect').value);
+    } catch (error) {
+      alertBox.innerHTML = alertHtml('error', error.message);
+      btn.disabled = false;
+    }
+  });
+  document.getElementById('problemCancel').addEventListener('click', resetProblemForm);
+
+  document.getElementById('problemForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alertBox = document.getElementById('problemsAlert');
+    const chapterId = document.getElementById('problemsChapterSelect').value;
+    alertBox.innerHTML = '';
+    const network = document.getElementById('problemScope').value === 'network';
+    if (!editingProblemId && !network && !chapterId) { alertBox.innerHTML = alertHtml('error', 'Select a chapter first.'); return; }
+    const fields = {
+      title: document.getElementById('problemTitle').value,
+      sector: document.getElementById('problemSector').value,
+      organisation: document.getElementById('problemOrg').value,
+      description: document.getElementById('problemDescription').value,
+      affected: document.getElementById('problemAffected').value,
+    };
+    try {
+      await apiFetch('/v1/problems', {
+        method: 'POST',
+        body: JSON.stringify(editingProblemId
+          ? { action: 'update', id: editingProblemId, ...fields }
+          : { action: 'create', chapterId: network ? null : chapterId, ...fields }),
+      });
+      const wasEditing = !!editingProblemId;
+      resetProblemForm();
+      alertBox.innerHTML = alertHtml('success', wasEditing ? 'Problem updated.' : 'Problem posted. Members can see it straight away.');
+      loadProblemsAdmin(chapterId);
     } catch (error) {
       alertBox.innerHTML = alertHtml('error', error.message);
     }

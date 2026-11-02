@@ -484,6 +484,17 @@
   .inv-link { font-size: 15px; font-weight: 700; color: var(--color-forest); text-decoration: none; white-space: nowrap; }
   .inv-link:hover { text-decoration: underline; text-underline-offset: 4px; }
   [data-theme="dark"] .inv-link { color: var(--color-bright-light); }
+  .prob-org { font-size: 15px; color: var(--text-secondary); margin: 6px 0 10px; }
+  .prob-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; }
+  .prob-interest { background: transparent; border: 1.5px solid var(--color-forest); color: var(--color-forest); border-radius: 999px; padding: 9px 18px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  [data-theme="dark"] .prob-interest { border-color: var(--color-bright); color: var(--color-bright-light); }
+  .prob-interest.on { background: var(--color-forest); color: #fff; }
+  [data-theme="dark"] .prob-interest.on { background: #1E7A4C; border-color: #1E7A4C; color: #fff; }
+  .prob-interest:disabled { opacity: 0.6; cursor: wait; }
+  .prob-more { background: none; border: none; padding: 6px 2px; font-family: inherit; font-size: 14.5px; font-weight: 600; color: var(--text-secondary); cursor: pointer; text-align: left; }
+  .prob-more:hover { color: var(--text-primary); text-decoration: underline; }
+  .pj-problem { display: inline-block; margin-top: 10px; background: none; border: 1px solid var(--border-subtle); border-radius: 999px; padding: 6px 14px; font-family: inherit; font-size: 14px; font-weight: 600; color: var(--text-primary); cursor: pointer; }
+  .pj-problem:hover { border-color: var(--color-bright); }
   .opp-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; color: var(--text-secondary); margin-top: 10px; }
   .opp-deadline { font-weight: 600; color: var(--text-primary); }
   .opp-deadline.soon { color: var(--error-text); }
@@ -1913,18 +1924,11 @@
           <div class="page-header">
             <div>
               <h1 class="page-title">Problems to Solve</h1>
-              <div class="sub page-sub">Real, sourced problems worth building a startup around.</div>
+              <div class="sub page-sub">Real problems worth building around. Tell us which ones you want to work on, see who else is on them, and link your project to one.</div>
             </div>
           </div>
           <div class="rl-toolbar">
             <div class="rl-tabs" id="problemsFilterRow" role="tablist">
-              <button class="rl-tab active" data-problem-filter="">All</button>
-              <button class="rl-tab" data-problem-filter="fintech">Fintech</button>
-              <button class="rl-tab" data-problem-filter="agriculture">Agriculture</button>
-              <button class="rl-tab" data-problem-filter="healthcare">Healthcare</button>
-              <button class="rl-tab" data-problem-filter="education">Education</button>
-              <button class="rl-tab" data-problem-filter="logistics">Logistics</button>
-              <button class="rl-tab" data-problem-filter="energy">Energy</button>
             </div>
           </div>
           <div id="problemsGrid"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
@@ -2160,6 +2164,8 @@
             <option value="launched">Launched</option>
           </select></label>
         <label class="dir-field"><span>Your role</span><input type="text" id="pjRole" maxlength="80" placeholder="e.g. Founder, Designer"></label>
+        <label class="dir-field dir-span-all hidden" id="pjProblemLinkRow"><span>Problem it tackles <small style="font-weight:500; color:var(--text-secondary);">optional, from Problems to Solve</small></span>
+          <select id="pjProblemLink"><option value="">Not linked to one</option></select></label>
         <label class="dir-field dir-span-all"><span>The problem</span><textarea id="pjProblem" maxlength="1500" rows="3" placeholder="Who has the problem, and what makes it painful?"></textarea></label>
         <label class="dir-field dir-span-all"><span>What you&rsquo;re building</span><textarea id="pjBuilding" maxlength="1500" rows="3" placeholder="Your solution or experiment so far. Leave blank if you're still exploring."></textarea></label>
         <label class="dir-field dir-span-all"><span>Links <small style="font-weight:500; color:var(--text-secondary);">up to 3: demo, deck, website</small></span>
@@ -2184,6 +2190,12 @@
         <span id="pjNote" class="dir-note"></span>
       </div>
     </form>
+  </div>
+</div>
+<div class="pv-overlay hidden" id="problemOverlay" aria-hidden="true">
+  <div class="pv-panel" role="dialog" aria-modal="true" aria-label="Problem">
+    <button type="button" class="pv-close" data-close-overlay="problemOverlay" aria-label="Close">&times;</button>
+    <div id="problemBody"></div>
   </div>
 </div>
 <div class="pv-overlay hidden" id="notifOverlay" aria-hidden="true">
@@ -4596,6 +4608,14 @@
     document.getElementById('pjRole').value = (me && me.role) || (project ? '' : 'Founder');
     document.getElementById('pjProblem').value = p.problem || '';
     document.getElementById('pjBuilding').value = p.building || '';
+    // Link to a Problems to Solve entry (hidden until that feature is switched on).
+    const linkRow = document.getElementById('pjProblemLinkRow');
+    try { if (!allProblems.length) await fetchProblems(); } catch (e) {}
+    const linkable = problemsLegacy ? [] : allProblems;
+    linkRow.classList.toggle('hidden', !linkable.length);
+    document.getElementById('pjProblemLink').innerHTML = '<option value="">Not linked to one</option>' +
+      linkable.map(x => `<option value="${x.id}">${escapeHtml(x.title)}</option>`).join('');
+    document.getElementById('pjProblemLink').value = p.problem_id || '';
     [0, 1, 2].forEach(i => { document.getElementById(`pjLink${i + 1}`).value = (p.links || [])[i] || ''; });
     document.getElementById('pjCoverPreview').innerHTML = p.image_url ? coverInner(p.image_url) : '<span>Optional cover image</span>';
     document.getElementById('pjCoverRemove').classList.toggle('hidden', !p.image_url);
@@ -4674,6 +4694,7 @@
       links: [v('pjLink1'), v('pjLink2'), v('pjLink3')].filter(Boolean),
     };
     if (pendingCoverUrl !== undefined) body.imageUrl = pendingCoverUrl || '';
+    if (!document.getElementById('pjProblemLinkRow').classList.contains('hidden')) body.problemId = document.getElementById('pjProblemLink').value || null;
     try {
       let id = editingProject && editingProject.id;
       if (id) await apiFetch('/v1/projects', { method: 'POST', body: JSON.stringify({ action: 'update', id, ...body }) });
@@ -4712,6 +4733,7 @@
         <h2 class="pv-name" style="margin-top:10px; padding-right:40px;">${escapeHtml(p.name)}</h2>
         ${p.summary ? `<p class="pv-meta" style="font-size:16.5px;">${escapeHtml(p.summary)}</p>` : ''}
         ${p.hidden_at ? '<p class="pj-hidden-note">Hidden by an admin after a report. Only your team can see it.</p>' : ''}
+        ${p.problem_id && p.problem_title ? `<button type="button" class="pj-problem" data-open-problem="${p.problem_id}">Tackling: ${escapeHtml(p.problem_title)} &rarr;</button>` : ''}
         ${p.problem ? `<div class="pv-block"><div class="pv-label">The problem</div><p class="pv-text">${escapeHtml(p.problem)}</p></div>` : ''}
         ${p.building ? `<div class="pv-block"><div class="pv-label">What they&rsquo;re building</div><p class="pv-text">${escapeHtml(p.building)}</p></div>` : ''}
         <div class="pv-block"><div class="pv-label">Team</div>
@@ -4726,6 +4748,7 @@
           ${!p.onTeam ? '<button type="button" class="pv-report" id="pjReportBtn">Report project</button>' : ''}
         </div>`;
       body.querySelectorAll('[data-open-member]').forEach(r => r.addEventListener('click', () => { closeOverlay('projectOverlay'); openProfile(r.dataset.openMember); }));
+      body.querySelectorAll('[data-open-problem]').forEach(r => r.addEventListener('click', () => { closeOverlay('projectOverlay'); openProblem(r.dataset.openProblem); }));
       const eb = document.getElementById('pjEditBtn'); if (eb) eb.addEventListener('click', () => openProjectEditor(p));
       const lb = document.getElementById('pjLeaveBtn'); if (lb) lb.addEventListener('click', async () => {
         if (!confirm('Leave this project? It will disappear from your profile.')) return;
@@ -4826,7 +4849,7 @@
   document.getElementById('profileOverlay').addEventListener('click', (e) => { if (e.target.id === 'profileOverlay') closeProfile(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    for (const id of ['notifOverlay', 'includedOverlay', 'guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
+    for (const id of ['problemOverlay', 'notifOverlay', 'includedOverlay', 'guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
       if (!document.getElementById(id).classList.contains('hidden')) { closeOverlay(id); return; }
     }
     if (!document.getElementById('profileOverlay').classList.contains('hidden')) closeProfile();
@@ -5858,55 +5881,133 @@
     });
   });
 
-  // PROBLEMS TO SOLVE
+  // PROBLEMS TO SOLVE: real problems, who wants to work on them, and what is being built
   let allProblems = [];
   let problemsSectorFilter = '';
+  let problemsLegacy = false;     // true until problems_v2.sql has run: read-only built-in list
+  const SECTOR_LABEL = { fintech: 'Fintech', agriculture: 'Agriculture', healthcare: 'Healthcare', education: 'Education', logistics: 'Logistics', energy: 'Energy', climate: 'Climate', ecommerce: 'E-commerce', other: 'Other' };
+
+  async function fetchProblems() {
+    const res = await apiFetch('/v1/problems');
+    allProblems = res.data || [];
+    problemsLegacy = !!res.legacy;
+  }
 
   async function loadProblems() {
     const grid = document.getElementById('problemsGrid');
     grid.innerHTML = skeletonHTML();
     try {
-      const { data } = await apiFetch('/v1/problems');
-      allProblems = data;
+      await fetchProblems();
+      renderProblemsTabs();
       renderProblemsGrid();
     } catch (error) {
       grid.innerHTML = `<p style="color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
     }
   }
 
-  const PROBLEM_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>';
+  function renderProblemsTabs() {
+    const row = document.getElementById('problemsFilterRow');
+    const sectors = Object.keys(SECTOR_LABEL).filter(k => allProblems.some(p => p.sector === k));
+    if (problemsSectorFilter && !sectors.includes(problemsSectorFilter)) problemsSectorFilter = '';
+    row.innerHTML = ['', ...sectors].map(k =>
+      `<button class="rl-tab${k === problemsSectorFilter ? ' active' : ''}" data-problem-filter="${k}">${k ? SECTOR_LABEL[k] : 'All'}</button>`).join('');
+    row.querySelectorAll('[data-problem-filter]').forEach(btn => btn.addEventListener('click', () => {
+      problemsSectorFilter = btn.dataset.problemFilter;
+      renderProblemsTabs();
+      renderProblemsGrid();
+    }));
+  }
+
+  const interestLabel = n => n === 1 ? '1 member interested' : `${n} members interested`;
 
   function problemCardHtml(p) {
     return `
       <article class="inv-card">
-        <div class="inv-type">${escapeHtml(p.sector.charAt(0).toUpperCase() + p.sector.slice(1))}</div>
+        <div class="inv-type">${escapeHtml(SECTOR_LABEL[p.sector] || p.sector)}</div>
         <h3 class="inv-name">${escapeHtml(p.title)}</h3>
-        <p class="inv-desc">${escapeHtml(p.description)}</p>
-        <div class="prob-affected"><b>Who&rsquo;s affected</b>${escapeHtml(p.affected)}</div>
+        ${p.organisation ? `<div class="prob-org">Raised by ${escapeHtml(p.organisation)}</div>` : ''}
+        ${p.description ? `<p class="inv-desc">${escapeHtml(p.description)}</p>` : ''}
+        ${p.affected ? `<div class="prob-affected"><b>Who&rsquo;s affected</b>${escapeHtml(p.affected)}</div>` : ''}
+        ${problemsLegacy ? '' : `
+        <div class="prob-actions">
+          <button type="button" class="prob-interest${p.interested ? ' on' : ''}" data-problem-interest="${p.id}" aria-pressed="${p.interested ? 'true' : 'false'}">${p.interested ? '&#10003; I&rsquo;m interested' : 'I&rsquo;m interested'}</button>
+          <button type="button" class="prob-more" data-problem-open="${p.id}">${p.interest_count ? interestLabel(p.interest_count) + ' &middot; ' : ''}See who&rsquo;s on it</button>
+        </div>`}
       </article>
     `;
   }
 
   function renderProblemsGrid() {
     const grid = document.getElementById('problemsGrid');
-    const filtered = problemsSectorFilter
-      ? allProblems.filter(p => p.sector === problemsSectorFilter)
-      : allProblems;
+    const filtered = problemsSectorFilter ? allProblems.filter(p => p.sector === problemsSectorFilter) : allProblems;
     if (filtered.length === 0) {
       grid.innerHTML = '<p class="rl-empty">No problems match that filter.</p>';
       return;
     }
     grid.innerHTML = `<div class="inv-grid">${filtered.map(problemCardHtml).join('')}</div>`;
+    grid.querySelectorAll('[data-problem-interest]').forEach(b => b.addEventListener('click', () => toggleProblemInterest(b.dataset.problemInterest, b)));
+    grid.querySelectorAll('[data-problem-open]').forEach(b => b.addEventListener('click', () => openProblem(b.dataset.problemOpen)));
   }
 
-  document.querySelectorAll('[data-problem-filter]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-problem-filter]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      problemsSectorFilter = btn.dataset.problemFilter;
+  async function toggleProblemInterest(id, btn) {
+    const p = allProblems.find(x => x.id === id);
+    if (!p) return;
+    if (btn) btn.disabled = true;
+    try {
+      const res = await apiFetch('/v1/problems', { method: 'POST', body: JSON.stringify({ action: 'interest', id, interested: !p.interested }) });
+      p.interested = res.interested;
+      p.interest_count = res.interest_count;
       renderProblemsGrid();
-    });
-  });
+      if (!document.getElementById('problemOverlay').classList.contains('hidden')) openProblem(id, true);
+      if (res.interested) showToast('Problems to Solve', 'Marked as interested', 'Members in your chapter and your connections can see you on this problem. You can undo it any time.');
+    } catch (err) {
+      alert(err.message || 'Could not save that.');
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function openProblem(id, keepOpen) {
+    if (!allProblems.length) { try { await fetchProblems(); } catch (e) { return; } }
+    const p = allProblems.find(x => x.id === id);
+    if (!p) return;
+    const body = document.getElementById('problemBody');
+    const head = `
+      <div class="inv-type">${escapeHtml(SECTOR_LABEL[p.sector] || p.sector)}</div>
+      <h2 class="pv-name" style="padding-right:40px;">${escapeHtml(p.title)}</h2>
+      ${p.organisation ? `<div class="prob-org">Raised by ${escapeHtml(p.organisation)}</div>` : ''}
+      ${p.description ? `<p class="pv-bio">${escapeHtml(p.description)}</p>` : ''}
+      ${p.affected ? `<div class="prob-affected"><b>Who&rsquo;s affected</b>${escapeHtml(p.affected)}</div>` : ''}
+      <div class="prob-actions">
+        <button type="button" class="prob-interest${p.interested ? ' on' : ''}" id="probDetailInterest">${p.interested ? '&#10003; I&rsquo;m interested' : 'I&rsquo;m interested'}</button>
+        <button type="button" class="prob-more" id="probDetailAdd">Start a project on this</button>
+      </div>`;
+    if (!keepOpen) { body.innerHTML = head + skeletonHTML(3); openOverlay('problemOverlay'); }
+    else body.querySelectorAll('.skel-group').forEach(x => x.remove());
+    try {
+      const { data } = await apiFetch(`/v1/problems?id=${encodeURIComponent(id)}`);
+      body.innerHTML = head + `
+        <div class="pv-block"><div class="pv-label">Members on this problem &middot; ${data.interest_count}</div>
+          ${data.people.length ? data.people.map(m => `<div class="pj-team-row" style="cursor:pointer;" data-open-member="${m.id}">
+              <div class="avatar">${avatarInner(m.profile_image_url, m.first_name, m.last_name)}</div>
+              <div class="who">${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}<small>${escapeHtml(m.department || (['cohort_member', 'chapter_admin', 'super_admin'].includes(m.role) ? 'Cohort member' : m.role === 'club_member' ? 'Club member' : 'Community'))}</small></div></div>`).join('')
+            : `<p class="pv-text" style="color:var(--text-secondary);">${data.interested ? 'You&rsquo;re the first from your chapter on this one.' : 'Nobody from your chapter or connections yet. Be the first.'}</p>`}
+          ${data.others_hidden ? `<p class="pv-source" style="margin-top:8px;">${data.others_hidden} more from other chapters, whose profiles you can see once you connect.</p>` : ''}
+        </div>
+        <div class="pv-block"><div class="pv-label">What&rsquo;s being built on it</div>
+          ${data.projects.length ? data.projects.map(pj => `<button type="button" class="pj-card" data-open-project="${pj.id}">
+              <div class="pj-cover">${coverInner(pj.image_url)}</div>
+              <div><b>${escapeHtml(pj.name)}</b><small>${escapeHtml(PROJECT_STAGE_LABEL[pj.stage] || pj.stage)}${pj.summary ? ` &middot; ${escapeHtml(pj.summary)}` : ''}</small><small>by ${escapeHtml(pj.owner_first)} ${escapeHtml(pj.owner_last)}</small></div></button>`).join('')
+            : '<p class="pv-text" style="color:var(--text-secondary);">No projects on this yet.</p>'}
+        </div>`;
+      // re-attach header buttons (body was rebuilt)
+      document.getElementById('probDetailInterest').addEventListener('click', () => toggleProblemInterest(id, null));
+      document.getElementById('probDetailAdd').addEventListener('click', () => { closeOverlay('problemOverlay'); openProjectEditor(null).then(() => { const sel = document.getElementById('pjProblemLink'); if (sel) sel.value = id; }); });
+      body.querySelectorAll('[data-open-member]').forEach(r => r.addEventListener('click', () => { closeOverlay('problemOverlay'); openProfile(r.dataset.openMember); }));
+      body.querySelectorAll('[data-open-project]').forEach(r => r.addEventListener('click', () => { closeOverlay('problemOverlay'); openProject(r.dataset.openProject); }));
+    } catch (err) {
+      body.innerHTML = head + `<p class="rl-empty" style="color:var(--error-text);">${escapeHtml(err.message)}</p>`;
+    }
+  }
 
   // OPPORTUNITIES
   const OPP_KINDS = {
