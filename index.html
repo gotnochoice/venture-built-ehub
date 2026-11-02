@@ -559,6 +559,10 @@
   .pj-card .pj-cover { aspect-ratio: 4 / 3; border-radius: 8px; font-size: 0; }
   .pj-card b { display: block; font-size: 16px; }
   .pj-card small { display: block; font-size: 13.5px; color: var(--text-secondary); margin-top: 2px; }
+  .pj-program { display: flex; gap: 12px; align-items: flex-start; margin-top: 18px; padding: 14px; border: 1px solid var(--border-subtle); border-radius: 12px; cursor: pointer; font-size: 15px; }
+  .pj-program input { margin-top: 3px; accent-color: var(--color-bright-dark); width: 17px; height: 17px; }
+  .pj-program small { display: block; color: var(--text-secondary); font-size: 13.5px; margin-top: 2px; }
+  .pj-badge { display: inline-block; margin-left: 8px; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #04140E; color: var(--color-bright); }
   .pj-hidden-note { font-size: 13.5px; color: var(--error-text); margin-top: 8px; }
 
   /* Member Directory */
@@ -1434,7 +1438,7 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
           Curriculum
         </a>
-        <a href="#" class="sidebar-item" data-section="venture">
+        <a href="#" class="sidebar-item hidden" data-section="venture" aria-hidden="true">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/></svg>
           My Venture
         </a>
@@ -2083,6 +2087,7 @@
           <input type="text" id="pjLink2" maxlength="300" placeholder="https://" style="margin-top:8px;">
           <input type="text" id="pjLink3" maxlength="300" placeholder="https://" style="margin-top:8px;"></label>
       </div>
+      <label class="pj-program hidden" id="pjProgramRow"><input type="checkbox" id="pjProgram"> <span><b>This is my program venture</b><small>The venture you&rsquo;re building in your Club or Cohort. Only one project can be your program venture.</small></span></label>
       <div id="pjTeamBlock" class="hidden">
         <div class="pf-section">Team</div>
         <div id="pjTeamList"></div>
@@ -2256,7 +2261,8 @@
     // assignment completion), Resources (Community gets the same
     // curriculum through Learn, so Resources would just duplicate it), and
     // Attendance (check-in is for in-person cohort sessions).
-    ['curriculum', 'leaderboard', 'venture', 'progress', 'resources', 'attendance'].forEach(section => {
+    // (My Venture is retired: program ventures are now Projects, see the project editor.)
+    ['curriculum', 'leaderboard', 'progress', 'resources', 'attendance'].forEach(section => {
       const item = document.querySelector(`.sidebar-item[data-section="${section}"]`);
       if (item) item.classList.toggle('hidden', !hasCohortAccess);
     });
@@ -4048,6 +4054,9 @@
     document.getElementById('pjNote').textContent = '';
     document.getElementById('pjDelete').classList.toggle('hidden', !project);
     document.getElementById('pjTeamBlock').classList.toggle('hidden', !project);
+    const programEligible = ['club_member', 'cohort_member'].includes(currentUser.role);
+    document.getElementById('pjProgramRow').classList.toggle('hidden', !programEligible);
+    document.getElementById('pjProgram').checked = !!p.program_cohort_id;
     if (project) renderProjectTeam(project);
     closeOverlay('projectOverlay');
     openOverlay('projectEditOverlay');
@@ -4120,6 +4129,12 @@
       let id = editingProject && editingProject.id;
       if (id) await apiFetch('/v1/projects', { method: 'POST', body: JSON.stringify({ action: 'update', id, ...body }) });
       else ({ id } = await apiFetch('/v1/projects', { method: 'POST', body: JSON.stringify({ action: 'create', ...body }) }));
+      const wantProgram = !document.getElementById('pjProgramRow').classList.contains('hidden') && document.getElementById('pjProgram').checked;
+      const wasProgram = !!(editingProject && editingProject.program_cohort_id);
+      if (wantProgram !== wasProgram) {
+        try { await apiFetch('/v1/projects', { method: 'POST', body: JSON.stringify({ action: 'set-program', id, on: wantProgram }) }); }
+        catch (err) { showToast('Project', 'Saved, with one note', err.message); }
+      }
       closeOverlay('projectEditOverlay');
       showToast('Project', 'Saved', body.name);
       loadMyProjects();
@@ -4144,7 +4159,7 @@
       const owner = (p.team || []).find(m => m.id === p.owner_id);
       body.innerHTML = `
         ${p.image_url ? `<div class="pj-cover" style="margin:-4px 0 18px;">${coverInner(p.image_url)}</div>` : ''}
-        <span class="pj-stage">${escapeHtml(PROJECT_STAGE_LABEL[p.stage] || p.stage)}</span>
+        <span class="pj-stage">${escapeHtml(PROJECT_STAGE_LABEL[p.stage] || p.stage)}</span>${p.program_cohort_id ? `<span class="pj-badge">Program venture${p.program_name ? ' · ' + escapeHtml(p.program_name) : ''}</span>` : ''}
         <h2 class="pv-name" style="margin-top:10px; padding-right:40px;">${escapeHtml(p.name)}</h2>
         ${p.summary ? `<p class="pv-meta" style="font-size:16.5px;">${escapeHtml(p.summary)}</p>` : ''}
         ${p.hidden_at ? '<p class="pj-hidden-note">Hidden by an admin after a report. Only your team can see it.</p>' : ''}
@@ -4228,11 +4243,10 @@
         ${((data.projects || []).length || data.isSelf) ? `<div class="pv-block"><div class="pv-label">Projects</div>
           ${(data.projects || []).map(pj => `<button type="button" class="pj-card" data-open-project="${pj.id}">
             <div class="pj-cover">${coverInner(pj.image_url)}</div>
-            <div><b>${escapeHtml(pj.name)}</b><small>${escapeHtml(PROJECT_STAGE_LABEL[pj.stage] || pj.stage)}${pj.summary ? ` · ${escapeHtml(pj.summary)}` : ''}</small>
+            <div><b>${escapeHtml(pj.name)}${pj.program_cohort_id ? '<span class="pj-badge" style="font-size:11.5px; padding:2px 8px;">Program venture</span>' : ''}</b><small>${escapeHtml(PROJECT_STAGE_LABEL[pj.stage] || pj.stage)}${pj.summary ? ` · ${escapeHtml(pj.summary)}` : ''}</small>
               <small>${(pj.team || []).length} ${(pj.team || []).length === 1 ? 'person' : 'people'}${pj.hidden_at ? ' · Hidden by an admin' : ''}</small></div></button>`).join('')}
           ${data.isSelf ? '<button type="button" class="dir-link" style="margin-top:10px;" id="pvAddProject">+ Add a project</button>' : ''}
         </div>` : ''}
-        ${a.venture ? `<div class="pv-block"><div class="pv-label">Venture</div><div class="pv-text"><b>${escapeHtml(a.venture.name)}</b>${a.venture.tagline ? ` &mdash; ${escapeHtml(a.venture.tagline)}` : ''}${a.venture.role ? `<div class="pv-source" style="margin-top:2px;">${escapeHtml(a.venture.role)}</div>` : ''}</div></div>` : ''}
         ${(a.recentJourney || []).length ? `<div class="pv-block"><div class="pv-label">Recently</div>${a.recentJourney.map(j => `<div class="pv-entry">${escapeHtml(j.body)}<small>${escapeHtml(MILESTONE_SHORT[j.milestone_type] || '')}${j.milestone_type ? ' · ' : ''}${formatDay(j.created_at)}</small></div>`).join('')}</div>` : ''}
         <div class="pv-actions">
           ${data.isSelf
