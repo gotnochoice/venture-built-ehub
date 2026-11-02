@@ -18,7 +18,8 @@
 | 4 | Welcome screen (no startup needed), Get started checklist, What's included, profile completion | Done |
 | 5 | Opportunity Board: admin-posted internships, competitions, hackathons, fellowships, collaborator calls; deadlines, filters, archive | Done (needs backend/opportunities_v1.sql) |
 | 5b | Community rooms (replaces My Pod): open topic rooms for everyone, live chat with replies, unread counts, report/remove message, admin-managed rooms | Done (needs backend/forum_v1.sql after safety_v1) |
-| 6 | Notification settings, admin analytics, global search | Planned |
+| 6 | Notification settings: per-category pop-up toggles, pause, new triggers for Community replies and opportunities | Done (needs backend/notifications_v1.sql) |
+| 6b | Admin analytics, global search, email/phone notifications (needs a mail service) | Planned |
 | 7 | Approved partner access, public showcase, Summit (after legal check) | Later |
 
 ## Evidence labels in use

@@ -491,6 +491,7 @@
   .opp-actions a { display: inline-block; font-weight: 600; font-size: 15px; color: var(--color-forest); text-decoration: none; border: 1.5px solid currentColor; border-radius: 999px; padding: 8px 18px; }
   [data-theme="dark"] .opp-actions a { color: var(--color-bright-light); }
   .opp-actions a:hover { text-decoration: underline; }
+  .notif-pause { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--border-subtle); border-radius: 12px; font-size: 15.5px; }
   .opp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
   .opp-chip { background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
   .opp-chip.active { background: var(--color-forest); border-color: var(--color-forest); color: #fff; }
@@ -1528,6 +1529,10 @@
           <div class="sidebar-user-email" id="userEmail">user@example.com</div>
         </div>
       </div>
+      <button type="button" class="theme-toggle" id="openNotifSettings">
+        <svg class="icon" style="display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        <span class="notif-toggle-label">Notifications</span>
+      </button>
       <button type="button" class="theme-toggle" id="sidebarThemeToggle">
         <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
         <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -2181,6 +2186,12 @@
     </form>
   </div>
 </div>
+<div class="pv-overlay hidden" id="notifOverlay" aria-hidden="true">
+  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="notifTitle">
+    <button type="button" class="pv-close" data-close-overlay="notifOverlay" aria-label="Close">&times;</button>
+    <div id="notifBody"></div>
+  </div>
+</div>
 <div class="pv-overlay hidden" id="includedOverlay" aria-hidden="true">
   <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="includedTitle">
     <button type="button" class="pv-close" data-close-overlay="includedOverlay" aria-label="Close">&times;</button>
@@ -2382,7 +2393,6 @@
   // don't need six toasts for things that already existed before you
   // opened the tab); only what shows up after that pops a toast.
   let notifyPollTimer = null;
-  let notifyBaselineSet = false;
   let notifySeenMessageIds = new Set();
   let notifySeenRequestIds = new Set();
   let notifySeenAnnouncementIds = new Set();
@@ -2416,10 +2426,50 @@
     setTimeout(() => el.remove(), 200);
   }
 
+  // Settings (which pop-ups, and a pause) come from the server, with a copy kept in
+  // this browser so they still work before notifications_v1.sql has been run.
+  const NOTIF_DEFAULTS = { messages: true, connections: true, announcements: true, feedback: true, replies: true, opportunities: true };
+  let notifPrefs = { ...NOTIF_DEFAULTS };
+  let notifPausedUntil = null;       // ms timestamp, or null
+  let notifServerOk = true;
+  const notifBaselined = new Set();  // categories whose current items have been seen (so only new ones pop up)
+  const notifSeenReplyIds = new Set();
+  const notifSeenOppIds = new Set();
+  const notifStoreKey = () => `vb_notif_${currentUser.id}`;
+  const notifPaused = () => !!notifPausedUntil && Date.now() < notifPausedUntil;
+
+  function saveNotifLocal() {
+    try { localStorage.setItem(notifStoreKey(), JSON.stringify({ prefs: notifPrefs, pausedUntil: notifPausedUntil })); } catch (e) {}
+  }
+  async function loadNotifPrefs() {
+    try {
+      const res = await apiFetch('/v1/notifications');
+      notifServerOk = !res.unavailable;
+      if (notifServerOk) {
+        notifPrefs = { ...NOTIF_DEFAULTS, ...res.prefs };
+        notifPausedUntil = res.pausedUntil ? Date.parse(res.pausedUntil) : null;
+        saveNotifLocal();
+        return;
+      }
+    } catch (e) { notifServerOk = false; }
+    try {
+      const local = JSON.parse(localStorage.getItem(notifStoreKey()) || 'null');
+      if (local) { notifPrefs = { ...NOTIF_DEFAULTS, ...local.prefs }; notifPausedUntil = local.pausedUntil || null; }
+    } catch (e) {}
+  }
+  async function saveNotifPrefs(body) {
+    saveNotifLocal();
+    if (!notifServerOk) return;
+    try { await apiFetch('/v1/notifications', { method: 'PUT', body: JSON.stringify(body) }); }
+    catch (e) { notifServerOk = false; }
+  }
+
   function startNotificationPolling() {
     stopNotificationPolling();
-    pollNotifications();
-    notifyPollTimer = setInterval(pollNotifications, 45000);
+    loadNotifPrefs().then(() => {
+      pollNotifications();
+      notifyPollTimer = setInterval(pollNotifications, 45000);
+    });
   }
 
   function stopNotificationPolling() {
@@ -2428,67 +2478,155 @@
   }
 
   async function pollNotifications() {
-    const isBaseline = !notifyBaselineSet;
     const goTo = (section) => () => document.querySelector(`.sidebar-item[data-section="${section}"]`).click();
+    // For each category: skip it entirely when switched off (and forget what it had seen, so
+    // switching it back on doesn't flood); the first pass after (re)enabling is silent;
+    // while paused it keeps up silently, so resuming doesn't flood either.
+    const gate = (cat) => {
+      if (!notifPrefs[cat]) { notifBaselined.delete(cat); return null; }
+      return { toast: notifBaselined.has(cat) && !notifPaused(), done: () => notifBaselined.add(cat) };
+    };
 
-    try {
-      const { data: messages } = await apiFetch('/v1/messages?recent=1');
-      (messages || []).forEach(m => {
-        if (!notifySeenMessageIds.has(m.id)) {
-          notifySeenMessageIds.add(m.id);
-          if (!isBaseline) {
-            showToast('New message', `${m.first_name} ${m.last_name}`, m.body, goTo('messages'));
-          }
-        }
-      });
-    } catch (error) { /* non-fatal: skip this category this round */ }
-
-    try {
-      const { data: requests } = await apiFetch('/v1/connections?box=received');
-      (requests || []).filter(r => r.status === 'pending').forEach(r => {
-        if (!notifySeenRequestIds.has(r.id)) {
-          notifySeenRequestIds.add(r.id);
-          if (!isBaseline) {
-            showToast('Co-builder request', `${r.first_name} ${r.last_name}`, r.message || 'Wants to connect', goTo('directory'));
-          }
-        }
-      });
-    } catch (error) { /* non-fatal */ }
-
-    try {
-      const { data: announcements } = await apiFetch('/v1/announcements');
-      (announcements || []).forEach(a => {
-        if (!notifySeenAnnouncementIds.has(a.id)) {
-          notifySeenAnnouncementIds.add(a.id);
-          if (!isBaseline) {
-            showToast('New announcement', a.title, a.body, goTo('announcements'));
-          }
-        }
-      });
-    } catch (error) { /* non-fatal */ }
-
-    try {
-      const { data: membership } = await apiFetch('/v1/memberships');
-      if (membership) {
-        const { data: assignments } = await apiFetch(`/v1/assignments?cohortId=${encodeURIComponent(membership.cohort_id)}`);
-        (assignments || []).forEach(a => {
-          const prevStatus = notifyAssignmentStatuses[a.id];
-          notifyAssignmentStatuses[a.id] = a.my_submission_status;
-          const isFeedback = a.my_submission_status === 'approved' || a.my_submission_status === 'needs_revision';
-          if (!isBaseline && isFeedback && prevStatus && prevStatus !== a.my_submission_status) {
-            showToast(
-              'Assignment feedback',
-              a.title,
-              a.my_submission_status === 'approved' ? 'Approved!' : 'An admin asked for changes.',
-              goTo('curriculum')
-            );
+    let g = gate('messages');
+    if (g) {
+      try {
+        const { data: messages } = await apiFetch('/v1/messages?recent=1');
+        (messages || []).forEach(m => {
+          if (!notifySeenMessageIds.has(m.id)) {
+            notifySeenMessageIds.add(m.id);
+            if (g.toast) showToast('New message', `${m.first_name} ${m.last_name}`, m.body, goTo('messages'));
           }
         });
-      }
-    } catch (error) { /* non-fatal */ }
+        g.done();
+      } catch (error) { /* non-fatal: skip this category this round */ }
+    }
 
-    notifyBaselineSet = true;
+    g = gate('connections');
+    if (g) {
+      try {
+        const { data: requests } = await apiFetch('/v1/connections?box=received');
+        (requests || []).filter(r => r.status === 'pending').forEach(r => {
+          if (!notifySeenRequestIds.has(r.id)) {
+            notifySeenRequestIds.add(r.id);
+            if (g.toast) showToast('Co-builder request', `${r.first_name} ${r.last_name}`, r.message || 'Wants to connect', goTo('directory'));
+          }
+        });
+        g.done();
+      } catch (error) { /* non-fatal */ }
+    }
+
+    g = gate('announcements');
+    if (g) {
+      try {
+        const { data: announcements } = await apiFetch('/v1/announcements');
+        (announcements || []).forEach(a => {
+          if (!notifySeenAnnouncementIds.has(a.id)) {
+            notifySeenAnnouncementIds.add(a.id);
+            if (g.toast) showToast('New announcement', a.title, a.body, goTo('announcements'));
+          }
+        });
+        g.done();
+      } catch (error) { /* non-fatal */ }
+    }
+
+    g = gate('replies');
+    if (g) {
+      try {
+        const { data: replies } = await apiFetch('/v1/forum?replies=1');
+        (replies || []).forEach(r => {
+          if (!notifySeenReplyIds.has(r.id)) {
+            notifySeenReplyIds.add(r.id);
+            const watching = forumCurrent && forumCurrent.id === r.room_id && !document.getElementById('communitySection').classList.contains('hidden');
+            if (g.toast && !watching) {
+              showToast(`Reply in #${r.room_name}`, `${r.first_name} ${r.last_name || ''}`.trim(), r.body, () => {
+                forumCurrent = forumRooms.find(x => x.id === r.room_id) || { id: r.room_id, name: r.room_name };
+                goTo('community')();
+              });
+            }
+          }
+        });
+        g.done();
+      } catch (error) { /* non-fatal: Community may not be switched on yet */ }
+    }
+
+    g = gate('opportunities');
+    if (g) {
+      try {
+        const { data: opps } = await apiFetch('/v1/opportunities');
+        (opps || []).forEach(o => {
+          if (!notifySeenOppIds.has(o.id)) {
+            notifySeenOppIds.add(o.id);
+            if (g.toast) showToast(`New opportunity · ${OPP_KINDS[o.kind] || 'Opportunity'}`, o.title, o.organisation || o.description || '', goTo('opportunities'));
+          }
+        });
+        g.done();
+      } catch (error) { /* non-fatal */ }
+    }
+
+    g = gate('feedback');
+    if (g) {
+      try {
+        const { data: membership } = await apiFetch('/v1/memberships');
+        if (membership) {
+          const { data: assignments } = await apiFetch(`/v1/assignments?cohortId=${encodeURIComponent(membership.cohort_id)}`);
+          (assignments || []).forEach(a => {
+            const prevStatus = notifyAssignmentStatuses[a.id];
+            notifyAssignmentStatuses[a.id] = a.my_submission_status;
+            const isFeedback = a.my_submission_status === 'approved' || a.my_submission_status === 'needs_revision';
+            if (g.toast && isFeedback && prevStatus && prevStatus !== a.my_submission_status) {
+              showToast('Assignment feedback', a.title, a.my_submission_status === 'approved' ? 'Approved!' : 'An admin asked for changes.', goTo('curriculum'));
+            }
+          });
+        }
+        g.done();
+      } catch (error) { /* non-fatal */ }
+    }
   }
+
+  // NOTIFICATION SETTINGS PANEL
+  function openNotifSettings() {
+    renderNotifSettings();
+    openOverlay('notifOverlay');
+  }
+  function renderNotifSettings() {
+    const hasFeedback = myPathwayKey() !== 'community';
+    const rows = [
+      ['messages', 'Direct messages', 'When someone you\'re connected with messages you'],
+      ['connections', 'Connection requests', 'When someone asks to connect'],
+      ['replies', 'Replies in Community', 'When someone replies to something you posted in a room'],
+      ['announcements', 'Announcements', 'Updates from the Venture Built team'],
+      ['opportunities', 'New opportunities', 'Internships, competitions, hackathons and more'],
+      ...(hasFeedback ? [['feedback', 'Assignment feedback', 'When the team reviews something you submitted']] : []),
+    ];
+    const paused = notifPaused();
+    const until = paused ? new Date(notifPausedUntil).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+    document.getElementById('notifBody').innerHTML = `
+      <h2 class="pv-name" id="notifTitle">Notifications</h2>
+      <p class="pv-meta" style="margin-top:6px;">Choose which pop-ups you see while the hub is open. Everything still shows up in its own page, so you never miss anything by switching these off.</p>
+      <div class="rp-reasons">
+        ${rows.map(([k, label, hint]) => `<label class="rp-reason"><input type="checkbox" data-notif="${k}" ${notifPrefs[k] ? 'checked' : ''}><span>${escapeHtml(label)}<small>${escapeHtml(hint)}</small></span></label>`).join('')}
+      </div>
+      <div class="notif-pause">
+        ${paused
+          ? `<div>Pop-ups paused until <b>${escapeHtml(until)}</b>.</div><div class="dir-actions" style="margin-top:10px;"><button type="button" class="btn-pill" style="width:auto; padding:10px 22px;" data-notif-pause="0">Resume now</button></div>`
+          : `<div>Need some quiet? Pause all pop-ups for</div><div class="dir-actions" style="margin-top:10px; flex-wrap:wrap;">
+               <button type="button" class="opp-chip" data-notif-pause="1">1 hour</button>
+               <button type="button" class="opp-chip" data-notif-pause="8">8 hours</button>
+               <button type="button" class="opp-chip" data-notif-pause="24">24 hours</button></div>`}
+      </div>
+      <p class="rp-foot">Pop-ups appear while the hub is open in your browser. Email and phone notifications aren&rsquo;t available yet.${notifServerOk ? '' : ' Your choices are saved on this device for now.'}</p>`;
+    document.querySelectorAll('#notifBody [data-notif]').forEach(cb => cb.addEventListener('change', () => {
+      notifPrefs[cb.dataset.notif] = cb.checked;
+      saveNotifPrefs({ prefs: notifPrefs });
+    }));
+    document.querySelectorAll('#notifBody [data-notif-pause]').forEach(b => b.addEventListener('click', () => {
+      const hours = Number(b.dataset.notifPause);
+      notifPausedUntil = hours ? Date.now() + hours * 3600000 : null;
+      saveNotifPrefs({ pausedUntil: notifPausedUntil ? new Date(notifPausedUntil).toISOString() : null });
+      renderNotifSettings();
+    }));
+  }
+  document.getElementById('openNotifSettings').addEventListener('click', openNotifSettings);
 
   // QR CHECK-IN: the admin's session QR points here with ?checkin=<sessionId>.
   // If you're not logged in yet, the login/register flow runs as normal and
@@ -4688,7 +4826,7 @@
   document.getElementById('profileOverlay').addEventListener('click', (e) => { if (e.target.id === 'profileOverlay') closeProfile(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    for (const id of ['includedOverlay', 'guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
+    for (const id of ['notifOverlay', 'includedOverlay', 'guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
       if (!document.getElementById(id).classList.contains('hidden')) { closeOverlay(id); return; }
     }
     if (!document.getElementById('profileOverlay').classList.contains('hidden')) closeProfile();
