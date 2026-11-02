@@ -318,6 +318,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a2 2 0 11-3.2 2.4"/></svg>
         Announcements
       </button>
+      <button type="button" class="nav-item" data-view="opportunities">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+        Opportunities
+      </button>
       <button type="button" class="nav-item" data-view="pods">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/><path d="M12 11v4M8.5 16.2L5 17.5M15.5 16.2L19 17.5"/></svg>
         Pods
@@ -646,6 +650,53 @@
           <table>
             <thead><tr><th>Title</th><th>Audience</th><th>Posted</th></tr></thead>
             <tbody id="announcementsTableBody"><tr class="empty-row"><td colspan="3">Select a chapter above.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- OPPORTUNITIES -->
+      <div id="view-opportunities" class="view hidden">
+        <div class="view-head">
+          <h1>Opportunities</h1>
+          <p class="view-sub">Post internships, competitions, hackathons, fellowships and calls for collaborators. Members see them on their Opportunities page until the deadline passes or you archive them.</p>
+        </div>
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:18px;">
+            <label>Chapter</label>
+            <select id="oppChapterSelect"></select>
+          </div>
+          <div id="oppFormAlert"></div>
+          <form id="oppForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
+            <div class="field"><label>Title</label><input type="text" id="oppTitle" maxlength="200" required></div>
+            <div class="inline-form">
+              <div class="field" style="min-width:200px;"><label>Type</label>
+                <select id="oppKind" required>
+                  <option value="internship">Internship</option>
+                  <option value="fellowship">Fellowship</option>
+                  <option value="competition">Competition</option>
+                  <option value="hackathon">Hackathon</option>
+                  <option value="grant">Grant or programme</option>
+                  <option value="event">Event</option>
+                  <option value="workshop">Workshop</option>
+                  <option value="mentorship">Mentorship</option>
+                  <option value="collaboration">Looking for collaborators</option>
+                  <option value="other">Other</option>
+                </select></div>
+              <div class="field"><label>Organisation (optional)</label><input type="text" id="oppOrg" maxlength="200"></div>
+              <div class="field"><label>Location (optional)</label><input type="text" id="oppLocation" maxlength="200" placeholder="Remote, Lagos, OAU campus..."></div>
+            </div>
+            <div class="field"><label>Description</label><textarea id="oppDescription" rows="3" maxlength="4000" style="width:100%; padding:11px 14px; border:1.5px solid var(--border-subtle); border-radius:9px; font-size:14px; background:var(--bg-page); color:var(--text-primary); font-family:inherit;"></textarea></div>
+            <div class="inline-form">
+              <div class="field"><label>Link to apply or read more (optional)</label><input type="url" id="oppLink" placeholder="https://"></div>
+              <div class="field" style="max-width:200px;"><label>Deadline (optional)</label><input type="date" id="oppDeadline"></div>
+            </div>
+            <button type="submit" class="btn btn-sm" style="align-self:flex-start;">Post Opportunity</button>
+          </form>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Title</th><th>Type</th><th>Deadline</th><th>Status</th><th></th></tr></thead>
+            <tbody id="oppTableBody"><tr class="empty-row"><td colspan="5">Select a chapter above.</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -1036,6 +1087,7 @@
     document.getElementById('spotlightsChapterSelect').innerHTML = options;
     document.getElementById('membersChapterSelect').innerHTML = options;
     document.getElementById('announcementsChapterSelect').innerHTML = options;
+    document.getElementById('oppChapterSelect').innerHTML = options;
     if (chapters.length) loadCohorts(chapters[0].id);
     if (chapters.length) loadResources(chapters[0].id);
     if (chapters.length) loadPods(chapters[0].id);
@@ -1043,6 +1095,7 @@
     if (chapters.length) loadSpotlights(chapters[0].id);
     if (chapters.length) loadMembers(chapters[0].id);
     if (chapters.length) loadAnnouncements(chapters[0].id);
+    if (chapters.length) loadOpps(chapters[0].id);
   }
 
   document.getElementById('chapterForm').addEventListener('submit', async (e) => {
@@ -2142,6 +2195,102 @@
       document.getElementById('announcementForm').reset();
       alertBox.innerHTML = alertHtml('success', 'Announcement posted.');
       loadAnnouncements(chapterId);
+    } catch (error) {
+      alertBox.innerHTML = alertHtml('error', error.message);
+    }
+  });
+
+  // OPPORTUNITIES
+  const OPP_KIND_LABELS = {
+    internship: 'Internship', fellowship: 'Fellowship', competition: 'Competition', hackathon: 'Hackathon',
+    grant: 'Grant or programme', event: 'Event', workshop: 'Workshop', mentorship: 'Mentorship',
+    collaboration: 'Collaborators', other: 'Other',
+  };
+  document.getElementById('oppChapterSelect').addEventListener('change', (e) => {
+    if (e.target.value) loadOpps(e.target.value);
+  });
+
+  async function loadOpps(chapterId) {
+    const body = document.getElementById('oppTableBody');
+    body.innerHTML = '<tr class="empty-row"><td colspan="5"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
+    try {
+      const { data } = await apiFetch(`/v1/opportunities?all=1&chapterId=${encodeURIComponent(chapterId)}`);
+      if (data.length === 0) {
+        body.innerHTML = '<tr class="empty-row"><td colspan="5">No opportunities yet.</td></tr>';
+        return;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      body.innerHTML = data.map(o => {
+        const dl = o.deadline ? String(o.deadline).slice(0, 10) : '';
+        const expired = dl && dl < today;
+        const status = o.status === 'archived' ? 'Archived' : expired ? 'Expired' : 'Live';
+        return `
+        <tr>
+          <td>${escapeHtml(o.title)}${o.organisation ? ` <span style="color:var(--text-secondary);">· ${escapeHtml(o.organisation)}</span>` : ''}</td>
+          <td>${escapeHtml(OPP_KIND_LABELS[o.kind] || o.kind)}</td>
+          <td>${dl ? new Date(dl + 'T00:00:00').toLocaleDateString() : 'None'}</td>
+          <td>${status}</td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn btn-sm btn-outline" data-opp-act="${o.status === 'archived' ? 'publish' : 'archive'}" data-id="${o.id}">${o.status === 'archived' ? 'Restore' : 'Archive'}</button>
+            <button type="button" class="btn btn-sm btn-outline" data-opp-act="delete" data-id="${o.id}">Delete</button>
+          </td>
+        </tr>`;
+      }).join('');
+    } catch (error) {
+      body.innerHTML = `<tr class="empty-row"><td colspan="5">${escapeHtml(error.message)}</td></tr>`;
+    }
+  }
+
+  document.getElementById('oppTableBody').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-opp-act]');
+    if (!btn) return;
+    const act = btn.dataset.oppAct;
+    if (act === 'delete' && !confirm('Delete this opportunity for good? Archive it instead if you may want it back.')) return;
+    const alertBox = document.getElementById('oppFormAlert');
+    btn.disabled = true;
+    try {
+      if (act === 'delete') {
+        await apiFetch(`/v1/opportunities/${btn.dataset.id}`, { method: 'DELETE' });
+      } else {
+        await apiFetch(`/v1/opportunities/${btn.dataset.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: act === 'archive' ? 'archived' : 'published' }),
+        });
+      }
+      alertBox.innerHTML = '';
+      loadOpps(document.getElementById('oppChapterSelect').value);
+    } catch (error) {
+      alertBox.innerHTML = alertHtml('error', error.message);
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('oppForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alertBox = document.getElementById('oppFormAlert');
+    const chapterId = document.getElementById('oppChapterSelect').value;
+    alertBox.innerHTML = '';
+    if (!chapterId) {
+      alertBox.innerHTML = alertHtml('error', 'Select a chapter first.');
+      return;
+    }
+    try {
+      await apiFetch('/v1/opportunities', {
+        method: 'POST',
+        body: JSON.stringify({
+          chapterId,
+          title: document.getElementById('oppTitle').value,
+          kind: document.getElementById('oppKind').value,
+          organisation: document.getElementById('oppOrg').value,
+          location: document.getElementById('oppLocation').value,
+          description: document.getElementById('oppDescription').value,
+          link: document.getElementById('oppLink').value,
+          deadline: document.getElementById('oppDeadline').value,
+        }),
+      });
+      document.getElementById('oppForm').reset();
+      alertBox.innerHTML = alertHtml('success', 'Opportunity posted.');
+      loadOpps(chapterId);
     } catch (error) {
       alertBox.innerHTML = alertHtml('error', error.message);
     }

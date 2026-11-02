@@ -41,6 +41,7 @@ const investors = require('../../lib/ehub/investors');
 const problems = require('../../lib/ehub/problems');
 const reports = require('../../lib/ehub/reports');
 const projects = require('../../lib/ehub/projects');
+const opportunities = require('../../lib/ehub/opportunities');
 const { verifyToken } = require('../../lib/auth');
 const { getPool } = require('../../lib/db');
 const { isSuspended, SUSPENDED_MESSAGE } = require('../../lib/ehub/suspension');
@@ -63,7 +64,7 @@ const resourceHandlers = {
   assignments, submissions, profile, directory, connections, reviews,
   ventures, attendance, resources: resourceLibrary,
   'builder-log': builderLog, leaderboard, spotlights, pods,
-  members, announcements, messages, learn, investors, problems, reports, projects,
+  members, announcements, messages, learn, investors, problems, reports, projects, opportunities,
 };
 
 module.exports = async (req, res) => {
