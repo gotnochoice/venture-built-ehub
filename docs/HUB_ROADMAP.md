@@ -27,6 +27,7 @@
 | 6d4 | Admin Activity feed: live timeline of sign-ups, learning, connections, projects, Community posts, reports and moderation (no DM or journal text) | Done (no SQL needed) |
 | 6d5 | Display size: on wide screens with Windows/OS display scaling above 100%, the hub (login page included) is drawn at one screen pixel per layout pixel, matching browser zoom exactly (pixel-checked on the login page). Sidebar toggle 'Display: Compact/Standard'. Never shrinks twice if the browser is already zoomed out; never changes phones or small windows. | Done |
 | 6d6 | Sign-up consent: required Privacy Notice tick box (enforced on the server), in-hub Privacy Notice, records when/which version was accepted | Done (needs backend/consent_v1.sql; notice text needs legal review) |
+| 6d7 | Leaderboard is compulsory for Club and Cohort (opt-in removed); Privacy panel is one choice (everyone / private / hidden) | Done |
 | 6e | Email/phone notifications, e.g. daily digest (needs a mail service such as Resend) | Waiting on Resend account |
 | 7 | Approved partner access, public showcase, Summit (after legal check) | Later |
 

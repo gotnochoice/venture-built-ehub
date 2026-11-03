@@ -5,7 +5,7 @@ const { hasColumns } = require('../../lib/ehub/schemaCheck');
 const { v4: uuidv4 } = require('uuid');
 
 // Bump when the Privacy Notice changes in a way people should agree to again.
-const PRIVACY_VERSION = '2026-11';
+const PRIVACY_VERSION = '2026-11b';
 
 module.exports = async (req, res) => {
   if (applyCors(req, res)) return;

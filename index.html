@@ -522,6 +522,8 @@
   [data-theme="dark"] .inv-link { color: var(--color-bright-light); }
   .nav-count { margin-left: auto; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 999px; background: var(--color-bright); color: #04140E; font-size: 12px; font-weight: 800; line-height: 1; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-variant-numeric: tabular-nums; }
   .nav-count.hidden { display: none; }
+  .rp-foot a, .pv-source a { color: var(--color-forest); font-weight: 600; }
+  [data-theme="dark"] .rp-foot a, [data-theme="dark"] .pv-source a { color: var(--color-bright-light); }
   @media (max-width: 1099px) { #displayToggle { display: none; } }
   .sidebar-item.has-badge { opacity: 1; }
   .mobile-menu-btn { position: relative; }
@@ -2045,7 +2047,6 @@
 
               <div class="dir-checks">
                 <label><input type="checkbox" id="profileOpenToCoBuild"> Show me as open to co-build</label>
-                <label id="profileLeaderboardRow"><input type="checkbox" id="profileLeaderboardOptIn"> Show me on the Leaderboard</label>
               </div>
               <div class="dir-actions">
                 <button type="submit" class="btn-pill" style="width:auto; padding:12px 26px; font-size:15.5px;">Save profile</button>
@@ -2388,6 +2389,7 @@
         <li><b>Other members</b> in your chapter, and people you&rsquo;re connected with, can see the profile details you add, unless you switch on &ldquo;Keep my profile private&rdquo; or hide yourself from the directory in Privacy.</li>
         <li><b>Community rooms</b> are open to everyone in them, and the Venture Built team can read room posts to keep them safe.</li>
         <li><b>Private messages</b> are between you and the other person. The team only looks at a conversation if someone reports it.</li>
+        <li><b>Club and Cohort members</b> appear by name, with an effort score, on their programme&rsquo;s leaderboard. This is part of taking part in those programmes.</li>
         <li><b>The Venture Built team</b> can see member accounts and activity, so we can run programmes, give support and keep people safe.</li>
       </ul>
 
@@ -3461,7 +3463,7 @@
         `;
       } else {
         mineEl.style.display = 'block';
-        mineEl.innerHTML = '<div class="module-row"><div><h3>Not ranked yet</h3><p>Turn on &ldquo;Show me on the Leaderboard&rdquo; in your profile, then log some entries.</p></div></div>';
+        mineEl.innerHTML = '<div class="module-row"><div><h3>Not ranked yet</h3><p>You&rsquo;ll appear here as soon as the board updates. Log some entries and check in to sessions to climb.</p></div></div>';
       }
 
       if (data.top.length === 0) {
@@ -4614,7 +4616,6 @@
     set('profileStage', p.stage); set('profileAvailability', p.availability);
     set('profileLinkedin', p.linkedin_url); set('profileWebsite', p.website_url);
     document.getElementById('profileOpenToCoBuild').checked = !!p.open_to_co_build;
-    document.getElementById('profileLeaderboardOptIn').checked = !!p.leaderboard_opt_in;
     document.getElementById('pfInterests').innerHTML = chipsHtml(PROFILE_INTERESTS, p.interests);
     document.getElementById('pfLookingOptions').innerHTML = chipsHtml(PROFILE_LOOKING_OPTIONS, p.looking_for_options);
     pendingPhotoUrl = undefined;
@@ -4674,8 +4675,6 @@
   });
 
   async function loadDirectory() {
-    // The Leaderboard opt-in only means something for tiers that are ranked.
-    document.getElementById('profileLeaderboardRow').classList.toggle('hidden', !COHORT_TIER_ROLES.includes(currentUser.role));
     const interestSel = document.getElementById('filterInterest');
     if (interestSel.options.length <= 1) interestSel.insertAdjacentHTML('beforeend', PROFILE_INTERESTS.map(o => `<option>${escapeHtml(o)}</option>`).join(''));
     try {
@@ -4706,7 +4705,6 @@
       interests: chipValues('pfInterests'), lookingForOptions: chipValues('pfLookingOptions'),
       linkedinUrl: val('profileLinkedin'), websiteUrl: val('profileWebsite'),
       openToCoBuild: document.getElementById('profileOpenToCoBuild').checked,
-      leaderboardOptIn: document.getElementById('profileLeaderboardOptIn').checked,
     };
     if (pendingPhotoUrl !== undefined) body.profileImageUrl = pendingPhotoUrl || '';
     try {
@@ -4791,10 +4789,10 @@
       ['Projects and My Journey', 'Show what you\'re exploring and log what you do'], ['Investor Network and Problems to Solve', 'See who funds early African startups and which problems are worth solving']] },
     club: { name: 'Club', blurb: 'A self-paced building track with a curriculum and light accountability.', items: [
       ['Curriculum (Club Track)', 'Weekly material and assignments at your own pace'], ['Resources', 'All 16 learning modules, session materials and Founder Tests'], ['Events and Attendance', 'Club events and sessions'],
-      ['Program venture', 'Mark one of your projects as your Club venture'], ['Leaderboard and Progress', 'Optional ranking on effort, and your progress'], ['Directory, Messages, Investors, Problems', 'Everything in Community too']] },
+      ['Program venture', 'Mark one of your projects as your Club venture'], ['Leaderboard and Progress', 'Your place on the Club leaderboard, based on effort, and your progress'], ['Directory, Messages, Investors, Problems', 'Everything in Community too']] },
     cohort: { name: 'Cohort', blurb: 'The full 12-week programme: a weekly schedule, in-person masterclasses, reviewed assignments and the Grand Pitch.', items: [
       ['Curriculum', 'Your 12-week roadmap with weekly assignments, reviewed by the team'], ['Masterclasses and webinars', 'In person and online, with attendance'], ['Resources', 'All 16 learning modules, session materials and Founder Tests'],
-      ['Program venture', 'Mark one of your projects as your Cohort venture'], ['Leaderboard and Progress', 'Optional ranking on effort, and your progress'], ['Grand Pitch', 'Pitch to investors and partners at the end']] },
+      ['Program venture', 'Mark one of your projects as your Cohort venture'], ['Leaderboard and Progress', 'Your place on the Cohort leaderboard, based on effort, and your progress'], ['Grand Pitch', 'Pitch to investors and partners at the end']] },
   };
   function myPathwayKey() {
     if (currentUser.role === 'club_member') return 'club';
@@ -6346,13 +6344,18 @@
       return;
     }
     const s = res.settings;
+    // One choice instead of two switches: open, private (name only to strangers), or hidden from the directory.
+    const vis = s.hideFromDirectory ? 'hidden' : s.limitedProfile ? 'private' : 'open';
     body.innerHTML = `
       <h2 class="pv-name" id="privacyTitle">Privacy</h2>
       <p class="pv-meta" style="margin-top:6px;">You&rsquo;re in control of how visible you are. Nobody ever sees your email address. Members you&rsquo;re connected with can always find you.</p>
+      <div class="pv-label" style="margin:16px 0 8px;">Who can see my profile</div>
       <div class="rp-reasons">
-        <label class="rp-reason"><input type="checkbox" id="prVisible" ${s.hideFromDirectory ? '' : 'checked'}><span>Show me in the Member Directory and search<small>Switch off to stop strangers finding you there. Your Community posts still show your name.</small></span></label>
-        <label class="rp-reason"><input type="checkbox" id="prLimited" ${s.limitedProfile ? 'checked' : ''}><span>Keep my profile private<small>People you&rsquo;re not connected with see only your name and pathway, not your photo, bio, skills or projects.</small></span></label>
+        <label class="rp-reason"><input type="radio" name="prVis" value="open" ${vis === 'open' ? 'checked' : ''}><span>Everyone in the hub<small>I show in the Member Directory and search. People in my chapter and my connections can see my profile.</small></span></label>
+        <label class="rp-reason"><input type="radio" name="prVis" value="private" ${vis === 'private' ? 'checked' : ''}><span>Private profile<small>People can find me, but anyone I&rsquo;m not connected with sees only my name and pathway, not my photo, bio, skills or projects.</small></span></label>
+        <label class="rp-reason"><input type="radio" name="prVis" value="hidden" ${vis === 'hidden' ? 'checked' : ''}><span>Hidden<small>I don&rsquo;t show in the Directory or search. Only people I&rsquo;m connected with can still find me.</small></span></label>
       </div>
+      <p class="pv-source" style="margin-top:6px;">Your Community posts always show your name, and Club and Cohort members appear on their programme leaderboard.</p>
       <div class="notif-pause" style="margin-top:14px;">
         <label for="prRequests" style="display:block; margin-bottom:8px;"><b>Who can send me connection requests</b></label>
         <select id="prRequests" class="dir-select" style="width:100%;">
@@ -6372,8 +6375,10 @@
       try { await apiFetch('/v1/privacy', { method: 'PUT', body: JSON.stringify(patch) }); note.textContent = 'Saved.'; }
       catch (err) { note.textContent = err.message || 'Could not save that.'; }
     };
-    document.getElementById('prVisible').addEventListener('change', (e) => save({ hideFromDirectory: !e.target.checked }));
-    document.getElementById('prLimited').addEventListener('change', (e) => save({ limitedProfile: e.target.checked }));
+    body.querySelectorAll('input[name="prVis"]').forEach(r => r.addEventListener('change', () => {
+      const v = r.value;
+      save({ hideFromDirectory: v === 'hidden', limitedProfile: v !== 'open' });
+    }));
     document.getElementById('prRequests').addEventListener('change', (e) => save({ requestsFrom: e.target.value }));
     body.querySelectorAll('[data-unblock]').forEach(b => b.addEventListener('click', async () => {
       b.disabled = true;
