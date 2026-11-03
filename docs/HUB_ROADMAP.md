@@ -20,7 +20,8 @@
 | 5b | Community rooms (replaces My Pod): open topic rooms for everyone, live chat with replies, unread counts, report/remove message, admin-managed rooms | Done (needs backend/forum_v1.sql after safety_v1) |
 | 6 | Notification settings: per-category pop-up toggles, pause, new triggers for Community replies and opportunities | Done (needs backend/notifications_v1.sql) |
 | 6a | Problems to Solve v2: admin-posted problems (incl. from businesses), "I'm interested", see who else is on it, link projects to a problem | Done (needs backend/problems_v2.sql after projects_v1) |
-| 6b | Admin analytics, global search, email/phone notifications (needs a mail service) | Planned |
+| 6c | Admin analytics: members, who's actually active, activation, community/problem/project/opportunity use, needs-attention list (counts only, no names) | Done (no SQL needed; richer once other migrations are run) |
+| 6d | Global search, email/phone notifications (needs a mail service such as Resend) | Planned |
 | 7 | Approved partner access, public showcase, Summit (after legal check) | Later |
 
 ## Evidence labels in use
