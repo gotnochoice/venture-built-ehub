@@ -263,6 +263,17 @@
   .cover-auth-card .form-group input::placeholder { color: rgba(255,255,255,0.35); }
   .cover-auth-card .form-group input:focus { background: rgba(255,255,255,0.08); border-color: var(--color-bright); }
   .cover-auth-card .auth-switch { color: rgba(255,255,255,0.5); }
+  .consent-row { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 16px; font-size: 13.5px; line-height: 1.5; cursor: pointer; color: var(--text-secondary); }
+  .consent-row input { margin-top: 3px; width: 17px; height: 17px; flex-shrink: 0; accent-color: var(--color-bright); cursor: pointer; }
+  .consent-row a { color: var(--color-forest); font-weight: 700; text-decoration: underline; }
+  .consent-row small { display: block; margin-top: 3px; font-size: 12.5px; opacity: 0.85; }
+  .cover-auth-card .consent-row { color: rgba(255,255,255,0.72); }
+  .cover-auth-card .consent-row a { color: var(--color-bright); }
+  .btn-pill:disabled { opacity: 0.5; cursor: not-allowed; }
+  .pn-body h3 { font-size: 15.5px; margin: 18px 0 4px; }
+  .pn-body p, .pn-body li { font-size: 14.5px; line-height: 1.6; color: var(--text-primary); }
+  .pn-body ul { margin: 6px 0 0 20px; padding: 0; }
+  .pn-body li { margin: 3px 0; }
   .cover-auth-card .auth-switch a { color: var(--color-bright); }
 
   @media (max-width: 1100px) {
@@ -1404,7 +1415,12 @@
                 <label for="regPassword">Password</label>
                 <input type="password" id="regPassword" placeholder="At least 8 characters" minlength="8" required>
               </div>
-              <button type="submit" class="btn-pill">Create Account</button>
+              <label class="consent-row" for="regConsent">
+                <input type="checkbox" id="regConsent" required>
+                <span>I have read and agree to the <a href="#" data-open-privacy-notice>Privacy Notice</a> and the <a href="#" data-open-guidelines>Community Guidelines</a>.
+                  <small>Under 18? Please make sure a parent or guardian knows you&rsquo;re joining.</small></span>
+              </label>
+              <button type="submit" class="btn-pill" id="regSubmit" disabled>Create Account</button>
             </form>
             <p class="auth-switch">Already a member? <a href="#" id="showSignIn">Sign In</a></p>
           </div>
@@ -2191,6 +2207,64 @@
     <div id="reportBody"></div>
   </div>
 </div>
+<div class="pv-overlay hidden" id="privacyNoticeOverlay" aria-hidden="true">
+  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="privacyNoticeTitle">
+    <button type="button" class="pv-close" data-close-overlay="privacyNoticeOverlay" aria-label="Close">&times;</button>
+    <h2 class="pv-name" id="privacyNoticeTitle">Privacy Notice</h2>
+    <p class="pv-meta" style="margin-top:6px;">How Venture Built uses your information, in plain language. Last updated November 2026.</p>
+    <div class="pn-body">
+      <h3>Who we are</h3>
+      <p>Venture Built is a student entrepreneurship community. The hub is where members learn, build, meet each other and find opportunities. In this notice, &ldquo;we&rdquo; means the Venture Built team.</p>
+
+      <h3>What we collect</h3>
+      <ul>
+        <li><b>Your account:</b> your name, email address and a password (we store it scrambled, never in plain text).</li>
+        <li><b>Your profile, if you add one:</b> photo, short bio, department and year, skills, interests, links, and what you&rsquo;re building or looking for. All of it is optional.</li>
+        <li><b>What you do in the hub:</b> modules you complete, sessions you attend, My Journey entries, assignments you submit, projects you add, problems you&rsquo;re interested in, and applications to Club or Cohort programmes.</li>
+        <li><b>What you post:</b> Community room posts, messages to people you&rsquo;re connected with, and connection requests.</li>
+        <li><b>Basic technical information:</b> when you were last active, and the logs our hosting providers keep to run and secure the service.</li>
+      </ul>
+
+      <h3>Why we use it</h3>
+      <ul>
+        <li>To run your account and the programmes you join.</li>
+        <li>To show your profile and projects to other members, the way you choose in Privacy.</li>
+        <li>To keep the community safe: handling reports, removing harmful content and suspending accounts when needed.</li>
+        <li>To understand how the hub is used and improve it. This is done with counts and summaries.</li>
+        <li>To send you notices about the hub, such as announcements.</li>
+      </ul>
+
+      <h3>Who can see what</h3>
+      <ul>
+        <li><b>Your email address</b> is never shown to other members. Only the Venture Built team can see it.</li>
+        <li><b>Other members</b> in your chapter, and people you&rsquo;re connected with, can see the profile details you add, unless you switch on &ldquo;Keep my profile private&rdquo; or hide yourself from the directory in Privacy.</li>
+        <li><b>Community rooms</b> are open to everyone in them, and the Venture Built team can read room posts to keep them safe.</li>
+        <li><b>Private messages</b> are between you and the other person. The team only looks at a conversation if someone reports it.</li>
+        <li><b>The Venture Built team</b> can see member accounts and activity, so we can run programmes, give support and keep people safe.</li>
+      </ul>
+
+      <h3>Who we share it with</h3>
+      <p>We don&rsquo;t sell your information. We use trusted services to run the hub, such as for hosting, our database, file storage and, when switched on, email. They handle data only to provide that service, and may store it on servers outside Nigeria. We will not share your profile with investors, companies or other outside organisations without asking you first.</p>
+
+      <h3>Your choices and rights</h3>
+      <ul>
+        <li>Change what you share any time: edit your profile, use Privacy and Notifications, or block someone.</li>
+        <li>You can ask to see the information we hold about you, ask us to correct it, or ask us to delete your account and information. You can also withdraw your agreement to this notice, which means closing your account.</li>
+        <li>We keep your information while your account is open. Some records, such as safety reports, may be kept longer when needed to protect people.</li>
+        <li>We aim to handle personal data in line with applicable data protection law, including the Nigeria Data Protection Act 2023.</li>
+      </ul>
+
+      <h3>Under 18</h3>
+      <p>Some members are under 18. If you are, please make sure a parent or guardian knows you&rsquo;re joining. Use Privacy to control who can find and contact you. If something makes you uncomfortable, report it or block the person, and tell a trusted adult.</p>
+
+      <h3>Keeping it secure</h3>
+      <p>We take sensible steps to protect your information, but no online service is perfectly secure. Please choose a strong password and don&rsquo;t share it.</p>
+
+      <h3>Changes and contact</h3>
+      <p>If we change this notice in a way that matters, we&rsquo;ll tell you in the hub. To ask a question or make a request about your information, contact the Venture Built team through <span id="pnContact">the contact details on venturebuiltclub.com</span>.</p>
+    </div>
+  </div>
+</div>
 <div class="pv-overlay hidden" id="guidelinesOverlay" aria-hidden="true">
   <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="guidelinesTitle">
     <button type="button" class="pv-close" data-close-overlay="guidelinesOverlay" aria-label="Close">&times;</button>
@@ -2354,9 +2428,12 @@
   });
 
   // REGISTER
+  // Create Account stays off until the tick box is ticked.
+  document.getElementById('regConsent').addEventListener('change', (e) => { document.getElementById('regSubmit').disabled = !e.target.checked; });
   document.getElementById('registerForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     hideError('registerError');
+    if (!document.getElementById('regConsent').checked) { showError('registerError', 'Please agree to the Privacy Notice to create your account.'); return; }
     const firstName = document.getElementById('firstName').value;
     const lastName = document.getElementById('lastName').value;
     const email = document.getElementById('regEmail').value;
@@ -2365,7 +2442,7 @@
       const response = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ firstName, lastName, email, password })
+        body: JSON.stringify({ firstName, lastName, email, password, privacyAccepted: true })
       });
       const data = await response.json();
       if (response.ok) {
@@ -4505,7 +4582,8 @@
     const c = e.target.closest('[data-close-overlay]');
     if (c) closeOverlay(c.dataset.closeOverlay);
     if (e.target.classList && e.target.classList.contains('pv-overlay') && e.target.id !== 'profileOverlay') closeOverlay(e.target.id);
-    if (e.target.closest('[data-open-guidelines]')) openOverlay('guidelinesOverlay');
+    if (e.target.closest('[data-open-guidelines]')) { e.preventDefault(); openOverlay('guidelinesOverlay'); }
+    if (e.target.closest('[data-open-privacy-notice]')) { e.preventDefault(); openOverlay('privacyNoticeOverlay'); }
   });
   function openReport(userId, name, kind, projectId, projectName, messageId) {
     const body = document.getElementById('reportBody');
@@ -4955,7 +5033,7 @@
   document.getElementById('profileOverlay').addEventListener('click', (e) => { if (e.target.id === 'profileOverlay') closeProfile(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    for (const id of ['privacyOverlay', 'searchOverlay', 'problemOverlay', 'notifOverlay', 'includedOverlay', 'guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
+    for (const id of ['privacyNoticeOverlay', 'privacyOverlay', 'searchOverlay', 'problemOverlay', 'notifOverlay', 'includedOverlay', 'guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
       if (!document.getElementById(id).classList.contains('hidden')) { closeOverlay(id); return; }
     }
     if (!document.getElementById('profileOverlay').classList.contains('hidden')) closeProfile();
@@ -6121,6 +6199,7 @@
         ${res.blocked.length ? res.blocked.map(b => `<div class="pj-team-row"><div class="who">${escapeHtml(b.first_name)} ${escapeHtml(b.last_name || '')}</div><button type="button" class="dir-link" data-unblock="${b.id}">Unblock</button></div>`).join('')
           : '<p class="pv-text" style="color:var(--text-secondary);">You haven&rsquo;t blocked anyone. You can block someone from their profile, a chat or a Community message.</p>'}
       </div>
+      <p class="rp-foot">Read the <a href="#" data-open-privacy-notice>Privacy Notice</a> to see how your information is used.</p>
       <p class="rp-foot" id="prNote"></p>`;
     const save = async (patch) => {
       const note = document.getElementById('prNote');

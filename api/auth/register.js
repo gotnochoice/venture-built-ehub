@@ -1,7 +1,11 @@
 const { getPool } = require('../../lib/db');
 const { generateToken, hashPassword, respondError, respondSuccess, applyCors } = require('../../lib/auth');
 const { admitIfAcceptedOnMarketingSite } = require('../../lib/ehub/memberships');
+const { hasColumns } = require('../../lib/ehub/schemaCheck');
 const { v4: uuidv4 } = require('uuid');
+
+// Bump when the Privacy Notice changes in a way people should agree to again.
+const PRIVACY_VERSION = '2026-11';
 
 module.exports = async (req, res) => {
   if (applyCors(req, res)) return;
@@ -11,10 +15,15 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { email, password, firstName, lastName } = req.body;
+    const { email, password, firstName, lastName, privacyAccepted } = req.body;
 
     if (!email || !password) {
       return respondError(res, 400, 'Email and password required');
+    }
+
+    // Nobody gets an account without agreeing to the Privacy Notice (the tick box on the form).
+    if (privacyAccepted !== true) {
+      return respondError(res, 400, 'Please agree to the Privacy Notice to create your account.');
     }
 
     const pool = getPool();
@@ -31,6 +40,11 @@ module.exports = async (req, res) => {
       'INSERT INTO users (id, email, password_hash, first_name, last_name) VALUES ($1, $2, $3, $4, $5)',
       [userId, email, passwordHash, firstName || '', lastName || '']
     );
+
+    // Record when they agreed, and to which version (needs backend/consent_v1.sql).
+    if (await hasColumns(pool, 'users', ['privacy_accepted_at', 'privacy_version'])) {
+      await pool.query('UPDATE users SET privacy_accepted_at = NOW(), privacy_version = $1 WHERE id = $2', [PRIVACY_VERSION, userId]);
+    }
 
     await pool.query(
       'INSERT INTO profiles (id, user_id) VALUES ($1, $2)',

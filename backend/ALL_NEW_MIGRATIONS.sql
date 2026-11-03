@@ -7,7 +7,7 @@
 --
 -- Order: messaging_v1, messaging_v2, profiles_v1, safety_v1, projects_v1,
 --        ventures_to_projects_v1, opportunities_v1, forum_v1,
---        notifications_v1, problems_v2, privacy_v1
+--        notifications_v1, problems_v2, privacy_v1, consent_v1
 -- =====================================================================
 
 
@@ -401,5 +401,19 @@ CREATE TABLE IF NOT EXISTS member_blocks (
   CHECK (blocker_id <> blocked_id)
 );
 CREATE INDEX IF NOT EXISTS idx_member_blocks_blocked ON member_blocks (blocked_id);
+
+COMMIT;
+
+
+-- ---------------------------------------------------------------
+-- consent_v1.sql
+-- ---------------------------------------------------------------
+-- Consent v1: remember when each member accepted the Privacy Notice, and which version.
+-- Safe to re-run. Until it runs, sign-up still requires the tick box but nothing is recorded.
+
+BEGIN;
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS privacy_accepted_at TIMESTAMP;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS privacy_version VARCHAR(20);
 
 COMMIT;
