@@ -129,6 +129,15 @@
   .sidebar .theme-toggle:hover { background: var(--bg-page); color: var(--text-primary); }
 
   body { font-family: var(--font-family); background: var(--bg-page); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
+
+  /* On laptops and desktops the hub is drawn slightly smaller (like browser zoom at 85%),
+     so more fits on screen. --ui-zoom lets full-height pieces compensate, since the
+     zoom would otherwise shrink "100vh" too. Phones and small tablets are unaffected. */
+  :root { --ui-zoom: 1; }
+  @media (min-width: 1100px) {
+    :root { --ui-zoom: 0.85; }
+    html { zoom: var(--ui-zoom); }
+  }
   button, input, textarea, select { font-family: inherit; }
 
   /* Global heading scale - every h1-h4 in the app (list items, feed
@@ -145,7 +154,7 @@
 
   /* ============ LOGIN / SIGNUP - premium unified cover ============ */
   .cover-page {
-    min-height: 100vh; background: #04140E; position: relative; overflow: hidden;
+    min-height: calc(100vh / var(--ui-zoom)); background: #04140E; position: relative; overflow: hidden;
     background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1.4px);
     background-size: 26px 26px;
     display: flex; flex-direction: column;
@@ -279,9 +288,9 @@
   .auth-error { background: var(--error-bg); color: var(--error-text); border: 1px solid var(--error-border); border-radius: 10px; padding: var(--spacing-md) var(--spacing-lg); font-size: 13px; margin-bottom: var(--spacing-lg); }
 
   /* ============ PORTAL SHELL ============ */
-  .portal-layout { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+  .portal-layout { display: grid; grid-template-columns: 248px 1fr; min-height: calc(100vh / var(--ui-zoom)); }
 
-  .sidebar { background: var(--bg-card); color: var(--text-primary); border-right: 1px solid var(--border-subtle); padding: var(--spacing-xl) var(--spacing-lg); position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; z-index: 200; }
+  .sidebar { background: var(--bg-card); color: var(--text-primary); border-right: 1px solid var(--border-subtle); padding: var(--spacing-xl) var(--spacing-lg); position: sticky; top: 0; height: calc(100vh / var(--ui-zoom)); height: calc(100dvh / var(--ui-zoom)); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; z-index: 200; }
   .sidebar > * { flex-shrink: 0; }
   .sidebar-header { font-size: 18px; font-weight: 800; letter-spacing: -0.2px; margin-bottom: var(--spacing-2xl); padding: 0 var(--spacing-sm); color: var(--text-primary); }
   .sidebar-header span { color: var(--color-bright-dark); }
@@ -310,7 +319,7 @@
   .sidebar-overlay { display: none; }
 
   /* ============ MAIN CONTENT ============ */
-  .main-content { padding: var(--spacing-2xl) var(--spacing-3xl); max-width: 1280px; margin: 0 auto; }
+  .main-content { padding: var(--spacing-2xl) var(--spacing-3xl); max-width: 1480px; margin: 0 auto; }
   .main-content > div[id$="Section"]:not(.hidden) { animation: view-fade-in 0.25s var(--ease-out); }
   @keyframes view-fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
   @media (prefers-reduced-motion: reduce) { .main-content > div[id$="Section"]:not(.hidden) { animation: none; } }
@@ -362,7 +371,7 @@
 
   /* CHAT (Messages section) */
   /* Messages */
-  .chat-shell { display: flex; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; overflow: hidden; height: calc(100vh - 220px); min-height: 520px; max-height: 820px; }
+  .chat-shell { display: flex; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; overflow: hidden; height: calc(100vh / var(--ui-zoom) - 220px); min-height: 520px; max-height: 820px; }
   .chat-sidebar { width: 320px; flex-shrink: 0; border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; min-height: 0; }
   .chat-sidebar-head { padding: 16px; border-bottom: 1px solid var(--border-subtle); }
   .chat-search { position: relative; display: block; }
