@@ -23,6 +23,9 @@
 | 6c | Admin analytics: members, who's actually active, activation, community/problem/project/opportunity use, needs-attention list (counts only, no names) | Done (no SQL needed; richer once other migrations are run) |
 | 6d | Global search: one box across people, projects, rooms, problems, opportunities (respects chapter/connection privacy; never searches message text) | Done (no SQL needed) |
 | 6d2 | WhatsApp-style count badges on the sidebar (messages, community, co-builder requests, new announcements/opportunities/problems), tab title and phone menu total | Done (no SQL needed) |
+| 6d3 | Privacy and blocking: hide from directory/search, keep profile private, who can send requests, two-way block (profiles, chats, Community, search); peers' journey logs locked down | Done (needs backend/privacy_v1.sql) |
+| 6d4 | Admin Activity feed: live timeline of sign-ups, learning, connections, projects, Community posts, reports and moderation (no DM or journal text) | Done (no SQL needed) |
+| 6d5 | Hub drawn at 85% on laptops/desktops (wider feel), wider content column | Done |
 | 6e | Email/phone notifications, e.g. daily digest (needs a mail service such as Resend) | Waiting on Resend account |
 | 7 | Approved partner access, public showcase, Summit (after legal check) | Later |
 
