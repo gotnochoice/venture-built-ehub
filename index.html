@@ -535,17 +535,17 @@
   .gs-wrap { position: relative; margin-right: 34px; }
   .gs-wrap svg { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); }
   .gs-results { max-height: 62vh; overflow-y: auto; margin-top: 14px; }
-  .gs-group { margin-bottom: 14px; }
-  .gs-label { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); margin: 0 4px 6px; }
-  .gs-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; border: none; background: none; border-radius: 10px; font-family: inherit; text-align: left; cursor: pointer; color: var(--text-primary); }
-  .gs-item:hover, .gs-item:focus-visible { background: var(--bg-page); outline: none; }
-  .gs-item .ic { width: 36px; height: 36px; border-radius: 50%; background: rgba(62,189,121,0.14); color: var(--color-forest); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; overflow: hidden; }
-  [data-theme="dark"] .gs-item .ic { color: var(--color-bright-light); }
-  .gs-item .ic img { width: 100%; height: 100%; object-fit: cover; }
-  .gs-item b { display: block; font-size: 15.5px; }
-  .gs-item small { display: block; font-size: 13.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 440px; }
-  .gs-hint { padding: 18px 6px; color: var(--text-secondary); font-size: 15px; line-height: 1.55; }
-  @media (max-width: 760px) { .gs-panel { margin-top: 0; align-self: stretch; } .gs-item small { max-width: 62vw; } }
+  .sr-group { margin-bottom: 14px; }
+  .sr-label { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); margin: 0 4px 6px; }
+  .sr-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; border: none; background: none; border-radius: 10px; font-family: inherit; text-align: left; cursor: pointer; color: var(--text-primary); }
+  .sr-item:hover, .sr-item:focus-visible { background: var(--bg-page); outline: none; }
+  .sr-item .ic { width: 36px; height: 36px; border-radius: 50%; background: rgba(62,189,121,0.14); color: var(--color-forest); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; overflow: hidden; }
+  [data-theme="dark"] .sr-item .ic { color: var(--color-bright-light); }
+  .sr-item .ic img { width: 100%; height: 100%; object-fit: cover; }
+  .sr-item b { display: block; font-size: 15.5px; }
+  .sr-item small { display: block; font-size: 13.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 440px; }
+  .sr-hint { padding: 18px 6px; color: var(--text-secondary); font-size: 15px; line-height: 1.55; }
+  @media (max-width: 760px) { .gs-panel { margin-top: 0; align-self: stretch; } .sr-item small { max-width: 62vw; } }
   .prob-org { font-size: 15px; color: var(--text-secondary); margin: 6px 0 10px; }
   .prob-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; }
   .prob-interest { background: transparent; border: 1.5px solid var(--color-forest); color: var(--color-forest); border-radius: 999px; padding: 9px 18px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
@@ -1304,6 +1304,154 @@
     .chat-bubble { font-size: 15px; }
     .chat-head-name { font-size: 16px; }
     .chat-head-status { font-size: 13px; }
+  }
+
+  /* ===== PHONE POLISH (screens under 760px) =====
+     Calmer type, tighter spacing, less scrolling, and a few things centred where that
+     reads better on a narrow screen. Computers are untouched. Inputs stay at 16px:
+     anything smaller makes iPhones zoom in when you tap a field. */
+  @media (max-width: 760px) {
+    body { font-size: 15px; }
+    .main-content { padding: 16px 14px 32px; }
+    .mobile-topbar { padding: 10px 14px; }
+    .mobile-topbar-brand { font-size: 15px; }
+
+    /* titles and intros */
+    .page-header { margin-bottom: 14px; }
+    .page-header h1, .page-title, h1 { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
+    h2 { font-size: 17px; }
+    .sub, .page-sub { font-size: 13.5px; line-height: 1.5; margin-top: 4px; }
+    .section-title { font-size: 14.5px; }
+
+    /* menu drawer */
+    .sidebar { width: 264px; padding: 16px 12px; }
+    .sidebar-header { font-size: 16px; margin-bottom: 14px; }
+    .gs-btn { margin: 0 0 12px; padding: 9px 12px; font-size: 14px; }
+    .sidebar-item { padding: 10px 10px; font-size: 14px; gap: 12px; }
+    .sidebar-item .icon { width: 18px; height: 18px; }
+    .nav-count { min-width: 19px; height: 19px; font-size: 11.5px; }
+    .sidebar-divider { margin: 10px 0; }
+    .sidebar-user-name { font-size: 14px; }
+    .theme-toggle, .sidebar-logout { padding: 9px 10px; font-size: 13.5px; }
+
+    /* cards */
+    .inv-grid, .dir-grid-cards { gap: 12px; }
+    .inv-card, .dir-card, .dir-me { padding: 16px; border-radius: 14px; }
+    .inv-type { font-size: 11.5px; margin-bottom: 4px; }
+    .inv-name { font-size: 16.5px; line-height: 1.3; }
+    .inv-desc { font-size: 14px; line-height: 1.55; }
+    .prob-org { font-size: 13.5px; margin: 4px 0 8px; }
+    .prob-affected { font-size: 14px; margin-top: 12px; padding-top: 12px; }
+    .prob-affected b { font-size: 11.5px; }
+    .dir-card-name { font-size: 16px; }
+    .dir-section-title { font-size: 16px; }
+    .module-row { padding: 12px 14px; }
+    .module-row h3, .list-item-content h3 { font-size: 14px; }
+    .surface { border-radius: 14px; }
+
+    /* dashboard */
+    .gs-card { padding: 16px; border-radius: 14px; margin-bottom: 16px; }
+    .gs-title { font-size: 17px; }
+    .gs-count { font-size: 13px; }
+    .gs-sub { font-size: 13.5px; }
+    .gs-list { gap: 8px; }
+    .gs-item { padding: 10px 12px; }
+    .gs-item .t { font-size: 14px; }
+    .gs-item .t small { font-size: 12.5px; }
+    .gs-foot { justify-content: center; gap: 22px; }
+    .up-next { padding: 16px; }
+    .up-next-title { font-size: 17px; }
+    .stat-tile { padding: 14px 10px; text-align: center; }
+    .stat-tile-value { font-size: 22px; }
+    .stat-tile-label { font-size: 12px; }
+    .pc-line { font-size: 13px; }
+
+    /* learn and reading pages */
+    .rl-hero-title { font-size: 22px; }
+    .rl-hero-desc, .rl-hero-cta, .rl-progress-next, .rl-progress-count { font-size: 15px; }
+    .rl-progress-count b, .rl-progress-count b { font-size: 22px; }
+    .rl-module-title, .rl-toggle .rl-module-title { font-size: 17px; }
+    .rl-module-desc { font-size: 14.5px; }
+    .rl-stage-intro { font-size: 15.5px; }
+    .rl-stagebtn .sname { font-size: 16.5px; }
+    .rl-nextstage .t { font-size: 17px; }
+    .rl-nextstage .arrow { font-size: 20px; }
+    .rl-test-name { font-size: 17px; }
+    .rl-test-col p, .rl-test-checks, .rl-checkline { font-size: 15px; }
+    .rl-read-title { font-size: 16.5px; }
+    .rl-read-desc { font-size: 14.5px; }
+    .rl-read-go { font-size: 15px; }
+    .rl-video-title { font-size: 17px; }
+    .rl-video-meta { font-size: 14px; }
+    .rl-module-body .learn-complete-label, .rc-main .learn-complete-label { font-size: 16px; }
+    .rc-title { font-size: 24px; }
+    .rc-sub { font-size: 16px; }
+    .rc-desc { font-size: 15px; }
+    .rc-feature-t { font-size: 17px; }
+    .rc-prog-top b { font-size: 17px; }
+    .rc-pager .t { font-size: 15px; }
+    .rl-ghost { font-size: 40px; }
+
+    /* tabs, filter chips, empty states: centred */
+    .rl-toolbar { justify-content: center; margin-bottom: 16px; }
+    .rl-tabs { justify-content: center; gap: 22px; flex-wrap: wrap; }
+    .rl-tab { font-size: 15px; padding: 10px 0; }
+    .opp-chips { justify-content: center; }
+    .opp-chip { font-size: 13.5px; padding: 6px 12px; }
+    .rl-empty { font-size: 15px; text-align: center; padding: 28px 8px; }
+
+    /* action rows: centred, full-width buttons */
+    .prob-actions { justify-content: center; text-align: center; flex-direction: column; gap: 6px; }
+    .prob-interest { width: 100%; text-align: center; padding: 10px 16px; font-size: 15px; }
+    .prob-more { font-size: 13.5px; text-align: center; }
+    .opp-actions a { display: block; text-align: center; padding: 10px 16px; font-size: 15px; }
+    .opp-meta { font-size: 13.5px; }
+    .pv-actions { justify-content: center; }
+
+    /* profile / detail panels */
+    .pv-panel { padding: 20px 16px 28px; }
+    .pv-head { flex-direction: column; text-align: center; padding-right: 0; gap: 10px; }
+    .pv-name { font-size: 20px; }
+    .pv-avatar { width: 72px; height: 72px; font-size: 22px; }
+    .pv-stat b { font-size: 20px; }
+    .rp-reason { padding: 10px 12px; font-size: 14.5px; }
+    .rp-reason small { font-size: 12.5px; }
+
+    /* chat and Community */
+    #communitySection .page-sub, #messagesSection .page-sub { font-size: 12.5px; }
+    .chat-shell { height: calc(100dvh - 170px); min-height: 420px; border-radius: 14px; }
+    .chat-main-header { padding: 10px 14px; min-height: 60px; }
+    .chat-head-name { font-size: 16px; }
+    .chat-item { padding: 10px 8px; gap: 10px; }
+    .chat-item-name { font-size: 15px; }
+    .chat-item-prev { font-size: 13px; }
+    .chat-bubble { font-size: 14.5px; padding: 8px 12px; }
+    .chat-sender { font-size: 12px; }
+    .chat-time { font-size: 11.5px; }
+    .fr-actions { gap: 14px; }
+    .fr-act { font-size: 12px; }
+    .fr-notice { font-size: 12.5px; padding: 8px 10px; }
+    .fr-quote { font-size: 13px; }
+    .chat-day { font-size: 12px; margin: 12px 0 10px; }
+
+    /* forms: 16px keeps iPhones from zooming in on tap */
+    input, select, textarea { font-size: 16px; }
+    .dir-field span, label { font-size: 14px; }
+    .btn-pill { padding: 12px 20px; font-size: 15px; }
+
+    /* sign-in / sign-up: use the full width, readable intro, centred heading */
+    .cover-topbar { padding: 14px 16px; }
+    .cover-tagline { display: none; }
+    .cover-scene { padding: 0 14px; gap: 24px; }
+    .cover-footer { padding: 0 16px 20px; }
+    .cover-auth-card { padding: 26px 20px; }
+    .cover-auth-card h1 { font-size: 28px; text-align: center; margin-bottom: 8px; }
+    .cover-auth-card h1 + p { color: rgba(255,255,255,0.7); font-size: 14.5px; text-align: center; margin-bottom: 20px; }
+    .cover-features { gap: 8px; padding-bottom: 16px; margin-bottom: 18px; }
+    .cover-auth-card .form-group { margin-bottom: 12px; }
+    .cover-auth-card .form-row { gap: 0; }
+    .cover-auth-card .auth-switch { text-align: center; }
+    .consent-row { font-size: 13px; }
   }
 </style>
 </head>
@@ -6246,40 +6394,40 @@
     if (!input.value.trim()) renderSearchHint();
   }
   function renderSearchHint() {
-    document.getElementById('gsResults').innerHTML = '<div class="gs-hint">Search across people, projects, Community rooms, problems and opportunities. Try <b>fintech</b>, <b>designer</b> or a department. Use more than one word to narrow it down.</div>';
+    document.getElementById('gsResults').innerHTML = '<div class="sr-hint">Search across people, projects, Community rooms, problems and opportunities. Try <b>fintech</b>, <b>designer</b> or a department. Use more than one word to narrow it down.</div>';
   }
   async function runSearch() {
     const q = document.getElementById('gsInput').value.trim();
     const box = document.getElementById('gsResults');
     if (q.length < 2) { renderSearchHint(); return; }
     const seq = ++gsSeq;
-    box.innerHTML = '<div class="gs-hint">Searching…</div>';
+    box.innerHTML = '<div class="sr-hint">Searching…</div>';
     try {
       const { data } = await apiFetch(`/v1/search?q=${encodeURIComponent(q)}`);
       if (seq !== gsSeq) return;   // a newer search has started
       const groups = [
-        ['People', data.people, p => `<button type="button" class="gs-item" data-gs="person" data-id="${p.id}">
+        ['People', data.people, p => `<button type="button" class="sr-item" data-sr="person" data-id="${p.id}">
             <span class="ic">${p.profile_image_url ? `<img src="${escapeHtml(p.profile_image_url)}" alt="">` : escapeHtml(initials(p.first_name, p.last_name))}</span>
             <span style="min-width:0;"><b>${escapeHtml(p.first_name)} ${escapeHtml(p.last_name || '')}</b>
             <small>${escapeHtml([['cohort_member', 'chapter_admin', 'super_admin'].includes(p.role) ? 'Cohort member' : p.role === 'club_member' ? 'Club member' : 'Community', p.department, p.what_building].filter(Boolean).join(' · '))}</small></span></button>`],
-        ['Projects', data.projects, p => `<button type="button" class="gs-item" data-gs="project" data-id="${p.id}">
+        ['Projects', data.projects, p => `<button type="button" class="sr-item" data-sr="project" data-id="${p.id}">
             ${gsIcon('P')}<span style="min-width:0;"><b>${escapeHtml(p.name)}</b>
             <small>${escapeHtml([PROJECT_STAGE_LABEL[p.stage] || p.stage, `by ${p.owner_first} ${p.owner_last || ''}`.trim(), p.summary].filter(Boolean).join(' · '))}</small></span></button>`],
-        ['Community rooms', data.rooms, r => `<button type="button" class="gs-item" data-gs="room" data-id="${r.id}">
+        ['Community rooms', data.rooms, r => `<button type="button" class="sr-item" data-sr="room" data-id="${r.id}">
             ${gsIcon('#')}<span style="min-width:0;"><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.description || 'Open to everyone')}</small></span></button>`],
-        ['Problems to Solve', data.problems, p => `<button type="button" class="gs-item" data-gs="problem" data-id="${p.id}">
+        ['Problems to Solve', data.problems, p => `<button type="button" class="sr-item" data-sr="problem" data-id="${p.id}">
             ${gsIcon('?')}<span style="min-width:0;"><b>${escapeHtml(p.title)}</b>
             <small>${escapeHtml([SECTOR_LABEL[p.sector] || p.sector, p.organisation].filter(Boolean).join(' · '))}</small></span></button>`],
-        ['Opportunities', data.opportunities, o => `<button type="button" class="gs-item" data-gs="opportunity" data-id="${o.id}">
+        ['Opportunities', data.opportunities, o => `<button type="button" class="sr-item" data-sr="opportunity" data-id="${o.id}">
             ${gsIcon('★')}<span style="min-width:0;"><b>${escapeHtml(o.title)}</b>
             <small>${escapeHtml([OPP_KINDS[o.kind] || 'Opportunity', o.organisation, o.deadline ? 'Apply by ' + new Date(String(o.deadline).slice(0, 10) + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · '))}</small></span></button>`],
       ];
       const html = groups.filter(([, rows]) => rows && rows.length).map(([label, rows, fn]) =>
-        `<div class="gs-group"><div class="gs-label">${label}</div>${rows.map(fn).join('')}</div>`).join('');
-      box.innerHTML = html || `<div class="gs-hint">Nothing found for &ldquo;${escapeHtml(q)}&rdquo;. Try a different word, or fewer words.</div>`;
-      box.querySelectorAll('[data-gs]').forEach(b => b.addEventListener('click', () => openSearchResult(b.dataset.gs, b.dataset.id)));
+        `<div class="sr-group"><div class="sr-label">${label}</div>${rows.map(fn).join('')}</div>`).join('');
+      box.innerHTML = html || `<div class="sr-hint">Nothing found for &ldquo;${escapeHtml(q)}&rdquo;. Try a different word, or fewer words.</div>`;
+      box.querySelectorAll('[data-sr]').forEach(b => b.addEventListener('click', () => openSearchResult(b.dataset.sr, b.dataset.id)));
     } catch (err) {
-      if (seq === gsSeq) box.innerHTML = `<div class="gs-hint" style="color:var(--error-text);">${escapeHtml(err.message || 'Search failed.')}</div>`;
+      if (seq === gsSeq) box.innerHTML = `<div class="sr-hint" style="color:var(--error-text);">${escapeHtml(err.message || 'Search failed.')}</div>`;
     }
   }
   function openSearchResult(kind, id) {
@@ -6293,11 +6441,11 @@
   document.getElementById('gsInput').addEventListener('input', () => { clearTimeout(gsTimer); gsTimer = setTimeout(runSearch, 250); });
   document.getElementById('gsInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { clearTimeout(gsTimer); runSearch(); }
-    if (e.key === 'ArrowDown') { const first = document.querySelector('#gsResults .gs-item'); if (first) { e.preventDefault(); first.focus(); } }
+    if (e.key === 'ArrowDown') { const first = document.querySelector('#gsResults .sr-item'); if (first) { e.preventDefault(); first.focus(); } }
   });
   document.getElementById('gsResults').addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    const items = [...document.querySelectorAll('#gsResults .gs-item')];
+    const items = [...document.querySelectorAll('#gsResults .sr-item')];
     const i = items.indexOf(document.activeElement);
     if (i < 0) return;
     e.preventDefault();
