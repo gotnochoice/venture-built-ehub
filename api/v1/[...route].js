@@ -47,6 +47,7 @@ const notifications = require('../../lib/ehub/notifications');
 const analytics = require('../../lib/ehub/analytics');
 const search = require('../../lib/ehub/search');
 const badges = require('../../lib/ehub/badges');
+const privacyApi = require('../../lib/ehub/privacy');
 const { verifyToken } = require('../../lib/auth');
 const { getPool } = require('../../lib/db');
 const { isSuspended, SUSPENDED_MESSAGE } = require('../../lib/ehub/suspension');
@@ -69,7 +70,7 @@ const resourceHandlers = {
   assignments, submissions, profile, directory, connections, reviews,
   ventures, attendance, resources: resourceLibrary,
   'builder-log': builderLog, leaderboard, spotlights, pods,
-  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, forum, notifications, analytics, search, badges,
+  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, forum, notifications, analytics, search, badges, privacy: privacyApi,
 };
 
 module.exports = async (req, res) => {
