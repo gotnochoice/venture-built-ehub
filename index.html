@@ -2519,10 +2519,27 @@
       showError('loginError', data.error);
       throw new Error(data.error);
     }
+    // The saved login stopped being accepted (it lasts 7 days, or was replaced): go back to sign-in
+    // with a clear message instead of showing a raw "Unauthorized" and leaving you half signed in.
+    if (response.status === 401 && token) {
+      endSession();
+      return new Promise(() => {});   // the page is reloading; nothing more to do for this request
+    }
     if (!response.ok) {
       throw new Error(data.error || `Request failed (${response.status})`);
     }
     return data;
+  }
+  let sessionEnding = false;
+  function endSession() {
+    if (sessionEnding) return;
+    sessionEnding = true;
+    try {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      sessionStorage.setItem('vb_session_ended', '1');
+    } catch (e) {}
+    location.reload();
   }
 
   // Curriculum (and the assignments inside it) and the Leaderboard are
@@ -6586,6 +6603,13 @@
     if (user) {
       currentUser = JSON.parse(user);
       showPortal();
+    } else {
+      try {
+        if (sessionStorage.getItem('vb_session_ended')) {
+          sessionStorage.removeItem('vb_session_ended');
+          showError('loginError', 'Your session ended, so please sign in again.');
+        }
+      } catch (e) {}
     }
   });
 

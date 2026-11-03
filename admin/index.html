@@ -983,6 +983,16 @@
       },
     });
     const data = await response.json().catch(() => ({}));
+    // The saved admin login stopped being accepted: back to sign-in with a clear message.
+    if (response.status === 401 && token) {
+      try {
+        localStorage.removeItem('adminToken');
+        localStorage.removeItem('adminUser');
+        sessionStorage.setItem('vb_admin_session_ended', '1');
+      } catch (e) {}
+      location.reload();
+      return new Promise(() => {});
+    }
     if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
     return data;
   }
@@ -2857,6 +2867,13 @@
     if (user) {
       currentUser = JSON.parse(user);
       enterApp();
+    } else {
+      try {
+        if (sessionStorage.getItem('vb_admin_session_ended')) {
+          sessionStorage.removeItem('vb_admin_session_ended');
+          showError('loginError', 'Your session ended, so please sign in again.');
+        }
+      } catch (e) {}
     }
   });
 
