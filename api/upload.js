@@ -66,7 +66,14 @@ module.exports = async (req, res) => {
 
     respondSuccess(res, 200, { url: blob.url });
   } catch (error) {
-    console.error(error);
+    console.error('[upload]', error && error.message);
+    // Storage not connected on the host: say so plainly instead of a vague failure.
+    if (error && /credentials|BLOB_READ_WRITE_TOKEN|token/i.test(error.message || '')) {
+      return respondError(res, 503, 'Photo uploads aren\'t switched on yet. The Venture Built team needs to connect file storage.');
+    }
+    if (error && /private/i.test(error.message || '') && /access|store/i.test(error.message || '')) {
+      return respondError(res, 503, 'Photo uploads need a public file store. The Venture Built team needs to fix the storage setting.');
+    }
     respondError(res, 500, 'File upload failed');
   }
 };
