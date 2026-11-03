@@ -485,6 +485,26 @@
   .inv-link { font-size: 15px; font-weight: 700; color: var(--color-forest); text-decoration: none; white-space: nowrap; }
   .inv-link:hover { text-decoration: underline; text-underline-offset: 4px; }
   [data-theme="dark"] .inv-link { color: var(--color-bright-light); }
+  .gs-btn { display: flex; align-items: center; gap: 10px; width: 100%; margin: -6px 0 var(--spacing-lg); padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-page); color: var(--text-secondary); font-family: inherit; font-size: 14px; cursor: pointer; text-align: left; }
+  .gs-btn:hover { border-color: var(--color-bright); color: var(--text-primary); }
+  .gs-btn kbd { margin-left: auto; font-family: var(--font-mono, monospace); font-size: 12px; border: 1px solid var(--border-subtle); border-radius: 5px; padding: 1px 6px; background: var(--bg-card); }
+  .gs-panel { max-width: 640px; padding: 22px 22px 18px; align-self: flex-start; margin-top: 8vh; }
+  .gs-input { width: 100%; padding: 14px 16px 14px 44px; border: 1.5px solid var(--border-subtle); border-radius: 12px; background: var(--bg-page); color: var(--text-primary); font-size: 17px; font-family: inherit; }
+  .gs-input:focus { outline: none; border-color: var(--color-bright); }
+  .gs-wrap { position: relative; margin-right: 34px; }
+  .gs-wrap svg { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); }
+  .gs-results { max-height: 62vh; overflow-y: auto; margin-top: 14px; }
+  .gs-group { margin-bottom: 14px; }
+  .gs-label { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); margin: 0 4px 6px; }
+  .gs-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; border: none; background: none; border-radius: 10px; font-family: inherit; text-align: left; cursor: pointer; color: var(--text-primary); }
+  .gs-item:hover, .gs-item:focus-visible { background: var(--bg-page); outline: none; }
+  .gs-item .ic { width: 36px; height: 36px; border-radius: 50%; background: rgba(62,189,121,0.14); color: var(--color-forest); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; overflow: hidden; }
+  [data-theme="dark"] .gs-item .ic { color: var(--color-bright-light); }
+  .gs-item .ic img { width: 100%; height: 100%; object-fit: cover; }
+  .gs-item b { display: block; font-size: 15.5px; }
+  .gs-item small { display: block; font-size: 13.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 440px; }
+  .gs-hint { padding: 18px 6px; color: var(--text-secondary); font-size: 15px; line-height: 1.55; }
+  @media (max-width: 760px) { .gs-panel { margin-top: 0; align-self: stretch; } .gs-item small { max-width: 62vw; } }
   .prob-org { font-size: 15px; color: var(--text-secondary); margin: 6px 0 10px; }
   .prob-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; }
   .prob-interest { background: transparent; border: 1.5px solid var(--color-forest); color: var(--color-forest); border-radius: 999px; padding: 9px 18px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
@@ -1458,6 +1478,10 @@
     <!-- SIDEBAR -->
     <div class="sidebar" id="sidebar">
       <div class="sidebar-header">Venture Built <span>Club</span></div>
+      <button type="button" class="gs-btn" id="openSearch" aria-label="Search the hub">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        Search <kbd>/</kbd>
+      </button>
       <nav class="sidebar-nav">
         <a href="#" class="sidebar-item active" data-section="dashboard">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
@@ -1563,7 +1587,12 @@
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
         <div class="mobile-topbar-brand">Venture Built <span>Club</span></div>
-        <div class="avatar" id="userAvatarMobile" style="width:28px;height:28px;font-size:11px;">?</div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button class="mobile-menu-btn" id="openSearchMobile" aria-label="Search the hub">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          </button>
+          <div class="avatar" id="userAvatarMobile" style="width:28px;height:28px;font-size:11px;">?</div>
+        </div>
       </div>
 
       <div class="main-content">
@@ -2191,6 +2220,16 @@
         <span id="pjNote" class="dir-note"></span>
       </div>
     </form>
+  </div>
+</div>
+<div class="pv-overlay hidden" id="searchOverlay" aria-hidden="true">
+  <div class="pv-panel gs-panel" role="dialog" aria-modal="true" aria-label="Search">
+    <button type="button" class="pv-close" data-close-overlay="searchOverlay" aria-label="Close">&times;</button>
+    <div class="gs-wrap">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="search" id="gsInput" class="gs-input" placeholder="Search people, projects, rooms, problems…" autocomplete="off" maxlength="80" aria-label="Search">
+    </div>
+    <div class="gs-results" id="gsResults"></div>
   </div>
 </div>
 <div class="pv-overlay hidden" id="problemOverlay" aria-hidden="true">
@@ -3458,6 +3497,7 @@
   let forumTimer = null;
   let forumTick = 0;
   let forumReplyTo = null;
+  let pendingForumRoom = null;   // set by global search to open a specific room
   const forumIsAdmin = () => ['chapter_admin', 'super_admin'].includes(currentUser.role);
 
   function stopForumPolling() { if (forumTimer) { clearInterval(forumTimer); forumTimer = null; } }
@@ -3477,7 +3517,8 @@
     try {
       await fetchForumRooms();
       renderForumRooms();
-      if (!forumCurrent && window.innerWidth > 760 && forumRooms.length) selectForumRoom(forumRooms[0].id, false);
+      if (pendingForumRoom && forumRooms.some(r => r.id === pendingForumRoom)) { const rid = pendingForumRoom; pendingForumRoom = null; selectForumRoom(rid, true); }
+      else if (!forumCurrent && window.innerWidth > 760 && forumRooms.length) selectForumRoom(forumRooms[0].id, false);
       else if (forumCurrent) loadForumRoom(true);
       stopForumPolling();
       forumTick = 0;
@@ -4850,7 +4891,7 @@
   document.getElementById('profileOverlay').addEventListener('click', (e) => { if (e.target.id === 'profileOverlay') closeProfile(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    for (const id of ['problemOverlay', 'notifOverlay', 'includedOverlay', 'guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
+    for (const id of ['searchOverlay', 'problemOverlay', 'notifOverlay', 'includedOverlay', 'guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
       if (!document.getElementById(id).classList.contains('hidden')) { closeOverlay(id); return; }
     }
     if (!document.getElementById('profileOverlay').classList.contains('hidden')) closeProfile();
@@ -5880,6 +5921,87 @@
       investorsStageFilter = btn.dataset.investorFilter;
       renderInvestorsGrid();
     });
+  });
+
+  // GLOBAL SEARCH
+  let gsTimer = null, gsSeq = 0;
+  const gsIcon = (txt) => `<span class="ic">${escapeHtml(txt)}</span>`;
+  function openSearch() {
+    closeSidebar();
+    openOverlay('searchOverlay');
+    const input = document.getElementById('gsInput');
+    input.focus(); input.select();
+    if (!input.value.trim()) renderSearchHint();
+  }
+  function renderSearchHint() {
+    document.getElementById('gsResults').innerHTML = '<div class="gs-hint">Search across people, projects, Community rooms, problems and opportunities. Try <b>fintech</b>, <b>designer</b> or a department. Use more than one word to narrow it down.</div>';
+  }
+  async function runSearch() {
+    const q = document.getElementById('gsInput').value.trim();
+    const box = document.getElementById('gsResults');
+    if (q.length < 2) { renderSearchHint(); return; }
+    const seq = ++gsSeq;
+    box.innerHTML = '<div class="gs-hint">Searching…</div>';
+    try {
+      const { data } = await apiFetch(`/v1/search?q=${encodeURIComponent(q)}`);
+      if (seq !== gsSeq) return;   // a newer search has started
+      const groups = [
+        ['People', data.people, p => `<button type="button" class="gs-item" data-gs="person" data-id="${p.id}">
+            <span class="ic">${p.profile_image_url ? `<img src="${escapeHtml(p.profile_image_url)}" alt="">` : escapeHtml(initials(p.first_name, p.last_name))}</span>
+            <span style="min-width:0;"><b>${escapeHtml(p.first_name)} ${escapeHtml(p.last_name || '')}</b>
+            <small>${escapeHtml([['cohort_member', 'chapter_admin', 'super_admin'].includes(p.role) ? 'Cohort member' : p.role === 'club_member' ? 'Club member' : 'Community', p.department, p.what_building].filter(Boolean).join(' · '))}</small></span></button>`],
+        ['Projects', data.projects, p => `<button type="button" class="gs-item" data-gs="project" data-id="${p.id}">
+            ${gsIcon('P')}<span style="min-width:0;"><b>${escapeHtml(p.name)}</b>
+            <small>${escapeHtml([PROJECT_STAGE_LABEL[p.stage] || p.stage, `by ${p.owner_first} ${p.owner_last || ''}`.trim(), p.summary].filter(Boolean).join(' · '))}</small></span></button>`],
+        ['Community rooms', data.rooms, r => `<button type="button" class="gs-item" data-gs="room" data-id="${r.id}">
+            ${gsIcon('#')}<span style="min-width:0;"><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.description || 'Open to everyone')}</small></span></button>`],
+        ['Problems to Solve', data.problems, p => `<button type="button" class="gs-item" data-gs="problem" data-id="${p.id}">
+            ${gsIcon('?')}<span style="min-width:0;"><b>${escapeHtml(p.title)}</b>
+            <small>${escapeHtml([SECTOR_LABEL[p.sector] || p.sector, p.organisation].filter(Boolean).join(' · '))}</small></span></button>`],
+        ['Opportunities', data.opportunities, o => `<button type="button" class="gs-item" data-gs="opportunity" data-id="${o.id}">
+            ${gsIcon('★')}<span style="min-width:0;"><b>${escapeHtml(o.title)}</b>
+            <small>${escapeHtml([OPP_KINDS[o.kind] || 'Opportunity', o.organisation, o.deadline ? 'Apply by ' + new Date(String(o.deadline).slice(0, 10) + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · '))}</small></span></button>`],
+      ];
+      const html = groups.filter(([, rows]) => rows && rows.length).map(([label, rows, fn]) =>
+        `<div class="gs-group"><div class="gs-label">${label}</div>${rows.map(fn).join('')}</div>`).join('');
+      box.innerHTML = html || `<div class="gs-hint">Nothing found for &ldquo;${escapeHtml(q)}&rdquo;. Try a different word, or fewer words.</div>`;
+      box.querySelectorAll('[data-gs]').forEach(b => b.addEventListener('click', () => openSearchResult(b.dataset.gs, b.dataset.id)));
+    } catch (err) {
+      if (seq === gsSeq) box.innerHTML = `<div class="gs-hint" style="color:var(--error-text);">${escapeHtml(err.message || 'Search failed.')}</div>`;
+    }
+  }
+  function openSearchResult(kind, id) {
+    closeOverlay('searchOverlay');
+    if (kind === 'person') openProfile(id);
+    else if (kind === 'project') openProject(id);
+    else if (kind === 'problem') openProblem(id);
+    else if (kind === 'room') { pendingForumRoom = id; goSection('community'); }
+    else if (kind === 'opportunity') goSection('opportunities');
+  }
+  document.getElementById('gsInput').addEventListener('input', () => { clearTimeout(gsTimer); gsTimer = setTimeout(runSearch, 250); });
+  document.getElementById('gsInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { clearTimeout(gsTimer); runSearch(); }
+    if (e.key === 'ArrowDown') { const first = document.querySelector('#gsResults .gs-item'); if (first) { e.preventDefault(); first.focus(); } }
+  });
+  document.getElementById('gsResults').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const items = [...document.querySelectorAll('#gsResults .gs-item')];
+    const i = items.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    if (e.key === 'ArrowUp' && i === 0) document.getElementById('gsInput').focus();
+    else (items[i + (e.key === 'ArrowDown' ? 1 : -1)] || items[i]).focus();
+  });
+  document.getElementById('openSearch').addEventListener('click', openSearch);
+  document.getElementById('openSearchMobile').addEventListener('click', openSearch);
+  document.addEventListener('keydown', (e) => {
+    const typing = /^(input|textarea|select)$/i.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);
+    const portalOpen = !document.getElementById('portalScreen').classList.contains('hidden');
+    if (!portalOpen) return;
+    if ((e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+      e.preventDefault();
+      openSearch();
+    }
   });
 
   // PROBLEMS TO SOLVE: real problems, who wants to work on them, and what is being built

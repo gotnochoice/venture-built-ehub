@@ -21,7 +21,8 @@
 | 6 | Notification settings: per-category pop-up toggles, pause, new triggers for Community replies and opportunities | Done (needs backend/notifications_v1.sql) |
 | 6a | Problems to Solve v2: admin-posted problems (incl. from businesses), "I'm interested", see who else is on it, link projects to a problem | Done (needs backend/problems_v2.sql after projects_v1) |
 | 6c | Admin analytics: members, who's actually active, activation, community/problem/project/opportunity use, needs-attention list (counts only, no names) | Done (no SQL needed; richer once other migrations are run) |
-| 6d | Global search, email/phone notifications (needs a mail service such as Resend) | Planned |
+| 6d | Global search: one box across people, projects, rooms, problems, opportunities (respects chapter/connection privacy; never searches message text) | Done (no SQL needed) |
+| 6e | Email/phone notifications, e.g. daily digest (needs a mail service such as Resend) | Waiting on Resend account |
 | 7 | Approved partner access, public showcase, Summit (after legal check) | Later |
 
 ## Evidence labels in use
