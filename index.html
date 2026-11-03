@@ -523,6 +523,27 @@
   .nav-count { margin-left: auto; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 999px; background: var(--color-bright); color: #04140E; font-size: 12px; font-weight: 800; line-height: 1; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-variant-numeric: tabular-nums; }
   .nav-count.hidden { display: none; }
   .rp-foot a, .pv-source a { color: var(--color-forest); font-weight: 600; }
+  /* "Good to know" / "Things to know" notices */
+  .know-card { margin: 16px 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--bg-page); font-size: 13.5px; line-height: 1.5; }
+  .know-card h4 { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 8px; }
+  .know-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .know-card li b { display: block; font-size: 14px; color: var(--text-primary); }
+  .know-card li span { color: var(--text-secondary); }
+  .know-card a { color: var(--color-forest); font-weight: 700; text-decoration: underline; }
+  .cover-auth-card .know-card { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.14); }
+  .cover-auth-card .know-card h4 { color: rgba(255,255,255,0.55); }
+  .cover-auth-card .know-card li b { color: #fff; }
+  .cover-auth-card .know-card li span { color: rgba(255,255,255,0.68); }
+  .cover-auth-card .know-card a { color: var(--color-bright); }
+  .notice-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-left: 3px solid var(--color-bright); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; }
+  .notice-card .nc-label { font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-forest); margin-bottom: 6px; }
+  [data-theme="dark"] .notice-card .nc-label { color: var(--color-bright-light); }
+  .notice-card h3 { font-size: 17px; margin: 0 0 6px; }
+  .notice-card p { font-size: 14.5px; line-height: 1.55; color: var(--text-secondary); margin: 0 0 10px; }
+  .notice-card .nc-actions { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .notice-card .nc-actions button { font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; background: none; border: none; padding: 4px 0; color: var(--color-forest); }
+  [data-theme="dark"] .notice-card .nc-actions button { color: var(--color-bright-light); }
+  .notice-card .nc-actions .nc-dismiss { color: var(--text-secondary); font-weight: 600; }
   [data-theme="dark"] .rp-foot a, [data-theme="dark"] .pv-source a { color: var(--color-bright-light); }
   @media (max-width: 1099px) { #displayToggle { display: none; } }
   .sidebar-item.has-badge { opacity: 1; }
@@ -1654,6 +1675,7 @@
               <label for="obBio">A line about you <span style="opacity:0.6; font-weight:500;">(optional)</span></label>
               <input type="text" id="obBio" maxlength="600" placeholder="e.g. 200L Economics student curious about fintech">
             </div>
+            <div class="know-card" id="obKnow"></div>
             <button type="submit" class="btn-pill">Continue</button>
           </form>
           <p class="auth-switch"><a href="#" id="skipOnboarding">Skip for now</a> &middot; you can do all of this later</p>
@@ -1815,6 +1837,7 @@
               <div class="sub" id="dashboardSub">Here's where things stand today.</div>
             </div>
           </div>
+          <div id="dashNotice"></div>
           <div id="getStarted"></div>
 
           <div class="up-next" id="nextStepCard">
@@ -2612,7 +2635,44 @@
 
   // ONBOARDING: a short, skippable welcome right after signup. Nothing is
   // required - no startup, skills or project needed to belong here.
+  // The things every new member should know, in plain words. Club and Cohort members also
+  // hear about the leaderboard, because being on it is part of those programmes.
+  function programmeName(role) { return role === 'club_member' ? 'Club' : role === 'cohort_member' ? 'Cohort' : null; }
+  function knowItems(role) {
+    const prog = programmeName(role);
+    const items = [];
+    if (prog) items.push([`The ${prog} leaderboard is part of the programme`, `${prog} members appear on the ${prog} leaderboard with their name and an effort score. Everyone in the programme is included, and only ${prog} members in your chapter can see it.`]);
+    items.push(['You\'re in control', 'Use Privacy in the menu to choose who can see your profile, and to block anyone.']);
+    items.push(['Be kind', 'The Community Guidelines apply everywhere. Report anything that feels off.']);
+    items.push(['Rooms are open', 'The team can read Community room posts. Private chats stay private unless someone reports them.']);
+    return items;
+  }
+  function renderKnowCard(elId, role) {
+    document.getElementById(elId).innerHTML = `<h4>Good to know</h4><ul>${knowItems(role).map(([t, d]) => `<li><b>${escapeHtml(t)}</b><span>${escapeHtml(d)}</span></li>`).join('')}</ul>
+      <div style="margin-top:8px;"><a href="#" data-open-guidelines>Community Guidelines</a> &middot; <a href="#" data-open-privacy-notice>Privacy Notice</a></div>`;
+  }
+  // One-time card on the dashboard for Club and Cohort members, like an announcement.
+  function renderDashNotice() {
+    const el = document.getElementById('dashNotice');
+    const prog = programmeName(currentUser.role);
+    if (!prog) { el.innerHTML = ''; return; }
+    const key = `vb_notice_leaderboard_${currentUser.id}_${currentUser.role}`;
+    let seen = false;
+    try { seen = !!localStorage.getItem(key); } catch (e) {}
+    if (seen) { el.innerHTML = ''; return; }
+    el.innerHTML = `
+      <div class="notice-card">
+        <div class="nc-label">Things to know</div>
+        <h3>You&rsquo;re on the ${prog} leaderboard</h3>
+        <p>It&rsquo;s part of taking part in ${prog}, so everyone in the programme is included. Your score comes from your My Journey entries, session check-ins and approved work over the last 90 days. Only ${prog} members in your chapter can see it.</p>
+        <div class="nc-actions"><button type="button" id="ncView">View the leaderboard</button><button type="button" class="nc-dismiss" id="ncDismiss">Got it</button></div>
+      </div>`;
+    const done = () => { try { localStorage.setItem(key, '1'); } catch (e) {} el.innerHTML = ''; };
+    document.getElementById('ncDismiss').addEventListener('click', done);
+    document.getElementById('ncView').addEventListener('click', () => { done(); const nav = document.querySelector('.sidebar-item[data-section="leaderboard"]'); if (nav) nav.click(); });
+  }
   function renderOnboardingChips() {
+    renderKnowCard('obKnow', currentUser && currentUser.role);
     document.getElementById('obInterests').innerHTML = chipsHtml(PROFILE_INTERESTS.slice(0, 12), []);
     document.getElementById('obLooking').innerHTML = chipsHtml(['Learning how to build a startup', 'Just exploring', 'Looking for a co-builder', 'Looking to join a project', 'Open to networking', 'Looking for a mentor'], []);
   }
@@ -2729,6 +2789,7 @@
     document.getElementById('userAvatarMobile').textContent = initial;
     applyTierNavVisibility();
     loadDashboard();
+    renderDashNotice();
     handlePendingCheckin();
     startNotificationPolling();
   }

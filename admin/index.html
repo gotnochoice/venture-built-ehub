@@ -688,6 +688,14 @@
           </div>
           <div id="announcementFormAlert"></div>
           <form id="announcementForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
+            <div class="field" style="max-width:420px;"><label>Start from a template (optional)</label>
+              <select id="announcementTemplate">
+                <option value="">Write my own</option>
+                <option value="leaderboard">The leaderboard is part of the programme (Club and Cohort)</option>
+                <option value="guidelines">A reminder of our Community Guidelines</option>
+                <option value="privacy">You control your privacy</option>
+                <option value="welcome">Welcome to the hub</option>
+              </select></div>
             <div class="field"><label>Title</label><input type="text" id="announcementTitle" required></div>
             <div class="field"><label>Message</label><textarea id="announcementBody" rows="3" style="width:100%; padding:11px 14px; border:1.5px solid var(--border-subtle); border-radius:9px; font-size:14px; background:var(--bg-page); color:var(--text-primary); font-family:inherit;" required></textarea></div>
             <div class="field" style="max-width:260px;">
@@ -2362,6 +2370,26 @@
       body.innerHTML = `<tr class="empty-row"><td colspan="3">${escapeHtml(error.message)}</td></tr>`;
     }
   }
+
+  // Ready-made announcements for the things members need to know. Picking one fills the form;
+  // you can edit it before posting.
+  const ANNOUNCEMENT_TEMPLATES = {
+    leaderboard: { audience: 'cohort', title: 'The leaderboard is part of the programme',
+      body: 'Every Club and Cohort member now appears on their programme\'s leaderboard with their name and an effort score. It is part of taking part, so nobody needs to switch it on. Your score comes from your My Journey entries, session check-ins and approved work over the last 90 days. Only members of your own programme in your chapter can see the board. Log something in My Journey today to start climbing.' },
+    guidelines: { audience: 'all', title: 'A reminder of our Community Guidelines',
+      body: 'Venture Built is a place to learn and build together, and some members are under 18. Be respectful, no harassment or spam, keep it appropriate, protect other people\'s privacy, and be yourself. If anything feels off, use Report. You will not get in trouble for reporting in good faith. You can read the full guidelines from the Community page.' },
+    privacy: { audience: 'all', title: 'You control your privacy',
+      body: 'Open Privacy in the menu to choose who can see your profile: everyone in the hub, only your name and pathway, or hidden from the Directory and search. You can also choose who can send you connection requests, and block anyone from their profile, a chat or a Community message. Nobody ever sees your email address.' },
+    welcome: { audience: 'all', title: 'Welcome to Venture Built',
+      body: 'Welcome! Start with the Get started checklist on your dashboard. You do not need a startup or any skills to belong here. Say hi in Community, explore Problems to Solve and Opportunities, and connect with other members in the Directory. Use Search (or press /) to find people, projects and rooms.' },
+  };
+  document.getElementById('announcementTemplate').addEventListener('change', (e) => {
+    const t = ANNOUNCEMENT_TEMPLATES[e.target.value];
+    if (!t) return;
+    document.getElementById('announcementTitle').value = t.title;
+    document.getElementById('announcementBody').value = t.body;
+    document.getElementById('announcementAudience').value = t.audience;
+  });
 
   document.getElementById('announcementForm').addEventListener('submit', async (e) => {
     e.preventDefault();
