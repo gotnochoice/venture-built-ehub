@@ -485,6 +485,11 @@
   .inv-link { font-size: 15px; font-weight: 700; color: var(--color-forest); text-decoration: none; white-space: nowrap; }
   .inv-link:hover { text-decoration: underline; text-underline-offset: 4px; }
   [data-theme="dark"] .inv-link { color: var(--color-bright-light); }
+  .nav-count { margin-left: auto; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 999px; background: var(--color-bright); color: #04140E; font-size: 12px; font-weight: 800; line-height: 1; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .nav-count.hidden { display: none; }
+  .sidebar-item.has-badge { opacity: 1; }
+  .mobile-menu-btn { position: relative; }
+  .mobile-menu-btn .nav-count { position: absolute; top: -2px; right: -4px; min-width: 18px; height: 18px; font-size: 11px; margin: 0; box-shadow: 0 0 0 2px var(--bg-card); }
   .gs-btn { display: flex; align-items: center; gap: 10px; width: 100%; margin: -6px 0 var(--spacing-lg); padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-page); color: var(--text-secondary); font-family: inherit; font-size: 14px; cursor: pointer; text-align: left; }
   .gs-btn:hover { border-color: var(--color-bright); color: var(--text-primary); }
   .gs-btn kbd { margin-left: auto; font-family: var(--font-mono, monospace); font-size: 12px; border: 1px solid var(--border-subtle); border-radius: 5px; padding: 1px 6px; background: var(--bg-card); }
@@ -1502,6 +1507,7 @@
         <a href="#" class="sidebar-item" data-section="directory">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="17" r="2.2"/><circle cx="19" cy="17" r="2.2"/><path d="M12 10v3M9 15l-2 1.5M15 15l2 1.5"/></svg>
           Member Directory
+          <span class="nav-count hidden" data-badge="directory" aria-live="polite"></span>
         </a>
         <a href="#" class="sidebar-item" data-section="events">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
@@ -1522,10 +1528,12 @@
         <a href="#" class="sidebar-item" data-section="problems">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
           Problems to Solve
+          <span class="nav-count hidden" data-badge="problems" aria-live="polite"></span>
         </a>
         <a href="#" class="sidebar-item" data-section="opportunities">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
           Opportunities
+          <span class="nav-count hidden" data-badge="opportunities" aria-live="polite"></span>
         </a>
         <a href="#" class="sidebar-item" data-section="progress">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9"/></svg>
@@ -1547,14 +1555,17 @@
         <a href="#" class="sidebar-item" data-section="community">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
           Community
+          <span class="nav-count hidden" data-badge="community" aria-live="polite"></span>
         </a>
         <a href="#" class="sidebar-item" data-section="messages">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
           Messages
+          <span class="nav-count hidden" data-badge="messages" aria-live="polite"></span>
         </a>
         <a href="#" class="sidebar-item" data-section="announcements">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a2 2 0 11-3.2 2.4"/></svg>
           Announcements
+          <span class="nav-count hidden" data-badge="announcements" aria-live="polite"></span>
         </a>
       </nav>
       <div class="sidebar-divider"></div>
@@ -1585,6 +1596,7 @@
       <div class="mobile-topbar">
         <button class="mobile-menu-btn" id="openSidebar" aria-label="Open menu">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          <span class="nav-count hidden" id="menuBadge"></span>
         </button>
         <div class="mobile-topbar-brand">Venture Built <span>Club</span></div>
         <div style="display:flex; align-items:center; gap:10px;">
@@ -2518,6 +2530,7 @@
 
   function startNotificationPolling() {
     stopNotificationPolling();
+    startBadgePolling();
     loadNotifPrefs().then(() => {
       pollNotifications();
       notifyPollTimer = setInterval(pollNotifications, 45000);
@@ -2525,6 +2538,7 @@
   }
 
   function stopNotificationPolling() {
+    stopBadgePolling();
     if (notifyPollTimer) clearInterval(notifyPollTimer);
     notifyPollTimer = null;
   }
@@ -3307,7 +3321,7 @@
         chatIdleTicks++;
         const quiet = chatIdleTicks > 8;
         if (currentThread && (!quiet || chatTick % 3 === 0)) loadThread();
-        if (chatTick % (quiet ? 10 : 5) === 0) { try { await fetchChatThreads(); renderChatSidebar(); } catch (e) {} }
+        if (chatTick % (quiet ? 10 : 5) === 0) { try { await fetchChatThreads(); renderChatSidebar(); pollBadges(); } catch (e) {} }
       }, 4000);
     } catch (error) {
       sidebar.innerHTML = `<div class="chat-sidebar-empty" style="color:var(--error-text);">${escapeHtml(error.message)}</div>`;
@@ -3365,6 +3379,7 @@
     currentThread = t;
     if (changed) { chatMessages = []; chatSignature = ''; chatOther = null; }
     t.unread = 0;
+    setTimeout(pollBadges, 1200);
     renderChatSidebar();
     renderChatHeader();
     document.getElementById('chatShell').classList.add('show-thread');
@@ -3526,7 +3541,7 @@
         if (document.hidden) return;
         forumTick++;
         if (forumCurrent) loadForumRoom(false);
-        if (forumTick % 5 === 0) { try { await fetchForumRooms(); renderForumRooms(); } catch (e) {} }
+        if (forumTick % 5 === 0) { try { await fetchForumRooms(); renderForumRooms(); pollBadges(); } catch (e) {} }
       }, 4000);
     } catch (error) {
       list.innerHTML = `<div class="chat-sidebar-empty" style="color:var(--error-text);">${escapeHtml(error.message)}</div>`;
@@ -3589,6 +3604,7 @@
     forumCurrent = r;
     if (changed) { forumMsgs = []; forumV = ''; setForumReply(null); document.getElementById('forumMessages').innerHTML = skeletonHTML(2); }
     r.unread = 0;
+    setTimeout(pollBadges, 1200);
     renderForumRooms();
     renderForumHeader();
     document.getElementById('forumShell').classList.add('show-thread');
@@ -5923,6 +5939,66 @@
     });
   });
 
+  // SIDEBAR BADGES (WhatsApp-style counts): unread messages and Community posts, waiting
+  // co-builder requests, and new announcements / opportunities / problems since you last
+  // opened them. One small request every 20 seconds while the tab is open.
+  const BADGE_SECTIONS = ['messages', 'community', 'directory', 'announcements', 'opportunities', 'problems'];
+  const SEEN_SECTIONS = ['announcements', 'opportunities', 'problems'];
+  const BASE_TITLE = document.title;
+  let badgeCounts = {}, badgeNow = null, badgeTimer = null;
+  const seenKey = (sec) => `vb_seen_${sec}_${currentUser.id}`;
+  const getSeen = (sec) => { try { return localStorage.getItem(seenKey(sec)); } catch (e) { return null; } };
+  const setSeen = (sec, v) => { try { localStorage.setItem(seenKey(sec), v); } catch (e) {} };
+  const badgeText = (n) => (n > 99 ? '99+' : String(n));
+
+  function renderBadges() {
+    let total = 0;
+    BADGE_SECTIONS.forEach(sec => {
+      const n = badgeCounts[sec] || 0;
+      total += n;
+      const el = document.querySelector(`[data-badge="${sec}"]`);
+      if (!el) return;
+      el.textContent = badgeText(n);
+      el.classList.toggle('hidden', !n);
+      if (el.parentElement) el.parentElement.classList.toggle('has-badge', !!n);
+    });
+    const menu = document.getElementById('menuBadge');
+    menu.textContent = badgeText(total);
+    menu.classList.toggle('hidden', !total);
+    document.title = (total ? `(${badgeText(total)}) ` : '') + BASE_TITLE;
+  }
+
+  async function pollBadges() {
+    if (!currentUser) return;
+    const params = SEEN_SECTIONS.map(sec => (getSeen(sec) ? `${sec}=${encodeURIComponent(getSeen(sec))}` : null)).filter(Boolean).join('&');
+    try {
+      const { data } = await apiFetch('/v1/badges' + (params ? `?${params}` : ''));
+      badgeNow = data.now;
+      const active = document.querySelector('.sidebar-item.active');
+      const open = active && active.dataset.section;
+      SEEN_SECTIONS.forEach(sec => {
+        // First time: start counting from now. Page open right now: you're looking at it.
+        if (!getSeen(sec) || open === sec) { setSeen(sec, data.now); data[sec] = 0; }
+      });
+      badgeCounts = data;
+      renderBadges();
+    } catch (e) { /* non-fatal: keep the last numbers */ }
+  }
+
+  function startBadgePolling() {
+    stopBadgePolling();
+    pollBadges();
+    badgeTimer = setInterval(() => { if (!document.hidden) pollBadges(); }, 20000);
+  }
+  function stopBadgePolling() {
+    if (badgeTimer) clearInterval(badgeTimer);
+    badgeTimer = null;
+    badgeCounts = {};
+    if (document.getElementById('menuBadge')) renderBadges();
+    document.title = BASE_TITLE;
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && badgeTimer) pollBadges(); });
+
   // GLOBAL SEARCH
   let gsTimer = null, gsSeq = 0;
   const gsIcon = (txt) => `<span class="ic">${escapeHtml(txt)}</span>`;
@@ -6249,6 +6325,8 @@
       else stopMessagePolling();
       if (section === 'community') loadCommunity();
       else stopForumPolling();
+      if (SEEN_SECTIONS.includes(section) && badgeNow) { setSeen(section, badgeNow); badgeCounts[section] = 0; renderBadges(); }
+      setTimeout(pollBadges, 1500);
       if (section === 'announcements') loadAnnouncementsFeed();
       closeSidebar();
     });
