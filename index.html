@@ -281,7 +281,8 @@
   /* ============ PORTAL SHELL ============ */
   .portal-layout { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
 
-  .sidebar { background: var(--bg-card); color: var(--text-primary); border-right: 1px solid var(--border-subtle); padding: var(--spacing-xl) var(--spacing-lg); position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; z-index: 200; }
+  .sidebar { background: var(--bg-card); color: var(--text-primary); border-right: 1px solid var(--border-subtle); padding: var(--spacing-xl) var(--spacing-lg); position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; z-index: 200; }
+  .sidebar > * { flex-shrink: 0; }
   .sidebar-header { font-size: 18px; font-weight: 800; letter-spacing: -0.2px; margin-bottom: var(--spacing-2xl); padding: 0 var(--spacing-sm); color: var(--text-primary); }
   .sidebar-header span { color: var(--color-bright-dark); }
   .sidebar-nav { display: flex; flex-direction: column; gap: 3px; flex: 1; }
@@ -296,7 +297,7 @@
   .sidebar-item.active { background: rgba(62,189,121,0.12); color: var(--color-forest); opacity: 1; }
   [data-theme="dark"] .sidebar-item.active { color: var(--color-bright-light); }
   .sidebar-item.active .icon { color: var(--color-bright-dark); opacity: 1; }
-  .sidebar-divider { height: 1px; background: var(--border-subtle); margin: var(--spacing-lg) 0; }
+  .sidebar-divider { height: 1px; background: var(--border-subtle); margin: var(--spacing-md) 0; }
 
   .sidebar-user { display: flex; align-items: center; gap: var(--spacing-md); padding: var(--spacing-sm); }
   .avatar { width: 36px; height: 36px; border-radius: 50%; background: rgba(62,189,121,0.14); color: var(--color-forest); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
