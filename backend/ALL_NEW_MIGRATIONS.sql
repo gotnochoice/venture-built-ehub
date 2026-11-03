@@ -1,0 +1,374 @@
+-- =====================================================================
+-- Venture Built eHub: ALL new migrations, in the right order.
+-- Paste this whole file into the Supabase SQL editor and run it once.
+-- Safe to run again later: every step skips what already exists.
+-- Needs your original tables (users, chapters, cohorts, messages,
+-- connections, profiles, pods...) to already be in place.
+--
+-- Order: messaging_v1, messaging_v2, profiles_v1, safety_v1, projects_v1,
+--        ventures_to_projects_v1, opportunities_v1, forum_v1,
+--        notifications_v1, problems_v2
+-- =====================================================================
+
+
+-- ---------------------------------------------------------------
+-- messaging_v1.sql
+-- ---------------------------------------------------------------
+-- Messaging v1: last seen / online status + read receipts.
+-- Safe to re-run. The app keeps working before this runs (it just won't
+-- show online status or unread counts until it does).
+
+BEGIN;
+
+-- When a member was last active in the hub (updated at most once a minute
+-- while they have it open). Shown only to people they're connected with.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMP;
+
+-- When the recipient opened a direct message. Drives "Seen" and unread counts.
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS read_at TIMESTAMP;
+CREATE INDEX IF NOT EXISTS idx_messages_unread ON messages(recipient_id, sender_id) WHERE read_at IS NULL;
+
+-- Existing DMs count as already read, so nobody opens the app to a wall of "unread".
+UPDATE messages SET read_at = created_at WHERE recipient_id IS NOT NULL AND read_at IS NULL;
+
+COMMIT;
+
+
+-- ---------------------------------------------------------------
+-- messaging_v2.sql
+-- ---------------------------------------------------------------
+-- Messaging v2: indexes for the chat list and thread views.
+-- Safe to re-run. Run after messaging_v1.sql.
+--
+-- The conversation list asks "latest message between me and each person"
+-- and "latest message in my pod", and threads load the newest 200
+-- messages. These indexes let Postgres answer that by reading only those
+-- rows instead of scanning every message, which keeps the 4-second chat
+-- refresh cheap as the messages table grows.
+
+CREATE INDEX IF NOT EXISTS idx_messages_dm_time  ON messages (sender_id, recipient_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_messages_pod_time ON messages (pod_id, created_at DESC) WHERE pod_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_connections_recipient ON connections (recipient_id, status);
+CREATE INDEX IF NOT EXISTS idx_connections_requester ON connections (requester_id, status);
+
+
+-- ---------------------------------------------------------------
+-- profiles_v1.sql
+-- ---------------------------------------------------------------
+-- Profiles v1: richer, fully optional student profiles.
+-- Safe to re-run. The hub keeps working before this runs (the new fields
+-- just won't save or show until it does).
+--
+-- Already present and now used by the UI: bio, department, year_level,
+-- profile_image_url (photo), skills, what_building, looking_for, stage,
+-- availability, looking_for_role, open_to_co_build.
+
+BEGIN;
+
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS interests TEXT[];            -- e.g. {Fintech, Healthcare}
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS looking_for_options TEXT[];  -- e.g. {Looking for a co-builder, Open to networking}
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS linkedin_url VARCHAR(300);
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS website_url VARCHAR(300);
+
+-- Every member gets a profile row, even if they never filled anything in.
+INSERT INTO profiles (user_id)
+SELECT u.id FROM users u
+WHERE NOT EXISTS (SELECT 1 FROM profiles p WHERE p.user_id = u.id);
+
+-- Older saves could store literal "None"/"Nothing" placeholders; clear them
+-- so empty really means empty.
+UPDATE profiles SET what_building = NULL WHERE lower(trim(what_building)) IN ('none', 'nothing', 'n/a', 'na', '-', 'nil');
+UPDATE profiles SET looking_for = NULL WHERE lower(trim(looking_for)) IN ('none', 'nothing', 'n/a', 'na', '-', 'nil');
+
+CREATE INDEX IF NOT EXISTS idx_profiles_interests ON profiles USING GIN (interests);
+
+COMMIT;
+
+
+-- ---------------------------------------------------------------
+-- safety_v1.sql
+-- ---------------------------------------------------------------
+-- Safety v1: reports, suspensions, moderation log. Safe to re-run.
+-- The hub keeps working before this runs; Report buttons just say
+-- "reporting isn't switched on yet" until it does.
+
+BEGIN;
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_at TIMESTAMP;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_reason TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_by UUID REFERENCES users(id) ON DELETE SET NULL;
+
+-- One row per report. `evidence` is a snapshot taken when the report is
+-- made (the messages or profile as they were), so it survives edits/deletes.
+CREATE TABLE IF NOT EXISTS reports (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  reporter_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  target_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  chapter_id UUID REFERENCES chapters(id) ON DELETE SET NULL,
+  kind VARCHAR(20) NOT NULL,            -- profile | messages
+  reason VARCHAR(40) NOT NULL,          -- harassment | inappropriate | spam | impersonation | safety | other
+  details TEXT,
+  evidence JSONB,
+  status VARCHAR(20) NOT NULL DEFAULT 'open',   -- open | resolved | dismissed
+  admin_note TEXT,
+  resolved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  resolved_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_reports_chapter_status ON reports (chapter_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_reports_reporter_time ON reports (reporter_id, created_at DESC);
+
+-- Every moderation action, who did it and when.
+CREATE TABLE IF NOT EXISTS moderation_log (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  admin_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  action VARCHAR(40) NOT NULL,          -- suspend | unsuspend | remove-photo | clear-profile | resolve | dismiss
+  target_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  report_id UUID REFERENCES reports(id) ON DELETE SET NULL,
+  note TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_moderation_log_target ON moderation_log (target_user_id, created_at DESC);
+
+COMMIT;
+
+
+-- ---------------------------------------------------------------
+-- projects_v1.sql
+-- ---------------------------------------------------------------
+-- Projects v1: any member (every pathway) can show projects on their profile.
+-- Safe to re-run. The hub keeps working before this runs (Projects just
+-- show "not switched on yet").
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS projects (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name VARCHAR(120) NOT NULL,
+  summary VARCHAR(200),                 -- one line
+  problem TEXT,                         -- the problem being explored
+  building TEXT,                        -- what is being developed
+  stage VARCHAR(20) NOT NULL DEFAULT 'exploring',
+    -- exploring | idea | testing | prototype | product | launched
+  links TEXT[],                         -- up to 3
+  image_url VARCHAR(500),               -- optional cover, stored in Vercel Blob under projects/
+  hidden_at TIMESTAMP,                  -- set by an admin after a report
+  hidden_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_projects_owner ON projects (owner_id);
+
+-- Everyone on a project, including the owner (role = what they do on it).
+CREATE TABLE IF NOT EXISTS project_members (
+  project_id UUID NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role VARCHAR(80),
+  added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (project_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_project_members_user ON project_members (user_id);
+
+COMMIT;
+
+
+-- ---------------------------------------------------------------
+-- ventures_to_projects_v1.sql
+-- ---------------------------------------------------------------
+-- Fold "My Venture" into Projects. Run AFTER projects_v1.sql. Safe to re-run.
+--
+-- Each existing venture becomes a project owned by its first member, with
+-- the same team and roles, flagged as that cohort's program venture.
+-- The old ventures / venture_members tables are left untouched as a backup.
+
+BEGIN;
+
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS program_cohort_id UUID REFERENCES cohorts(id) ON DELETE SET NULL;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS legacy_venture_id UUID UNIQUE;
+
+INSERT INTO projects (owner_id, name, summary, building, stage, program_cohort_id, legacy_venture_id, created_at, updated_at)
+SELECT first_member.user_id,
+       v.name,
+       LEFT(v.tagline, 200),
+       v.description,
+       CASE v.stage WHEN 'idea' THEN 'idea' WHEN 'validating' THEN 'testing'
+                    WHEN 'building' THEN 'prototype' WHEN 'has_users' THEN 'product' ELSE 'exploring' END,
+       v.cohort_id,
+       v.id,
+       v.created_at,
+       NOW()
+FROM ventures v
+JOIN LATERAL (
+  SELECT vm.user_id FROM venture_members vm WHERE vm.venture_id = v.id ORDER BY vm.created_at ASC LIMIT 1
+) first_member ON true
+WHERE NOT EXISTS (SELECT 1 FROM projects p WHERE p.legacy_venture_id = v.id);
+
+INSERT INTO project_members (project_id, user_id, role, added_at)
+SELECT p.id, vm.user_id, COALESCE(vm.role, 'Founder'), vm.created_at
+FROM projects p
+JOIN venture_members vm ON vm.venture_id = p.legacy_venture_id
+ON CONFLICT (project_id, user_id) DO NOTHING;
+
+COMMIT;
+
+
+-- ---------------------------------------------------------------
+-- opportunities_v1.sql
+-- ---------------------------------------------------------------
+-- Opportunity Board v1: internships, competitions, hackathons, fellowships,
+-- calls for collaborators and more, posted by admins. Safe to re-run.
+-- The hub keeps working before this runs; the board just shows empty.
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS opportunities (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  chapter_id UUID NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+  posted_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  title VARCHAR(200) NOT NULL,
+  kind VARCHAR(20) NOT NULL,            -- internship | fellowship | competition | hackathon | grant | event | workshop | mentorship | collaboration | other
+  organisation VARCHAR(200),
+  description TEXT,
+  link TEXT,                            -- where to apply / read more (http/https only)
+  location VARCHAR(200),                -- e.g. "Remote", "Lagos", "OAU campus"
+  deadline DATE,                        -- NULL = no fixed deadline
+  status VARCHAR(20) NOT NULL DEFAULT 'published',   -- published | archived
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_opportunities_chapter ON opportunities (chapter_id, status, deadline);
+
+COMMIT;
+
+
+-- ---------------------------------------------------------------
+-- forum_v1.sql
+-- ---------------------------------------------------------------
+-- Community rooms v1: open topic rooms where every member can chat.
+-- Needs safety_v1.sql (for reporting). Safe to re-run.
+-- The hub keeps working before this runs; the Community page just says
+-- it isn't switched on yet.
+
+BEGIN;
+
+-- chapter_id NULL = a network-wide room (all chapters); otherwise that chapter only.
+CREATE TABLE IF NOT EXISTS forum_rooms (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  chapter_id UUID REFERENCES chapters(id) ON DELETE CASCADE,
+  name VARCHAR(60) NOT NULL,
+  description VARCHAR(200),
+  archived BOOLEAN NOT NULL DEFAULT FALSE,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_forum_rooms_chapter ON forum_rooms (chapter_id, archived);
+
+CREATE TABLE IF NOT EXISTS forum_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  room_id UUID NOT NULL REFERENCES forum_rooms(id) ON DELETE CASCADE,
+  sender_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  reply_to_id UUID REFERENCES forum_messages(id) ON DELETE SET NULL,
+  deleted_at TIMESTAMP,               -- removed by the sender or a moderator; kept so reports keep context
+  deleted_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP   -- bumped on delete; lets the chat skip unchanged polls
+);
+CREATE INDEX IF NOT EXISTS idx_forum_messages_room_time ON forum_messages (room_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_forum_messages_room_updated ON forum_messages (room_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_forum_messages_sender_time ON forum_messages (sender_id, created_at DESC);
+
+-- Where each member last read each room (drives the unread counts).
+CREATE TABLE IF NOT EXISTS forum_reads (
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  room_id UUID NOT NULL REFERENCES forum_rooms(id) ON DELETE CASCADE,
+  last_read_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, room_id)
+);
+
+-- Starter rooms, open to the whole network.
+INSERT INTO forum_rooms (name, description)
+SELECT v.name, v.description FROM (VALUES
+  ('General', 'Anything and everything. Say hi.'),
+  ('Introductions', 'Tell us who you are and what you are curious about.'),
+  ('Find a co-builder', 'Looking for a technical, design or business teammate? Ask here.'),
+  ('Ask for help', 'Stuck on an idea, a module or a decision? Ask the community.')
+) AS v(name, description)
+WHERE NOT EXISTS (SELECT 1 FROM forum_rooms r WHERE r.chapter_id IS NULL AND r.name = v.name);
+
+COMMIT;
+
+
+-- ---------------------------------------------------------------
+-- notifications_v1.sql
+-- ---------------------------------------------------------------
+-- Notification settings v1: which pop-ups a member wants, and a pause switch.
+-- Safe to re-run. Until it runs, settings are kept in the member's browser only.
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS notification_prefs (
+  user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  prefs JSONB NOT NULL DEFAULT '{}'::jsonb,   -- {messages, connections, announcements, feedback, replies, opportunities}: booleans
+  paused_until TIMESTAMPTZ,                    -- NULL = not paused
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+COMMIT;
+
+
+-- ---------------------------------------------------------------
+-- problems_v2.sql
+-- ---------------------------------------------------------------
+-- Problems to Solve v2: problems live in the database, members can say they're
+-- interested, and projects can point at the problem they're tackling.
+-- Needs projects_v1.sql first. Safe to re-run. The hub keeps working before this
+-- runs (Problems to Solve shows the original built-in list, read-only).
+
+BEGIN;
+
+-- chapter_id NULL = open to every chapter; otherwise that chapter only.
+CREATE TABLE IF NOT EXISTS problems (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  chapter_id UUID REFERENCES chapters(id) ON DELETE CASCADE,
+  title VARCHAR(200) NOT NULL,
+  sector VARCHAR(30) NOT NULL DEFAULT 'other',
+  description TEXT,
+  affected VARCHAR(300),
+  organisation VARCHAR(120),            -- who raised it (a business, NGO, ...), optional
+  archived BOOLEAN NOT NULL DEFAULT FALSE,
+  posted_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_problems_chapter ON problems (chapter_id, archived);
+
+-- A row = "I'm interested in working on this". Members can remove it any time.
+CREATE TABLE IF NOT EXISTS problem_interests (
+  problem_id UUID NOT NULL REFERENCES problems(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (problem_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_problem_interests_user ON problem_interests (user_id);
+
+-- A project can say which problem it is tackling.
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS problem_id UUID REFERENCES problems(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_projects_problem ON projects (problem_id);
+
+-- The original seven researched problems, open to everyone.
+INSERT INTO problems (title, sector, description, affected, organisation)
+SELECT v.title, v.sector, v.description, v.affected, 'Venture Built research'
+FROM (VALUES
+  ($q$Financial Exclusion Still Locks Out a Quarter of Adults$q$, $q$fintech$q$, $q$26% of Nigerians remain formally financially excluded as of 2023, though inclusion rose from 56% to 64% since 2020 (EFInA Access to Finance Survey, 2023). Exclusion is worst in the Northeast (38%) and Northwest (47%); low or irregular income is now the top barrier, cited by 49% of the excluded, up from 31% in 2020.$q$, $q$Rural and northern Nigerians, informal workers with inconsistent income$q$),
+  ($q$MSMEs Can't Get Credit$q$, $q$fintech$q$, $q$Only about 4% of Nigerian MSMEs have access to credit, despite MSMEs making up roughly 84–88% of the national workforce (NBS/PwC MSME surveys, exact figure contested between sources).$q$, $q$Micro and small business owners, the bulk of Nigeria's working population$q$),
+  ($q$Post-Harvest Losses Erase Farmer Income$q$, $q$agriculture$q$, $q$Post-harvest losses in Nigeria range from 15% to over 40% depending on crop (NAERLS/UNIZIK study, 2022–2024), with yam losses in Benue State around 40% and overall annual monetary losses estimated at ₦3.5–5 trillion (ActionAid/OTACCWA). SWOFON, a farmer advocacy group, says this wipes out roughly half of smallholder income.$q$, $q$Smallholder farmers, especially maize, cassava, tomato, and yam growers$q$),
+  ($q$Rural Healthcare Access Lags Far Behind Urban$q$, $q$healthcare$q$, $q$National doctor-to-patient ratios are disputed (estimates range from 1:2,753 to 1:10,000 depending on source), but rural-specific reporting is clearer: some southern states have one doctor per 30,000 patients, and northern states as bad as 1:45,000 (NMA president, cited in news reports). Patients in some rural areas travel 30+ km to reach care.$q$, $q$Rural communities, especially in the north$q$),
+  ($q$Nigeria Has One of the World's Largest Out-of-School Populations$q$, $q$education$q$, $q$UNICEF's 2024 figure puts out-of-school children at 18.3 million nationally (10.2M primary-age, 8.1M secondary-age). One in four Nigerian children is out of school per UNICEF's 2024 MICS-based statement. Three northern states (Kano, Katsina, Jigawa) hold 16% of the primary-age total alone.$q$, $q$Children nationally, disproportionately concentrated in the north$q$),
+  ($q$Last-Mile Delivery Runs on an Unverified, Informal Network$q$, $q$logistics$q$, $q$Nigeria ranks 88th of ~139 countries on the World Bank's 2023 Logistics Performance Index (behind South Africa at 19th, Egypt at 57th). A study in Ogun State found parcels routinely moved through informal transport operators without driver or agent verification, straining a system that handles ~120 million e-commerce orders yearly with no verified failed-delivery-rate data available.$q$, $q$E-commerce buyers and sellers, informal transport workers$q$),
+  ($q$Grid Power Is Unreliable Even Where It Reaches$q$, $q$energy$q$, $q$National electricity access is 61.2% (World Bank WDI, 2023), leaving Nigeria with the highest number of people without grid access of any country (~85–86 million). The national grid collapsed at least 12 times in 2024 alone, and the World Bank estimates unreliable power costs Nigeria ~2% of GDP.$q$, $q$Households and businesses nationwide, urban and rural alike$q$)
+) AS v(title, sector, description, affected)
+WHERE NOT EXISTS (SELECT 1 FROM problems p WHERE p.chapter_id IS NULL AND p.title = v.title);
+
+COMMIT;
