@@ -3,6 +3,10 @@ const { getPool } = require('../../lib/db');
 const { respondError, respondSuccess, applyCors } = require('../../lib/auth');
 const { hasColumns } = require('../../lib/ehub/schemaCheck');
 const { sendEmail, emailConfigured, layout, esc, SITE_URL } = require('../../lib/email');
+const rl = require('../../lib/ratelimit');
+
+// At most 10 reset requests an hour from one address.
+const FORGOT_LIMITS = { perIp: 10, windowMinutes: 60, onlyFailed: false };
 
 // POST /api/auth/forgot {email}
 // Emails a one-hour link to choose a new password. The answer is always the same whether or
@@ -27,6 +31,9 @@ module.exports = async (req, res) => {
       return respondError(res, 503, 'Password reset by email isn\'t switched on yet. Please contact the Venture Built team and we\'ll help you get back in.');
     }
 
+    const who = { emailKey: email, ip: rl.clientIp(req) };
+    if (await rl.isLimited(pool, 'forgot', who, FORGOT_LIMITS)) return respondSuccess(res, 200, { message: SAME_ANSWER });   // same answer: no hints
+    await rl.record(pool, 'forgot', who, true);
     const found = await pool.query('SELECT id, email, first_name FROM users WHERE lower(email) = $1 LIMIT 1', [email]);
     const user = found.rows[0];
     if (user) {

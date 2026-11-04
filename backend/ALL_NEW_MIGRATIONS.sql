@@ -7,7 +7,7 @@
 --
 -- Order: messaging_v1, messaging_v2, profiles_v1, safety_v1, projects_v1,
 --        ventures_to_projects_v1, opportunities_v1, forum_v1,
---        notifications_v1, problems_v2, privacy_v1, consent_v1, email_v1, email_v2
+--        notifications_v1, problems_v2, privacy_v1, consent_v1, email_v1, email_v2, cohorts_kind_v1, security_v1
 -- =====================================================================
 
 
@@ -466,3 +466,46 @@ CREATE INDEX IF NOT EXISTS idx_email_verifications_hash ON email_verifications (
 CREATE INDEX IF NOT EXISTS idx_email_verifications_user ON email_verifications (user_id, created_at DESC);
 
 COMMIT;
+
+
+-- ---------------------------------------------------------------
+-- cohorts_kind_v1.sql
+-- ---------------------------------------------------------------
+-- Cohorts: kind. Safe to re-run; changes nothing if the column already exists (it does on the live site).
+-- The hub tells a real Cohort apart from the self-paced Club Track by this column:
+--   'program'    a normal Cohort with a schedule
+--   'club_track' the Club's self-paced track
+-- It was added to the live database by hand at some point and was missing from the repo, so a
+-- fresh database built from these files would fail on Club admissions without it.
+
+BEGIN;
+ALTER TABLE cohorts ADD COLUMN IF NOT EXISTS kind VARCHAR(20) NOT NULL DEFAULT 'program';
+COMMIT;
+
+
+
+-- ---------------------------------------------------------------
+-- security_v1.sql
+-- ---------------------------------------------------------------
+-- Security v1: slow down password guessing and sign-up spam, and make emails case-insensitive.
+-- Safe to re-run. Until it runs, sign-in and sign-up work as before (just without the limits).
+
+BEGIN;
+
+-- One row per sign-in / sign-up / password-reset attempt. Used only to count recent tries.
+CREATE TABLE IF NOT EXISTS auth_attempts (
+  id BIGSERIAL PRIMARY KEY,
+  kind VARCHAR(10) NOT NULL,          -- login | register | forgot
+  email_key VARCHAR(255),             -- the email, lower-cased (NULL if none given)
+  ip VARCHAR(64),
+  ok BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_auth_attempts_email ON auth_attempts (kind, email_key, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_auth_attempts_ip ON auth_attempts (kind, ip, created_at DESC);
+
+-- "Ada@x.com" and "ada@x.com" are the same person: look emails up in lower case, quickly.
+CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (lower(email));
+
+COMMIT;
+

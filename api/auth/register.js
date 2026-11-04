@@ -2,6 +2,11 @@ const { getPool } = require('../../lib/db');
 const { generateToken, hashPassword, respondError, respondSuccess, applyCors } = require('../../lib/auth');
 const { admitIfAcceptedOnMarketingSite } = require('../../lib/ehub/memberships');
 const { hasColumns } = require('../../lib/ehub/schemaCheck');
+const rl = require('../../lib/ratelimit');
+
+// At most 10 new accounts an hour from one address.
+const SIGNUP_LIMITS = { perIp: 10, windowMinutes: 60, onlyFailed: false };
+const EMAIL_RE = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/;
 const { sendVerificationEmail } = require('../../lib/ehub/verification');
 const { v4: uuidv4 } = require('uuid');
 
@@ -16,11 +21,20 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { email, password, firstName, lastName, privacyAccepted } = req.body;
+    const body = req.body || {};
+    const { password, privacyAccepted } = body;
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const firstName = typeof body.firstName === 'string' ? body.firstName.trim() : '';
+    const lastName = typeof body.lastName === 'string' ? body.lastName.trim() : '';
 
     if (!email || !password) {
       return respondError(res, 400, 'Email and password required');
     }
+    // The browser checks these too, but the server must not trust the browser.
+    if (email.length > 254 || !EMAIL_RE.test(email)) return respondError(res, 400, 'Please enter a valid email address.');
+    if (typeof password !== 'string' || password.length < 8) return respondError(res, 400, 'Choose a password with at least 8 characters.');
+    if (password.length > 200) return respondError(res, 400, 'That password is too long.');
+    if (firstName.length > 100 || lastName.length > 100) return respondError(res, 400, 'Names can be up to 100 characters.');
 
     // Nobody gets an account without agreeing to the Privacy Notice (the tick box on the form).
     if (privacyAccepted !== true) {
@@ -28,12 +42,17 @@ module.exports = async (req, res) => {
     }
 
     const pool = getPool();
-    const existingUser = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
+    const who = { emailKey: email, ip: rl.clientIp(req) };
+    if (await rl.isLimited(pool, 'register', who, SIGNUP_LIMITS)) {
+      return respondError(res, 429, 'Too many accounts were created from your connection just now. Please try again in an hour.');
+    }
+    const existingUser = await pool.query('SELECT id FROM users WHERE lower(email) = $1', [email]);
 
     if (existingUser.rows.length > 0) {
       return respondError(res, 400, 'Email already registered');
     }
 
+    await rl.record(pool, 'register', who, true);
     const passwordHash = await hashPassword(password);
     const userId = uuidv4();
 
@@ -69,7 +88,8 @@ module.exports = async (req, res) => {
     let role = 'community_member';
     if (chapterId) {
       const admitResult = await admitIfAcceptedOnMarketingSite(pool, { id: userId, email, chapterId });
-      if (admitResult) role = 'cohort_member';
+      // admitResult.kind says which pathway they were admitted to: a Club applicant is a Club member.
+      if (admitResult) role = admitResult.kind === 'club_track' ? 'club_member' : 'cohort_member';
     }
 
     // Ask them to confirm their email. Never blocks sign-up: if email isn't set up or fails, they just carry on.

@@ -1,5 +1,9 @@
 const { getPool } = require('../../lib/db');
 const { generateToken, verifyPassword, respondError, respondSuccess, applyCors } = require('../../lib/auth');
+const rl = require('../../lib/ratelimit');
+
+// 5 wrong passwords for one email, or 20 from one address, locks sign-in for 15 minutes.
+const LIMITS = { perEmail: 5, perIp: 20, windowMinutes: 15, onlyFailed: true };
 
 module.exports = async (req, res) => {
   if (applyCors(req, res)) return;
@@ -9,27 +13,37 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
-    if (!email || !password) {
+    if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
       return respondError(res, 400, 'Email and password required');
     }
+    if (email.length > 254 || password.length > 200) return respondError(res, 401, 'Invalid credentials');
 
     const pool = getPool();
+    const who = { emailKey: email.trim().toLowerCase(), ip: rl.clientIp(req) };
+    if (await rl.isLimited(pool, 'login', who, LIMITS)) {
+      return respondError(res, 429, 'Too many sign-in attempts. Please wait 15 minutes and try again, or use "Forgot password?".');
+    }
+
+    // Emails are matched without regard to capital letters.
     const result = await pool.query(
-      'SELECT id, email, password_hash, first_name, last_name, role, chapter_id FROM users WHERE email = $1',
-      [email]
+      'SELECT id, email, password_hash, first_name, last_name, role, chapter_id FROM users WHERE lower(email) = $1 LIMIT 1',
+      [who.emailKey]
     );
     const user = result.rows[0];
 
     if (!user) {
+      await rl.record(pool, 'login', who, false);
       return respondError(res, 401, 'Invalid credentials');
     }
 
     const passwordMatch = await verifyPassword(password, user.password_hash);
     if (!passwordMatch) {
+      await rl.record(pool, 'login', who, false);
       return respondError(res, 401, 'Invalid credentials');
     }
+    await rl.clearFailures(pool, 'login', who.emailKey);
 
     // Suspended accounts can't sign in (column added by backend/safety_v1.sql).
     try {
