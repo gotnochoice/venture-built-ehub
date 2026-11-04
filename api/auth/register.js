@@ -8,7 +8,7 @@ const rl = require('../../lib/ratelimit');
 const SIGNUP_LIMITS = { perIp: 10, windowMinutes: 60, onlyFailed: false };
 const EMAIL_RE = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/;
 const { sendVerificationEmail } = require('../../lib/ehub/verification');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('crypto');   // Node's built-in
 
 // Bump when the Privacy Notice changes in a way people should agree to again.
 const PRIVACY_VERSION = '2026-11b';
