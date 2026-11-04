@@ -35,3 +35,5 @@ To try the eHub without registering a real account first, run `backend/seed_demo
 ## Before writing any more Phase 1 code
 
 Read `docs/EHUB_REVIEW.md` if you haven't — the function-count and schema-migration decisions it covers are already reflected above, but the reasoning matters for whatever gets built next.
+
+Security notes: see `docs/SECURITY.md`. Email setup: see `docs/EMAIL_SETUP.md`. Clean-start scripts: `backend/reset_members_v1.sql`, `backend/reset_content_v1.sql`.
