@@ -522,6 +522,10 @@
   [data-theme="dark"] .inv-link { color: var(--color-bright-light); }
   .nav-count { margin-left: auto; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 999px; background: var(--color-bright); color: #04140E; font-size: 12px; font-weight: 800; line-height: 1; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-variant-numeric: tabular-nums; }
   .nav-count.hidden { display: none; }
+  .forgot-row { text-align: right; margin: -6px 0 14px; font-size: 13.5px; }
+  .forgot-row a { color: var(--text-secondary); text-decoration: underline; }
+  .cover-auth-card .forgot-row a { color: rgba(255,255,255,0.65); }
+  .cover-auth-card .forgot-row a:hover { color: var(--color-bright); }
   .rp-foot a, .pv-source a { color: var(--color-forest); font-weight: 600; }
   /* "Good to know" / "Things to know" notices */
   .know-card { margin: 16px 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--bg-page); font-size: 13.5px; line-height: 1.5; }
@@ -1557,6 +1561,7 @@
                 <label for="password">Password</label>
                 <input type="password" id="password" placeholder="••••••••" required>
               </div>
+              <p class="forgot-row"><a href="#" id="forgotLink">Forgot password?</a></p>
               <button type="submit" class="btn-pill">Sign In</button>
             </form>
             <p class="auth-switch">Don't have an account? <a href="#" id="showRegister">Sign Up</a></p>
@@ -2377,6 +2382,31 @@
   <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
     <button type="button" class="pv-close" data-close-overlay="reportOverlay" aria-label="Close">&times;</button>
     <div id="reportBody"></div>
+  </div>
+</div>
+<div class="pv-overlay hidden" id="forgotOverlay" aria-hidden="true">
+  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="forgotTitle">
+    <button type="button" class="pv-close" data-close-overlay="forgotOverlay" aria-label="Close">&times;</button>
+    <h2 class="pv-name" id="forgotTitle">Forgot your password?</h2>
+    <p class="pv-meta" style="margin-top:6px;">Enter the email you signed up with and we&rsquo;ll send you a link to choose a new one.</p>
+    <form id="forgotForm" style="margin-top:16px;">
+      <div class="form-group"><label for="forgotEmail">Email address</label><input type="email" id="forgotEmail" placeholder="you@example.com" required autocomplete="email"></div>
+      <button type="submit" class="btn-pill" id="forgotSubmit">Send me a link</button>
+      <p class="rp-foot" id="forgotNote" role="status"></p>
+    </form>
+  </div>
+</div>
+<div class="pv-overlay hidden" id="resetOverlay" aria-hidden="true">
+  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <h2 class="pv-name" id="resetTitle">Choose a new password</h2>
+    <p class="pv-meta" style="margin-top:6px;">Pick something you haven&rsquo;t used elsewhere. At least 8 characters.</p>
+    <form id="resetForm" style="margin-top:16px;">
+      <div class="form-group"><label for="resetPassword">New password</label><input type="password" id="resetPassword" minlength="8" maxlength="200" required autocomplete="new-password"></div>
+      <div class="form-group"><label for="resetPassword2">Type it again</label><input type="password" id="resetPassword2" minlength="8" maxlength="200" required autocomplete="new-password"></div>
+      <button type="submit" class="btn-pill" id="resetSubmit">Save new password</button>
+      <p class="rp-foot" id="resetNote" role="status"></p>
+      <p class="rp-foot"><a href="#" data-close-overlay="resetOverlay">Back to sign in</a></p>
+    </form>
   </div>
 </div>
 <div class="pv-overlay hidden" id="privacyNoticeOverlay" aria-hidden="true">
@@ -5257,7 +5287,7 @@
   document.getElementById('profileOverlay').addEventListener('click', (e) => { if (e.target.id === 'profileOverlay') closeProfile(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    for (const id of ['privacyNoticeOverlay', 'privacyOverlay', 'searchOverlay', 'problemOverlay', 'notifOverlay', 'includedOverlay', 'guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
+    for (const id of ['forgotOverlay', 'privacyNoticeOverlay', 'privacyOverlay', 'searchOverlay', 'problemOverlay', 'notifOverlay', 'includedOverlay', 'guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
       if (!document.getElementById(id).classList.contains('hidden')) { closeOverlay(id); return; }
     }
     if (!document.getElementById('profileOverlay').classList.contains('hidden')) closeProfile();
@@ -6811,8 +6841,74 @@
     location.reload();
   });
 
+  // FORGOT PASSWORD: ask for a link by email, then choose a new password from that link
+  document.getElementById('forgotLink').addEventListener('click', (e) => {
+    e.preventDefault();
+    document.getElementById('forgotNote').textContent = '';
+    document.getElementById('forgotEmail').value = document.getElementById('email').value || '';
+    openOverlay('forgotOverlay');
+    document.getElementById('forgotEmail').focus();
+  });
+  document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const note = document.getElementById('forgotNote'), btn = document.getElementById('forgotSubmit');
+    note.textContent = 'Sending…'; btn.disabled = true;
+    try {
+      const response = await fetch(`${API_URL}/auth/forgot`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('forgotEmail').value }),
+      });
+      const data = await response.json().catch(() => ({}));
+      note.textContent = response.ok ? data.message : (data.error || 'Something went wrong. Please try again.');
+    } catch (err) {
+      note.textContent = 'Could not reach the server. Please try again.';
+    }
+    btn.disabled = false;
+  });
+
+  let resetToken = null;
+  function startResetFromLink() {
+    let t = null;
+    try { t = new URLSearchParams(location.search).get('reset'); } catch (e) {}
+    if (!t) return false;
+    history.replaceState({}, '', location.pathname);   // keep the secret out of the address bar
+    if (!/^[0-9a-f]{64}$/.test(t)) { showError('loginError', 'That reset link isn\'t valid. Please ask for a new one.'); return false; }
+    resetToken = t;
+    openOverlay('resetOverlay');
+    document.getElementById('resetPassword').focus();
+    return true;
+  }
+  document.getElementById('resetForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const note = document.getElementById('resetNote'), btn = document.getElementById('resetSubmit');
+    const pw = document.getElementById('resetPassword').value;
+    if (pw !== document.getElementById('resetPassword2').value) { note.textContent = 'The two passwords don\'t match.'; return; }
+    note.textContent = 'Saving…'; btn.disabled = true;
+    try {
+      const response = await fetch(`${API_URL}/auth/reset`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: resetToken, password: pw }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        closeOverlay('resetOverlay');
+        resetToken = null;
+        document.getElementById('resetForm').reset();
+        hideError('loginError');
+        document.getElementById('loginScreen').classList.remove('hidden');
+        showToast('Password changed', 'You can sign in now', 'Use your new password.');
+      } else {
+        note.textContent = data.error || 'Something went wrong. Please try again.';
+      }
+    } catch (err) {
+      note.textContent = 'Could not reach the server. Please try again.';
+    }
+    btn.disabled = false;
+  });
+
   // RESTORE SESSION
   window.addEventListener('load', () => {
+    if (startResetFromLink()) return;   // someone arrived from a password-reset email
     const user = localStorage.getItem('user');
     if (user) {
       currentUser = JSON.parse(user);
