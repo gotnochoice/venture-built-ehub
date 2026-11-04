@@ -1480,6 +1480,24 @@
     .cover-auth-card .auth-switch { text-align: center; }
     .consent-row { font-size: 13px; }
   }
+
+  /* ===== TOUCH SCREENS: bigger tap areas =====
+     Text-style buttons ("Hide this", "Reply", "View"...) were only 15-24px tall, too small for a
+     fingertip. Same look, but each one now has a comfortable 40px area to tap. */
+  @media (pointer: coarse) {
+    .dir-link, .rp-link, .prob-more, .fr-act, .nc-actions button, .rl-tab, .pv-report, .chat-report,
+    .rl-progress-next, .forgot-row a, .auth-switch a, .gs-foot a, .gs-foot button {
+      min-height: 40px; display: inline-flex; align-items: center; padding-top: 8px; padding-bottom: 8px;
+    }
+    .fr-actions { gap: 2px 8px; flex-wrap: wrap; }
+    .fr-act { padding-left: 6px; padding-right: 6px; }
+    .rl-read, .rl-video { min-height: 44px; }
+    .consent-row a, .rp-foot a, .pv-source a { padding: 6px 0; display: inline-block; }
+    .sidebar-item { min-height: 44px; }
+    .opp-chip { min-height: 40px; display: inline-flex; align-items: center; }
+    .rl-tab { padding-left: 10px; padding-right: 10px; min-width: 44px; justify-content: center; }
+    .rl-checkline a { display: inline-block; padding: 10px 4px; }
+  }
 </style>
 </head>
 <body>
