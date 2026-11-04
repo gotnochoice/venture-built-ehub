@@ -438,6 +438,9 @@
   .chat-row.mine { justify-content: flex-end; }
   .chat-row .mini-av { width: 30px; height: 30px; border-radius: 50%; background: rgba(62,189,121,0.16); color: var(--color-forest); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; visibility: hidden; }
   .chat-row.last .mini-av { visibility: visible; }
+  [data-theme="dark"] .chat-row .mini-av { color: var(--color-bright-light); }
+  .chat-item.active .chat-item-prev, .chat-item.active .chat-item-time { color: #4a5149; }
+  [data-theme="dark"] .chat-item.active .chat-item-prev, [data-theme="dark"] .chat-item.active .chat-item-time { color: var(--text-secondary); }
   .chat-col { display: flex; flex-direction: column; max-width: min(72%, 560px); }
   .chat-row.mine .chat-col { align-items: flex-end; }
   .chat-sender { font-size: 12.5px; font-weight: 700; color: var(--text-secondary); margin: 0 0 3px 12px; }
@@ -522,6 +525,8 @@
   [data-theme="dark"] .inv-link { color: var(--color-bright-light); }
   .nav-count { margin-left: auto; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 999px; background: var(--color-bright); color: #04140E; font-size: 12px; font-weight: 800; line-height: 1; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-variant-numeric: tabular-nums; }
   .nav-count.hidden { display: none; }
+  .dir-name-btn { display: block; width: 100%; background: none; border: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .dir-name-btn:focus-visible { outline: 2px solid var(--color-bright); outline-offset: 2px; border-radius: 4px; }
   .forgot-row { text-align: right; margin: -6px 0 14px; font-size: 13.5px; }
   .forgot-row a { color: var(--text-secondary); text-decoration: underline; }
   .cover-auth-card .forgot-row a { color: rgba(255,255,255,0.65); }
@@ -834,7 +839,7 @@
   .rc-prog { margin-bottom: 26px; }
   .rc-prog-top { display: flex; align-items: baseline; justify-content: space-between; font-size: 15px; color: var(--text-secondary); margin-bottom: 8px; }
   .rc-prog-top b { font-family: var(--font-display); font-size: 20px; font-weight: 800; color: var(--text-primary); }
-  .rc-stage { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); opacity: 0.8; margin: 28px 0 8px; padding-left: 14px; }
+  .rc-stage { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); margin: 28px 0 8px; padding-left: 14px; }
   .rc-stage:first-of-type { margin-top: 0; }
   .rc-item { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; width: 100%; text-align: left; background: none; border: none; border-left: 2px solid transparent; padding: 9px 10px 9px 12px; border-radius: 0 8px 8px 0; cursor: pointer; font-family: inherit; color: var(--text-primary); transition: background 0.15s; }
   .rc-item:hover { background: rgba(10,10,10,0.04); }
@@ -2195,11 +2200,11 @@
           </div>
           <div class="rl-toolbar">
             <div class="rl-tabs" id="investorsFilterRow" role="tablist">
-              <button class="rl-tab active" data-investor-filter="">All<span class="count" data-inv-count=""></span></button>
-              <button class="rl-tab" data-investor-filter="pre-seed">Pre-seed<span class="count" data-inv-count="pre-seed"></span></button>
-              <button class="rl-tab" data-investor-filter="seed">Seed<span class="count" data-inv-count="seed"></span></button>
-              <button class="rl-tab" data-investor-filter="series-a">Series A<span class="count" data-inv-count="series-a"></span></button>
-              <button class="rl-tab" data-investor-filter="angel">Angels<span class="count" data-inv-count="angel"></span></button>
+              <button role="tab" class="rl-tab active" data-investor-filter="">All<span class="count" data-inv-count=""></span></button>
+              <button role="tab" class="rl-tab" data-investor-filter="pre-seed">Pre-seed<span class="count" data-inv-count="pre-seed"></span></button>
+              <button role="tab" class="rl-tab" data-investor-filter="seed">Seed<span class="count" data-inv-count="seed"></span></button>
+              <button role="tab" class="rl-tab" data-investor-filter="series-a">Series A<span class="count" data-inv-count="series-a"></span></button>
+              <button role="tab" class="rl-tab" data-investor-filter="angel">Angels<span class="count" data-inv-count="angel"></span></button>
             </div>
           </div>
           <div id="investorsGrid"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
@@ -5410,11 +5415,11 @@
           ...(person.skills || []).slice(0, 2).map(sk => `<span class="dir-tag">${escapeHtml(sk)}</span>`),
         ].filter(Boolean).slice(0, 5).join('');
         return `
-          <div class="dir-card" data-open-profile="${person.id}" tabindex="0" role="button" aria-label="View ${escapeHtml(person.first_name)}'s profile">
+          <div class="dir-card" data-open-profile="${person.id}">
             <div class="dir-card-top">
               <div class="avatar dir-avatar">${person.profile_image_url ? `<img class="av-img" src="${safeSrc(person.profile_image_url)}" alt="" loading="lazy">` : inits}</div>
               <div style="min-width:0; flex:1;">
-                <div class="dir-card-name">${escapeHtml(person.first_name)} ${escapeHtml(person.last_name)}</div>
+                <button type="button" class="dir-card-name dir-name-btn" aria-label="View ${escapeHtml(person.first_name)}'s profile">${escapeHtml(person.first_name)} ${escapeHtml(person.last_name)}</button>
                 <div class="dir-tier${isCohort || person.role === 'club_member' ? ' cohort' : ''}">${escapeHtml(meta)}</div>
               </div>
               <button class="dir-connect connect-btn" data-user-id="${person.id}" data-name="${escapeHtml(person.first_name)}">Connect</button>
@@ -5429,8 +5434,7 @@
         btn.addEventListener('click', (e) => { e.stopPropagation(); connectToUser(btn.dataset.userId, btn.dataset.name, btn); });
       });
       grid.querySelectorAll('[data-open-profile]').forEach(card => {
-        card.addEventListener('click', () => openProfile(card.dataset.openProfile));
-        card.addEventListener('keydown', (e) => { if (e.key === 'Enter') openProfile(card.dataset.openProfile); });
+        card.addEventListener('click', () => openProfile(card.dataset.openProfile));   // the name button inside is the keyboard way in; its click bubbles here
       });
     } catch (error) {
       grid.innerHTML = `<p style="color:var(--error-text); font-size:13.5px;">${escapeHtml(error.message)}</p>`;
@@ -6622,7 +6626,7 @@
     const sectors = Object.keys(SECTOR_LABEL).filter(k => allProblems.some(p => p.sector === k));
     if (problemsSectorFilter && !sectors.includes(problemsSectorFilter)) problemsSectorFilter = '';
     row.innerHTML = ['', ...sectors].map(k =>
-      `<button class="rl-tab${k === problemsSectorFilter ? ' active' : ''}" data-problem-filter="${k}">${k ? SECTOR_LABEL[k] : 'All'}</button>`).join('');
+      `<button role="tab" class="rl-tab${k === problemsSectorFilter ? ' active' : ''}" data-problem-filter="${k}">${k ? SECTOR_LABEL[k] : 'All'}</button>`).join('');
     row.querySelectorAll('[data-problem-filter]').forEach(btn => btn.addEventListener('click', () => {
       problemsSectorFilter = btn.dataset.problemFilter;
       renderProblemsTabs();
