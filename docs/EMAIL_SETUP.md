@@ -10,11 +10,12 @@ The hub sends email through Resend (https://resend.com). Nothing sends until the
    - `RESEND_API_KEY`  the key (starts with `re_`)
    - `EMAIL_FROM`      e.g. `Venture Built <hello@venturebuiltclub.com>` (must be on the verified domain)
    - `SITE_URL`        optional, defaults to `https://hub.venturebuiltclub.com`
-4. Run `backend/email_v1.sql` in Supabase (it is also in `backend/ALL_NEW_MIGRATIONS.sql`).
+4. Run `backend/email_v1.sql` (password reset) and `backend/email_v2.sql` (email confirmation) in Supabase (both are also in `backend/ALL_NEW_MIGRATIONS.sql`).
 5. Redeploy.
 
 ## What uses it
 - Forgot password: `api/auth/forgot.js` and `api/auth/reset.js` (links work once, for one hour, max 3 per hour).
+- Email confirmation: `api/auth/verify.js` and `lib/ehub/verification.js`. New sign-ups are emailed a 48-hour link; existing members see a dashboard banner. It never blocks anyone. Opening a password-reset link also confirms the address. Later emails (e.g. a digest) should only go to confirmed addresses.
 - `lib/email.js` is the single place that talks to Resend. It never throws; if email isn't set up or
   Resend is down, callers get `{ok:false}` and the hub carries on.
 

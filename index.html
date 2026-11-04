@@ -1842,6 +1842,7 @@
               <div class="sub" id="dashboardSub">Here's where things stand today.</div>
             </div>
           </div>
+          <div id="verifyBanner"></div>
           <div id="dashNotice"></div>
           <div id="getStarted"></div>
 
@@ -2820,6 +2821,7 @@
     applyTierNavVisibility();
     loadDashboard();
     renderDashNotice();
+    renderVerifyBanner();
     handlePendingCheckin();
     startNotificationPolling();
   }
@@ -6841,6 +6843,48 @@
     location.reload();
   });
 
+  // EMAIL CONFIRMATION: a gentle nudge on the dashboard, and the page the emailed link opens
+  async function renderVerifyBanner() {
+    const el = document.getElementById('verifyBanner');
+    el.innerHTML = '';
+    try { if (sessionStorage.getItem('vb_verify_later')) return; } catch (e) {}
+    let status;
+    try { status = await apiFetch('/auth/verify'); } catch (e) { return; }
+    if (!status.available || status.verified) return;
+    el.innerHTML = `
+      <div class="notice-card">
+        <div class="nc-label">Confirm your email</div>
+        <h3>Is ${escapeHtml(currentUser.email || 'this')} your email address?</h3>
+        <p>Confirm it so we can reach you if you ever forget your password. We&rsquo;ll send a link to that address.</p>
+        <div class="nc-actions"><button type="button" id="vbSend">Send me the link</button><button type="button" class="nc-dismiss" id="vbLater">Not now</button></div>
+        <p id="vbNote" style="margin:8px 0 0; font-size:13.5px;" role="status"></p>
+      </div>`;
+    document.getElementById('vbLater').addEventListener('click', () => { try { sessionStorage.setItem('vb_verify_later', '1'); } catch (e) {} el.innerHTML = ''; });
+    document.getElementById('vbSend').addEventListener('click', async (e) => {
+      const btn = e.currentTarget, note = document.getElementById('vbNote');
+      btn.disabled = true; note.textContent = 'Sending…';
+      try {
+        const res = await apiFetch('/auth/verify', { method: 'POST', body: JSON.stringify({ action: 'send' }) });
+        note.textContent = res.message;
+      } catch (err) { note.textContent = err.message || 'Could not send that. Please try again later.'; btn.disabled = false; }
+    });
+  }
+  // Someone opened the confirmation link from their email.
+  async function handleVerifyLink() {
+    let t = null;
+    try { t = new URLSearchParams(location.search).get('verify'); } catch (e) {}
+    if (!t) return;
+    history.replaceState({}, '', location.pathname);   // keep the secret out of the address bar
+    try {
+      const response = await fetch(`${API_URL}/auth/verify`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: t }) });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) showToast('Email confirmed', 'Thanks', data.message || 'Your email address is confirmed.');
+      else showToast('Confirmation link', 'Couldn\'t confirm', data.error || 'Something went wrong. Please try again.');
+    } catch (err) {
+      showToast('Confirmation link', 'Couldn\'t confirm', 'Could not reach the server. Please try again.');
+    }
+  }
+
   // FORGOT PASSWORD: ask for a link by email, then choose a new password from that link
   document.getElementById('forgotLink').addEventListener('click', (e) => {
     e.preventDefault();
@@ -6907,8 +6951,9 @@
   });
 
   // RESTORE SESSION
-  window.addEventListener('load', () => {
+  window.addEventListener('load', async () => {
     if (startResetFromLink()) return;   // someone arrived from a password-reset email
+    await handleVerifyLink();           // ...or from an email-confirmation link
     const user = localStorage.getItem('user');
     if (user) {
       currentUser = JSON.parse(user);

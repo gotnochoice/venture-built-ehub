@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const { getPool } = require('../../lib/db');
 const { hashPassword, respondError, respondSuccess, applyCors } = require('../../lib/auth');
 const { hasColumns } = require('../../lib/ehub/schemaCheck');
+const { markVerified } = require('../../lib/ehub/verification');
 
 // POST /api/auth/reset {token, password}
 // Sets a new password from the emailed link. A link works once and only for an hour.
@@ -29,6 +30,7 @@ module.exports = async (req, res) => {
     await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [passwordHash, reset.user_id]);
     // This link is spent, and any other links for this account stop working too.
     await pool.query('UPDATE password_resets SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL', [reset.user_id]);
+    await markVerified(pool, reset.user_id);   // they opened a link sent to their inbox, so the address is theirs
     respondSuccess(res, 200, { message: 'Your password has been changed. You can sign in now.' });
   } catch (error) {
     console.error(error);

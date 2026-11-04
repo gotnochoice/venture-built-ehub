@@ -29,7 +29,7 @@
 | 6d6 | Sign-up consent: required Privacy Notice tick box (enforced on the server), in-hub Privacy Notice, records when/which version was accepted | Done (needs backend/consent_v1.sql; notice text needs legal review) |
 | 6d7 | Leaderboard is compulsory for Club and Cohort (opt-in removed); Privacy panel is one choice (everyone / private / hidden) | Done |
 | 6d8 | 'Good to know' on the welcome screen (leaderboard line for Club/Cohort), one-time dashboard 'Things to know' card for Club/Cohort, admin announcement templates | Done |
-| 6e | Email via Resend: Forgot password built (needs backend/email_v1.sql + RESEND_API_KEY/EMAIL_FROM, see docs/EMAIL_SETUP.md). Next: email verification, daily digest | In progress |
+| 6e | Email via Resend: Forgot password built (needs backend/email_v1.sql + RESEND_API_KEY/EMAIL_FROM, see docs/EMAIL_SETUP.md). Email confirmation built (needs backend/email_v2.sql). Next: daily digest (confirmed addresses only) | In progress |
 | 7 | Approved partner access, public showcase, Summit (after legal check) | Later |
 
 ## Evidence labels in use

@@ -2,6 +2,7 @@ const { getPool } = require('../../lib/db');
 const { generateToken, hashPassword, respondError, respondSuccess, applyCors } = require('../../lib/auth');
 const { admitIfAcceptedOnMarketingSite } = require('../../lib/ehub/memberships');
 const { hasColumns } = require('../../lib/ehub/schemaCheck');
+const { sendVerificationEmail } = require('../../lib/ehub/verification');
 const { v4: uuidv4 } = require('uuid');
 
 // Bump when the Privacy Notice changes in a way people should agree to again.
@@ -70,6 +71,9 @@ module.exports = async (req, res) => {
       const admitResult = await admitIfAcceptedOnMarketingSite(pool, { id: userId, email, chapterId });
       if (admitResult) role = 'cohort_member';
     }
+
+    // Ask them to confirm their email. Never blocks sign-up: if email isn't set up or fails, they just carry on.
+    try { await sendVerificationEmail(pool, { id: userId }); } catch (e) { console.error('[verify-email]', e && e.message); }
 
     const token = generateToken({ id: userId, email, role, chapterId });
 
