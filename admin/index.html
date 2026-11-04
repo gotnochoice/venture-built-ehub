@@ -1005,10 +1005,23 @@
     return data;
   }
 
+  // Turns an address into a safe link target: only http(s) web addresses, never "javascript:" and friends.
+  function safeHref(u) {
+    const s = String(u == null ? '' : u).trim();
+    return /^https?:\/\//i.test(s) ? escapeHtml(s) : '#';
+  }
+
+  // Escapes text for safe use anywhere in the page, including inside quoted attributes
+  // (a name like  x" onmouseover="...  must not be able to add attributes of its own).
   function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str ?? '';
-    return div.innerHTML;
+    return String(str ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  // Image addresses from data: only https web addresses (never javascript: or data:).
+  function safeSrc(u) {
+    const s = String(u == null ? '' : u).trim();
+    return /^https:\/\//i.test(s) ? escapeHtml(s) : '';
   }
 
   // Shimmering placeholder bars shown while a section's data is in
@@ -1180,7 +1193,7 @@
           <span class="sub">${weekLabel} · ${escapeHtml(s.assignment_title)} · submitted ${timeAgo(s.created_at)}</span>
         </div>
         ${s.content ? `<p style="margin:10px 0; white-space:pre-wrap; font-size:13.5px;">${escapeHtml(s.content)}</p>` : ''}
-        ${s.file_url ? `<p style="margin:6px 0;"><a href="${escapeHtml(s.file_url)}" target="_blank" rel="noopener">View uploaded file</a></p>` : ''}
+        ${s.file_url ? `<p style="margin:6px 0;"><a href="${safeHref(s.file_url)}" target="_blank" rel="noopener">View uploaded file</a></p>` : ''}
         <div style="display:flex; gap:12px; margin:12px 0;">${rubricFields}</div>
         <div class="field">
           <label>Feedback</label>
@@ -1528,7 +1541,7 @@
             <div class="meta">${new Date(s.starts_at).toLocaleString()}${s.location ? ' · ' + escapeHtml(s.location) : ''}</div>
           </div>
           <div style="display:flex; align-items:center; gap:12px;">
-            ${s.meeting_link ? `<a href="${escapeHtml(s.meeting_link)}" target="_blank" rel="noopener">Join link</a>` : ''}
+            ${s.meeting_link ? `<a href="${safeHref(s.meeting_link)}" target="_blank" rel="noopener">Join link</a>` : ''}
             <a href="#" class="rsvp-roster-toggle" data-session-id="${s.id}">RSVPs</a>
             <a href="#" class="checkin-qr-toggle" data-session-id="${s.id}">Check-in QR</a>
           </div>
@@ -1641,7 +1654,7 @@
           <strong>${escapeHtml(s.first_name)} ${escapeHtml(s.last_name)}</strong>
           <span style="color:var(--text-secondary);"> · ${escapeHtml(s.status)}</span><br>
           ${s.content ? escapeHtml(s.content) : ''}
-          ${s.file_url ? ` <a href="${escapeHtml(s.file_url)}" target="_blank" rel="noopener">file</a>` : ''}
+          ${s.file_url ? ` <a href="${safeHref(s.file_url)}" target="_blank" rel="noopener">file</a>` : ''}
         </div>
       `).join('');
     } catch (error) {
@@ -1803,7 +1816,7 @@
     }
     body.innerHTML = resources.map(r => `
       <tr>
-        <td><a href="${escapeHtml(r.file_url)}" target="_blank" rel="noopener">${escapeHtml(r.title)}</a></td>
+        <td><a href="${safeHref(r.file_url)}" target="_blank" rel="noopener">${escapeHtml(r.title)}</a></td>
         <td>${escapeHtml(r.resource_type || '—')}</td>
         <td>${r.visibility === 'cohort' ? 'Cohort only' : 'Everyone'}</td>
       </tr>
@@ -1902,7 +1915,7 @@
     if (ev.project) {
       const pj = ev.project;
       return `<div class="rep-evidence">
-        ${pj.image_url ? `<img src="${escapeHtml(pj.image_url)}" alt="Reported cover" style="width:160px; height:90px; border-radius:8px;"><br>` : ''}
+        ${pj.image_url ? `<img src="${safeSrc(pj.image_url)}" alt="Reported cover" style="width:160px; height:90px; border-radius:8px;"><br>` : ''}
         <div><b>Project:</b> ${escapeHtml(pj.name)}</div>
         ${pj.summary ? `<div><b>Summary:</b> ${escapeHtml(pj.summary)}</div>` : ''}
         ${pj.problem ? `<div><b>Problem:</b> ${escapeHtml(pj.problem)}</div>` : ''}
@@ -1913,7 +1926,7 @@
     if (ev.profile) {
       const p = ev.profile;
       return `<div class="rep-evidence">
-        ${p.profile_image_url ? `<img src="${escapeHtml(p.profile_image_url)}" alt="Reported photo"><br>` : ''}
+        ${p.profile_image_url ? `<img src="${safeSrc(p.profile_image_url)}" alt="Reported photo"><br>` : ''}
         ${p.bio ? `<div><b>Bio:</b> ${escapeHtml(p.bio)}</div>` : ''}
         ${p.what_building ? `<div><b>Building:</b> ${escapeHtml(p.what_building)}</div>` : ''}
         ${p.looking_for ? `<div><b>Looking for:</b> ${escapeHtml(p.looking_for)}</div>` : ''}

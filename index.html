@@ -3500,7 +3500,7 @@
           <div style="flex:1;">
             <h3>${escapeHtml(item.title)} <span style="font-weight:400; color:var(--text-secondary); font-size:12px;">· ${formatDate(item.date)}</span></h3>
             ${item.body ? `<p>${escapeHtml(item.body)}</p>` : ''}
-            ${item.evidenceUrl ? `<p><a href="${escapeHtml(item.evidenceUrl)}" target="_blank" rel="noopener">View evidence</a></p>` : ''}
+            ${item.evidenceUrl ? `<p><a href="${safeHref(item.evidenceUrl)}" target="_blank" rel="noopener">View evidence</a></p>` : ''}
           </div>
         </div>
       `).join('');
@@ -4454,10 +4454,23 @@
     return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric' });
   }
 
+  // Turns an address into a safe link target: only http(s) web addresses, never "javascript:" and friends.
+  function safeHref(u) {
+    const s = String(u == null ? '' : u).trim();
+    return /^https?:\/\//i.test(s) ? escapeHtml(s) : '#';
+  }
+
+  // Escapes text for safe use anywhere in the page, including inside quoted attributes
+  // (a name like  x" onmouseover="...  must not be able to add attributes of its own).
   function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str ?? '';
-    return div.innerHTML;
+    return String(str ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  // Image addresses from data: only https web addresses (never javascript: or data:).
+  function safeSrc(u) {
+    const s = String(u == null ? '' : u).trim();
+    return /^https:\/\//i.test(s) ? escapeHtml(s) : '';
   }
 
   // Shimmering placeholder bars shown while a section's data is in
@@ -4530,7 +4543,7 @@
           <span class="assignment-status ${statusClass}">${ASSIGNMENT_STATUS_LABEL[status] || 'Not submitted'}</span>
         </div>
         ${a.brief ? `<p class="assignment-brief">${escapeHtml(a.brief)}</p>` : ''}
-        ${a.template_url ? `<a href="${escapeHtml(a.template_url)}" target="_blank" rel="noopener" class="session-join-link">Template</a>` : ''}
+        ${a.template_url ? `<a href="${safeHref(a.template_url)}" target="_blank" rel="noopener" class="session-join-link">Template</a>` : ''}
         ${feedbackHtml}
         <form class="submission-form" data-assignment-id="${a.id}">
           <textarea class="submission-content" rows="4" placeholder="Write your submission here...">${escapeHtml(a.my_submission_content || '')}</textarea>
@@ -4538,7 +4551,7 @@
             <input type="file" class="submission-file" accept="application/pdf">
             <button type="submit" class="list-item-action filled">${status ? 'Resubmit' : 'Submit'}</button>
           </div>
-          ${a.my_submission_file_url ? `<a href="${escapeHtml(a.my_submission_file_url)}" target="_blank" rel="noopener" class="session-join-link">Your uploaded file</a>` : ''}
+          ${a.my_submission_file_url ? `<a href="${safeHref(a.my_submission_file_url)}" target="_blank" rel="noopener" class="session-join-link">Your uploaded file</a>` : ''}
           <div class="submission-note"></div>
         </form>
       </div>
@@ -4592,7 +4605,7 @@
     const goingNow = s.my_rsvp_status === 'going';
     const isPast = new Date(s.starts_at) < new Date();
     const joinLink = goingNow && s.meeting_link
-      ? `<a href="${escapeHtml(s.meeting_link)}" target="_blank" rel="noopener" class="session-join-link">Join</a>`
+      ? `<a href="${safeHref(s.meeting_link)}" target="_blank" rel="noopener" class="session-join-link">Join</a>`
       : '';
     const weekPrefix = showWeek && s.week_number != null
       ? `<span class="session-week-tag">${s.week_number === 99 ? 'Final' : 'Week ' + String(s.week_number).padStart(2, '0')}</span> `
@@ -4663,7 +4676,7 @@
   let pendingPhotoUrl; // undefined = unchanged, null = removed, string = new
 
   function avatarInner(url, first, last) {
-    return url ? `<img class="av-img" src="${escapeHtml(url)}" alt="" loading="lazy">` : escapeHtml(initials(first, last));
+    return url ? `<img class="av-img" src="${safeSrc(url)}" alt="" loading="lazy">` : escapeHtml(initials(first, last));
   }
   function chipsHtml(options, selected) {
     const set = new Set(selected || []);
@@ -5011,7 +5024,7 @@
     if (b) openProject(b.dataset.openProject);
   });
 
-  function coverInner(url) { return url ? `<img src="${escapeHtml(url)}" alt="" loading="lazy">` : ''; }
+  function coverInner(url) { return url ? `<img src="${safeSrc(url)}" alt="" loading="lazy">` : ''; }
 
   // Cover: crop to 16:9 and shrink to 1200px wide JPEG on the device.
   function shrinkCover(file) {
@@ -5177,7 +5190,7 @@
             <div class="avatar">${avatarInner(m.profile_image_url, m.first_name, m.last_name)}</div>
             <div class="who">${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}<small>${escapeHtml(m.role || 'Teammate')}</small></div></div>`).join('')}
         </div>
-        ${(p.links || []).length ? `<div class="pv-links" style="margin-top:18px;">${p.links.map(l => `<a href="${escapeHtml(l)}" target="_blank" rel="noopener nofollow">${escapeHtml(resourceHost(l) || 'Link')} &rarr;</a>`).join('')}</div>` : ''}
+        ${(p.links || []).length ? `<div class="pv-links" style="margin-top:18px;">${p.links.map(l => `<a href="${safeHref(l)}" target="_blank" rel="noopener nofollow">${escapeHtml(resourceHost(l) || 'Link')} &rarr;</a>`).join('')}</div>` : ''}
         <div class="pv-actions">
           ${p.isOwner ? '<button type="button" class="btn-pill" style="width:auto; padding:11px 22px;" id="pjEditBtn">Edit project</button>' : ''}
           ${!p.isOwner && p.onTeam ? '<button type="button" class="dir-link" id="pjLeaveBtn" style="color:var(--text-secondary);">Leave project</button>' : ''}
@@ -5232,8 +5245,8 @@
         </div>
         ${p.bio ? `<p class="pv-bio">${escapeHtml(p.bio)}</p>` : ''}
         ${(p.linkedin_url || p.website_url) ? `<div class="pv-links">
-          ${p.linkedin_url ? `<a href="${escapeHtml(p.linkedin_url)}" target="_blank" rel="noopener nofollow">LinkedIn &rarr;</a>` : ''}
-          ${p.website_url ? `<a href="${escapeHtml(p.website_url)}" target="_blank" rel="noopener nofollow">Website &rarr;</a>` : ''}</div>` : ''}
+          ${p.linkedin_url ? `<a href="${safeHref(p.linkedin_url)}" target="_blank" rel="noopener nofollow">LinkedIn &rarr;</a>` : ''}
+          ${p.website_url ? `<a href="${safeHref(p.website_url)}" target="_blank" rel="noopener nofollow">Website &rarr;</a>` : ''}</div>` : ''}
         ${looking.length ? `<div class="pv-block"><div class="pv-label">Looking for</div><div class="dir-tags">${tags(looking, ' open')}</div>${p.looking_for ? `<p class="pv-text" style="margin-top:8px;">${escapeHtml(p.looking_for)}</p>` : ''}</div>` : ''}
         ${building ? `<div class="pv-block"><div class="pv-label">Building</div><div class="pv-text">${building}</div></div>` : ''}
         ${(p.interests || []).length ? `<div class="pv-block"><div class="pv-label">Interests</div><div class="dir-tags">${tags(p.interests)}</div></div>` : ''}
@@ -5381,7 +5394,7 @@
         return `
           <div class="dir-card" data-open-profile="${person.id}" tabindex="0" role="button" aria-label="View ${escapeHtml(person.first_name)}'s profile">
             <div class="dir-card-top">
-              <div class="avatar dir-avatar">${person.profile_image_url ? `<img class="av-img" src="${escapeHtml(person.profile_image_url)}" alt="" loading="lazy">` : inits}</div>
+              <div class="avatar dir-avatar">${person.profile_image_url ? `<img class="av-img" src="${safeSrc(person.profile_image_url)}" alt="" loading="lazy">` : inits}</div>
               <div style="min-width:0; flex:1;">
                 <div class="dir-card-name">${escapeHtml(person.first_name)} ${escapeHtml(person.last_name)}</div>
                 <div class="dir-tier${isCohort || person.role === 'club_member' ? ' cohort' : ''}">${escapeHtml(meta)}</div>
@@ -5965,7 +5978,7 @@
     const thumb = youtubeThumbnail(r.file_url);
     const meta = r.description || r.category || '';
     return `
-      <a class="rl-video" href="${escapeHtml(r.file_url)}" target="_blank" rel="noopener">
+      <a class="rl-video" href="${safeHref(r.file_url)}" target="_blank" rel="noopener">
         <div class="rl-video-media${thumb ? '' : ' no-thumb'}">
           ${thumb ? `<img src="${thumb}" alt="" loading="lazy">` : escapeHtml(resourceHost(r.file_url) || 'Video')}
           <span class="rl-play" aria-hidden="true">${PLAY_SVG}</span>
@@ -5980,7 +5993,7 @@
     const desc = r.description || r.category || '';
     const host = resourceHost(r.file_url);
     return `
-      <a class="rl-read" href="${escapeHtml(r.file_url)}" target="_blank" rel="noopener">
+      <a class="rl-read" href="${safeHref(r.file_url)}" target="_blank" rel="noopener">
         <span class="rl-read-type">${escapeHtml(RESOURCE_TYPE_LABELS[r.resource_type] || r.resource_type || 'File')}</span>
         <span>
           <span class="rl-read-title" style="display:block;">${escapeHtml(r.title)}</span>
@@ -6093,7 +6106,7 @@
     let body = '';
     if (feature) {
       const thumb = youtubeThumbnail(feature.file_url);
-      body += `<a class="rc-feature" href="${escapeHtml(feature.file_url)}" target="_blank" rel="noopener">
+      body += `<a class="rc-feature" href="${safeHref(feature.file_url)}" target="_blank" rel="noopener">
         <div class="rl-video-media${thumb ? '' : ' no-thumb'}">${thumb ? `<img src="${thumb.replace('hqdefault', 'sddefault')}" onerror="this.onerror=null;this.src='${thumb}'" alt="" loading="lazy">` : 'Video'}<span class="rl-play" aria-hidden="true">${PLAY_SVG}</span></div>
         <div><div class="rc-feature-k">Start with this</div><div class="rc-feature-t">${escapeHtml(feature.title)}</div>
         ${feature.description ? `<p class="rc-feature-d">${escapeHtml(feature.description)}</p>` : ''}
@@ -6154,7 +6167,7 @@
     const thumb = youtubeThumbnail(r.file_url);
     const eyebrow = r.module_number != null ? `Start here &middot; Module ${pad2(r.module_number)}` : 'Start here';
     return `
-      <a class="rl-hero" href="${escapeHtml(r.file_url)}" target="_blank" rel="noopener">
+      <a class="rl-hero" href="${safeHref(r.file_url)}" target="_blank" rel="noopener">
         <div class="rl-hero-media">${thumb ? `<img src="${thumb.replace('hqdefault', 'sddefault')}" onerror="this.onerror=null;this.src='${thumb}'" alt="">` : ''}</div>
         <div class="rl-hero-body">
           <div class="rl-hero-eyebrow">${eyebrow}</div>
@@ -6288,7 +6301,7 @@
         <p class="inv-desc">${escapeHtml(inv.description)}</p>
         <div class="inv-foot">
           <div class="dir-tags" style="margin-top:0;">${stages}</div>
-          ${inv.url ? `<a class="inv-link" href="${escapeHtml(inv.url)}" target="_blank" rel="noopener">Source &rarr;</a>` : ''}
+          ${inv.url ? `<a class="inv-link" href="${safeHref(inv.url)}" target="_blank" rel="noopener">Source &rarr;</a>` : ''}
         </div>
       </article>
     `;
@@ -6505,7 +6518,7 @@
       if (seq !== gsSeq) return;   // a newer search has started
       const groups = [
         ['People', data.people, p => `<button type="button" class="sr-item" data-sr="person" data-id="${p.id}">
-            <span class="ic">${p.profile_image_url ? `<img src="${escapeHtml(p.profile_image_url)}" alt="">` : escapeHtml(initials(p.first_name, p.last_name))}</span>
+            <span class="ic">${p.profile_image_url ? `<img src="${safeSrc(p.profile_image_url)}" alt="">` : escapeHtml(initials(p.first_name, p.last_name))}</span>
             <span style="min-width:0;"><b>${escapeHtml(p.first_name)} ${escapeHtml(p.last_name || '')}</b>
             <small>${escapeHtml([['cohort_member', 'chapter_admin', 'super_admin'].includes(p.role) ? 'Cohort member' : p.role === 'club_member' ? 'Club member' : 'Community', p.department, p.what_building].filter(Boolean).join(' · '))}</small></span></button>`],
         ['Projects', data.projects, p => `<button type="button" class="sr-item" data-sr="project" data-id="${p.id}">
@@ -6746,7 +6759,7 @@
         ${o.organisation ? `<div style="font-size:15px; color:var(--text-secondary); margin-bottom:6px;">${escapeHtml(o.organisation)}</div>` : ''}
         ${o.description ? `<p class="inv-desc">${escapeHtml(o.description)}</p>` : ''}
         <div class="opp-meta">${oppDeadlineHtml(o)}${o.location ? `<span>${escapeHtml(o.location)}</span>` : ''}</div>
-        ${safeLink ? `<div class="opp-actions"><a href="${escapeHtml(safeLink)}" target="_blank" rel="noopener noreferrer">View details &amp; apply</a></div>` : ''}
+        ${safeLink ? `<div class="opp-actions"><a href="${safeHref(safeLink)}" target="_blank" rel="noopener noreferrer">View details &amp; apply</a></div>` : ''}
       </article>
     `;
   }
