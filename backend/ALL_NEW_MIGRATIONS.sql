@@ -509,3 +509,12 @@ CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (lower(email));
 
 COMMIT;
 
+-- ===== social_v1.sql: "I'm following" ticks for our LinkedIn / Instagram =====
+
+BEGIN;
+
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS follows_linkedin_at TIMESTAMP;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS follows_instagram_at TIMESTAMP;
+
+COMMIT;
+

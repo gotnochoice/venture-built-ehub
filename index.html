@@ -544,6 +544,37 @@
   .cover-auth-card .know-card li b { color: #fff; }
   .cover-auth-card .know-card li span { color: rgba(255,255,255,0.68); }
   .cover-auth-card .know-card a { color: var(--color-bright); }
+
+  /* Follow us (LinkedIn / Instagram): welcome screen + dashboard overlay */
+  .follow-card { margin: 16px 0 14px; padding: 14px; border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--bg-page); }
+  .follow-card:empty { display: none; }
+  .fw-title { font-size: 15px; font-weight: 800; color: var(--text-primary); }
+  .fw-title span { font-weight: 500; font-size: 13px; color: var(--text-secondary); margin-left: 6px; }
+  .fw-sub { font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); margin: 4px 0 10px; }
+  .fw-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border-subtle); flex-wrap: wrap; }
+  .fw-ic { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; }
+  .fw-ic.linkedin { background: #0A66C2; }
+  .fw-ic.instagram { background: linear-gradient(45deg, #F9A825, #E1306C 55%, #833AB4); }
+  .fw-name { flex: 1 1 120px; min-width: 0; font-size: 14.5px; font-weight: 700; color: var(--text-primary); line-height: 1.3; }
+  .fw-name small { display: block; font-weight: 500; font-size: 12.5px; color: var(--text-secondary); }
+  .fw-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .fw-btn, .fw-done { font-family: inherit; font-size: 13.5px; font-weight: 700; border-radius: 999px; padding: 8px 14px; cursor: pointer; text-decoration: none; white-space: nowrap; line-height: 1.2; }
+  .fw-btn { background: var(--color-bright); border: 1px solid var(--color-bright); color: #04140E; }
+  .fw-done { background: transparent; border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+  .fw-done.ready { border-color: var(--color-bright); color: var(--color-forest); background: rgba(62,189,121,0.12); }
+  [data-theme="dark"] .fw-done.ready { color: var(--color-bright-light); }
+  .fw-ok { font-size: 14px; font-weight: 700; color: var(--color-forest); }
+  [data-theme="dark"] .fw-ok { color: var(--color-bright-light); }
+  .fw-undo { background: none; border: none; font-family: inherit; font-size: 12.5px; color: var(--text-secondary); cursor: pointer; text-decoration: underline; padding: 4px; }
+  .fw-note { font-size: 12.5px; color: var(--text-secondary); margin-top: 8px; line-height: 1.45; }
+  .cover-auth-card .follow-card { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.14); }
+  .cover-auth-card .fw-title { color: #fff; }
+  .cover-auth-card .fw-title span, .cover-auth-card .fw-sub, .cover-auth-card .fw-note, .cover-auth-card .fw-name small, .cover-auth-card .fw-undo { color: rgba(255,255,255,0.6); }
+  .cover-auth-card .fw-row { border-top-color: rgba(255,255,255,0.12); }
+  .cover-auth-card .fw-name { color: #fff; }
+  .cover-auth-card .fw-done { border-color: rgba(255,255,255,0.22); color: rgba(255,255,255,0.75); }
+  .cover-auth-card .fw-done.ready { border-color: var(--color-bright); color: #fff; background: rgba(62,189,121,0.22); }
+  .cover-auth-card .fw-ok { color: var(--color-bright); }
   .notice-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-left: 3px solid var(--color-bright); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; }
   .notice-card .nc-label { font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-forest); margin-bottom: 6px; }
   [data-theme="dark"] .notice-card .nc-label { color: var(--color-bright-light); }
@@ -1703,6 +1734,7 @@
               <label for="obBio">A line about you <span style="opacity:0.6; font-weight:500;">(optional)</span></label>
               <input type="text" id="obBio" maxlength="600" placeholder="e.g. 200L Economics student curious about fintech">
             </div>
+            <div class="follow-card" id="obFollow"></div>
             <div class="know-card" id="obKnow"></div>
             <button type="submit" class="btn-pill">Continue</button>
           </form>
@@ -2448,6 +2480,7 @@
         <li><b>Your profile, if you add one:</b> photo, short bio, department and year, skills, interests, links, and what you&rsquo;re building or looking for. All of it is optional.</li>
         <li><b>What you do in the hub:</b> modules you complete, sessions you attend, My Journey entries, assignments you submit, projects you add, problems you&rsquo;re interested in, and applications to Club or Cohort programmes.</li>
         <li><b>What you post:</b> Community room posts, messages to people you&rsquo;re connected with, and connection requests.</li>
+        <li><b>Whether you follow our pages:</b> if you tick &ldquo;I&rsquo;m following&rdquo; for our LinkedIn or Instagram, we note that you did and when. It&rsquo;s optional, we can&rsquo;t check it, and you can untick it any time.</li>
         <li><b>Basic technical information:</b> when you were last active, and the logs our hosting providers keep to run and secure the service.</li>
       </ul>
 
@@ -2597,6 +2630,12 @@
     <div id="notifBody"></div>
   </div>
 </div>
+<div class="pv-overlay hidden" id="followOverlay" aria-hidden="true">
+  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-label="Follow Venture Built">
+    <button type="button" class="pv-close" data-close-overlay="followOverlay" aria-label="Close">&times;</button>
+    <div class="follow-card" id="fwOverlayBody" style="margin:6px 0 0; border:none; background:none; padding:0;"></div>
+  </div>
+</div>
 <div class="pv-overlay hidden" id="includedOverlay" aria-hidden="true">
   <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="includedTitle">
     <button type="button" class="pv-close" data-close-overlay="includedOverlay" aria-label="Close">&times;</button>
@@ -2605,6 +2644,15 @@
 </div>
 <script>
   const API_URL = '/api';
+
+  // OUR PAGES: fill in the two URLs below and the "Follow us" step appears on
+  // the sign-up welcome screen and in the Get started checklist. Leave one
+  // empty and only the other shows; leave both empty and nothing shows.
+  // Only https links on linkedin.com / instagram.com are accepted.
+  const SOCIAL_LINKS = {
+    linkedin: '',    // e.g. 'https://www.linkedin.com/company/your-page'
+    instagram: '',   // e.g. 'https://www.instagram.com/your_handle'
+  };
   let currentUser = null;
 
   function showError(elId, message) {
@@ -2727,6 +2775,8 @@
   }
   function renderOnboardingChips() {
     renderKnowCard('obKnow', currentUser && currentUser.role);
+    loadFollowLocal();
+    renderFollowBlocks();
     document.getElementById('obInterests').innerHTML = chipsHtml(PROFILE_INTERESTS.slice(0, 12), []);
     document.getElementById('obLooking').innerHTML = chipsHtml(['Learning how to build a startup', 'Just exploring', 'Looking for a co-builder', 'Looking to join a project', 'Open to networking', 'Looking for a mentor'], []);
   }
@@ -4944,6 +4994,66 @@
     if (nav && !nav.classList.contains('hidden')) nav.click();
     if (then) setTimeout(then, 450);
   }
+  // FOLLOW US: ask new members to follow our LinkedIn and Instagram, then tick
+  // "I'm following". Neither site tells us who follows, so this is self-reported
+  // (and optional). Saved on the profile, with a browser copy as a fallback.
+  const SOCIAL_META = {
+    linkedin: { name: 'LinkedIn', host: 'linkedin.com', stateKey: 'followsLinkedin', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9.75h4V21H3zM9.75 9.75h3.83v1.54h.05c.53-1 1.84-2.06 3.79-2.06 4.05 0 4.8 2.67 4.8 6.13V21h-4v-4.9c0-1.17-.02-2.67-1.63-2.67-1.63 0-1.88 1.27-1.88 2.59V21h-4z"/></svg>' },
+    instagram: { name: 'Instagram', host: 'instagram.com', stateKey: 'followsInstagram', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>' },
+  };
+  function socialUrl(kind) {
+    const raw = SOCIAL_LINKS[kind];
+    if (!raw) return null;
+    try {
+      const u = new URL(raw);
+      const host = u.hostname.replace(/^www\./, '');
+      return u.protocol === 'https:' && (host === SOCIAL_META[kind].host || host.endsWith('.' + SOCIAL_META[kind].host)) ? u.href : null;
+    } catch (e) { return null; }
+  }
+  const socialKinds = () => Object.keys(SOCIAL_META).filter(k => socialUrl(k));
+  const followLocalKey = () => `vb_follow_${(currentUser && (currentUser.id || currentUser.email)) || 'x'}`;
+  let followState = { linkedin: false, instagram: false };
+  const followOpened = { linkedin: false, instagram: false };
+  function loadFollowLocal() {
+    try { const v = JSON.parse(localStorage.getItem(followLocalKey()) || '{}'); followState = { linkedin: !!v.linkedin, instagram: !!v.instagram }; } catch (e) {}
+  }
+  async function setFollow(kind, on) {
+    followState[kind] = on;
+    try { localStorage.setItem(followLocalKey(), JSON.stringify(followState)); } catch (e) {}
+    try { await apiFetch('/v1/profile', { method: 'PATCH', body: JSON.stringify({ [SOCIAL_META[kind].stateKey]: on }) }); } catch (e) { /* kept in the browser; the profile copy catches up next time */ }
+  }
+  function followBlockHtml() {
+    const kinds = socialKinds();
+    if (!kinds.length) return '';
+    return `
+      <div class="fw-title">Follow us <span>optional</span></div>
+      <div class="fw-sub">We share opportunities, student stories and programme news there. Follow, then tap &ldquo;I&rsquo;m following&rdquo;.</div>
+      ${kinds.map(k => {
+        const m = SOCIAL_META[k];
+        return `<div class="fw-row" data-fw-row="${k}">
+          <span class="fw-ic ${k}" aria-hidden="true">${m.icon}</span>
+          <div class="fw-name">${m.name}<small>Venture Built</small></div>
+          <div class="fw-actions">${followState[k]
+            ? `<span class="fw-ok">&#10003; Following</span><button type="button" class="fw-undo" data-fw-undo="${k}">Undo</button>`
+            : `<a class="fw-btn" href="${escapeHtml(socialUrl(k))}" target="_blank" rel="noopener noreferrer" data-fw-open="${k}">Follow on ${m.name} &#8599;</a>
+               <button type="button" class="fw-done${followOpened[k] ? ' ready' : ''}" data-fw-done="${k}">I&rsquo;m following</button>`}
+          </div></div>`;
+      }).join('')}
+      <div class="fw-note">We can&rsquo;t see who follows, so we trust you. Skip this any time.</div>`;
+  }
+  function renderFollowBlocks() {
+    ['obFollow', 'fwOverlayBody'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = followBlockHtml(); });
+  }
+  document.addEventListener('click', async (e) => {
+    const open = e.target.closest('[data-fw-open]');
+    if (open) { followOpened[open.dataset.fwOpen] = true; setTimeout(renderFollowBlocks, 300); return; } // link opens in a new tab
+    const done = e.target.closest('[data-fw-done]');
+    if (done) { await setFollow(done.dataset.fwDone, true); renderFollowBlocks(); if (typeof loadGetStarted === 'function' && document.getElementById('getStarted')) loadGetStarted(); return; }
+    const undo = e.target.closest('[data-fw-undo]');
+    if (undo) { await setFollow(undo.dataset.fwUndo, false); renderFollowBlocks(); if (typeof loadGetStarted === 'function' && document.getElementById('getStarted')) loadGetStarted(); }
+  });
+  function openFollowOverlay() { loadFollowLocal(); renderFollowBlocks(); openOverlay('followOverlay'); }
+
   function openProfileEditorSoon() {
     goSection('directory', () => {
       fillProfileForm(myProfile); setDirProfileOpen(true);
@@ -4972,6 +5082,14 @@
       { done: d.journey > 0, t: 'Log something in My Journey', s: 'Anything you learned or did', go: () => goSection('journey') },
       { done: d.projects > 0, t: 'Add a project', s: 'Optional. Ideas count too', go: () => goSection('directory', () => openProjectEditor(null)) },
     ];
+    // Follow our pages (only when the links are set). Server tick or the browser copy counts.
+    loadFollowLocal();
+    const fwKinds = socialKinds();
+    if (fwKinds.length) {
+      const serverFollows = { linkedin: !!d.followsLinkedin, instagram: !!d.followsInstagram };
+      fwKinds.forEach(k => { if (serverFollows[k]) followState[k] = true; });
+      items.push({ done: fwKinds.every(k => followState[k]), t: `Follow us on ${fwKinds.map(k => SOCIAL_META[k].name).join(' and ')}`, s: 'Optional. Opportunities and news', go: openFollowOverlay });
+    }
     const doneCount = items.filter(i => i.done).length;
     if (doneCount === items.length) { el.innerHTML = ''; return; }
     el.innerHTML = `
@@ -5325,7 +5443,7 @@
   document.getElementById('profileOverlay').addEventListener('click', (e) => { if (e.target.id === 'profileOverlay') closeProfile(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    for (const id of ['forgotOverlay', 'privacyNoticeOverlay', 'privacyOverlay', 'searchOverlay', 'problemOverlay', 'notifOverlay', 'includedOverlay', 'guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
+    for (const id of ['followOverlay', 'forgotOverlay', 'privacyNoticeOverlay', 'privacyOverlay', 'searchOverlay', 'problemOverlay', 'notifOverlay', 'includedOverlay', 'guidelinesOverlay', 'reportOverlay', 'projectEditOverlay', 'projectOverlay']) {
       if (!document.getElementById(id).classList.contains('hidden')) { closeOverlay(id); return; }
     }
     if (!document.getElementById('profileOverlay').classList.contains('hidden')) closeProfile();
