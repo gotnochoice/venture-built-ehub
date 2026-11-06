@@ -631,6 +631,8 @@
   .opp-fit { background: var(--bg-subtle, rgba(0,0,0,.04)); border-radius: 10px; padding: 9px 12px; font-size: 14.5px; line-height: 1.45; margin: 2px 0 10px; color: var(--text-primary); }
   .opp-fit b { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 2px; }
   .opp-line { margin: 0 0 8px; }
+  .opp-row { display: grid; grid-template-columns: 1fr; gap: 2px; padding: 10px 0; border-top: 1px solid var(--border-subtle); font-size: 15px; line-height: 1.45; color: var(--text-primary); }
+  .opp-row-label { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); padding-top: 2px; }
   .opp-section { margin-bottom: 34px; }
   .opp-section-title { font-size: 21px; font-weight: 700; margin: 0 0 4px; color: var(--text-primary); }
   .opp-section-sub { font-size: 14.5px; color: var(--text-secondary); margin-bottom: 14px; }
@@ -6889,12 +6891,15 @@
     grant: 'Grant or programme', event: 'Event', workshop: 'Workshop', mentorship: 'Mentorship',
     collaboration: 'Looking for collaborators', credits: 'Cloud & hosting credits', perk: 'AI & software perks', other: 'Other',
   };
-  // Sections shown on the board when no filter is picked, in this order.
+  // Sections shown on the board when no filter is picked, in this order. Startup programmes
+  // carry a "Stage:" line (start | build | partner) so they group by who can apply.
+  const oppStage = (o) => { const m = /^stage:\s*(\w+)/im.exec(o.description || ''); return m ? m[1].toLowerCase() : ''; };
   const OPP_SECTIONS = [
-    { title: 'Funding & competitions', sub: 'Money, prizes and pitch stages.', kinds: ['competition', 'grant', 'fellowship', 'hackathon'] },
-    { title: 'Cloud & hosting credits', sub: 'Free credits to build and host your product.', kinds: ['credits'] },
-    { title: 'AI & software perks', sub: 'Free tools and AI for early founders.', kinds: ['perk'] },
-    { title: 'Jobs, learning & community', sub: 'Internships, mentors, events and people to build with.', kinds: ['internship', 'mentorship', 'workshop', 'event', 'collaboration', 'other'] },
+    { title: 'Funding & competitions', sub: 'Money, prizes and pitch stages.', test: o => !oppStage(o) && ['competition', 'grant', 'fellowship', 'hackathon'].includes(o.kind) },
+    { title: 'Start now', sub: 'No company or funding needed. Make an account and apply.', test: o => oppStage(o) === 'start' },
+    { title: 'When you have a first product or website', sub: 'Free credits and tools once you have something to show.', test: o => oppStage(o) === 'build' },
+    { title: 'Needs a partner, investor or company', sub: 'Good to know about. Ask the Venture Built team if you think you qualify.', test: o => oppStage(o) === 'partner' },
+    { title: 'Jobs, learning & community', sub: 'Internships, mentors, events and people to build with.', test: o => !oppStage(o) && ['internship', 'mentorship', 'workshop', 'event', 'collaboration', 'other', 'credits', 'perk'].includes(o.kind) },
   ];
   let allOpps = [];
   let oppKindFilter = '';
@@ -6937,14 +6942,20 @@
     return `<span class="opp-deadline">Apply by ${label}</span>`;
   }
 
-  // Description lines become short paragraphs; a leading "Fit for you:" line becomes a badge.
+  // Description lines like "You get: ..." become labelled rows; "Fit for you:" becomes a badge;
+  // "Stage:" is only used for grouping. Any other line is a plain paragraph.
+  const OPP_LABELS = ['you get', 'who can apply', 'you need', 'cost', 'heads up'];
   function oppDescHtml(text) {
     if (!text) return '';
-    const lines = String(text).split('\n').map(l => l.trim()).filter(Boolean);
+    const lines = String(text).split('\n').map(l => l.trim()).filter(Boolean).filter(l => !/^stage:/i.test(l));
     let fit = '';
     if (/^fit for you:/i.test(lines[0] || '')) fit = lines.shift().replace(/^fit for you:\s*/i, '');
-    return (fit ? `<div class="opp-fit"><b>Fit for you</b> ${escapeHtml(fit)}</div>` : '')
-      + lines.map(l => `<p class="inv-desc opp-line">${escapeHtml(l)}</p>`).join('');
+    const rows = lines.map(l => {
+      const m = /^([A-Za-z ]+):\s*(.*)$/.exec(l);
+      if (m && OPP_LABELS.includes(m[1].toLowerCase())) return `<div class="opp-row"><span class="opp-row-label">${escapeHtml(m[1])}</span><span>${escapeHtml(m[2])}</span></div>`;
+      return `<p class="inv-desc opp-line">${escapeHtml(l)}</p>`;
+    }).join('');
+    return (fit ? `<div class="opp-fit"><b>Fit for you</b> ${escapeHtml(fit)}</div>` : '') + rows;
   }
 
   function oppCardHtml(o) {
@@ -6972,7 +6983,7 @@
     }
     if (oppKindFilter) { grid.innerHTML = `<div class="inv-grid">${list.map(oppCardHtml).join('')}</div>`; return; }
     grid.innerHTML = OPP_SECTIONS.map(sec => {
-      const items = list.filter(o => sec.kinds.includes(o.kind));
+      const items = list.filter(sec.test);
       if (!items.length) return '';
       return `<section class="opp-section"><h2 class="opp-section-title">${escapeHtml(sec.title)}</h2><div class="opp-section-sub">${escapeHtml(sec.sub)}</div><div class="inv-grid">${items.map(oppCardHtml).join('')}</div></section>`;
     }).join('');
