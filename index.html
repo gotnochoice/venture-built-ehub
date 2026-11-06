@@ -1723,22 +1723,22 @@
       <div class="cover-auth-wrap cover-anim" style="animation-delay:0.3s">
         <div class="cover-auth-card">
           <h1>Welcome to Venture Built</h1>
-          <p>You don&rsquo;t need a startup, skills or a project to belong here. Tell us a little so the right people can find you, or skip and explore.</p>
-          <div id="onboardError" class="auth-error hidden"></div>
-          <form id="onboardForm">
-            <div class="ob-label">What are you interested in? <span>pick any</span></div>
+          <p>Three quick questions so the right people can find you, then you&rsquo;re in. You don&rsquo;t need a startup, skills or a project to belong here.</p>
+          <div id="onboardError" class="auth-error hidden" role="alert"></div>
+          <form id="onboardForm" novalidate>
+            <div class="ob-label">1. What are you interested in? <span>pick at least one</span></div>
             <div class="pf-chips ob-chips" id="obInterests"></div>
-            <div class="ob-label">What are you here for? <span>pick any</span></div>
+            <div class="ob-label">2. What are you here for? <span>pick at least one</span></div>
             <div class="pf-chips ob-chips" id="obLooking"></div>
             <div class="form-group" style="margin-top:16px;">
-              <label for="obBio">A line about you <span style="opacity:0.6; font-weight:500;">(optional)</span></label>
-              <input type="text" id="obBio" maxlength="600" placeholder="e.g. 200L Economics student curious about fintech">
+              <label for="obBio">3. A line about you <span style="opacity:0.6; font-weight:500;">(required)</span></label>
+              <input type="text" id="obBio" maxlength="600" required aria-required="true" placeholder="e.g. 200L Economics student curious about fintech">
             </div>
             <div class="follow-card" id="obFollow"></div>
             <div class="know-card" id="obKnow"></div>
             <button type="submit" class="btn-pill">Continue</button>
           </form>
-          <p class="auth-switch"><a href="#" id="skipOnboarding">Skip for now</a> &middot; you can do all of this later</p>
+          <p class="auth-switch"><a href="#" id="onboardLogout">Not you? Log out</a></p>
         </div>
       </div>
     </div>
@@ -2693,7 +2693,7 @@
         currentUser = data.user;
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
-        showPortal();
+        enterHub();
       } else {
         showError('loginError', data.error || 'Login failed');
       }
@@ -2789,23 +2789,57 @@
     // Map the friendlier "here for" options onto the profile's looking-for list.
     const lookingMap = { 'Learning how to build a startup': 'Just exploring', 'Looking to join a project': 'Looking to join an existing project' };
     const lookingForOptions = [...new Set(looking.map(x => lookingMap[x] || x))];
+    // The three questions are compulsory (the server checks them again).
+    const missing = [];
+    if (!interests.length) missing.push('pick at least one interest');
+    if (!lookingForOptions.length) missing.push('say what you\'re here for');
+    if (bio.length < 5) missing.push('add a short line about you');
+    if (missing.length) {
+      showError('onboardError', `Almost there: please ${missing.join(', ')}.`);
+      document.getElementById('onboardError').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const submitBtn = document.querySelector('#onboardForm button[type="submit"]');
+    submitBtn.disabled = true;
     try {
-      const body = {};
-      if (interests.length) body.interests = interests;
-      if (lookingForOptions.length) body.lookingForOptions = lookingForOptions;
-      if (bio) body.bio = bio;
-      if (Object.keys(body).length) await apiFetch('/v1/profile', { method: 'PATCH', body: JSON.stringify(body) });
+      await apiFetch('/v1/profile', { method: 'PATCH', body: JSON.stringify({ interests, lookingForOptions, bio, onboardingDone: true }) });
       document.getElementById('onboardingScreen').classList.add('hidden');
       showPortal();
     } catch (error) {
-      showError('onboardError', error.message || 'Could not save that. You can skip and add it later.');
+      showError('onboardError', error.message || 'Could not save that. Please try again.');
+      document.getElementById('onboardError').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } finally {
+      submitBtn.disabled = false;
     }
   });
-  document.getElementById('skipOnboarding').addEventListener('click', (e) => {
+  document.getElementById('onboardLogout').addEventListener('click', (e) => {
     e.preventDefault();
-    document.getElementById('onboardingScreen').classList.add('hidden');
-    showPortal();
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    location.reload();
   });
+
+  // The welcome questions can't be skipped: whenever someone signs in or
+  // refreshes, check whether they've finished them (profiles.onboarded_at) and
+  // send them back to the questions if not. Until backend/onboarding_v1.sql
+  // runs there's nothing to check, so only new sign-ups see them.
+  function showOnboarding() {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('portalScreen').classList.add('hidden');
+    renderOnboardingChips();
+    document.getElementById('onboardingScreen').classList.remove('hidden');
+  }
+  async function enterHub() {
+    document.getElementById('loginScreen').classList.add('hidden'); // no flash of the sign-in form while we check
+    let needsOnboarding = false;
+    try {
+      const { data } = await apiFetch('/v1/profile');
+      needsOnboarding = !!data && Object.prototype.hasOwnProperty.call(data, 'onboarded_at') && !data.onboarded_at;
+    } catch (e) {
+      needsOnboarding = false; // can't check right now: don't lock anyone out
+    }
+    if (needsOnboarding) showOnboarding(); else showPortal();
+  }
 
   function initials(first, last) {
     return ((first?.[0] || '') + (last?.[0] || '')).toUpperCase() || '?';
@@ -5039,7 +5073,7 @@
                <button type="button" class="fw-done${followOpened[k] ? ' ready' : ''}" data-fw-done="${k}">I&rsquo;m following</button>`}
           </div></div>`;
       }).join('')}
-      <div class="fw-note">We can&rsquo;t see who follows, so we trust you. Skip this any time.</div>`;
+      <div class="fw-note">We can&rsquo;t see who follows, so we trust you. Following is optional.</div>`;
   }
   function renderFollowBlocks() {
     ['obFollow', 'fwOverlayBody'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = followBlockHtml(); });
@@ -7110,7 +7144,7 @@
     const user = localStorage.getItem('user');
     if (user) {
       currentUser = JSON.parse(user);
-      showPortal();
+      enterHub();
     } else {
       try {
         if (sessionStorage.getItem('vb_session_ended')) {

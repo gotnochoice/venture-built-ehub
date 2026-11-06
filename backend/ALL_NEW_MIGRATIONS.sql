@@ -518,3 +518,11 @@ ALTER TABLE profiles ADD COLUMN IF NOT EXISTS follows_instagram_at TIMESTAMP;
 
 COMMIT;
 
+-- ===== onboarding_v1.sql: the welcome questions are compulsory =====
+
+BEGIN;
+
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS onboarded_at TIMESTAMP;
+
+COMMIT;
+
