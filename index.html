@@ -633,6 +633,17 @@
   .opp-line { margin: 0 0 8px; }
   .opp-row { display: grid; grid-template-columns: 1fr; gap: 2px; padding: 10px 0; border-top: 1px solid var(--border-subtle); font-size: 15px; line-height: 1.45; color: var(--text-primary); }
   .opp-row-label { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); padding-top: 2px; }
+  .ind-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 24px 26px; }
+  .ind-title { font-size: 24px; font-weight: 700; margin: 0 0 8px; color: var(--text-primary); }
+  .ind-why { font-size: 16.5px; line-height: 1.55; color: var(--text-primary); margin: 0 0 18px; max-width: 70ch; }
+  .ind-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 8px; }
+  .ind-h { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); margin: 20px 0 8px; }
+  .ind-cols .ind-h { margin-top: 0; }
+  .ind-list { margin: 0; padding-left: 20px; font-size: 15.5px; line-height: 1.5; color: var(--text-primary); }
+  .ind-list li { margin-bottom: 6px; }
+  .ind-funders { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ind-funder { background: var(--bg-subtle, rgba(0,0,0,.05)); border-radius: 999px; padding: 6px 14px; font-size: 14.5px; font-weight: 600; color: var(--text-primary); }
+  .ind-note { font-size: 13.5px; color: var(--text-secondary); margin: 12px 0 0; }
   .opp-section { margin-bottom: 34px; }
   .opp-section-title { font-size: 21px; font-weight: 700; margin: 0 0 4px; color: var(--text-primary); }
   .opp-section-sub { font-size: 14.5px; color: var(--text-secondary); margin-bottom: 14px; }
@@ -1468,6 +1479,9 @@
     .rl-tabs { justify-content: center; gap: 22px; flex-wrap: wrap; }
     .rl-tab { font-size: 15px; padding: 10px 0; }
     .opp-chips { justify-content: center; }
+    .ind-card { padding: 18px 16px; }
+    .ind-cols { grid-template-columns: 1fr; gap: 6px; }
+    .ind-cols .ind-h { margin-top: 14px; }
     .opp-chip { font-size: 13.5px; padding: 6px 12px; }
     .rl-empty { font-size: 15px; text-align: center; padding: 28px 8px; }
 
@@ -1991,6 +2005,7 @@
           <div class="rl-toolbar">
             <div class="rl-tabs" role="tablist">
               <button class="rl-tab active" data-learn-view="modules" role="tab">Modules</button>
+              <button class="rl-tab" data-learn-view="industries" role="tab">By industry</button>
               <button class="rl-tab" data-learn-view="tests" role="tab">Founder Tests<span class="count" data-learn-count="tests"></span></button>
             </div>
           </div>
@@ -5786,6 +5801,105 @@
       </div>
     `;
   }
+
+  // BY INDUSTRY - curated starting points for building in one sector. Editorial content kept
+  // in code (like the Founder Tests); every link was found through search, so we tell members
+  // to check dates and figures. Reviewed 6 Nov 2026.
+  const INDUSTRIES = [
+    { id: 'agritech', name: 'Agritech',
+      why: 'Farming employs a huge share of Nigerians, but agritech gets only a small slice of African venture money (about 4%, per a 2026 MEST Africa report). That gap is the opening.',
+      hard: ['Seasons, not sprints: a harvest cycle can take months, so a software timeline breaks.', 'Copying tools built for big mechanised farms. Smallholders have patchy data, power and roads.', 'Investors may need more patience than in fintech.'],
+      ideas: ['Getting produce from farm to buyer with less waste', 'Cheap credit or inputs for smallholders, repaid at harvest', 'Price and weather information on a basic phone', 'Cold storage and drying close to the farm'],
+      learn: [
+        { title: 'MEST Africa AgriTech Report (2026)', note: 'West African agritech: 40+ startups and where the money goes.', url: 'https://www.global-agriculture.com/farming-agriculture/mest-africa-releases-agritech-report-highlighting-innovations-and-investment-opportunities-transforming-west-african-agriculture/', type: 'guide' },
+        { title: 'Why Nigeria’s agritech sector is not gaining traction', note: 'A report on why many agritech startups struggle, and what to do differently.', url: 'https://orientalnewsng.com/why-nigerias-agritech-sector-is-not-gaining-traction-report/', type: 'article' },
+        { title: 'Agritech startups aim to lift Nigerian smallholder farmers out of poverty', note: 'How startups work with small farmers on the ground.', url: 'https://www.devex.com/news/agritech-startups-aim-to-lift-nigerian-smallholder-farmers-out-of-poverty-92646', type: 'article' },
+        { title: 'Releaf and the VC question', note: 'A founder on raising money for an agriculture business in Africa.', url: 'https://techpoint.africa/feature/releaf-ikenna-nzewi-venture-capital/', type: 'article' },
+        { title: 'Comfort Onyaga on deploying technology in agriculture', note: 'A founder interview on what works with farmers.', url: 'https://techbuild.africa/how-deploy-technology-agriculture-comfort-onyaga/', type: 'article' },
+        { title: 'Riches Attai, Winich Farms (podcast)', note: 'Early failures and building trust in a fragmented market.', url: 'https://rss.com/podcasts/diary-of-an-african-entrepreneur/2075935', type: 'article' },
+      ],
+      funders: ['Novastar Ventures', 'Beyond Capital Ventures'] },
+    { id: 'fintech', name: 'Fintech',
+      why: 'Nigeria has 430+ fintech companies and the central bank published its first fintech report in February 2026. Rules are getting clearer, but you still need the right licence for what your product does.',
+      hard: ['Licences depend on what your product does, not what you call it.', 'Trust: people hand over money only to brands they believe in.', 'Funding has been tighter, and many big players already exist.'],
+      ideas: ['Payments and savings for small traders', 'Tools that help freelancers get paid across borders', 'Credit for people with no bank history', 'Simple bookkeeping and invoicing for market sellers'],
+      learn: [
+        { title: 'CBN fintech regulations: a founder’s guide', note: 'Which licence fits which product.', url: 'https://techpoint.africa/guide/cbn-fintech-regulations/', type: 'guide' },
+        { title: 'The 2026 CBN Fintech Report explained', note: 'What the regulator’s first fintech report means for startups.', url: 'https://www.afriwise.com/blog/the-2026-cbn-fintech-report-defining-the-future-of-fintech-in-nigeria', type: 'article' },
+        { title: 'How the CBN plans to make regulation work for fintechs', note: 'The test-then-codify approach and the sandbox.', url: 'https://techcabal.com/2026/02/26/the-cbn-has-a-plan-to-make-regulation-work-for-fintechs-here-is-what-it-looks-like/', type: 'article' },
+        { title: 'Client alert: the CBN fintech report', note: 'A law firm’s view of the risks and gaps.', url: 'https://www.templars-law.com/knowledge-centre/client-alert-cbn-fintech-report-shaping-the-future-of-fintech-in-nigeria/', type: 'article' },
+        { title: '10 things Nigerian fintechs want from the CBN', note: 'What founders say is blocking them.', url: 'https://nairametrics.com/2026/02/04/10-things-nigerian-fintechs-want-from-cbn-to-be-successful', type: 'article' },
+      ],
+      funders: ['GreenHouse Capital', 'Accion Ventures', 'Consonance Investment Managers'] },
+    { id: 'healthtech', name: 'Healthtech',
+      why: 'Nigeria has about 128 active healthtech startups that have raised over $271M, per TechCabal’s 2026 report. Access, cost and supply of medicines and care are still big problems.',
+      hard: ['No single digital-health law. Several rules apply at once.', 'Patient data is sensitive, so the Nigeria Data Protection Act 2023 matters from day one.', 'Selling medicines or devices is treated differently from software (NAFDAC covers products).'],
+      ideas: ['Booking and reminders for clinics', 'Getting medicines to patients and pharmacies reliably', 'Low-cost tests and follow-up for chronic illness', 'Health records that patients control'],
+      learn: [
+        { title: 'State of Healthtech in Nigeria (2026)', note: 'Startups, funding, business models and gaps. Built with CHAI and Digital Health Nigeria.', url: 'https://insights.techcabal.com/report/state-of-healthtech-in-nigeria-2026/', type: 'guide' },
+        { title: 'Healthtech regulation: what founders need to know', note: 'A plain overview of the rules.', url: 'https://www.techinafrica.com/blog/healthtech-regulation-2025-founders-need-know/', type: 'article' },
+        { title: 'Legal considerations for a digital health startup in Nigeria', note: 'A law firm’s checklist. Talk to a lawyer before you launch.', url: 'https://www.mondaq.com/nigeria/healthcare/1701584/legal-considerations-for-a-digital-health-service-startup-in-nigeria', type: 'article' },
+        { title: 'Health technology in Nigeria: what are startups working on?', note: 'A research article mapping what founders are building.', url: 'https://pubs.lib.umn.edu/index.php/innovations/article/view/5896', type: 'article' },
+      ],
+      funders: ['Novastar Ventures', 'Beyond Capital Ventures', 'Alitheia IDF'] },
+    { id: 'edtech', name: 'Edtech',
+      why: 'Nigeria has a young population hungry for skills and jobs. Products that lead to work, and that run on cheap phones and little data, have the best chance.',
+      hard: ['Parents and schools pay slowly.', 'Low data and few devices: design for the phone people actually have.', 'Keeping learners coming back after the first week.'],
+      ideas: ['Job-linked skills courses with real placements', 'Learning that works offline or on low data', 'Tutoring and exam practice that parents trust', 'Tools for teachers, not just students'],
+      learn: [
+        { title: 'Africa’s most overlooked investment sectors: education', note: 'Why education gets little funding and where the gaps are.', url: 'https://medium.com/@ijeomaejimadu/africas-most-overlooked-sectors-education-bb15fa3f5b64', type: 'article' },
+        { title: 'Nigerian edtech CEOs who raised $100K+', note: 'Who has raised money, and how.', url: 'https://nairametrics.com/2024/05/12/meet-nigerian-ceos-of-edtech-startups-who-have-raised-100k-in-funding-rounds/', type: 'article' },
+        { title: 'EduTech Global on expanding access to quality education', note: 'A founder on low-data, low-cost products.', url: 'https://guardian.ng/technology/edutech-global-committed-to-expanding-access-to-quality-education-ceo-co-founder-onyekachi-ginger-eke/', type: 'article' },
+        { title: 'CcHUB EdTech Fellowship: first cohort', note: 'What a fellowship for edtech startups looks like.', url: 'https://thecondia.com/wp-content/cchub-edtech-fellowship-program-inaugural-cohort/', type: 'article' },
+        { title: 'Mastercard EdTech Fellowship picks 12 Nigerian startups', note: 'Programmes to watch for and apply to.', url: 'https://dabafinance.com/en/news/mastercard-edtech-fellowship-picks-12-nigerian-startups-in-new-edition', type: 'article' },
+      ],
+      funders: ['Novastar Ventures', 'Consonance Investment Managers'] },
+    { id: 'climate', name: 'Climate & energy',
+      why: 'African climate-tech startups raised about $3B from 2019 to 2024, and roughly 73% went to energy. Pay-as-you-go solar is the model that has scaled most.',
+      hard: ['Hardware is expensive and slow to build and ship.', 'You often finance the customer, so cash is tied up.', 'Few big exits so far, so investors are careful.'],
+      ideas: ['Solar and batteries for shops and small businesses', 'Pay-as-you-go energy for homes', 'Clean cooking', 'Cold chains powered by solar'],
+      learn: [
+        { title: 'African startups rise to the climate challenge', note: 'Where the money is going and who is building.', url: 'https://dabafinance.com/en/learn/blogs/african-startups-rise-to-the-climate-challenge', type: 'article' },
+        { title: 'Africa’s 50 most funded climate-tech startups (part 1)', note: 'A list to learn from. Read the other parts too.', url: 'https://climateos.beehiiv.com/p/issue-11-africa-s-50-most-funded-climate-tech-startups-part-1-1-10', type: 'article' },
+        { title: 'Startups championing the solar boom in Nigeria', note: 'Nigerian solar founders and models.', url: 'https://nairametrics.com/2025/02/22/the-startups-championing-solar-energy-boom-in-nigeria', type: 'article' },
+        { title: '7 biggest climate-tech companies in Africa', note: 'The leaders, in plain terms.', url: 'https://shore.africa/2025/02/11/7-biggest-climatetech-companies-in-africa/', type: 'article' },
+      ],
+      funders: ['Catalyst Fund', 'Kenya Climate Ventures'] },
+    { id: 'logistics', name: 'Logistics & e-commerce',
+      why: 'Thousands of small sellers on Instagram and WhatsApp need reliable delivery. Big players are moving in (Jumia Delivery expanded to Nigeria in 2025), so a clear niche matters.',
+      hard: ['Rider safety, trust and theft.', 'High running costs and poor roads.', 'Big, well-funded competitors.'],
+      ideas: ['Delivery for social-media sellers', 'Cold-chain or fragile goods', 'Returns and payment on delivery', 'Shared delivery inside a campus or estate'],
+      learn: [
+        { title: 'Nigeria’s last-mile logistics for e-commerce', note: 'A long read on what makes delivery hard here.', url: 'https://restofworld.org/2023/nigera-last-mile-logistics-ecommerce/', type: 'article' },
+        { title: 'Best logistics startups: GIG, Gokada, Kwik, Sendbox', note: 'A quick map of the main players.', url: 'https://thecondia.com/best-logistics-giggo-gokada-kwik-sendbox/', type: 'article' },
+        { title: 'Top Nigerian logistics startups', note: 'Who is innovating and how.', url: 'https://www.zawya.com/en/economy/africa/top-5-nigerian-tech-startups-innovating-the-logistics-sector-in-q2-yxc998th', type: 'article' },
+      ],
+      funders: [] },
+  ];
+  let learnIndustry = 'agritech';
+
+  function renderIndustries() {
+    const el = document.getElementById('learnModules');
+    const ind = INDUSTRIES.find(i => i.id === learnIndustry) || INDUSTRIES[0];
+    const list = items => `<ul class="ind-list">${items.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`;
+    el.innerHTML = `
+      <p class="rl-tests-intro">Pick the industry you are building in. Each page gives you the lay of the land, the hard parts, ideas to explore, and where to read more.</p>
+      <div class="opp-chips" id="indChips">${INDUSTRIES.map(i => `<button type="button" class="opp-chip${i.id === ind.id ? ' active' : ''}" data-industry="${i.id}">${escapeHtml(i.name)}</button>`).join('')}</div>
+      <section class="ind-card">
+        <h2 class="ind-title">${escapeHtml(ind.name)}</h2>
+        <p class="ind-why">${escapeHtml(ind.why)}</p>
+        <div class="ind-cols">
+          <div><h3 class="ind-h">What trips founders</h3>${list(ind.hard)}</div>
+          <div><h3 class="ind-h">Ideas to explore</h3>${list(ind.ideas)}</div>
+        </div>
+        <h3 class="ind-h">Read and listen</h3>
+        <div class="rl-reads">${ind.learn.map(r => readRowHtml({ title: r.title, description: r.note, file_url: r.url, resource_type: r.type })).join('')}</div>
+        ${ind.funders.length ? `<h3 class="ind-h">Funders who back this</h3><div class="ind-funders">${ind.funders.map(f => `<span class="ind-funder">${escapeHtml(f)}</span>`).join('')}</div><p class="ind-note">Find them in the Investor Network.</p>` : ''}
+        <p class="ind-note">Links were collected from public sources on 6 Nov 2026. Check dates and figures yourself before you rely on them.</p>
+      </section>`;
+    el.querySelectorAll('[data-industry]').forEach(b => b.addEventListener('click', () => { learnIndustry = b.dataset.industry; renderIndustries(); }));
+  }
+
   let learnView = 'modules';
   async function loadLearn() {
     const el = document.getElementById('learnModules');
@@ -5796,6 +5910,7 @@
       el.innerHTML = founderTestsHtml('');
       return;
     }
+    if (learnView === 'industries') { renderIndustries(); return; }
     el.innerHTML = skeletonHTML();
     try {
       const { data: modules } = await apiFetch('/v1/learn');
@@ -5820,6 +5935,7 @@
   function renderLearn(modules) {
     const el = document.getElementById('learnModules');
     if (learnView === 'tests') { el.innerHTML = founderTestsHtml(''); return; }
+    if (learnView === 'industries') { renderIndustries(); return; }
     {
       if (modules.length === 0) {
         el.innerHTML = '<div class="surface" style="padding: var(--spacing-xl); text-align:center; color: var(--text-secondary); font-size: 13.5px;">Nothing here yet - check back soon.</div>';
