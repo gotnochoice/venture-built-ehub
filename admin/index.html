@@ -845,6 +845,8 @@
                   <option value="workshop">Workshop</option>
                   <option value="mentorship">Mentorship</option>
                   <option value="collaboration">Looking for collaborators</option>
+                  <option value="credits">Cloud &amp; hosting credits</option>
+                  <option value="perk">AI &amp; software perks</option>
                   <option value="other">Other</option>
                 </select></div>
               <div class="field"><label>Organisation (optional)</label><input type="text" id="oppOrg" maxlength="200"></div>
@@ -2810,7 +2812,7 @@
   const OPP_KIND_LABELS = {
     internship: 'Internship', fellowship: 'Fellowship', competition: 'Competition', hackathon: 'Hackathon',
     grant: 'Grant or programme', event: 'Event', workshop: 'Workshop', mentorship: 'Mentorship',
-    collaboration: 'Collaborators', other: 'Other',
+    collaboration: 'Collaborators', credits: 'Cloud credits', perk: 'AI & software perks', other: 'Other',
   };
   document.getElementById('oppChapterSelect').addEventListener('change', (e) => {
     if (e.target.value) loadOpps(e.target.value);
