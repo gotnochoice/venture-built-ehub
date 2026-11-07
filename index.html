@@ -646,6 +646,14 @@
   .ind-funders { display: flex; flex-wrap: wrap; gap: 8px; }
   .ind-funder { background: var(--bg-subtle, rgba(0,0,0,.05)); border-radius: 999px; padding: 6px 14px; font-size: 14.5px; font-weight: 600; color: var(--text-primary); }
   .ind-note { font-size: 13.5px; color: var(--text-secondary); margin: 12px 0 0; }
+  .guide-dock { position: fixed; right: 24px; bottom: 24px; width: 380px; max-width: calc(100vw - 32px); background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-subtle); border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.22); padding: 18px 20px 16px; z-index: 900; }
+  .guide-dock.hidden { display: none; }
+  .guide-dock .gd-x { position: absolute; top: 8px; right: 10px; background: none; border: 0; font-size: 24px; line-height: 1; color: var(--text-secondary); cursor: pointer; padding: 6px 8px; }
+  .guide-dock .gd-title { font-size: 21px; }
+  .guide-dock .gd-text { font-size: 16px; margin-bottom: 8px; }
+  .guide-dock .gd-dots { margin: 12px 0 14px; }
+  .guide-dock .gd-actions .btn-pill { padding: 10px 22px; }
+  @media (max-width: 720px) { .guide-dock { left: 12px; right: 12px; bottom: 12px; width: auto; max-width: none; padding: 16px 16px 14px; } }
   .gd-count { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); margin: 4px 0 10px; }
   .gd-title { font-size: 26px; font-weight: 700; margin: 0 0 10px; color: var(--text-primary); }
   .gd-text { font-size: 17px; line-height: 1.55; color: var(--text-primary); margin: 0 0 14px; }
@@ -2675,12 +2683,7 @@
     <div class="follow-card" id="fwOverlayBody" style="margin:6px 0 0; border:none; background:none; padding:0;"></div>
   </div>
 </div>
-<div class="pv-overlay hidden" id="guideOverlay" aria-hidden="true">
-  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
-    <button type="button" class="pv-close" data-close-overlay="guideOverlay" aria-label="Close">&times;</button>
-    <div id="guideBody"></div>
-  </div>
-</div>
+<div class="guide-dock hidden" id="guideDock" role="dialog" aria-label="Quick guide" aria-live="polite"><div id="guideBody"></div></div>
 <div class="pv-overlay hidden" id="includedOverlay" aria-hidden="true">
   <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="includedTitle">
     <button type="button" class="pv-close" data-close-overlay="includedOverlay" aria-label="Close">&times;</button>
@@ -5114,7 +5117,7 @@
       .filter(a => !a.classList.contains('hidden') && MAIN.includes(a.dataset.section))
       .map(a => a.dataset.section);
     const steps = seen.map(k => ({ key: k, title: GUIDE_TEXT[k][0], text: GUIDE_TEXT[k][1] }));
-    steps.push({ key: null, title: 'Find anything fast', text: 'Press / or tap the search box to search people, projects, rooms, problems and opportunities. The menu also has the Investor Network, My Journey and Announcements. Reopen this guide any time from Quick guide.' });
+    steps.push({ key: 'dashboard', title: 'Find anything fast', text: 'Press / or tap the search box to search people, projects, rooms, problems and opportunities. The menu also has the Investor Network, My Journey and Announcements. Reopen this guide any time from Quick guide.' });
     return steps;
   }
   function renderGuide() {
@@ -5122,28 +5125,30 @@
     guideStep = Math.max(0, Math.min(guideStep, steps.length - 1));
     const st = steps[guideStep];
     const last = guideStep === steps.length - 1;
+    // The page behind follows the step, so the guide stays on screen while you look around.
+    if (st.key) goSection(st.key);
     document.getElementById('guideBody').innerHTML = `
+      <button type="button" class="gd-x" id="gdX" aria-label="Close guide">&times;</button>
       <div class="gd-count">${guideStep + 1} of ${steps.length}</div>
-      <h2 class="gd-title" id="guideTitle">${escapeHtml(st.title)}</h2>
+      <h2 class="gd-title">${escapeHtml(st.title)}</h2>
       <p class="gd-text">${escapeHtml(st.text)}</p>
       <div class="gd-dots">${steps.map((_, i) => `<span class="gd-dot${i === guideStep ? ' on' : i < guideStep ? ' done' : ''}"></span>`).join('')}</div>
       <div class="gd-actions">
         ${guideStep > 0 ? '<button type="button" class="dir-link" id="gdBack" style="margin-left:0;">Back</button>' : ''}
-        ${st.key ? `<button type="button" class="dir-link" id="gdGo" style="margin-left:0;">Take me there</button>` : ''}
         <button type="button" class="btn-pill" id="gdNext">${last ? 'Done' : 'Next'}</button>
-        ${last ? '' : '<button type="button" class="dir-link" id="gdSkip" style="color:var(--text-secondary);">Close</button>'}
       </div>`;
-    document.getElementById('gdNext').addEventListener('click', () => { if (last) closeOverlay('guideOverlay'); else { guideStep++; renderGuide(); } });
+    document.getElementById('gdNext').addEventListener('click', () => { if (last) closeGuide(); else { guideStep++; renderGuide(); } });
     const back = document.getElementById('gdBack'); if (back) back.addEventListener('click', () => { guideStep--; renderGuide(); });
-    const skip = document.getElementById('gdSkip'); if (skip) skip.addEventListener('click', () => closeOverlay('guideOverlay'));
-    const go = document.getElementById('gdGo'); if (go) go.addEventListener('click', () => { closeOverlay('guideOverlay'); goSection(st.key); });
+    document.getElementById('gdX').addEventListener('click', closeGuide);
   }
+  function closeGuide() { document.getElementById('guideDock').classList.add('hidden'); }
   function openGuide() {
     guideStep = 0;
+    document.getElementById('guideDock').classList.remove('hidden');
     renderGuide();
-    openOverlay('guideOverlay');
     try { localStorage.setItem(`vb_guide_${currentUser.id}`, '1'); } catch (e) {}
   }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('guideDock').classList.contains('hidden') && !document.querySelector('.pv-overlay:not(.hidden)')) closeGuide(); });
   document.getElementById('openGuide').addEventListener('click', () => { if (typeof closeSidebar === 'function') closeSidebar(); openGuide(); });
   // FOLLOW US: ask new members to follow our LinkedIn and Instagram, then tick
   // "I'm following". Neither site tells us who follows, so this is self-reported
