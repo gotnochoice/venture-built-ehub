@@ -530,7 +530,7 @@ COMMIT;
 -- ===== opportunities_seed_v3.sql =====
 -- Opportunities seed v3: startup programmes grouped by who can apply.
 -- Replaces the earlier v2 seed. Safe to re-run: it first removes the earlier copies of
--- these 15 programmes (only ones with no poster, so anything an admin added by hand is kept),
+-- these 25 programmes (only ones with no poster, so anything an admin added by hand is kept),
 -- then adds them again. Needs opportunities_v1.sql first.
 -- Researched 6 Nov 2026; terms change often, so members are told to confirm on the page.
 
@@ -549,7 +549,17 @@ DELETE FROM opportunities WHERE posted_by IS NULL AND title IN (
   'Tony Elumelu Foundation Entrepreneurship Programme',
   'Orange Corners Nigeria Incubation Programme (Cohort 16)',
   'GitHub Student Developer Pack',
-  'MongoDB for Startups'
+  'MongoDB for Startups',
+  'Anzisha Prize Venture Building Fellowship 2027',
+  'NIMASA National Innovation Hackathon',
+  'Ogun Digital Summit 2026 Hackathon',
+  'Microsoft Imagine Cup 2027',
+  'Hult Prize 2027',
+  'Y Combinator',
+  'Figma for Education',
+  'Mixpanel for Startups',
+  'Intercom Early Stage Program',
+  'HubSpot for Startups'
 );
 
 INSERT INTO opportunities (chapter_id, title, kind, organisation, description, link, location, deadline, status)
@@ -571,6 +581,36 @@ CROSS JOIN (VALUES
   ('MongoDB for Startups', 'credits', 'MongoDB',
    E'Fit for you: Medium to high if your product needs a database.\nYou get: Up to $5,000 in MongoDB Atlas (cloud database) credits, valid for 12 months, plus technical help.\nWho can apply: Early-stage product companies (Series A or earlier). Nigeria is on the eligible countries list.\nYou need: A real product company, not an agency or consultancy.\nHeads up: A startup can only use the programme once. Confirm the current amount on the page.\nStage: build',
    'https://www.mongodb.com/startups', 'Online', NULL, 'published'),
+  ('Anzisha Prize Venture Building Fellowship 2027', 'fellowship', 'African Leadership Academy',
+   E'Fit for you: High for members aged 15 to 22 who have already started something.\nYou get: A venture-building fellowship with prizes. Coverage says up to $40,000 in prizes, but reports differ.\nWho can apply: Young Africans aged 15 to 22 who hold a valid national ID or passport and have already launched a business, project or venture. Free to apply.\nYou need: Proof of what you have started and your ID.\nHeads up: Most sources give 10 November 2026 as the deadline, one says 30 November. Treat 10 November as the real one. Fellows are announced in May 2027.',
+   'https://www.anzishaprize.org/', 'Online', '2026-11-10', 'published'),
+  ('NIMASA National Innovation Hackathon', 'hackathon', 'NIMASA',
+   E'Fit for you: Good if you can build for the sea, ports, shipping or fishing.\nYou get: A national hackathon for young Nigerian innovators in the maritime and blue economy.\nWho can apply: Individuals or teams. Check the page for the exact age and student rules.\nYou need: An idea or prototype for the blue economy.\nHeads up: Applications close 13 November 2026 and the event runs 8 to 10 December 2026. We found this on one listing, so confirm on NIMASA''s page.',
+   'https://yeshub.ng/apply-to-nimasa-national-innovation-hackathon/', 'Nigeria', '2026-11-13', 'published'),
+  ('Ogun Digital Summit 2026 Hackathon', 'hackathon', 'Ogun State',
+   E'Fit for you: High for students who like building.\nYou get: Cash prizes of N2.5M, N1.5M and N1M for the top three teams.\nWho can apply: Students of universities, polytechnics and colleges of education. Teams of 2 to 5 with a team leader.\nYou need: A team and a working idea to show.\nHeads up: The showcase is on 25 November 2026. We could not find the application deadline, so check the page now.',
+   'https://www.afterschoolafrica.com/123200/ogun-digital-summit-hackathon/', 'Ogun State', '2026-11-25', 'published'),
+  ('Microsoft Imagine Cup 2027', 'competition', 'Microsoft',
+   E'Fit for you: Good if you can build a software prototype with a team.\nYou get: Cash prizes and Microsoft support. One listing says $50,000 for the Launch Track and $100,000 for the Scale Track.\nWho can apply: Student teams of up to 4, aged 18 or over and enrolled in a school or university.\nYou need: A team and a prototype or early product.\nHeads up: Sources disagree on the format and the date (8 January or 28 February 2027). Read the official rules first.',
+   'https://imaginecup.microsoft.com/', 'Online', '2027-01-08', 'published'),
+  ('Hult Prize 2027', 'competition', 'Hult Prize Foundation',
+   E'Fit for you: High for student teams who want to solve a big social problem.\nYou get: $1M in seed capital for the winning team, after campus, national and regional rounds.\nWho can apply: University students in teams. Sources say 2 to 4 members, with at least one currently enrolled.\nYou need: A team and a social-impact business idea.\nHeads up: We could not find an official 2027 date or a Nigerian campus host. Check the Hult Prize page before you plan around it.',
+   'https://www.hultprize.org/', 'Campus and online', NULL, 'published'),
+  ('Y Combinator', 'grant', 'Y Combinator',
+   E'Fit for you: Low for now. Aim for it once you have a product and some users.\nYou get: Funding and a three-month programme in San Francisco. Reported amounts differ, so check the page.\nWho can apply: Any startup in any country.\nYou need: A clear idea, a founding team and ideally real progress.\nHeads up: The Winter 2027 deadline was 2 November 2026. You can apply for a later batch.',
+   'https://www.ycombinator.com/apply', 'San Francisco', NULL, 'published'),
+  ('Figma for Education', 'perk', 'Figma',
+   E'Fit for you: High for any student who designs, or builds an app or website.\nYou get: Figma’s paid plan free for a year.\nWho can apply: Students in higher education.\nYou need: Your school email. Verification goes through SheerID and can take a few days.\nHeads up: Do not change the email on your Figma account after you verify, or the free access is removed. You reapply each year.\nStage: start',
+   'https://www.figma.com/education/', 'Online', NULL, 'published'),
+  ('Mixpanel for Startups', 'credits', 'Mixpanel',
+   E'Fit for you: Good once your app has users.\nYou get: Your first year of Mixpanel free on the Startup plan (up to 1 billion events a year).\nWho can apply: Companies incorporated less than 5 years ago that have raised $8M or less and are not on a paid plan.\nYou need: A company and a product to measure.\nHeads up: The free year does not renew. Older $50,000 credit offers have ended.\nStage: build',
+   'https://docs.mixpanel.com/docs/pricing/startup-program', 'Online', NULL, 'published'),
+  ('Intercom Early Stage Program', 'perk', 'Intercom',
+   E'Fit for you: Medium. Useful once you have customers to talk to.\nYou get: A big discount on Intercom for your first year. The exact discount varies by source, so check the page.\nWho can apply: Startups that have raised up to $10M, have fewer than 15 employees and are not yet Intercom customers.\nYou need: A real company and customers.\nHeads up: These terms apply to sign-ups from 29 June 2026. Older pages list tighter rules.\nStage: build',
+   'https://www.intercom.com/help/en/articles/15359850-early-stage-program', 'Online', NULL, 'published'),
+  ('HubSpot for Startups', 'perk', 'HubSpot',
+   E'Fit for you: Low for now. You usually need a partner first.\nYou get: Up to 90% off HubSpot Professional or Enterprise in year one, then smaller discounts in years two and three.\nWho can apply: Pre-seed to Series A startups (under $20M raised) linked to an approved investor or accelerator.\nYou need: Proof of that partner link.\nHeads up: Sources disagree on who qualifies, so check HubSpot’s page.\nStage: partner',
+   'https://www.hubspot.com/startups', 'Online', NULL, 'published'),
   ('Microsoft for Startups Founders Hub', 'credits', 'Microsoft',
    E'Fit for you: High. One of the easiest to get into.\nYou get: Up to $150,000 in Azure credits that unlock in stages. About $5,000 after business verification.\nWho can apply: Anyone building software or an AI product. No funding needed.\nYou need: A personal Microsoft account (not a school account) and a simple website or profile.\nHeads up: Credits unlock as you grow, so you will not get the full amount on day one.\nStage: start',
    'https://www.microsoft.com/en-us/startups', 'Online', NULL, 'published'),

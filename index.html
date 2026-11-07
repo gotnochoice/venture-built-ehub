@@ -7020,7 +7020,7 @@
   // carry a "Stage:" line (start | build | partner) so they group by who can apply.
   const oppStage = (o) => { const m = /^stage:\s*(\w+)/im.exec(o.description || ''); return m ? m[1].toLowerCase() : ''; };
   const OPP_SECTIONS = [
-    { title: 'Funding & competitions', sub: 'Money, prizes and pitch stages.', test: o => !oppStage(o) && ['competition', 'grant', 'fellowship', 'hackathon'].includes(o.kind) },
+    { title: 'Funding, competitions & fellowships', sub: 'Money, prizes, hackathons and programmes you apply to.', test: o => !oppStage(o) && ['competition', 'grant', 'fellowship', 'hackathon'].includes(o.kind) },
     { title: 'Start now', sub: 'No company or funding needed. Make an account and apply.', test: o => oppStage(o) === 'start' },
     { title: 'When you have a first product or website', sub: 'Free credits and tools once you have something to show.', test: o => oppStage(o) === 'build' },
     { title: 'Needs a partner, investor or company', sub: 'Good to know about. Ask the Venture Built team if you think you qualify.', test: o => oppStage(o) === 'partner' },
