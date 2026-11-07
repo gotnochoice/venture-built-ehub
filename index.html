@@ -2938,13 +2938,20 @@
     if (learnItem) learnItem.classList.toggle('hidden', hasCohortAccess);
   }
 
+  let greetFirstVisit = null;
   function showPortal() {
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('portalScreen').classList.remove('hidden');
     const fullName = `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || 'Member';
     document.getElementById('userName').textContent = fullName;
     document.getElementById('userEmail').textContent = currentUser.email;
-    document.getElementById('greeting').textContent = `Welcome back, ${currentUser.firstName || 'there'}`;
+    // First time on this device: "Welcome". After that: "Welcome back". Decided once per page
+    // load so a second showPortal() call in the same visit doesn't flip it.
+    if (greetFirstVisit === null) {
+      const key = `vb_seen_hub_${currentUser.id}`;
+      try { greetFirstVisit = !localStorage.getItem(key); localStorage.setItem(key, '1'); } catch (e) { greetFirstVisit = false; }
+    }
+    document.getElementById('greeting').textContent = `${greetFirstVisit ? 'Welcome' : 'Welcome back'}, ${currentUser.firstName || 'there'}`;
     const initial = initials(currentUser.firstName, currentUser.lastName);
     document.getElementById('userAvatar').textContent = initial;
     document.getElementById('userAvatarMobile').textContent = initial;
