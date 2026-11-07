@@ -530,7 +530,7 @@ COMMIT;
 -- ===== opportunities_seed_v3.sql =====
 -- Opportunities seed v3: startup programmes grouped by who can apply.
 -- Replaces the earlier v2 seed. Safe to re-run: it first removes the earlier copies of
--- these 26 programmes (only ones with no poster, so anything an admin added by hand is kept),
+-- these 27 programmes (only ones with no poster, so anything an admin added by hand is kept),
 -- then adds them again. Needs opportunities_v1.sql first.
 -- Researched 6 Nov 2026; terms change often, so members are told to confirm on the page.
 
@@ -560,7 +560,8 @@ DELETE FROM opportunities WHERE posted_by IS NULL AND title IN (
   'Mixpanel for Startups',
   'Intercom Early Stage Program',
   'HubSpot for Startups',
-  '100x Impact (LSE) Scale-up Programme'
+  '100x Impact (LSE) Scale-up Programme',
+  'Melton Foundation Global Solvers Accelerator 2027'
 );
 
 INSERT INTO opportunities (chapter_id, title, kind, organisation, description, link, location, deadline, status)
@@ -615,6 +616,9 @@ CROSS JOIN (VALUES
   ('100x Impact (LSE) Scale-up Programme', 'grant', '100x Impact, London School of Economics',
    E'Fit for you: Low for now. It is for ventures that are already scaling, not for ideas.\nYou get: Up to \u00a3150,000 in funding, a 16-week programme on growth, fundraising and impact measurement, and access to funders and advisers. Follow-on funding may be available.\nWho can apply: For-profit and nonprofit ventures worldwide, including Africa, working on climate, healthcare, education or fairer economies.\nYou need: Measurable impact, at least 4 full-time paid employees and a credible plan to reach hundreds of millions of people.\nHeads up: The 2026 deadline was 2 November 2026, so it is closed. Come back for the next round.\nStage: partner',
    'https://lnkd.in/dgF_9dGH', 'London, open to Africa', '2026-11-02', 'archived'),
+  ('Melton Foundation Global Solvers Accelerator 2027', 'fellowship', 'Melton Foundation',
+   E'Fit for you: High for members aged 20 to 35 who already work on a social problem in their community.\nYou get: An online peer-learning accelerator from April to November 2027, plus an in-person Co-Lab planned for July 2027.\nWho can apply: Emerging changemakers aged 20 to 35 from anywhere in the world who are already working on social impact.\nYou need: Two references and your own application. AI-written applications may be rejected.\nCost: Applying is free. If you are selected there is a $900 fee, and you can ask for a 20%, 50% or 80% scholarship. Asking does not affect selection.\nHeads up: The deadline is 15 November 2026. Sources disagree on the exact length, so confirm on the page.',
+   'https://meltonfoundation.org/global-solvers-accelerator/', 'Online, plus an in-person Co-Lab', '2026-11-15', 'published'),
   ('Microsoft for Startups Founders Hub', 'credits', 'Microsoft',
    E'Fit for you: High. One of the easiest to get into.\nYou get: Up to $150,000 in Azure credits that unlock in stages. About $5,000 after business verification.\nWho can apply: Anyone building software or an AI product. No funding needed.\nYou need: A personal Microsoft account (not a school account) and a simple website or profile.\nHeads up: Credits unlock as you grow, so you will not get the full amount on day one.\nStage: start',
    'https://www.microsoft.com/en-us/startups', 'Online', NULL, 'published'),
