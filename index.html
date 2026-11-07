@@ -1575,6 +1575,27 @@
     .rl-tab { padding-left: 10px; padding-right: 10px; min-width: 44px; justify-content: center; }
     .rl-checkline a { display: inline-block; padding: 10px 4px; }
   }
+
+  /* ===== PHONE READABILITY PASS (last, so it wins) =====
+     Body copy at least 15px, small labels at least 12.5px, and every tap target about 40px tall. */
+  @media (max-width: 720px) {
+    html, body { overflow-x: clip; }
+    .page-sub, .sub, .gs-sub, .inv-note, .prob-more, .dir-connect, .list-item-action, .scount, .session-meta,
+    .up-next-meta, .dir-tier, .chat-item-prev, .filter-pill, .dir-link, .dir-toggle, .rp-link, .done, .gs-count,
+    .surface, .pct, small, .stat-tile-label, .opp-meta, .rl-test-meta, .rl-read-desc, .dir-line small { font-size: 14.5px; line-height: 1.45; }
+    .dir-tag, .inv-type, .count, .sn, .chip, .session-week-tag, .up-next-label, .nc-label, .rl-read-type, .chat-badge,
+    .chat-item-time, .rl-hero-eyebrow, .k { font-size: 12.5px; }
+    .inv-card p, .inv-desc, .dir-card p, .prob-card p, .gs-item small, .gs-item .t small { font-size: 15px; line-height: 1.5; }
+    .inv-link, .dir-link, .rp-link, .prob-more, .list-item-action, .dir-toggle, .rl-progress-next, .nc-dismiss, .gs-foot button {
+      display: inline-flex; align-items: center; min-height: 40px; }
+    .inv-link { padding: 4px 0; }
+    .dir-connect, .filter-pill { min-height: 40px; }
+    .btn-pill, .dir-select { min-height: 44px; }
+    .list-item-action, .prob-more { padding-left: 12px; padding-right: 12px; }
+    .rl-tab .count, .rl-stagebtn .sn, .notice-card .nc-label, .prob-affected b { font-size: 12.5px; }
+    .rl-stagebtn .scount { font-size: 14px; }
+    .dir-card .dir-card-name { display: inline-block; padding: 4px 0; }
+  }
 </style>
 </head>
 <body>
