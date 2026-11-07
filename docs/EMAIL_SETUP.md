@@ -16,6 +16,7 @@ The hub sends email through Resend (https://resend.com). Nothing sends until the
 ## What uses it
 - Forgot password: `api/auth/forgot.js` and `api/auth/reset.js` (links work once, for one hour, max 3 per hour).
 - Email confirmation: `api/auth/verify.js` and `lib/ehub/verification.js`. New sign-ups are emailed a 48-hour link; existing members see a dashboard banner. It never blocks anyone. Opening a password-reset link also confirms the address. Later emails (e.g. a digest) should only go to confirmed addresses.
+- The confirmation email also carries a short "Happening on the hub" block (up to 3 upcoming events, 3 new opportunities, the latest all-member announcement; titles only, no names or message text). Built in `lib/ehub/hubHighlights.js`; it is left out if there is nothing to show. Password-reset emails stay plain on purpose.
 - `lib/email.js` is the single place that talks to Resend. It never throws; if email isn't set up or
   Resend is down, callers get `{ok:false}` and the hub carries on.
 
