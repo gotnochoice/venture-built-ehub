@@ -655,7 +655,7 @@
       <div id="view-members" class="view hidden">
         <div class="view-head">
           <h1>Members</h1>
-          <p class="view-sub">Every signup in this chapter, with department and level, for outreach tracking and general member ops.</p>
+          <p class="view-sub">Everyone in this chapter. Tick people and move them between Community, Club and Cohort.</p>
         </div>
         <div class="card">
           <div class="field" style="max-width:320px; margin-bottom:18px;">
@@ -665,12 +665,34 @@
           <div class="inline-form" style="margin-bottom:18px;">
             <div class="field"><label>Search</label><input type="text" id="membersSearch" placeholder="Name or email"></div>
             <div class="field"><label>Department</label><input type="text" id="membersDepartmentFilter" placeholder="e.g. Mathematics"></div>
+            <div class="field"><label>Pathway</label>
+              <select id="membersPathwayFilter">
+                <option value="">Everyone</option>
+                <option value="community_member">Community</option>
+                <option value="club_member">Club</option>
+                <option value="cohort_member">Cohort</option>
+                <option value="admin">Admins</option>
+              </select>
+            </div>
             <button type="button" class="btn btn-outline btn-sm" id="membersFilterBtn">Filter</button>
             <button type="button" class="btn btn-sm" id="membersExportBtn">Export CSV</button>
           </div>
+          <div id="membersAlert"></div>
+          <div id="moveBar" style="display:none; align-items:flex-end; gap:12px; flex-wrap:wrap; padding:12px 14px; background:var(--bg-page); border-radius:9px; margin-bottom:14px;">
+            <div style="font-weight:700; padding-bottom:9px;" id="moveCount">0 selected</div>
+            <div class="field" style="margin:0;"><label>Move to</label>
+              <select id="moveTo">
+                <option value="club">Club</option>
+                <option value="cohort">Cohort</option>
+                <option value="community">Community</option>
+              </select>
+            </div>
+            <div class="field" id="moveCohortField" style="margin:0; display:none;"><label>Which Cohort</label><select id="moveCohort"></select></div>
+            <button type="button" class="btn btn-sm" id="moveBtn">Move</button>
+          </div>
           <table>
-            <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Level</th><th>Role</th><th>Joined</th></tr></thead>
-            <tbody id="membersTableBody"><tr class="empty-row"><td colspan="6">Select a chapter above.</td></tr></tbody>
+            <thead><tr><th style="width:34px;"><input type="checkbox" id="membersSelectAll" aria-label="Select everyone shown"></th><th>Name</th><th>Email</th><th>Department</th><th>Level</th><th>Pathway</th><th>Joined</th></tr></thead>
+            <tbody id="membersTableBody"><tr class="empty-row"><td colspan="7">Select a chapter above.</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -2308,7 +2330,7 @@
 
   async function loadMembers(chapterId) {
     const body = document.getElementById('membersTableBody');
-    body.innerHTML = '<tr class="empty-row"><td colspan="6"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
+    body.innerHTML = '<tr class="empty-row"><td colspan="7"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
     try {
       const search = document.getElementById('membersSearch').value.trim();
       const department = document.getElementById('membersDepartmentFilter').value.trim();
@@ -2317,35 +2339,99 @@
       if (department) params.set('department', department);
       const { data } = await apiFetch(`/v1/members?${params.toString()}`);
       currentMembers = data;
-      renderMembersTable(data);
+      selectedMembers.clear();
+      renderMembersTable(visibleMembers());
     } catch (error) {
-      body.innerHTML = `<tr class="empty-row"><td colspan="6">${escapeHtml(error.message)}</td></tr>`;
+      body.innerHTML = `<tr class="empty-row"><td colspan="7">${escapeHtml(error.message)}</td></tr>`;
     }
   }
+
+  const PATHWAY_NAME = { community_member: 'Community', club_member: 'Club', cohort_member: 'Cohort', chapter_admin: 'Admin', super_admin: 'Super admin', member: 'Community' };
+  const isAdminRole = (r) => r === 'chapter_admin' || r === 'super_admin';
+  const selectedMembers = new Set();
+
+  function visibleMembers() {
+    const f = document.getElementById('membersPathwayFilter').value;
+    if (!f) return currentMembers;
+    if (f === 'admin') return currentMembers.filter(m => isAdminRole(m.role));
+    return currentMembers.filter(m => m.role === f || (f === 'community_member' && m.role === 'member'));
+  }
+
+  function updateMoveBar() {
+    const bar = document.getElementById('moveBar');
+    const n = selectedMembers.size;
+    bar.style.display = n ? 'flex' : 'none';
+    document.getElementById('moveCount').textContent = `${n} selected`;
+  }
+
+  async function fillMoveCohorts() {
+    const chapterId = document.getElementById('membersChapterSelect').value;
+    const sel = document.getElementById('moveCohort');
+    let list = allCohortsByChapter[chapterId];
+    if (!list) { try { ({ data: list } = await apiFetch(`/v1/cohorts?chapterId=${encodeURIComponent(chapterId)}`)); allCohortsByChapter[chapterId] = list; } catch (e) { list = []; } }
+    const programs = (list || []).filter(c => c.kind !== 'club_track');
+    sel.innerHTML = programs.length ? programs.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('') : '<option value="">No Cohorts yet. Create one under Cohorts.</option>';
+  }
+
+  document.getElementById('moveTo').addEventListener('change', async (e) => {
+    const isCohort = e.target.value === 'cohort';
+    document.getElementById('moveCohortField').style.display = isCohort ? '' : 'none';
+    if (isCohort) await fillMoveCohorts();
+  });
+  document.getElementById('membersPathwayFilter').addEventListener('change', () => { selectedMembers.clear(); updateMoveBar(); renderMembersTable(visibleMembers()); });
+  document.getElementById('membersSelectAll').addEventListener('change', (e) => {
+    visibleMembers().filter(m => !isAdminRole(m.role)).forEach(m => e.target.checked ? selectedMembers.add(m.id) : selectedMembers.delete(m.id));
+    renderMembersTable(visibleMembers());
+  });
+  document.getElementById('moveBtn').addEventListener('click', async () => {
+    const to = document.getElementById('moveTo').value;
+    const cohortId = document.getElementById('moveCohort').value;
+    const alertBox = document.getElementById('membersAlert');
+    alertBox.innerHTML = '';
+    if (!selectedMembers.size) return;
+    if (to === 'cohort' && !cohortId) { alertBox.innerHTML = alertHtml('error', 'Pick which Cohort to move them into.'); return; }
+    const label = { club: 'the Club', cohort: 'the Cohort', community: 'Community' }[to];
+    if (!confirm(`Move ${selectedMembers.size} member${selectedMembers.size === 1 ? '' : 's'} to ${label}?\n\nThey will see the new pathway the next time they open the hub.${to === 'community' ? '\nThey will lose access to Club and Cohort content.' : ''}`)) return;
+    const btn = document.getElementById('moveBtn'); btn.disabled = true;
+    try {
+      const { moved, skipped } = await apiFetch('/v1/members', { method: 'POST', body: JSON.stringify({ action: 'move', userIds: [...selectedMembers], to, cohortId: to === 'cohort' ? cohortId : undefined }) });
+      alertBox.innerHTML = alertHtml('success', `Moved ${moved.length} to ${label}.` + (skipped && skipped.length ? ` Skipped ${skipped.length}: ${[...new Set(skipped.map(s => s.reason))].join(', ')}.` : ''));
+      selectedMembers.clear(); updateMoveBar();
+      await loadMembers(document.getElementById('membersChapterSelect').value);
+    } catch (error) {
+      alertBox.innerHTML = alertHtml('error', error.message);
+    } finally { btn.disabled = false; }
+  });
 
   function renderMembersTable(members) {
     const body = document.getElementById('membersTableBody');
     if (members.length === 0) {
-      body.innerHTML = '<tr class="empty-row"><td colspan="6">No members found.</td></tr>';
+      body.innerHTML = '<tr class="empty-row"><td colspan="7">No members found.</td></tr>';
       return;
     }
     body.innerHTML = members.map(m => `
       <tr>
+        <td>${isAdminRole(m.role) ? '' : `<input type="checkbox" data-pick="${m.id}" ${selectedMembers.has(m.id) ? 'checked' : ''} aria-label="Select ${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}">`}</td>
         <td>${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}</td>
         <td>${escapeHtml(m.email)}</td>
         <td>${escapeHtml(m.department || '—')}</td>
         <td>${escapeHtml(m.year_level || '—')}</td>
-        <td>${escapeHtml(m.role)}</td>
+        <td>${escapeHtml(PATHWAY_NAME[m.role] || m.role)}</td>
         <td>${new Date(m.created_at).toLocaleDateString()}</td>
       </tr>
     `).join('');
+    body.querySelectorAll('[data-pick]').forEach(cb => cb.addEventListener('change', () => {
+      if (cb.checked) selectedMembers.add(cb.dataset.pick); else selectedMembers.delete(cb.dataset.pick);
+      updateMoveBar();
+    }));
+    updateMoveBar();
   }
 
   document.getElementById('membersExportBtn').addEventListener('click', () => {
     if (currentMembers.length === 0) return;
-    const header = ['First Name', 'Last Name', 'Email', 'Department', 'Level', 'Role', 'Joined'];
+    const header = ['First Name', 'Last Name', 'Email', 'Department', 'Level', 'Pathway', 'Joined'];
     const rows = currentMembers.map(m => [
-      m.first_name, m.last_name, m.email, m.department || '', m.year_level || '', m.role,
+      m.first_name, m.last_name, m.email, m.department || '', m.year_level || '', PATHWAY_NAME[m.role] || m.role,
       new Date(m.created_at).toISOString().slice(0, 10),
     ]);
     const csv = [header, ...rows]

@@ -2879,6 +2879,15 @@
   }
   async function enterHub() {
     document.getElementById('loginScreen').classList.add('hidden'); // no flash of the sign-in form while we check
+    // If an admin moved this member to another pathway, pick up the new role without signing out.
+    try {
+      const { data: sess } = await apiFetch('/v1/profile?session=1');
+      if (sess && sess.token) {
+        localStorage.setItem('token', sess.token);
+        currentUser.role = sess.role; currentUser.chapterId = sess.chapterId;
+        localStorage.setItem('user', JSON.stringify(currentUser));
+      }
+    } catch (e) { /* keep the saved login */ }
     let needsOnboarding = false;
     try {
       const { data } = await apiFetch('/v1/profile');
