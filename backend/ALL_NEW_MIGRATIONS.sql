@@ -530,7 +530,7 @@ COMMIT;
 -- ===== opportunities_seed_v3.sql =====
 -- Opportunities seed v3: startup programmes grouped by who can apply.
 -- Replaces the earlier v2 seed. Safe to re-run: it first removes the earlier copies of
--- these 25 programmes (only ones with no poster, so anything an admin added by hand is kept),
+-- these 26 programmes (only ones with no poster, so anything an admin added by hand is kept),
 -- then adds them again. Needs opportunities_v1.sql first.
 -- Researched 6 Nov 2026; terms change often, so members are told to confirm on the page.
 
@@ -559,7 +559,8 @@ DELETE FROM opportunities WHERE posted_by IS NULL AND title IN (
   'Figma for Education',
   'Mixpanel for Startups',
   'Intercom Early Stage Program',
-  'HubSpot for Startups'
+  'HubSpot for Startups',
+  '100x Impact (LSE) Scale-up Programme'
 );
 
 INSERT INTO opportunities (chapter_id, title, kind, organisation, description, link, location, deadline, status)
@@ -611,6 +612,9 @@ CROSS JOIN (VALUES
   ('HubSpot for Startups', 'perk', 'HubSpot',
    E'Fit for you: Low for now. You usually need a partner first.\nYou get: Up to 90% off HubSpot Professional or Enterprise in year one, then smaller discounts in years two and three.\nWho can apply: Pre-seed to Series A startups (under $20M raised) linked to an approved investor or accelerator.\nYou need: Proof of that partner link.\nHeads up: Sources disagree on who qualifies, so check HubSpot’s page.\nStage: partner',
    'https://www.hubspot.com/startups', 'Online', NULL, 'published'),
+  ('100x Impact (LSE) Scale-up Programme', 'grant', '100x Impact, London School of Economics',
+   E'Fit for you: Low for now. It is for ventures that are already scaling, not for ideas.\nYou get: Up to \u00a3150,000 in funding, a 16-week programme on growth, fundraising and impact measurement, and access to funders and advisers. Follow-on funding may be available.\nWho can apply: For-profit and nonprofit ventures worldwide, including Africa, working on climate, healthcare, education or fairer economies.\nYou need: Measurable impact, at least 4 full-time paid employees and a credible plan to reach hundreds of millions of people.\nHeads up: The 2026 deadline was 2 November 2026, so it is closed. Come back for the next round.\nStage: partner',
+   'https://lnkd.in/dgF_9dGH', 'London, open to Africa', '2026-11-02', 'archived'),
   ('Microsoft for Startups Founders Hub', 'credits', 'Microsoft',
    E'Fit for you: High. One of the easiest to get into.\nYou get: Up to $150,000 in Azure credits that unlock in stages. About $5,000 after business verification.\nWho can apply: Anyone building software or an AI product. No funding needed.\nYou need: A personal Microsoft account (not a school account) and a simple website or profile.\nHeads up: Credits unlock as you grow, so you will not get the full amount on day one.\nStage: start',
    'https://www.microsoft.com/en-us/startups', 'Online', NULL, 'published'),
