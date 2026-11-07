@@ -451,6 +451,13 @@
           </div>
         </div>
 
+        <div class="card" id="setupCheckCard" style="margin-bottom:18px;">
+          <h2>Setup check</h2>
+          <div class="sub">Checks that your database has everything the hub needs. If something is missing, it tells you which SQL file to run.</div>
+          <div id="setupCheckBody" style="margin-top:10px;"></div>
+          <button type="button" class="btn btn-outline btn-sm" id="setupCheckBtn" style="margin-top:10px;">Run setup check</button>
+        </div>
+
         <div class="overview-panels">
           <div class="card">
             <h2>Chapters</h2>
@@ -2316,6 +2323,25 @@
       alertBox.innerHTML = alertHtml('error', error.message);
     }
   }
+
+
+  // SETUP CHECK (Overview)
+  document.getElementById('setupCheckBtn').addEventListener('click', async () => {
+    const box = document.getElementById('setupCheckBody');
+    const btn = document.getElementById('setupCheckBtn'); btn.disabled = true;
+    box.innerHTML = '<span style="color:var(--text-secondary);">Checking...</span>';
+    try {
+      const { data: d } = await apiFetch('/v1/analytics?health=1');
+      if (d.ok) { box.innerHTML = alertHtml('success', `All good. ${d.checkedTables} tables checked and nothing is missing.`); return; }
+      const list = (arr) => arr.length ? `<ul style="margin:6px 0 0 18px;">${arr.map(x => `<li><code>${escapeHtml(x)}</code></li>`).join('')}</ul>` : '';
+      box.innerHTML = alertHtml('error', `<strong>Something is missing.</strong> Run these SQL files in Supabase, in this order (each is safe to run again):`
+        + `<ol style="margin:6px 0 0 18px;">${d.runFiles.map(f => `<li><code>backend/${escapeHtml(f)}</code></li>`).join('')}</ol>`
+        + (d.missingTables.length ? `<div style="margin-top:10px;">Missing tables:${list(d.missingTables)}</div>` : '')
+        + (d.missingColumns.length ? `<div style="margin-top:10px;">Missing columns:${list(d.missingColumns)}</div>` : ''));
+    } catch (error) {
+      box.innerHTML = alertHtml('error', escapeHtml(error.message));
+    } finally { btn.disabled = false; }
+  });
 
   // MEMBERS
   let currentMembers = [];

@@ -114,7 +114,11 @@ module.exports = async (req, res) => {
   } catch (error) {
     console.error(`[api/v1/${segments.join('/')}]`, error);
     if (!res.headersSent) {
-      respondError(res, 500, 'Internal server error');
+      // Admins get a short reason so a problem can be fixed (usually a missing table or column).
+      // Everyone else just sees the plain message.
+      const isAdmin = tokenUser && ['super_admin', 'chapter_admin'].includes(tokenUser.role);
+      const detail = isAdmin && error && error.message ? ` (${String(error.message).replace(/\s+/g, ' ').slice(0, 160)})` : '';
+      respondError(res, 500, 'Internal server error' + detail);
     }
   }
 };
