@@ -37,6 +37,8 @@
       var compact = w >= 1100 && (pref ? pref === 'compact' : auto);
       var z = 1;
       if (compact) z = dpr > 1.05 ? Math.min(0.9, Math.max(0.6, 1 / dpr)) : 0.9;
+      // Text a little larger on desktop (about 8%). Phones and small windows are untouched.
+      if (w >= 1100) z = Math.round(z * 1.08 * 1000) / 1000;
       var r = document.documentElement;
       r.style.setProperty('--ui-zoom', String(z));
       r.style.zoom = z === 1 ? '' : String(z);
