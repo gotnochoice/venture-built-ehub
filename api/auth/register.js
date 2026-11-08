@@ -28,7 +28,7 @@ module.exports = async (req, res) => {
     const lastName = typeof body.lastName === 'string' ? body.lastName.trim() : '';
 
     if (!email || !password) {
-      return respondError(res, 400, 'Email and password required');
+      return respondError(res, 400, 'Please enter your email and password.');
     }
     // The browser checks these too, but the server must not trust the browser.
     if (email.length > 254 || !EMAIL_RE.test(email)) return respondError(res, 400, 'Please enter a valid email address.');
@@ -49,7 +49,7 @@ module.exports = async (req, res) => {
     const existingUser = await pool.query('SELECT id FROM users WHERE lower(email) = $1', [email]);
 
     if (existingUser.rows.length > 0) {
-      return respondError(res, 400, 'Email already registered');
+      return respondError(res, 400, 'That email already has an account. Try signing in, or use "Forgot password?".');
     }
 
     await rl.record(pool, 'register', who, true);

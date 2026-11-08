@@ -16,7 +16,7 @@ module.exports = async (req, res) => {
     const { email, password } = req.body || {};
 
     if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
-      return respondError(res, 400, 'Email and password required');
+      return respondError(res, 400, 'Please enter your email and password.');
     }
     if (email.length > 254 || password.length > 200) return respondError(res, 401, 'Invalid credentials');
 
