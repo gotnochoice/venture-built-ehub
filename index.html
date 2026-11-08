@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#04140E">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Dashboard - Venture Built Club</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon/favicon-32.png">
@@ -83,7 +85,7 @@
     --shadow-hover: 0 10px 24px rgba(10,10,10,0.10);
     --shadow-elevated: 0 24px 64px rgba(10,10,10,0.35);
 
-    --font-family: 'Plus Jakarta Sans', sans-serif;
+    --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     --font-display: 'Plus Jakarta Sans', sans-serif;
     --font-mono: 'IBM Plex Mono', monospace;
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -154,6 +156,8 @@
   .sidebar .theme-toggle { color: var(--text-secondary); }
   .sidebar .theme-toggle:hover { background: var(--bg-page); color: var(--text-primary); }
 
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  a, button, summary, label, select, [role="button"], .sidebar-item { touch-action: manipulation; -webkit-tap-highlight-color: rgba(62,189,121,0.18); }
   body { font-family: var(--font-family); background: var(--bg-page); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
   button, input, textarea, select { font-family: inherit; }
 
@@ -171,7 +175,7 @@
 
   /* ============ LOGIN / SIGNUP - premium unified cover ============ */
   .cover-page {
-    min-height: calc(100vh / var(--ui-zoom, 1)); background: #04140E; position: relative; overflow: hidden;
+    min-height: calc(100vh / var(--ui-zoom, 1)); min-height: calc(100dvh / var(--ui-zoom, 1)); background: #04140E; position: relative; overflow: hidden;
     background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1.4px);
     background-size: 26px 26px;
     display: flex; flex-direction: column;
@@ -1546,7 +1550,7 @@
     .rp-reason small { font-size: 12.5px; }
 
     /* chat and Community */
-    #communitySection .page-sub, #messagesSection .page-sub { font-size: 12.5px; }
+    #communitySection .page-sub, #messagesSection .page-sub { font-size: 14.5px; }
     .chat-shell { height: calc(100dvh - 170px); min-height: 420px; border-radius: 14px; }
     .chat-main-header { padding: 10px 14px; min-height: 60px; }
     .chat-head-name { font-size: 16px; }
@@ -1619,6 +1623,23 @@
     .rl-tab .count, .rl-stagebtn .sn, .notice-card .nc-label, .prob-affected b { font-size: 12.5px; }
     .rl-stagebtn .scount { font-size: 14px; }
     .dir-card .dir-card-name { display: inline-block; padding: 4px 0; }
+  }
+
+  /* ===== PHONE PLATFORM PASS (iPhone and Android) =====
+     - 16px fields: iPhone Safari zooms the whole page when you tap a field smaller than that.
+     - Safe areas: keep things clear of the notch, the home bar and Safari's floating toolbar.
+     - Smooth, native-feeling scrolling and no grey tap flashes. */
+  @media (max-width: 720px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea { font-size: 16px !important; }
+    .main-content { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
+    .mobile-topbar { padding-top: calc(var(--spacing-lg) + env(safe-area-inset-top, 0px)); }
+    .sidebar { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+    .guide-dock { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+    #toastContainer { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+    textarea, .chat-messages, .forum-messages, .sidebar { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  }
+  @supports (padding: env(safe-area-inset-left)) {
+    body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
   }
 </style>
 </head>
@@ -5056,16 +5077,29 @@
     ['safety', 'I\'m worried about someone\'s safety', ''],
     ['other', 'Something else', ''],
   ];
+  // Back button / swipe-back closes the open pop-up instead of leaving the hub. Each pop-up that opens
+  // adds one history step; closing with the X leaves that step behind harmlessly and the next Back
+  // press clears it.
+  let overlayStates = 0;
   function openOverlay(id) {
     const ov = document.getElementById(id);
+    const wasOpen = !ov.classList.contains('hidden');
     ov.classList.remove('hidden'); ov.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    if (!wasOpen) { try { history.pushState({ vbOverlay: id }, ''); overlayStates++; } catch (e) {} }
   }
   function closeOverlay(id) {
     const ov = document.getElementById(id);
     ov.classList.add('hidden'); ov.setAttribute('aria-hidden', 'true');
     if (document.querySelectorAll('.pv-overlay:not(.hidden)').length === 0) document.body.style.overflow = '';
   }
+  window.addEventListener('popstate', () => {
+    if (overlayStates <= 0) return;
+    overlayStates--;
+    const open = [...document.querySelectorAll('.pv-overlay:not(.hidden)')];
+    if (open.length) closeOverlay(open[open.length - 1].id);   // Back closed the top pop-up
+    else if (overlayStates > 0) history.back();                  // only leftover steps: keep going back
+  });
   document.addEventListener('click', (e) => {
     const c = e.target.closest('[data-close-overlay]');
     if (c) closeOverlay(c.dataset.closeOverlay);
@@ -5140,6 +5174,39 @@
     if (nav && !nav.classList.contains('hidden')) nav.click();
     if (then) setTimeout(then, 450);
   }
+
+
+  // PHONE HELPERS ----------------------------------------------------------------------------
+  // Right keyboard, no auto-capital or auto-correct on emails and links, password-manager hints.
+  (function enhanceInputs() {
+    const set = (id, attrs) => { const el = document.getElementById(id); if (el) Object.keys(attrs).forEach(k => el.setAttribute(k, attrs[k])); };
+    const noFix = { autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' };
+    set('email', { ...noFix, inputmode: 'email', autocomplete: 'username' });
+    set('password', { autocomplete: 'current-password' });
+    set('regEmail', { ...noFix, inputmode: 'email', autocomplete: 'email' });
+    set('regPassword', { autocomplete: 'new-password' });
+    set('forgotEmail', { ...noFix, inputmode: 'email' });
+    set('firstName', { autocomplete: 'given-name', autocapitalize: 'words' });
+    set('lastName', { autocomplete: 'family-name', autocapitalize: 'words' });
+    ['profileLinkedin', 'profileWebsite', 'pjLink1', 'pjLink2', 'pjLink3', 'builderLogEvidence'].forEach(id => set(id, { ...noFix, inputmode: 'url' }));
+    ['directorySearch', 'resourcesSearch', 'oppSearch', 'chatSearch', 'forumSearch', 'gsInput'].forEach(id => set(id, { enterkeyhint: 'search', autocapitalize: 'none', spellcheck: 'false' }));
+    ['messageBody', 'forumBody'].forEach(id => set(id, { enterkeyhint: 'send' }));
+  })();
+
+  // The browser's address bar / status bar takes the colour of the screen you are on.
+  (function themeColour() {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    function update() {
+      const login = document.getElementById('loginScreen');
+      const onLogin = !login || !login.classList.contains('hidden');
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      meta.setAttribute('content', onLogin ? '#04140E' : (dark ? getComputedStyle(document.body).backgroundColor : '#FFFFFF'));
+    }
+    new MutationObserver(update).observe(document.getElementById('loginScreen'), { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    update();
+  })();
 
   // QUICK GUIDE: a short walk through the hub. Steps follow the sections this member can
   // actually see in the sidebar, so each pathway gets its own guide.
@@ -5575,8 +5642,7 @@
     const ov = document.getElementById('profileOverlay');
     const body = document.getElementById('profileOverlayBody');
     body.innerHTML = skeletonHTML(4);
-    ov.classList.remove('hidden'); ov.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
+    openOverlay('profileOverlay');
     try {
       const { data } = await apiFetch(`/v1/profile?userId=${encodeURIComponent(userId)}&view=1`);
       const u = data.user || {}, p = data.profile || {}, a = data.activity || {};
