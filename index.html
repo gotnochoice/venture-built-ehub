@@ -37,11 +37,14 @@
       var dpr = window.devicePixelRatio || 1, w = window.innerWidth, pref = mode();
       var auto = dpr > 1.05 && w * dpr >= 1800;
       var compact = w >= 1100 && (pref ? pref === 'compact' : auto);
-      var z = 1;
+      var z = 1, r = document.documentElement;
       if (compact) z = dpr > 1.05 ? Math.min(0.9, Math.max(0.6, 1 / dpr)) : 0.9;
       // Text a little larger on desktop (about 8%). Phones and small windows are untouched.
       if (w >= 1100) z = Math.round(z * 1.08 * 1000) / 1000;
-      var r = document.documentElement;
+      // Member's own "Large text" choice (Menu > Text size): a further 12%, on any screen.
+      var big = false; try { big = localStorage.getItem('vb_text') === 'large'; } catch (e) {}
+      if (big) z = Math.round(z * 1.12 * 1000) / 1000;
+      r.setAttribute('data-text', big ? 'large' : 'normal');
       r.style.setProperty('--ui-zoom', String(z));
       r.style.zoom = z === 1 ? '' : String(z);
       r.setAttribute('data-display', compact ? 'compact' : 'standard');
@@ -1625,6 +1628,17 @@
     .dir-card .dir-card-name { display: inline-block; padding: 4px 0; }
   }
 
+
+  /* ===== LESS TEXT ON PHONES ===== */
+  .t-short { display: none; }
+  @media (max-width: 720px) {
+    .sub-extra { display: none; }
+    .t-full { display: none; }
+    .t-short { display: inline; }
+    .opp-section-sub { display: none; }
+    .rl-stage-intro { display: none; }
+  }
+  /* ===== TEXT SIZE (member's choice: Normal or Large) ===== */
   /* ===== PHONE PLATFORM PASS (iPhone and Android) =====
      - 16px fields: iPhone Safari zooms the whole page when you tap a field smaller than that.
      - Safe areas: keep things clear of the notch, the home bar and Safari's floating toolbar.
@@ -1963,6 +1977,10 @@
       <button type="button" class="theme-toggle" id="openNotifSettings">
         <svg class="icon" style="display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
         <span class="notif-toggle-label">Notifications</span>
+      </button>
+      <button type="button" class="theme-toggle" id="textSizeToggle" title="Make the text bigger or smaller">
+        <svg class="icon" style="display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l5-14 5 14"/><path d="M5.8 15h6.4"/><path d="M15 20l3-8 3 8"/><path d="M16 17h4"/></svg>
+        <span class="notif-toggle-label" id="textSizeLabel">Text size: Normal</span>
       </button>
       <button type="button" class="theme-toggle" id="displayToggle" title="Switch between a compact and a standard display size">
         <svg class="icon" style="display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
@@ -2360,7 +2378,7 @@
           <div class="page-header">
             <div>
               <h1 class="page-title">Problems to Solve</h1>
-              <div class="sub page-sub">Real problems worth building around. Tell us which ones you want to work on, see who else is on them, and link your project to one.</div>
+              <div class="sub page-sub">Real problems worth building around.<span class="sub-extra"> Tell us which ones you want to work on, see who else is on them, and link your project to one.</span></div>
             </div>
           </div>
           <div class="rl-toolbar">
@@ -2375,7 +2393,7 @@
           <div class="page-header">
             <div>
               <h1 class="page-title">Opportunities</h1>
-              <div class="sub page-sub">Funding, startup credits, free tools, internships and more, shared by the Venture Built team. Open to everyone.</div>
+              <div class="sub page-sub">Funding, credits, free tools and more.<span class="sub-extra"> Shared by the Venture Built team. Open to everyone.</span></div>
             </div>
           </div>
           <div class="rl-search" style="max-width:520px; margin-bottom:12px;"><input type="search" id="oppSearch" placeholder="Search opportunities" aria-label="Search opportunities" autocomplete="off"></div>
@@ -2495,7 +2513,7 @@
           <div class="page-header">
             <div>
               <h1 class="page-title">Community</h1>
-              <div class="sub page-sub">Open rooms where everyone in Venture Built can talk. Pick a room and jump in. <button type="button" class="rp-link" data-open-guidelines>Guidelines</button></div>
+              <div class="sub page-sub">Open rooms where everyone can talk.<span class="sub-extra"> Pick a room and jump in.</span> <button type="button" class="rp-link" data-open-guidelines>Guidelines</button></div>
             </div>
           </div>
           <div class="chat-shell" id="forumShell">
@@ -6013,7 +6031,7 @@
         <div class="rl-progress-top">
           <span class="rl-progress-count"><b>${done}<span style="color:var(--text-secondary); font-weight:700;">/${total}</span></b>modules done</span>
           ${next
-            ? `<button class="rl-progress-next" data-learn-goto="${next.moduleNumber}">Next up: Module ${pad2(next.moduleNumber)} &middot; ${escapeHtml(next.title)} &rarr;</button>`
+            ? `<button class="rl-progress-next" data-learn-goto="${next.moduleNumber}">Next: Module ${pad2(next.moduleNumber)} &middot; ${escapeHtml(next.title)} &rarr;</button>`
             : '<span class="rl-progress-next" style="cursor:default;">You&rsquo;ve finished every module &#10003;</span>'}
         </div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
@@ -6925,6 +6943,20 @@
   window.addEventListener('resize', () => setTimeout(refreshDisplayLabel, 200));
   refreshDisplayLabel();
 
+
+  // TEXT SIZE: Normal or Large, remembered on this phone or computer.
+  function refreshTextSizeLabel() {
+    const big = document.documentElement.getAttribute('data-text') === 'large';
+    document.getElementById('textSizeLabel').textContent = big ? 'Text size: Large' : 'Text size: Normal';
+  }
+  document.getElementById('textSizeToggle').addEventListener('click', () => {
+    const big = document.documentElement.getAttribute('data-text') === 'large';
+    try { localStorage.setItem('vb_text', big ? 'normal' : 'large'); } catch (e) {}
+    window.applyDisplayMode();
+    refreshTextSizeLabel();
+  });
+  refreshTextSizeLabel();
+
   // PRIVACY: who can find and contact you, and who you've blocked
   async function blockMember(userId, name) {
     if (!confirm(`Block ${name}?\n\nYou won't see each other in the directory, search, Community or profiles, you can't message each other, and any connection between you ends. You can undo this any time in Privacy.\n\nIf they have been unkind or unsafe, please also report them.`)) return false;
@@ -7230,10 +7262,10 @@
   // carry a "Stage:" line (start | build | partner) so they group by who can apply.
   const oppStage = (o) => { const m = /^stage:\s*(\w+)/im.exec(o.description || ''); return m ? m[1].toLowerCase() : ''; };
   const OPP_SECTIONS = [
-    { short: 'Funding', title: 'Funding, competitions & fellowships', sub: 'Money, prizes, hackathons and programmes you apply to.', test: o => !oppStage(o) && ['competition', 'grant', 'fellowship', 'hackathon'].includes(o.kind) },
+    { short: 'Funding', phone: 'Funding & competitions', title: 'Funding, competitions & fellowships', sub: 'Money, prizes, hackathons and programmes you apply to.', test: o => !oppStage(o) && ['competition', 'grant', 'fellowship', 'hackathon'].includes(o.kind) },
     { short: 'Start now', title: 'Start now', sub: 'No company or funding needed. Make an account and apply.', test: o => oppStage(o) === 'start' },
-    { short: 'Have a product', title: 'When you have a first product or website', sub: 'Free credits and tools once you have something to show.', test: o => oppStage(o) === 'build' },
-    { short: 'Needs a partner', title: 'Needs a partner, investor or company', sub: 'Good to know about. Ask the Venture Built team if you think you qualify.', test: o => oppStage(o) === 'partner' },
+    { short: 'Have a product', phone: 'Have a product', title: 'When you have a first product or website', sub: 'Free credits and tools once you have something to show.', test: o => oppStage(o) === 'build' },
+    { short: 'Needs a partner', phone: 'Needs a partner', title: 'Needs a partner, investor or company', sub: 'Good to know about. Ask the Venture Built team if you think you qualify.', test: o => oppStage(o) === 'partner' },
     { short: 'More', title: 'Jobs, learning & community', sub: 'Internships, mentors, events and people to build with.', test: o => !oppStage(o) && ['internship', 'mentorship', 'workshop', 'event', 'collaboration', 'other', 'credits', 'perk'].includes(o.kind) },
   ];
   let allOpps = [];
@@ -7334,7 +7366,7 @@
     const html = secs.map(sec => {
       const items = list.filter(sec.test);
       if (!items.length) return '';
-      return `<section class="opp-section"><h2 class="opp-section-title">${escapeHtml(sec.title)} <span class="opp-chip-n">${items.length}</span></h2><div class="opp-section-sub">${escapeHtml(sec.sub)}</div><div class="inv-grid">${items.map(oppCardHtml).join('')}</div></section>`;
+      return `<section class="opp-section"><h2 class="opp-section-title"><span class="t-full">${escapeHtml(sec.title)}</span><span class="t-short">${escapeHtml(sec.phone || sec.title)}</span> <span class="opp-chip-n">${items.length}</span></h2><div class="opp-section-sub">${escapeHtml(sec.sub)}</div><div class="inv-grid">${items.map(oppCardHtml).join('')}</div></section>`;
     }).join('');
     grid.innerHTML = html || '<p class="rl-empty">Nothing here right now.</p>';
   }
