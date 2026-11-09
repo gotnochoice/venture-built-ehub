@@ -33,6 +33,12 @@
   // is shrunk twice. Phones and small windows are never changed.
   (function () {
     function mode() { try { return localStorage.getItem('vb_display'); } catch (e) { return null; } }
+    // Is a full-size cover screen (sign-in or welcome questions) showing? Before the page exists, no saved login means sign-in.
+    function isCover() {
+      var l = document.getElementById('loginScreen'), o = document.getElementById('onboardingScreen');
+      if (l || o) return !!((l && !l.classList.contains('hidden')) || (o && !o.classList.contains('hidden')));
+      try { return !localStorage.getItem('token'); } catch (e) { return false; }
+    }
     function apply() {
       var dpr = window.devicePixelRatio || 1, w = window.innerWidth, pref = mode();
       // Only Windows-style fractional scaling (125% to 175%) is undone. A Mac Retina screen reports 2x because
@@ -41,6 +47,9 @@
       var auto = !isMac && dpr > 1.05 && dpr < 1.9 && w * dpr >= 1800;
       var compact = w >= 1100 && (pref ? pref === 'compact' : auto);
       var z = 1, r = document.documentElement;
+      // The sign-in and welcome screens are never zoomed or shrunk: they stay full size, as designed.
+      var cover = isCover();
+      if (cover) { r.style.setProperty('--ui-zoom', '1'); r.style.zoom = ''; r.setAttribute('data-display', compact ? 'compact' : 'standard'); r.setAttribute('data-text', document.documentElement.getAttribute('data-text') || 'normal'); return; }
       if (compact) z = dpr > 1.05 ? Math.min(0.9, Math.max(0.6, 1 / dpr)) : 0.9;
       // Text a little larger on desktop (about 8%). Phones and small windows are untouched.
       if (w >= 1100) z = Math.round(z * 1.08 * 1000) / 1000;
@@ -53,6 +62,13 @@
       r.setAttribute('data-display', compact ? 'compact' : 'standard');
     }
     window.applyDisplayMode = apply;
+    document.addEventListener('DOMContentLoaded', function () {
+      ['loginScreen', 'onboardingScreen'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) new MutationObserver(apply).observe(el, { attributes: true, attributeFilter: ['class'] });
+      });
+      apply();
+    });
     apply();
     var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(apply, 150); });
   })();
