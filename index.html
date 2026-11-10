@@ -3340,6 +3340,8 @@
     // Someone new joined the Co-builders wanted board. Checked every few minutes; alerts are based on the
     // time they joined (saved on this device), so you are told even if you were away. First time: silent.
     g = gate('cobuilders');
+    // Switched off: forget where we were, so turning it back on starts quietly instead of flooding.
+    if (!g) { try { localStorage.removeItem(`vb_wanted_seen_${currentUser.id}`); } catch (e) {} }
     if (g && (cobuildPollTick++ % 4 === 0)) {
       try {
         const { data: board } = await apiFetch('/v1/directory?wanted=1');
@@ -3347,7 +3349,7 @@
         let seen = null; try { seen = localStorage.getItem(key); } catch (e) {}
         const fresh = (board || []).filter(m => m.wanted_at && (!seen || m.wanted_at > seen));
         const newest = (board || []).reduce((mx, m) => (m.wanted_at && m.wanted_at > mx ? m.wanted_at : mx), seen || '');
-        if (seen && g.toast) {
+        if (seen && !notifPaused()) {  // not g.toast: the saved time already tells us what is new, even on the first check after opening the hub
           fresh.slice(0, 3).forEach(m => {
             const what = m.looking_for_role ? `Looking for ${m.looking_for_role}` : ((m.looking_for_options || []).find(o => /^Looking/.test(o)) || 'Open to co-build');
             showToast('New on the Co-builders board', `${m.first_name} ${m.last_name}`, what, goTo('announcements'));
