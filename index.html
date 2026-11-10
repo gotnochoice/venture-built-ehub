@@ -316,6 +316,32 @@
     .cover-auth-card { padding: 36px 24px; }
   }
 
+  /* Sign in / sign up on a phone: centred, tighter, and 16px fields so the phone does not zoom in when you tap one. */
+  @media (max-width: 600px) {
+    #loginScreen .cover-topbar { padding: 18px 20px 6px; }
+    #loginScreen .cover-topbar-left { flex-direction: column; align-items: flex-start; gap: 4px; }
+    #loginScreen .cover-topbar-divider { display: none; }
+    #loginScreen .cover-tagline { display: block; font-size: 12.5px; }
+    #loginScreen .cover-brand { font-size: 19px; }
+    #loginScreen .cover-scene { padding: 0 16px; }
+    #loginScreen .cover-auth-wrap { margin: auto; padding: 14px 0; }
+    #loginScreen .cover-auth-card { padding: 26px 20px 22px; border-radius: 16px; }
+    #loginScreen .cover-auth-card h1 { font-size: 28px; margin-bottom: 6px; text-align: left; }
+    #loginScreen .cover-auth-card > p, #loginScreen .cover-auth-card h1 + p { font-size: 15px; margin-bottom: 18px; text-align: left; }
+    #loginScreen #signInView, #loginScreen #signUpView { text-align: left; }
+    #loginScreen .cover-features { gap: 8px; padding-bottom: 16px; margin-bottom: 16px; }
+    #loginScreen .cover-features .feature-item { font-size: 12.5px; }
+    #loginScreen .cover-auth-card .form-group { margin-bottom: 14px; }
+    #loginScreen .cover-auth-card .form-group input { font-size: 16px; padding: 12px 14px; }
+    #loginScreen .cover-auth-card .form-row { grid-template-columns: 1fr 1fr; gap: 10px; }
+    #loginScreen .cover-auth-card .form-row .form-group { min-width: 0; }
+    #loginScreen .cover-auth-card .consent-row { font-size: 13px; margin-bottom: 14px; }
+    #loginScreen .cover-auth-card .consent-row input { width: 20px; height: 20px; }
+    #loginScreen .cover-auth-card .btn-pill { padding: 14px; font-size: 16px; }
+    #loginScreen .cover-auth-card .auth-switch { margin-top: 14px; font-size: 14px; }
+    #loginScreen .cover-footer { padding: 0 20px 18px; }
+  }
+
   .form-group { margin-bottom: var(--spacing-lg); }
   .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: var(--spacing-sm); color: var(--text-primary); }
   .form-group input {
@@ -1270,7 +1296,12 @@
   .toast-close { position: absolute; top: 10px; right: 10px; background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 4px; }
   .toast-close:hover { color: var(--text-primary); }
   @media (prefers-reduced-motion: reduce) { .toast, .toast.closing { animation: none; } }
-  @media (max-width: 860px) { .toast-container { left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; } }
+  @media (max-width: 860px) { .toast-container { left: 12px; right: 12px; top: 68px; bottom: auto; width: auto; } }
+  @media (max-width: 760px) {
+    .toast { padding: 10px 30px 10px 14px; }
+    .toast-kind { margin-bottom: 2px; }
+    .toast-body { -webkit-line-clamp: 1; }
+  }
 
   /* MOBILE */
   @media (max-width: 860px) {
@@ -1492,6 +1523,13 @@
 
     /* cards */
     .inv-grid, .dir-grid-cards { gap: 12px; }
+    /* The two boards on Announcements slide sideways, so they do not push the news down the page. */
+    .wanted-board { margin-bottom: 18px; }
+    .wanted-title { font-size: 18px; }
+    .wanted-sub { font-size: 13.5px; margin-bottom: 10px; }
+    .wanted-board .dir-grid-cards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin: 0 -14px; padding: 2px 14px 8px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .wanted-board .dir-grid-cards::-webkit-scrollbar { display: none; }
+    .wanted-board .dir-card { flex: 0 0 82%; scroll-snap-align: start; scroll-margin-left: 14px; }
     .inv-card, .dir-card, .dir-me { padding: 16px; border-radius: 14px; }
     .inv-type { font-size: 11.5px; margin-bottom: 4px; }
     .inv-name { font-size: 16.5px; line-height: 1.3; }
@@ -3203,6 +3241,7 @@
       dismissToast(el);
     });
     container.appendChild(el);
+    while (container.children.length > 3) container.firstElementChild.remove();   // never pile up
     setTimeout(() => dismissToast(el), 7000);
   }
 
@@ -3353,6 +3392,7 @@
 
     // Someone new joined the Co-builders wanted board. Checked every few minutes; alerts are based on the
     // time they joined (saved on this device), so you are told even if you were away. First time: silent.
+    let introCo = 0, introOff = 0;   // first-time heads-ups are combined into ONE pop-up
     g = gate('cobuilders');
     // Switched off: forget where we were, so turning it back on starts quietly instead of flooding.
     if (!g) { try { localStorage.removeItem(`vb_wanted_seen_${currentUser.id}`); } catch (e) {} }
@@ -3368,8 +3408,7 @@
           const introKey = `vb_board_intro_${currentUser.id}`;
           if (!seen && (board || []).length && !notifPaused() && !localStorage.getItem(introKey)) {
             localStorage.setItem(introKey, '1');
-            const n = board.length;
-            showToast('Co-builders board', `${n} member${n === 1 ? ' is' : 's are'} looking for teammates`, 'Tap to see who is looking and say hi.', goTo('announcements'));
+            introCo = board.length;
           }
         } catch (e) {}
         if (seen && !notifPaused()) {  // not g.toast: the saved time already tells us what is new, even on the first check after opening the hub
@@ -3397,8 +3436,7 @@
           const introKey = `vb_offer_intro_${currentUser.id}`;
           if (!seen && list.length && !notifPaused() && !localStorage.getItem(introKey)) {
             localStorage.setItem(introKey, '1');
-            const n = list.length;
-            showToast('Open to work board', `${n} member${n === 1 ? ' is' : 's are'} open to work or volunteering`, 'Tap to see who can help.', goTo('announcements'));
+            introOff = list.length;
           }
         } catch (e) {}
         if (seen && !notifPaused()) {
@@ -3409,6 +3447,13 @@
         try { localStorage.setItem(key, newest || new Date().toISOString()); } catch (e) {}
         g.done();
       } catch (error) { /* non-fatal */ }
+    }
+
+    if (introCo || introOff) {
+      const parts = [];
+      if (introCo) parts.push(`${introCo} looking for teammates`);
+      if (introOff) parts.push(`${introOff} open to work or volunteering`);
+      showToast('On the Announcements page', parts.join(' · '), 'Tap to see who and say hi.', goTo('announcements'));
     }
 
     g = gate('feedback');
