@@ -1691,6 +1691,43 @@
   }
 
 
+
+  /* ===== PHONE SIGN-IN: a calmer, bigger first screen ===== */
+  .cover-trust { display: none; }
+  .pw-field { position: relative; }
+  .pw-field input { padding-right: 64px !important; }
+  .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: var(--color-bright); font-weight: 700; font-size: 14px; padding: 10px 12px; cursor: pointer; min-height: 40px; }
+  /* Browser autofill keeps the dark look instead of turning the fields white. */
+  .cover-auth-card input:-webkit-autofill, .cover-auth-card input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #fff; caret-color: #fff; -webkit-box-shadow: 0 0 0 1000px #08180f inset; box-shadow: 0 0 0 1000px #08180f inset; transition: background-color 9999s ease-out 0s;
+  }
+  @media (max-width: 600px) {
+    #loginScreen .cover-page { background-image: radial-gradient(ellipse 120% 40% at 50% 0%, rgba(62,189,121,0.14), transparent 70%), radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1.4px); background-size: auto, 26px 26px; }
+    #loginScreen .cover-topbar { padding: calc(22px + env(safe-area-inset-top, 0px)) 22px 4px; }
+    #loginScreen .cover-brand { font-size: 21px; }
+    #loginScreen .cover-tagline { font-size: 14px; color: rgba(255,255,255,0.62); }
+    #loginScreen .cover-scene { padding: 0 18px; }
+    #loginScreen .cover-auth-wrap { margin: 0 auto; padding: 22px 0 6px; width: 100%; max-width: 520px; }
+    #loginScreen .cover-auth-card { background: transparent; border: 0; box-shadow: none; padding: 6px 4px 4px; }
+    #loginScreen .cover-auth-card h1 { font-size: 34px; letter-spacing: -0.02em; margin-bottom: 8px; }
+    #loginScreen .cover-auth-card > p, #loginScreen .cover-auth-card h1 + p { font-size: 16.5px; margin-bottom: 26px; }
+    #loginScreen .cover-features { display: none; }
+    #loginScreen .cover-auth-card .form-group { margin-bottom: 16px; }
+    #loginScreen .cover-auth-card .form-group label { font-size: 14px; margin-bottom: 8px; }
+    #loginScreen .cover-auth-card .form-group input { min-height: 56px; border-radius: 14px; padding: 14px 16px; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.16); }
+    #loginScreen .cover-auth-card .form-group input:focus { border-color: var(--color-bright); box-shadow: 0 0 0 4px rgba(62,189,121,0.16); background: rgba(255,255,255,0.09); }
+    #loginScreen .forgot-row { margin: -2px 0 18px; }
+    #loginScreen .forgot-row a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
+    #loginScreen .cover-auth-card .btn-pill { min-height: 58px; font-size: 17px; border-radius: 14px; box-shadow: 0 10px 24px rgba(62,189,121,0.22); }
+    #loginScreen .cover-auth-card .auth-switch { margin-top: 22px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,0.1); text-align: center; font-size: 15px; color: rgba(255,255,255,0.62); }
+    #loginScreen .cover-auth-card .auth-switch a { display: flex; align-items: center; justify-content: center; min-height: 54px; margin-top: 12px; border: 1.5px solid rgba(62,189,121,0.55); border-radius: 14px; font-weight: 700; font-size: 16px; color: var(--color-bright); text-decoration: none; }
+    #loginScreen .cover-trust { display: block; text-align: center; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.1em; color: var(--color-bright); opacity: 0.9; padding: 18px 20px 6px; position: relative; z-index: 2; }
+    #loginScreen .cover-footer { padding: 4px 20px calc(96px + env(safe-area-inset-bottom, 0px)); }
+    #loginScreen .cover-footer span { display: none; }
+    #loginScreen .cover-auth-card .consent-row { font-size: 14px; }
+    #loginScreen .cover-auth-card .form-row .form-group input { min-height: 56px; }
+  }
+
   /* ===== LESS TEXT ON PHONES ===== */
   .t-short { display: none; }
   @media (max-width: 720px) {
@@ -1861,6 +1898,7 @@
       </div>
     </div>
 
+    <div class="cover-trust" aria-hidden="false">FREE TO JOIN &middot; NO FEES &middot; NO EQUITY</div>
     <div class="cover-footer cover-anim" style="animation-delay:0.5s">
       <span>Open and free to all</span>
     </div>
@@ -5445,6 +5483,20 @@
     if (then) setTimeout(then, 450);
   }
 
+
+
+  // Show / hide on password fields (a big help on a phone keyboard).
+  (function passwordToggles() {
+    ['password', 'regPassword', 'resetPassword', 'resetPassword2'].forEach(id => {
+      const input = document.getElementById(id);
+      if (!input || input.parentElement.classList.contains('pw-field')) return;
+      const wrap = document.createElement('div'); wrap.className = 'pw-field';
+      input.parentNode.insertBefore(wrap, input); wrap.appendChild(input);
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'pw-toggle'; btn.textContent = 'Show'; btn.setAttribute('aria-label', 'Show password');
+      btn.addEventListener('click', () => { const show = input.type === 'password'; input.type = show ? 'text' : 'password'; btn.textContent = show ? 'Hide' : 'Show'; btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); });
+      wrap.appendChild(btn);
+    });
+  })();
 
   // PHONE HELPERS ----------------------------------------------------------------------------
   // Right keyboard, no auto-capital or auto-correct on emails and links, password-manager hints.
