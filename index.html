@@ -717,6 +717,7 @@
   .wanted-title { font-size: 21px; font-weight: 700; margin: 0 0 4px; color: var(--text-primary); }
   .wanted-sub { font-size: 14.5px; color: var(--text-secondary); margin-bottom: 14px; }
   .wanted-board[hidden] { display: none; }
+  .lk-intro { font-size: 16px; line-height: 1.5; color: var(--text-secondary); margin: 6px 0 4px; }
   .opp-section { margin-bottom: 34px; }
   .opp-section-title { font-size: 21px; font-weight: 700; margin: 0 0 4px; color: var(--text-primary); }
   .opp-section-sub { font-size: 14.5px; color: var(--text-secondary); margin-bottom: 14px; }
@@ -2281,6 +2282,9 @@
                     <option value="Engineering">Engineering</option>
                     <option value="Sales & Marketing">Sales & Marketing</option>
                     <option value="Operations">Operations</option>
+                    <option value="Finance">Finance</option>
+                    <option value="Content & Video">Content & Video</option>
+                    <option value="Anyone">Anyone helpful</option>
                   </select></label>
                 <label class="dir-field"><span>Availability</span>
                   <select id="profileAvailability">
@@ -2817,6 +2821,24 @@
   </div>
 </div>
 <div class="guide-dock hidden" id="guideDock" role="dialog" aria-label="Quick guide" aria-live="polite"><div id="guideBody"></div></div>
+<div class="pv-overlay hidden" id="lookingOverlay" aria-hidden="true">
+  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="lookingTitle">
+    <button type="button" class="pv-close" data-close-overlay="lookingOverlay" aria-label="Close">&times;</button>
+    <h2 class="pv-name" id="lookingTitle">What are you looking for?</h2>
+    <p class="lk-intro">You said you are open to co-building. Tell people what kind of help you need. A team member does not have to be a co-founder.</p>
+    <div class="pf-section">How involved?</div>
+    <div class="pf-chips" id="lkInvolve" data-single></div>
+    <div class="pf-section">Who are you looking for?</div>
+    <div class="pf-chips" id="lkRole" data-single></div>
+    <label class="dir-field" style="margin-top:14px;"><span>Anything else? (optional)</span>
+      <input type="text" id="lkText" maxlength="300" placeholder="e.g. A designer for my fintech app"></label>
+    <div id="lkError" class="auth-error hidden" style="margin-top:10px;"></div>
+    <div class="gd-actions" style="margin-top:16px;">
+      <button type="button" class="btn-pill" id="lkSave">Save</button>
+      <button type="button" class="dir-link" id="lkLater" style="color:var(--text-secondary);">Not now</button>
+    </div>
+  </div>
+</div>
 <div class="pv-overlay hidden" id="includedOverlay" aria-hidden="true">
   <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="includedTitle">
     <button type="button" class="pv-close" data-close-overlay="includedOverlay" aria-label="Close">&times;</button>
@@ -2959,7 +2981,7 @@
     loadFollowLocal();
     renderFollowBlocks();
     document.getElementById('obInterests').innerHTML = chipsHtml(PROFILE_INTERESTS.slice(0, 12), []);
-    document.getElementById('obLooking').innerHTML = chipsHtml(['Learning how to build a startup', 'Just exploring', 'Looking for a co-builder', 'Looking to join a project', 'Open to networking', 'Looking for a mentor'], []);
+    document.getElementById('obLooking').innerHTML = chipsHtml(['Learning how to build a startup', 'Just exploring', 'Looking for a co-builder', 'Looking for a team member', 'Looking to join a project', 'Open to networking', 'Looking for a mentor'], []);
   }
   document.getElementById('onboardForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -2968,7 +2990,7 @@
     const looking = chipValues('obLooking');
     const bio = document.getElementById('obBio').value.trim();
     // Map the friendlier "here for" options onto the profile's looking-for list.
-    const lookingMap = { 'Learning how to build a startup': 'Just exploring', 'Looking to join a project': 'Looking to join an existing project' };
+    const lookingMap = { 'Learning how to build a startup': 'Just exploring', 'Looking to join a project': 'Looking to join an existing project', 'Looking for a team member': 'Looking for a team member (not a co-founder)' };
     const lookingForOptions = [...new Set(looking.map(x => lookingMap[x] || x))];
     // The three questions are compulsory (the server checks them again).
     const missing = [];
@@ -3119,6 +3141,7 @@
       try { greetFirstVisit = !localStorage.getItem(key); localStorage.setItem(key, '1'); } catch (e) { greetFirstVisit = false; }
     }
     document.getElementById('greeting').textContent = `${greetFirstVisit ? 'Welcome' : 'Welcome back'}, ${currentUser.firstName || 'there'}`;
+    setTimeout(() => { if (typeof maybeAskLooking === 'function') maybeAskLooking(); }, 3500);
     try {
       if (greetFirstVisit && !localStorage.getItem(`vb_guide_${currentUser.id}`)) setTimeout(() => { if (typeof openGuide === 'function' && !document.querySelector('.pv-overlay:not(.hidden)')) openGuide(); }, 900);
     } catch (e) {}
@@ -3144,6 +3167,7 @@
   let notifySeenMessageIds = new Set();
   let notifySeenRequestIds = new Set();
   let notifySeenAnnouncementIds = new Set();
+  let cobuildPollTick = 0;
   let notifyAssignmentStatuses = {};
 
   function showToast(kind, title, body, onOpen) {
@@ -3176,7 +3200,7 @@
 
   // Settings (which pop-ups, and a pause) come from the server, with a copy kept in
   // this browser so they still work before notifications_v1.sql has been run.
-  const NOTIF_DEFAULTS = { messages: true, connections: true, announcements: true, feedback: true, replies: true, opportunities: true };
+  const NOTIF_DEFAULTS = { messages: true, connections: true, announcements: true, feedback: true, replies: true, opportunities: true, cobuilders: true };
   let notifPrefs = { ...NOTIF_DEFAULTS };
   let notifPausedUntil = null;       // ms timestamp, or null
   let notifServerOk = true;
@@ -3313,6 +3337,27 @@
       } catch (error) { /* non-fatal */ }
     }
 
+    // Someone new joined the Co-builders wanted board. Checked every few minutes; alerts are based on the
+    // time they joined (saved on this device), so you are told even if you were away. First time: silent.
+    g = gate('cobuilders');
+    if (g && (cobuildPollTick++ % 4 === 0)) {
+      try {
+        const { data: board } = await apiFetch('/v1/directory?wanted=1');
+        const key = `vb_wanted_seen_${currentUser.id}`;
+        let seen = null; try { seen = localStorage.getItem(key); } catch (e) {}
+        const fresh = (board || []).filter(m => m.wanted_at && (!seen || m.wanted_at > seen));
+        const newest = (board || []).reduce((mx, m) => (m.wanted_at && m.wanted_at > mx ? m.wanted_at : mx), seen || '');
+        if (seen && g.toast) {
+          fresh.slice(0, 3).forEach(m => {
+            const what = m.looking_for_role ? `Looking for ${m.looking_for_role}` : ((m.looking_for_options || []).find(o => /^Looking/.test(o)) || 'Open to co-build');
+            showToast('New on the Co-builders board', `${m.first_name} ${m.last_name}`, what, goTo('announcements'));
+          });
+        }
+        try { localStorage.setItem(key, newest || new Date().toISOString()); } catch (e) {}
+        g.done();
+      } catch (error) { /* non-fatal */ }
+    }
+
     g = gate('feedback');
     if (g) {
       try {
@@ -3346,6 +3391,7 @@
       ['replies', 'Replies in Community', 'When someone replies to something you posted in a room'],
       ['announcements', 'Announcements', 'Updates from the Venture Built team'],
       ['opportunities', 'New opportunities', 'Internships, competitions, hackathons and more'],
+      ['cobuilders', 'New on the Co-builders board', 'When someone says they are looking for a team member or co-builder'],
       ...(hasFeedback ? [['feedback', 'Assignment feedback', 'When the team reviews something you submitted']] : []),
     ];
     const paused = notifPaused();
@@ -4991,7 +5037,7 @@
   // DIRECTORY, PROFILE & CONNECTIONS
   // Every profile field is optional; empty means empty (the API clears it).
   const PROFILE_INTERESTS = ['Technology', 'Artificial intelligence', 'Fintech', 'Healthcare', 'Agriculture', 'Education', 'Climate and sustainability', 'Consumer products', 'Business and finance', 'Product management', 'Design', 'Research', 'Marketing and growth', 'Operations', 'Logistics', 'Energy'];
-  const PROFILE_LOOKING_OPTIONS = ['Looking for a co-builder', 'Looking to join an existing project', 'Looking for a technical collaborator', 'Looking for a business or product collaborator', 'Looking for a mentor', 'Open to networking', 'Just exploring'];
+  const PROFILE_LOOKING_OPTIONS = ['Looking for a co-builder', 'Looking to join an existing project', 'Looking for a technical collaborator', 'Looking for a business or product collaborator', 'Looking for a mentor', 'Looking for a team member (not a co-founder)', 'Looking for help on a task or short project', 'Open to networking', 'Just exploring'];
   let myProfile = null;
   let pendingPhotoUrl; // undefined = unchanged, null = removed, string = new
 
@@ -5010,6 +5056,11 @@
     if (!chip) return;
     chip.classList.toggle('on');
     chip.setAttribute('aria-pressed', chip.classList.contains('on'));
+    // Single-choice groups (data-single): picking one clears the others.
+    const group = chip.parentElement;
+    if (group && group.hasAttribute('data-single') && chip.classList.contains('on')) {
+      group.querySelectorAll('.pf-chip.on').forEach(o => { if (o !== chip) { o.classList.remove('on'); o.setAttribute('aria-pressed', 'false'); } });
+    }
   });
 
   function setDirProfileOpen(open) {
@@ -5287,6 +5338,56 @@
     new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     update();
   })();
+
+
+  // CO-BUILDERS: ask people who are on the board what they are looking for (once, until answered).
+  const LK_INVOLVE = [
+    ['A co-founder', 'Looking for a co-builder'],
+    ['A team member (not a co-founder)', 'Looking for a team member (not a co-founder)'],
+    ['Help with a task or short project', 'Looking for help on a task or short project'],
+  ];
+  const LK_ROLES = [['Designer', 'Design'], ['Engineer', 'Engineering'], ['Product', 'Product'], ['Marketing & sales', 'Sales & Marketing'], ['Operations', 'Operations'], ['Finance', 'Finance'], ['Content & video', 'Content & Video'], ['Anyone helpful', 'Anyone']];
+  let lkProfile = null;
+  function lkPick(containerId, label) {
+    document.querySelectorAll(`#${containerId} .pf-chip`).forEach(b => { const on = b.dataset.chip === label; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  }
+  async function maybeAskLooking() {
+    try {
+      if (document.querySelector('.pv-overlay:not(.hidden)') || !document.getElementById('guideDock').classList.contains('hidden')) return;
+      const key = `vb_ask_looking_${currentUser.id}`;
+      let later = 0; try { later = Number(localStorage.getItem(key)) || 0; } catch (e) {}
+      if (later && Date.now() - later < 3 * 86400000) return;
+      const { data: p } = await apiFetch('/v1/profile');
+      if (!p) return;
+      const onBoard = p.open_to_co_build === true || (p.looking_for_options || []).some(o => /^Looking (for a co-builder|to join|for a team member)/.test(o));
+      const answered = !!(p.looking_for_role && String(p.looking_for_role).trim()) || !!(p.looking_for && String(p.looking_for).trim());
+      if (!onBoard || answered) return;
+      lkProfile = p;
+      document.getElementById('lkInvolve').innerHTML = chipsHtml(LK_INVOLVE.map(x => x[0]), []);
+      document.getElementById('lkRole').innerHTML = chipsHtml(LK_ROLES.map(x => x[0]), []);
+      document.getElementById('lkText').value = ''; hideError('lkError');
+      openOverlay('lookingOverlay');
+    } catch (e) { /* never get in the way */ }
+  }
+  document.getElementById('lkLater').addEventListener('click', () => {
+    try { localStorage.setItem(`vb_ask_looking_${currentUser.id}`, String(Date.now())); } catch (e) {}
+    closeOverlay('lookingOverlay');
+  });
+  document.getElementById('lkSave').addEventListener('click', async () => {
+    const inv = chipValues('lkInvolve')[0], role = chipValues('lkRole')[0], text = document.getElementById('lkText').value.trim();
+    if (!inv && !role && !text) { showError('lkError', 'Pick who you are looking for, or write a line.'); return; }
+    const invValue = inv ? LK_INVOLVE.find(x => x[0] === inv)[1] : null;
+    const roleValue = role ? LK_ROLES.find(x => x[0] === role)[1] : null;
+    const keep = ((lkProfile && lkProfile.looking_for_options) || []).filter(o => !LK_INVOLVE.some(x => x[1] === o));
+    const options = [...new Set([...(invValue ? [invValue] : []), ...keep])].slice(0, 8);
+    const btn = document.getElementById('lkSave'); btn.disabled = true; hideError('lkError');
+    try {
+      await apiFetch('/v1/profile', { method: 'PATCH', body: JSON.stringify({ ...(roleValue ? { lookingForRole: roleValue } : {}), ...(text ? { lookingFor: text } : {}), lookingForOptions: options }) });
+      closeOverlay('lookingOverlay');
+      showToast('Saved', 'You are on the Co-builders board', 'Other members can now see what you are looking for.', () => {});
+    } catch (err) { showError('lkError', err.message || 'Could not save that.'); }
+    finally { btn.disabled = false; }
+  });
 
   // QUICK GUIDE: a short walk through the hub. Steps follow the sections this member can
   // actually see in the sidebar, so each pathway gets its own guide.
