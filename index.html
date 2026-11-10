@@ -2306,6 +2306,14 @@
                 <label class="dir-field"><span>Website or portfolio</span><input type="text" id="profileWebsite" maxlength="300" placeholder="your-site.com"></label>
               </div>
 
+              <div class="pf-section">Open to work or volunteering? <span>pick any</span></div>
+              <div class="pf-hint" style="margin:-4px 0 8px;">Add your skills above, then say how you would like to help. This puts you on the &ldquo;Open to work &amp; volunteering&rdquo; board on the Announcements page. Untick everything to come off it.</div>
+              <div class="pf-chips" id="pfOffering"></div>
+              <div class="dir-grid" style="margin-top:14px;">
+                <label class="dir-field dir-span-all"><span>What can you do?</span>
+                  <input type="text" id="profileOfferNote" maxlength="300" placeholder="e.g. I can design logos and pitch decks, a few hours a week"></label>
+              </div>
+
               <div class="dir-checks">
                 <label><input type="checkbox" id="profileOpenToCoBuild"> Show me as open to co-build</label>
                 <div style="font-size:13.5px; color:var(--text-secondary); margin:4px 0 0 26px;">This also puts you on the Co-builders wanted board on the Announcements page, so other members can connect with you.</div>
@@ -2602,6 +2610,11 @@
             <h2 class="wanted-title">Co-builders wanted</h2>
             <div class="wanted-sub">Members who are open to co-building or looking for a team. Tap Connect to say hi.</div>
             <div class="dir-grid-cards" id="wantedGrid"></div>
+          </section>
+          <section class="wanted-board" id="offerBoard" hidden>
+            <h2 class="wanted-title">Open to work &amp; volunteering</h2>
+            <div class="wanted-sub">Members who can help: they are open to work, volunteering, freelance gigs or internships. Tap Connect to reach out.</div>
+            <div class="dir-grid-cards" id="offerGrid"></div>
           </section>
           <div class="surface" id="announcementsFeed"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
@@ -3168,6 +3181,7 @@
   let notifySeenRequestIds = new Set();
   let notifySeenAnnouncementIds = new Set();
   let cobuildPollTick = 0;
+  let offerPollTick = 0;
   let notifyAssignmentStatuses = {};
 
   function showToast(kind, title, body, onOpen) {
@@ -3200,7 +3214,7 @@
 
   // Settings (which pop-ups, and a pause) come from the server, with a copy kept in
   // this browser so they still work before notifications_v1.sql has been run.
-  const NOTIF_DEFAULTS = { messages: true, connections: true, announcements: true, feedback: true, replies: true, opportunities: true, cobuilders: true };
+  const NOTIF_DEFAULTS = { messages: true, connections: true, announcements: true, feedback: true, replies: true, opportunities: true, cobuilders: true, offers: true };
   let notifPrefs = { ...NOTIF_DEFAULTS };
   let notifPausedUntil = null;       // ms timestamp, or null
   let notifServerOk = true;
@@ -3349,10 +3363,47 @@
         let seen = null; try { seen = localStorage.getItem(key); } catch (e) {}
         const fresh = (board || []).filter(m => m.wanted_at && (!seen || m.wanted_at > seen));
         const newest = (board || []).reduce((mx, m) => (m.wanted_at && m.wanted_at > mx ? m.wanted_at : mx), seen || '');
+        // One friendly heads-up the first time, so people already on the board are announced to everyone.
+        try {
+          const introKey = `vb_board_intro_${currentUser.id}`;
+          if (!seen && (board || []).length && !notifPaused() && !localStorage.getItem(introKey)) {
+            localStorage.setItem(introKey, '1');
+            const n = board.length;
+            showToast('Co-builders board', `${n} member${n === 1 ? ' is' : 's are'} looking for teammates`, 'Tap to see who is looking and say hi.', goTo('announcements'));
+          }
+        } catch (e) {}
         if (seen && !notifPaused()) {  // not g.toast: the saved time already tells us what is new, even on the first check after opening the hub
           fresh.slice(0, 3).forEach(m => {
             const what = m.looking_for_role ? `Looking for ${m.looking_for_role}` : ((m.looking_for_options || []).find(o => /^Looking/.test(o)) || 'Open to co-build');
             showToast('New on the Co-builders board', `${m.first_name} ${m.last_name}`, what, goTo('announcements'));
+          });
+        }
+        try { localStorage.setItem(key, newest || new Date().toISOString()); } catch (e) {}
+        g.done();
+      } catch (error) { /* non-fatal */ }
+    }
+
+    // Open to work & volunteering board: same idea as the Co-builders board above.
+    g = gate('offers');
+    if (!g) { try { localStorage.removeItem(`vb_offer_seen_${currentUser.id}`); } catch (e) {} }
+    if (g && (offerPollTick++ % 4 === 0)) {
+      try {
+        const { data: board } = await apiFetch('/v1/directory?offering=1');
+        const key = `vb_offer_seen_${currentUser.id}`;
+        let seen = null; try { seen = localStorage.getItem(key); } catch (e) {}
+        const list = board || [];
+        const newest = list.reduce((mx, m) => (m.offering_at && m.offering_at > mx ? m.offering_at : mx), seen || '');
+        try {
+          const introKey = `vb_offer_intro_${currentUser.id}`;
+          if (!seen && list.length && !notifPaused() && !localStorage.getItem(introKey)) {
+            localStorage.setItem(introKey, '1');
+            const n = list.length;
+            showToast('Open to work board', `${n} member${n === 1 ? ' is' : 's are'} open to work or volunteering`, 'Tap to see who can help.', goTo('announcements'));
+          }
+        } catch (e) {}
+        if (seen && !notifPaused()) {
+          list.filter(m => m.offering_at && m.offering_at > seen).slice(0, 3).forEach(m => {
+            showToast('New on the Open to work board', `${m.first_name} ${m.last_name}`, (m.offering_options || [])[0] || 'Open to work', goTo('announcements'));
           });
         }
         try { localStorage.setItem(key, newest || new Date().toISOString()); } catch (e) {}
@@ -3393,6 +3444,7 @@
       ['replies', 'Replies in Community', 'When someone replies to something you posted in a room'],
       ['announcements', 'Announcements', 'Updates from the Venture Built team'],
       ['opportunities', 'New opportunities', 'Internships, competitions, hackathons and more'],
+      ['offers', 'New on the Open to work board', 'When someone says they are open to work or volunteering'],
       ['cobuilders', 'New on the Co-builders board', 'When someone says they are looking for a team member or co-builder'],
       ...(hasFeedback ? [['feedback', 'Assignment feedback', 'When the team reviews something you submitted']] : []),
     ];
@@ -4456,6 +4508,41 @@
   });
 
   // ANNOUNCEMENTS (member-facing feed)
+  function offerCardHtml(person) {
+    const inits = ((person.first_name?.[0] || '') + (person.last_name?.[0] || '')).toUpperCase() || '?';
+    const isCohort = ['cohort_member', 'chapter_admin', 'super_admin'].includes(person.role);
+    const tier = isCohort ? 'Cohort member' : person.role === 'club_member' ? 'Club member' : 'Community';
+    const meta = [tier, person.department, person.year_level].filter(Boolean).join(' · ');
+    const can = person.offering_note || (person.skills || []).slice(0, 4).join(', ');
+    const tags = [
+      ...(person.offering_options || []).map(o => `<span class="dir-tag open">${escapeHtml(o)}</span>`),
+      ...(person.offering_note ? (person.skills || []).slice(0, 3).map(sk => `<span class="dir-tag">${escapeHtml(sk)}</span>`) : []),
+    ].slice(0, 5).join('');
+    return `
+      <div class="dir-card" data-open-profile="${escapeHtml(person.id)}">
+        <div class="dir-card-top">
+          <div class="avatar dir-avatar">${person.profile_image_url ? `<img class="av-img" src="${safeSrc(person.profile_image_url)}" alt="" loading="lazy">` : escapeHtml(inits)}</div>
+          <div style="min-width:0; flex:1;">
+            <button type="button" class="dir-card-name dir-name-btn" aria-label="View ${escapeHtml(person.first_name)}'s profile">${escapeHtml(person.first_name)} ${escapeHtml(person.last_name)}</button>
+            <div class="dir-tier${isCohort || person.role === 'club_member' ? ' cohort' : ''}">${escapeHtml(meta)}</div>
+          </div>
+          ${person.connection_status === 'accepted' ? '<span class="dir-connect" style="pointer-events:none; opacity:.7;">Connected</span>' : person.connection_status === 'pending' ? '<span class="dir-connect" style="pointer-events:none; opacity:.7;">Request sent</span>' : `<button class="dir-connect connect-btn" data-user-id="${escapeHtml(person.id)}" data-name="${escapeHtml(person.first_name)}">Connect</button>`}
+        </div>
+        ${can ? `<div class="dir-line"><b>Can help with</b>${escapeHtml(can)}</div>` : ''}
+        ${tags ? `<div class="dir-tags">${tags}</div>` : ''}
+      </div>`;
+  }
+  async function loadOfferBoard() {
+    const box = document.getElementById('offerBoard'), grid = document.getElementById('offerGrid');
+    try {
+      const { data } = await apiFetch('/v1/directory?offering=1');
+      if (!data || !data.length) { box.hidden = true; return; }
+      grid.innerHTML = data.map(offerCardHtml).join('');
+      box.hidden = false;
+      grid.querySelectorAll('.connect-btn').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); connectToUser(btn.dataset.userId, btn.dataset.name, btn); }));
+      grid.querySelectorAll('[data-open-profile]').forEach(card => card.addEventListener('click', () => openProfile(card.dataset.openProfile)));
+    } catch (e) { box.hidden = true; }
+  }
   async function loadWantedBoard() {
     const box = document.getElementById('wantedBoard'), grid = document.getElementById('wantedGrid');
     try {
@@ -4470,6 +4557,7 @@
 
   async function loadAnnouncementsFeed() {
     loadWantedBoard();
+    loadOfferBoard();
     const el = document.getElementById('announcementsFeed');
     el.innerHTML = skeletonHTML();
     try {
@@ -5039,6 +5127,7 @@
   // DIRECTORY, PROFILE & CONNECTIONS
   // Every profile field is optional; empty means empty (the API clears it).
   const PROFILE_INTERESTS = ['Technology', 'Artificial intelligence', 'Fintech', 'Healthcare', 'Agriculture', 'Education', 'Climate and sustainability', 'Consumer products', 'Business and finance', 'Product management', 'Design', 'Research', 'Marketing and growth', 'Operations', 'Logistics', 'Energy'];
+  const PROFILE_OFFER_OPTIONS = ['Open to work', 'Open to volunteer', 'Open to freelance or paid gigs', 'Open to internships'];
   const PROFILE_LOOKING_OPTIONS = ['Looking for a co-builder', 'Looking to join an existing project', 'Looking for a technical collaborator', 'Looking for a business or product collaborator', 'Looking for a mentor', 'Looking for a team member (not a co-founder)', 'Looking for help on a task or short project', 'Open to networking', 'Just exploring'];
   let myProfile = null;
   let pendingPhotoUrl; // undefined = unchanged, null = removed, string = new
@@ -5097,6 +5186,8 @@
     document.getElementById('profileOpenToCoBuild').checked = !!p.open_to_co_build;
     document.getElementById('pfInterests').innerHTML = chipsHtml(PROFILE_INTERESTS, p.interests);
     document.getElementById('pfLookingOptions').innerHTML = chipsHtml(PROFILE_LOOKING_OPTIONS, p.looking_for_options);
+    document.getElementById('pfOffering').innerHTML = chipsHtml(PROFILE_OFFER_OPTIONS, p.offering_options);
+    set('profileOfferNote', p.offering_note);
     pendingPhotoUrl = undefined;
     renderPhotoPreview(p.profile_image_url);
   }
@@ -5184,6 +5275,7 @@
       interests: chipValues('pfInterests'), lookingForOptions: chipValues('pfLookingOptions'),
       linkedinUrl: val('profileLinkedin'), websiteUrl: val('profileWebsite'),
       openToCoBuild: document.getElementById('profileOpenToCoBuild').checked,
+      offeringOptions: chipValues('pfOffering'), offeringNote: val('profileOfferNote'),
     };
     if (pendingPhotoUrl !== undefined) body.profileImageUrl = pendingPhotoUrl || '';
     try {
