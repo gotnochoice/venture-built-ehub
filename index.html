@@ -713,6 +713,10 @@
     #opportunitiesSection .opp-chip { flex: 0 0 auto; min-height: 40px; }
     .opp-section-title { font-size: 20px; }
   }
+  .wanted-board { margin-bottom: 26px; }
+  .wanted-title { font-size: 21px; font-weight: 700; margin: 0 0 4px; color: var(--text-primary); }
+  .wanted-sub { font-size: 14.5px; color: var(--text-secondary); margin-bottom: 14px; }
+  .wanted-board[hidden] { display: none; }
   .opp-section { margin-bottom: 34px; }
   .opp-section-title { font-size: 21px; font-weight: 700; margin: 0 0 4px; color: var(--text-primary); }
   .opp-section-sub { font-size: 14.5px; color: var(--text-secondary); margin-bottom: 14px; }
@@ -2300,6 +2304,7 @@
 
               <div class="dir-checks">
                 <label><input type="checkbox" id="profileOpenToCoBuild"> Show me as open to co-build</label>
+                <div style="font-size:13.5px; color:var(--text-secondary); margin:4px 0 0 26px;">This also puts you on the Co-builders wanted board on the Announcements page, so other members can connect with you.</div>
               </div>
               <div class="dir-actions">
                 <button type="submit" class="btn-pill" style="width:auto; padding:12px 26px; font-size:15.5px;">Save profile</button>
@@ -2589,6 +2594,11 @@
               <div class="sub">Updates from the team.</div>
             </div>
           </div>
+          <section class="wanted-board" id="wantedBoard" hidden>
+            <h2 class="wanted-title">Co-builders wanted</h2>
+            <div class="wanted-sub">Members who are open to co-building or looking for a team. Tap Connect to say hi.</div>
+            <div class="dir-grid-cards" id="wantedGrid"></div>
+          </section>
           <div class="surface" id="announcementsFeed"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
         </div>
       </div>
@@ -4398,7 +4408,20 @@
   });
 
   // ANNOUNCEMENTS (member-facing feed)
+  async function loadWantedBoard() {
+    const box = document.getElementById('wantedBoard'), grid = document.getElementById('wantedGrid');
+    try {
+      const { data } = await apiFetch('/v1/directory?wanted=1');
+      if (!data || !data.length) { box.hidden = true; return; }
+      grid.innerHTML = data.map(personCardHtml).join('');
+      box.hidden = false;
+      grid.querySelectorAll('.connect-btn').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); connectToUser(btn.dataset.userId, btn.dataset.name, btn); }));
+      grid.querySelectorAll('[data-open-profile]').forEach(card => card.addEventListener('click', () => openProfile(card.dataset.openProfile)));
+    } catch (e) { box.hidden = true; }   // the board is a bonus: never block the announcements
+  }
+
   async function loadAnnouncementsFeed() {
+    loadWantedBoard();
     const el = document.getElementById('announcementsFeed');
     el.innerHTML = skeletonHTML();
     try {
@@ -5831,25 +5854,8 @@
   const STAGE_LABEL = { idea: 'Just an idea', validating: 'Validating', building: 'Building', has_users: 'Has users' };
   const directoryFilters = { search: '', lookingForRole: '', stage: '', interest: '', openToCoBuildOnly: false };
 
-  async function fetchAndRenderDirectory() {
-    const grid = document.getElementById('directoryGrid');
-    grid.innerHTML = skeletonHTML();
-    try {
-      const params = new URLSearchParams();
-      if (directoryFilters.search) params.set('search', directoryFilters.search);
-      if (directoryFilters.lookingForRole) params.set('lookingForRole', directoryFilters.lookingForRole);
-      if (directoryFilters.stage) params.set('stage', directoryFilters.stage);
-      if (directoryFilters.interest) params.set('interest', directoryFilters.interest);
-      if (directoryFilters.openToCoBuildOnly) params.set('openToCoBuildOnly', '1');
-      const qs = params.toString() ? `?${params.toString()}` : '';
-      const { data } = await apiFetch(`/v1/directory${qs}`);
-      const countEl = document.getElementById('directoryCount');
-      if (countEl) countEl.textContent = data.length ? `${data.length} member${data.length === 1 ? '' : 's'}` : '';
-      if (data.length === 0) {
-        grid.innerHTML = '<p class="dir-empty">No one matches those filters yet.</p>';
-        return;
-      }
-      grid.innerHTML = data.map(person => {
+  // One member card, shared by the Member Directory and the Co-builders wanted board.
+  function personCardHtml(person) {
         const inits = ((person.first_name?.[0] || '') + (person.last_name?.[0] || '')).toUpperCase() || '?';
         const isCohort = ['cohort_member', 'chapter_admin', 'super_admin'].includes(person.role);
         const tier = isCohort ? 'Cohort member' : person.role === 'club_member' ? 'Club member' : 'Community';
@@ -5873,14 +5879,34 @@
                 <button type="button" class="dir-card-name dir-name-btn" aria-label="View ${escapeHtml(person.first_name)}'s profile">${escapeHtml(person.first_name)} ${escapeHtml(person.last_name)}</button>
                 <div class="dir-tier${isCohort || person.role === 'club_member' ? ' cohort' : ''}">${escapeHtml(meta)}</div>
               </div>
-              <button class="dir-connect connect-btn" data-user-id="${person.id}" data-name="${escapeHtml(person.first_name)}">Connect</button>
+              ${person.connection_status === 'accepted' ? '<span class="dir-connect" style="pointer-events:none; opacity:.7;">Connected</span>' : person.connection_status === 'pending' ? '<span class="dir-connect" style="pointer-events:none; opacity:.7;">Request sent</span>' : `<button class="dir-connect connect-btn" data-user-id="${person.id}" data-name="${escapeHtml(person.first_name)}">Connect</button>`}
             </div>
             ${person.what_building ? `<div class="dir-line"><b>Building</b>${escapeHtml(person.what_building)}</div>` : ''}
             ${looking ? `<div class="dir-line"><b>Looking for</b>${person.looking_for_role ? escapeHtml(person.looking_for_role) + (person.looking_for ? ' &mdash; ' + escapeHtml(person.looking_for) : '') : looking}</div>` : ''}
             ${tags ? `<div class="dir-tags">${tags}</div>` : ''}
           </div>
         `;
-      }).join('');
+  }
+
+  async function fetchAndRenderDirectory() {
+    const grid = document.getElementById('directoryGrid');
+    grid.innerHTML = skeletonHTML();
+    try {
+      const params = new URLSearchParams();
+      if (directoryFilters.search) params.set('search', directoryFilters.search);
+      if (directoryFilters.lookingForRole) params.set('lookingForRole', directoryFilters.lookingForRole);
+      if (directoryFilters.stage) params.set('stage', directoryFilters.stage);
+      if (directoryFilters.interest) params.set('interest', directoryFilters.interest);
+      if (directoryFilters.openToCoBuildOnly) params.set('openToCoBuildOnly', '1');
+      const qs = params.toString() ? `?${params.toString()}` : '';
+      const { data } = await apiFetch(`/v1/directory${qs}`);
+      const countEl = document.getElementById('directoryCount');
+      if (countEl) countEl.textContent = data.length ? `${data.length} member${data.length === 1 ? '' : 's'}` : '';
+      if (data.length === 0) {
+        grid.innerHTML = '<p class="dir-empty">No one matches those filters yet.</p>';
+        return;
+      }
+      grid.innerHTML = data.map(personCardHtml).join('');
       grid.querySelectorAll('.connect-btn').forEach(btn => {
         btn.addEventListener('click', (e) => { e.stopPropagation(); connectToUser(btn.dataset.userId, btn.dataset.name, btn); });
       });
