@@ -376,6 +376,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
         Opportunities
       </button>
+      <button type="button" class="nav-item" data-view="investors">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        Investor access
+      </button>
       <button type="button" class="nav-item" data-view="pods">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/><path d="M12 11v4M8.5 16.2L5 17.5M15.5 16.2L19 17.5"/></svg>
         Pods
@@ -849,6 +853,16 @@
       </div>
 
       <!-- OPPORTUNITIES -->
+      <div id="view-investors" class="view hidden">
+        <div class="view-head">
+          <h1>Investor access</h1>
+          <p class="view-sub">Members who finished the checklist ask to be listed; investors and mentors apply for access. Nothing is shown until you approve. Investors cannot contact members: you introduce people by hand.</p>
+        </div>
+        <div class="card"><h2>Listing requests from members</h2><div id="invListings"></div></div>
+        <div class="card"><h2>Investor and mentor applications</h2><div id="invApps"></div></div>
+        <div class="card"><h2>Intro requests</h2><p class="sub">Email both people yourself, then mark it Introduced. Ask the member first if you are unsure.</p><div id="invIntros"></div></div>
+      </div>
+
       <div id="view-opportunities" class="view hidden">
         <div class="view-head">
           <h1>Opportunities</h1>
@@ -1095,7 +1109,57 @@
   });
 
   // VIEW SWITCHING (sidebar nav)
+  // INVESTOR ACCESS
+  const invAgo = (d) => d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+  const invBtns = (kind, id, status) => status === 'pending'
+    ? `<button class="btn btn-sm inv-act" data-kind="${kind}" data-id="${escapeHtml(id)}" data-status="${kind === 'intro' ? 'introduced' : 'approved'}">${kind === 'intro' ? 'Mark introduced' : 'Approve'}</button> <button class="btn btn-outline btn-sm inv-act" data-kind="${kind}" data-id="${escapeHtml(id)}" data-status="declined">Decline</button>`
+    : (kind !== 'intro' && status === 'approved' ? `<button class="btn btn-outline btn-sm inv-act" data-kind="${kind}" data-id="${escapeHtml(id)}" data-status="declined">Remove</button>` : '');
+  function invTable(rows, cols, empty) {
+    if (!rows.length) return `<p class="sub">${escapeHtml(empty)}</p>`;
+    return `<div style="overflow-x:auto;"><table><thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  }
+  async function loadInvestors() {
+    const L = document.getElementById('invListings'), A = document.getElementById('invApps'), I = document.getElementById('invIntros');
+    try {
+      const [{ data: ls }, { data: as }, { data: is }] = await Promise.all([
+        apiFetch('/v1/partners?admin=listings'), apiFetch('/v1/partners?admin=applications'), apiFetch('/v1/partners?admin=intros')]);
+      L.innerHTML = invTable(ls.map(l => {
+        const pj = l.project || {}, ck = (l.checklist && l.checklist.items) || [];
+        return `<tr><td><b>${escapeHtml(l.first_name)} ${escapeHtml(l.last_name)}</b><br><span class="sub">${escapeHtml(l.email)}<br>${escapeHtml([l.department, l.year_level].filter(Boolean).join(' · '))}</span></td>
+          <td>${escapeHtml(l.pitch || '')}<br><span class="sub">${escapeHtml((l.seeking || []).join(', '))}</span></td>
+          <td>${pj.name ? escapeHtml(pj.name) + ' (' + escapeHtml(pj.stage || '') + ')<br><span class="sub">' + escapeHtml(pj.problem || '') + '</span>' : '<span class="sub">No project</span>'}</td>
+          <td><span class="sub">${ck.filter(i => i.met).length}/${ck.length} checks</span></td>
+          <td>${escapeHtml(l.status)}${l.admin_note ? '<br><span class="sub">' + escapeHtml(l.admin_note) + '</span>' : ''}</td>
+          <td>${invBtns('listing', l.user_id, l.status)}</td></tr>`;
+      }), ['Member', 'Pitch', 'Project', 'Checklist', 'Status', ''], 'No listing requests yet.');
+      A.innerHTML = invTable(as.map(a => `<tr><td><b>${escapeHtml(a.first_name)} ${escapeHtml(a.last_name)}</b><br><span class="sub">${escapeHtml(a.email)}</span></td>
+          <td>${escapeHtml(a.kind)}<br><span class="sub">${escapeHtml([a.organisation, a.title].filter(Boolean).join(', '))}</span></td>
+          <td>${a.website ? '<a href="' + (/^https?:/i.test(a.website) ? escapeHtml(a.website) : 'https://' + escapeHtml(a.website)) + '" target="_blank" rel="noopener">' + escapeHtml(a.website) + '</a><br>' : ''}<span class="sub">${escapeHtml(a.focus || '')}</span></td>
+          <td>${escapeHtml(a.why || '')}</td>
+          <td>${escapeHtml(a.status)}${a.admin_note ? '<br><span class="sub">' + escapeHtml(a.admin_note) + '</span>' : ''}</td>
+          <td>${invBtns('partner', a.id, a.status)}</td></tr>`), ['Person', 'Role', 'Links and focus', 'Why', 'Status', ''], 'No applications yet.');
+      I.innerHTML = invTable(is.map(r => `<tr><td><b>${escapeHtml(r.partner_first)} ${escapeHtml(r.partner_last)}</b> (${escapeHtml(r.partner_role)})<br><span class="sub">${escapeHtml(r.partner_email)}${r.partner_org ? '<br>' + escapeHtml(r.partner_org) : ''}</span></td>
+          <td><b>${escapeHtml(r.member_first)} ${escapeHtml(r.member_last)}</b><br><span class="sub">${escapeHtml(r.member_email)}<br>${escapeHtml(r.member_pitch || '')}</span></td>
+          <td>${escapeHtml(r.note)}<br><span class="sub">${invAgo(r.created_at)}</span></td>
+          <td>${escapeHtml(r.status)}${r.admin_note ? '<br><span class="sub">' + escapeHtml(r.admin_note) + '</span>' : ''}</td>
+          <td>${invBtns('intro', r.id, r.status)}</td></tr>`), ['Investor or mentor', 'Founder', 'Why they want to meet', 'Status', ''], 'No intro requests yet.');
+      document.querySelectorAll('#view-investors .inv-act').forEach(b => b.addEventListener('click', async () => {
+        const note = prompt(b.dataset.status === 'declined' ? 'Reason (the member or partner may see this):' : 'Add a note (optional):', '');
+        if (note === null) return;
+        const body = b.dataset.kind === 'listing' ? { action: 'decide-listing', userId: b.dataset.id, status: b.dataset.status, note }
+          : b.dataset.kind === 'partner' ? { action: 'decide-partner', id: b.dataset.id, status: b.dataset.status, note }
+          : { action: 'decide-intro', id: b.dataset.id, status: b.dataset.status, note };
+        b.disabled = true;
+        try { await apiFetch('/v1/partners', { method: 'POST', body: JSON.stringify(body) }); loadInvestors(); } catch (e) { alert(e.message); b.disabled = false; }
+      }));
+    } catch (e) {
+      const msg = `<p class="sub" style="color:var(--danger,#b42318);">${escapeHtml(e.message)}${/not switched on/i.test(e.message) ? ' Run backend/partners_v1.sql in Supabase, then reload.' : ''}</p>`;
+      L.innerHTML = msg; A.innerHTML = ''; I.innerHTML = '';
+    }
+  }
+
   function switchView(view) {
+    if (view === 'investors') loadInvestors();
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== `view-${view}`));
   }
@@ -2372,7 +2436,7 @@
     }
   }
 
-  const PATHWAY_NAME = { community_member: 'Community', club_member: 'Club', cohort_member: 'Cohort', chapter_admin: 'Admin', super_admin: 'Super admin', member: 'Community' };
+  const PATHWAY_NAME = { investor: 'Investor', mentor: 'Mentor', community_member: 'Community', club_member: 'Club', cohort_member: 'Cohort', chapter_admin: 'Admin', super_admin: 'Super admin', member: 'Community' };
   const isAdminRole = (r) => r === 'chapter_admin' || r === 'super_admin';
   const selectedMembers = new Set();
 

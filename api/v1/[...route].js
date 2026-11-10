@@ -49,6 +49,8 @@ const search = require('../../lib/ehub/search');
 const badges = require('../../lib/ehub/badges');
 const privacyApi = require('../../lib/ehub/privacy');
 const activity = require('../../lib/ehub/activity');
+const partners = require('../../lib/ehub/partners');
+const { PARTNER_ROLES, ALLOWED_FOR_PARTNERS, currentRole } = require('../../lib/ehub/partnerGuard');
 const { verifyToken } = require('../../lib/auth');
 const { getPool } = require('../../lib/db');
 const { isSuspended, SUSPENDED_MESSAGE } = require('../../lib/ehub/suspension');
@@ -71,7 +73,7 @@ const resourceHandlers = {
   assignments, submissions, profile, directory, connections, reviews,
   ventures, attendance, resources: resourceLibrary,
   'builder-log': builderLog, leaderboard, spotlights, pods,
-  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, forum, notifications, analytics, search, badges, privacy: privacyApi, activity,
+  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, forum, notifications, analytics, search, badges, privacy: privacyApi, activity, partners,
 };
 
 module.exports = async (req, res) => {
@@ -103,6 +105,18 @@ module.exports = async (req, res) => {
   const segments = pathname ? pathname.split('/') : [];
   const [resource, id, sub, subId] = segments;
   req.query = { ...req.query, ...parsed.query };
+
+  // Investors and mentors only ever reach the partner endpoints (and their own profile), never the member
+  // directory, messages or anything else. Checked against the database role, so an old saved login cannot get around it.
+  if (tokenUser) {
+    const dbRole = (await currentRole(getPool(), tokenUser.id)) || tokenUser.role;
+    if (PARTNER_ROLES.includes(dbRole)) {
+      const ownProfileOnly = resource !== 'profile' || !req.query.userId || req.query.userId === tokenUser.id;
+      if (!ALLOWED_FOR_PARTNERS.includes(resource) || !ownProfileOnly) {
+        return respondError(res, 403, 'This account can only use the investor and mentor pages.');
+      }
+    }
+  }
 
   const handler = resourceHandlers[resource];
   if (!handler) {

@@ -744,6 +744,11 @@
   .wanted-sub { font-size: 14.5px; color: var(--text-secondary); margin-bottom: 14px; }
   .wanted-board[hidden] { display: none; }
   .lk-intro { font-size: 16px; line-height: 1.5; color: var(--text-secondary); margin: 6px 0 4px; }
+  .ck-list { margin: 6px 0 4px; }
+  .ck-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border-subtle); font-size: 15.5px; line-height: 1.4; }
+  .ck-row small { display: block; font-size: 13.5px; color: var(--text-secondary); margin-top: 2px; }
+  .ck-tick { flex: 0 0 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border-subtle); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: #04140E; }
+  .ck-row.met .ck-tick { background: var(--color-bright); border-color: var(--color-bright); }
   .opp-section { margin-bottom: 34px; }
   .opp-section-title { font-size: 21px; font-weight: 700; margin: 0 0 4px; color: var(--text-primary); }
   .opp-section-sub { font-size: 14.5px; color: var(--text-secondary); margin-bottom: 14px; }
@@ -2006,6 +2011,10 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
           Dashboard
         </a>
+        <a href="#" class="sidebar-item hidden" data-section="founders">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+          Founders to meet
+        </a>
         <a href="#" class="sidebar-item" data-section="learn">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/></svg>
           Learn
@@ -2090,6 +2099,10 @@
           <div class="sidebar-user-email" id="userEmail">user@example.com</div>
         </div>
       </div>
+      <button type="button" class="theme-toggle" id="openPartnerApply">
+        <svg class="icon" style="display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+        <span class="notif-toggle-label">Investor or mentor?</span>
+      </button>
       <button type="button" class="theme-toggle" id="openGuide">
         <svg class="icon" style="display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
         <span class="notif-toggle-label">Quick guide</span>
@@ -2149,6 +2162,7 @@
           <div id="verifyBanner"></div>
           <div id="dashNotice"></div>
           <div id="getStarted"></div>
+          <div id="investorCard"></div>
 
           <div class="up-next" id="nextStepCard">
             <div>
@@ -2518,6 +2532,19 @@
             </div>
           </div>
           <div id="problemsGrid"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
+        </div>
+
+        <!-- FOUNDERS TO MEET (investors and mentors only) -->
+        <div id="foundersSection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Founders to meet</h1>
+              <div class="sub page-sub">Student founders who finished our checklist and were approved by the Venture Built team.<span class="sub-extra"> Tap Request intro and the team will introduce you.</span></div>
+            </div>
+          </div>
+          <div class="dir-grid-cards" id="foundersGrid"></div>
+          <h2 class="wanted-title" style="margin-top:30px;">Your intro requests</h2>
+          <div id="foundersRequests"></div>
         </div>
 
         <!-- OPPORTUNITIES -->
@@ -2928,6 +2955,32 @@
     </div>
   </div>
 </div>
+<div class="pv-overlay hidden" id="listingOverlay" aria-hidden="true">
+  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="listingTitle">
+    <button type="button" class="pv-close" data-close-overlay="listingOverlay" aria-label="Close">&times;</button>
+    <h2 class="pv-name" id="listingTitle">Be seen by investors and mentors</h2>
+    <div id="listingBody"></div>
+  </div>
+</div>
+<div class="pv-overlay hidden" id="partnerOverlay" aria-hidden="true">
+  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="partnerTitle">
+    <button type="button" class="pv-close" data-close-overlay="partnerOverlay" aria-label="Close">&times;</button>
+    <h2 class="pv-name" id="partnerTitle">Investor or mentor? Ask for access</h2>
+    <div id="partnerBody"></div>
+  </div>
+</div>
+<div class="pv-overlay hidden" id="introOverlay" aria-hidden="true">
+  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <button type="button" class="pv-close" data-close-overlay="introOverlay" aria-label="Close">&times;</button>
+    <h2 class="pv-name" id="introTitle">Request an intro</h2>
+    <p class="lk-intro" id="introWho"></p>
+    <label class="dir-field"><span>Why would you like to meet? (a few lines)</span>
+      <textarea id="introNote" maxlength="600" rows="4" style="width:100%; padding:12px 14px; border:1.5px solid var(--border-subtle); border-radius:10px; background:var(--bg-page); color:var(--text-primary); font-family:inherit;"></textarea></label>
+    <p class="lk-intro" style="font-size:14px;">The Venture Built team reads this and introduces you if it is a good fit. You can send up to 5 requests a week.</p>
+    <div id="introError" class="auth-error hidden"></div>
+    <div class="gd-actions" style="margin-top:12px;"><button type="button" class="btn-pill" id="introSend">Send request</button></div>
+  </div>
+</div>
 <div class="pv-overlay hidden" id="includedOverlay" aria-hidden="true">
   <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="includedTitle">
     <button type="button" class="pv-close" data-close-overlay="includedOverlay" aria-label="Close">&times;</button>
@@ -3196,6 +3249,13 @@
   // either from, so the nav items for them shouldn't even show up.
   const COHORT_TIER_ROLES = ['cohort_member', 'club_member', 'chapter_admin', 'super_admin'];
   function applyTierNavVisibility() {
+    if (typeof isPartnerRole === 'function' && isPartnerRole(currentUser.role)) {
+      document.querySelectorAll('.sidebar-item[data-section]').forEach(i => i.classList.toggle('hidden', i.dataset.section !== 'founders'));
+      ['openSearch', 'openSearchMobile', 'openGuide', 'openPartnerApply', 'openNotifSettings', 'openPrivacy'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.add('hidden'); });
+      return;
+    }
+    const pa = document.getElementById('openPartnerApply'); if (pa) pa.classList.remove('hidden');
+    const fo = document.querySelector('.sidebar-item[data-section="founders"]'); if (fo) fo.classList.add('hidden');
     const hasCohortAccess = COHORT_TIER_ROLES.includes(currentUser.role);
     // Cohort/Club-only: Curriculum + Leaderboard (no cohort to pull from),
     // My Venture (ventures belong to a cohort - the API refuses to create
@@ -3230,14 +3290,15 @@
       try { greetFirstVisit = !localStorage.getItem(key); localStorage.setItem(key, '1'); } catch (e) { greetFirstVisit = false; }
     }
     document.getElementById('greeting').textContent = `${greetFirstVisit ? 'Welcome' : 'Welcome back'}, ${currentUser.firstName || 'there'}`;
-    setTimeout(() => { if (typeof maybeAskLooking === 'function') maybeAskLooking(); }, 3500);
+    if (!isPartnerRole(currentUser.role)) setTimeout(() => { if (typeof maybeAskLooking === 'function') maybeAskLooking(); }, 3500);
     try {
-      if (greetFirstVisit && !localStorage.getItem(`vb_guide_${currentUser.id}`)) setTimeout(() => { if (typeof openGuide === 'function' && !document.querySelector('.pv-overlay:not(.hidden)')) openGuide(); }, 900);
+      if (!isPartnerRole(currentUser.role) && greetFirstVisit && !localStorage.getItem(`vb_guide_${currentUser.id}`)) setTimeout(() => { if (typeof openGuide === 'function' && !document.querySelector('.pv-overlay:not(.hidden)')) openGuide(); }, 900);
     } catch (e) {}
     const initial = initials(currentUser.firstName, currentUser.lastName);
     document.getElementById('userAvatar').textContent = initial;
     document.getElementById('userAvatarMobile').textContent = initial;
     applyTierNavVisibility();
+    if (isPartnerRole(currentUser.role)) { enterPartnerHome(); return; }
     loadDashboard();
     renderDashNotice();
     renderVerifyBanner();
@@ -3598,6 +3659,7 @@
   // mechanism to source it from.
   async function loadDashboard() {
     loadGetStarted();
+    loadInvestorCard();
     const sub = document.getElementById('dashboardSub');
     const nextStepCard = document.getElementById('nextStepCard');
     const nextStepLabel = document.getElementById('nextStepLabel');
@@ -5579,6 +5641,170 @@
     } catch (err) { showError('lkError', err.message || 'Could not save that.'); }
     finally { btn.disabled = false; }
   });
+
+
+  // INVESTORS AND MENTORS --------------------------------------------------------------------
+  const PARTNER_ROLES_UI = ['investor', 'mentor'];
+  const isPartnerRole = (role) => PARTNER_ROLES_UI.includes(role);
+  const PJ_STAGE = { exploring: 'Exploring', idea: 'Idea', testing: 'Testing', prototype: 'Prototype', product: 'Product', launched: 'Launched' };
+
+  // Member side: the "Be seen by investors and mentors" card and its checklist.
+  async function loadInvestorCard() {
+    const el = document.getElementById('investorCard'); if (!el) return;
+    let d;
+    try { ({ data: d } = await apiFetch('/v1/partners?listing=1')); } catch (e) { el.innerHTML = ''; return; }
+    if (!d || !d.checklist) { el.innerHTML = ''; return; }
+    const done = d.checklist.items.filter(i => i.met).length, total = d.checklist.items.length;
+    const st = d.listing && d.listing.status;
+    let line, btn = 'See the checklist';
+    if (st === 'approved') { line = 'You are listed. Approved investors and mentors can ask the team to introduce you.'; btn = 'Manage my listing'; }
+    else if (st === 'pending') { line = 'Your request is with the Venture Built team. We will let you know.'; btn = 'View request'; }
+    else if (st === 'declined') { line = `Not approved yet${d.listing.admin_note ? ': ' + d.listing.admin_note : '.'} You can improve and ask again.`; btn = 'Update and ask again'; }
+    else line = `Show approved investors and mentors a short profile of you and your project. ${done} of ${total} checklist steps done.`;
+    el.innerHTML = `<div class="gs-card" style="margin-top:16px;">
+      <div class="gs-head"><div class="gs-title">Be seen by investors and mentors</div><div class="gs-count">${st === 'approved' ? 'Listed' : st === 'pending' ? 'In review' : done + ' of ' + total}</div></div>
+      <div class="gs-sub">${escapeHtml(line)}</div>
+      <div class="gs-foot"><button type="button" class="dir-link" id="investorCardBtn">${escapeHtml(btn)}</button></div>
+    </div>`;
+    document.getElementById('investorCardBtn').addEventListener('click', openListing);
+  }
+
+  async function openListing() {
+    const body = document.getElementById('listingBody');
+    body.innerHTML = skeletonHTML(3);
+    openOverlay('listingOverlay');
+    let d;
+    try { ({ data: d } = await apiFetch('/v1/partners?listing=1')); } catch (e) { body.innerHTML = `<p class="rl-empty">${escapeHtml(e.message)}</p>`; return; }
+    const l = d.listing, items = d.checklist.items, ok = d.checklist.allMet;
+    const seeking = new Set((l && l.seeking) || []);
+    const locked = l && (l.status === 'pending');
+    body.innerHTML = `
+      <p class="lk-intro">Investors and mentors are busy, so we only show them founders who have done real work. Finish the checklist, then ask to be listed. The team approves every listing.</p>
+      <div class="pf-section">Checklist</div>
+      <div class="ck-list">${items.map(i => `<div class="ck-row ${i.met ? 'met' : ''}"><span class="ck-tick">${i.met ? '&#10003;' : ''}</span><span>${escapeHtml(i.label)}<small>${i.met ? 'Done' : 'So far: ' + escapeHtml(String(i.have))+ (typeof i.need === 'number' ? ' of ' + i.need : '')}</small></span></div>`).join('')}</div>
+      ${l && l.status === 'declined' ? `<p class="lk-intro" style="color:var(--error-text);">The team said: ${escapeHtml(l.admin_note || 'not yet')}.</p>` : ''}
+      <div class="pf-section">What are you after?</div>
+      <div class="pf-chips" id="lsSeeking">
+        <button type="button" class="pf-chip${seeking.has('funding') ? ' on' : ''}" data-chip="funding" aria-pressed="${seeking.has('funding')}">Funding</button>
+        <button type="button" class="pf-chip${seeking.has('mentorship') ? ' on' : ''}" data-chip="mentorship" aria-pressed="${seeking.has('mentorship')}">Mentorship</button>
+      </div>
+      <label class="dir-field" style="margin-top:14px;"><span>One line on what you are building</span>
+        <input type="text" id="lsPitch" maxlength="300" value="${escapeHtml((l && l.pitch) || '')}" placeholder="e.g. Medicare shows which pharmacy near campus has your drug in stock"></label>
+      <label class="consent-row" style="margin-top:6px;"><input type="checkbox" id="lsAdult"><span>I confirm I am 18 or over.<small>Only members aged 18 or over can be shown to investors and mentors.</small></span></label>
+      <p class="lk-intro" style="font-size:14px;">Investors see your name, department, project, pitch and progress counts. Never your email. They cannot contact you: the team introduces people by hand, and you decide whether to meet. You can withdraw any time.</p>
+      <div id="lsError" class="auth-error hidden"></div>
+      <div class="gd-actions" style="margin-top:12px;">
+        <button type="button" class="btn-pill" id="lsSave" ${ok && !locked ? '' : 'disabled'}>${locked ? 'Request sent' : l && l.status === 'approved' ? 'Update and re-submit' : 'Ask to be listed'}</button>
+        ${l && ['approved', 'pending'].includes(l.status) ? '<button type="button" class="dir-link" id="lsWithdraw" style="color:var(--text-secondary);">Withdraw</button>' : ''}
+      </div>
+      ${!ok ? '<p class="lk-intro" style="font-size:14px;">Finish the checklist above to unlock the button.</p>' : ''}`;
+    document.getElementById('lsSave').addEventListener('click', async () => {
+      const btn = document.getElementById('lsSave'); hideError('lsError');
+      const seekingNow = chipValues('lsSeeking');
+      if (!seekingNow.length) { showError('lsError', 'Pick funding, mentorship or both.'); return; }
+      if (!document.getElementById('lsAdult').checked) { showError('lsError', 'Please confirm you are 18 or over.'); return; }
+      btn.disabled = true;
+      try {
+        await apiFetch('/v1/partners', { method: 'POST', body: JSON.stringify({ action: 'request-listing', seeking: seekingNow, pitch: document.getElementById('lsPitch').value.trim(), isAdult: true }) });
+        closeOverlay('listingOverlay'); loadInvestorCard();
+        showToast('Sent', 'Your request is with the team', 'We will tell you when it is decided.', () => {});
+      } catch (e) { showError('lsError', e.message || 'Could not send that.'); btn.disabled = false; }
+    });
+    const wd = document.getElementById('lsWithdraw');
+    if (wd) wd.addEventListener('click', async () => {
+      if (!confirm('Take yourself off the list?')) return;
+      try { await apiFetch('/v1/partners', { method: 'POST', body: JSON.stringify({ action: 'withdraw-listing' }) }); closeOverlay('listingOverlay'); loadInvestorCard(); } catch (e) { showError('lsError', e.message); }
+    });
+  }
+
+  // Anyone can ask to become an investor or mentor; the team approves.
+  async function openPartnerApply() {
+    const body = document.getElementById('partnerBody');
+    body.innerHTML = skeletonHTML(2);
+    openOverlay('partnerOverlay');
+    let a = null;
+    try { ({ data: a } = await apiFetch('/v1/partners?application=1')); } catch (e) { body.innerHTML = `<p class="rl-empty">${escapeHtml(e.message)}</p>`; return; }
+    if (a && a.status === 'pending') { body.innerHTML = `<p class="lk-intro">Thanks. Your application as ${escapeHtml(a.kind)}${a.organisation ? ' (' + escapeHtml(a.organisation) + ')' : ''} is with the Venture Built team. We will email you or update this page when it is decided.</p>`; return; }
+    body.innerHTML = `
+      <p class="lk-intro">We introduce investors and mentors to founders who have done real work. Tell us who you are and the team will review it. ${a && a.status === 'declined' ? '<br><b>Your last application was not approved' + (a.admin_note ? ': ' + escapeHtml(a.admin_note) : '') + '.</b>' : ''}</p>
+      <div class="pf-section">I am an</div>
+      <div class="pf-chips" id="paKind" data-single><button type="button" class="pf-chip" data-chip="investor" aria-pressed="false">Investor</button><button type="button" class="pf-chip" data-chip="mentor" aria-pressed="false">Mentor</button></div>
+      <label class="dir-field" style="margin-top:12px;"><span>Fund, company or what you do</span><input type="text" id="paOrg" maxlength="200" placeholder="e.g. Acme Ventures, or Independent growth coach"></label>
+      <label class="dir-field"><span>Your role (optional)</span><input type="text" id="paTitle" maxlength="200" placeholder="e.g. Partner"></label>
+      <label class="dir-field"><span>Website or LinkedIn (optional)</span><input type="text" id="paWeb" maxlength="300" inputmode="url" autocapitalize="none" placeholder="linkedin.com/in/your-name"></label>
+      <label class="dir-field"><span>Sectors and stages you care about (optional)</span><input type="text" id="paFocus" maxlength="600" placeholder="e.g. Fintech and agritech, pre-seed"></label>
+      <label class="dir-field"><span>Why do you want to meet founders here?</span><input type="text" id="paWhy" maxlength="1500" placeholder="A couple of lines"></label>
+      <div id="paError" class="auth-error hidden"></div>
+      <div class="gd-actions" style="margin-top:12px;"><button type="button" class="btn-pill" id="paSend">Send application</button></div>`;
+    document.getElementById('paSend').addEventListener('click', async () => {
+      hideError('paError'); const btn = document.getElementById('paSend');
+      const kind = chipValues('paKind')[0];
+      if (!kind) { showError('paError', 'Choose investor or mentor.'); return; }
+      btn.disabled = true;
+      try {
+        await apiFetch('/v1/partners', { method: 'POST', body: JSON.stringify({ action: 'apply-partner', kind, organisation: document.getElementById('paOrg').value, title: document.getElementById('paTitle').value, website: document.getElementById('paWeb').value, focus: document.getElementById('paFocus').value, why: document.getElementById('paWhy').value }) });
+        closeOverlay('partnerOverlay');
+        showToast('Thank you', 'Application sent', 'The Venture Built team will review it.', () => {});
+      } catch (e) { showError('paError', e.message || 'Could not send that.'); btn.disabled = false; }
+    });
+  }
+
+  // Partner side: the list of listed founders and the intro requests.
+  async function loadFounders() {
+    const grid = document.getElementById('foundersGrid'), reqBox = document.getElementById('foundersRequests');
+    grid.innerHTML = skeletonHTML();
+    try {
+      const [{ data: founders }, { data: reqs }] = await Promise.all([apiFetch('/v1/partners?founders=1'), apiFetch('/v1/partners?requests=1')]);
+      if (!founders.length) grid.innerHTML = '<p class="rl-empty">No founders are listed yet. New ones appear here once the team approves them.</p>';
+      else grid.innerHTML = founders.map(f => {
+        const pj = f.project || {}, ago = f.last_seen_at ? Math.max(0, Math.round((Date.now() - new Date(f.last_seen_at).getTime()) / 86400000)) : null;
+        const chips = [
+          pj.stage ? `<span class="dir-tag open">${escapeHtml(PJ_STAGE[pj.stage] || pj.stage)}</span>` : '',
+          f.evidence_entries ? `<span class="dir-tag">${f.evidence_entries} proof entries</span>` : '',
+          f.modules_done ? `<span class="dir-tag">${f.modules_done} modules done</span>` : '',
+          ago !== null ? `<span class="dir-tag">${ago === 0 ? 'Active today' : 'Active ' + ago + ' day' + (ago === 1 ? '' : 's') + ' ago'}</span>` : '',
+          ...(f.seeking || []).map(x => `<span class="dir-tag">${x === 'funding' ? 'Seeking funding' : 'Seeking mentorship'}</span>`),
+        ].join('');
+        const status = f.intro_status;
+        const action = status === 'pending' ? '<span class="dir-connect" style="pointer-events:none; opacity:.7;">Requested</span>'
+          : status === 'introduced' ? '<span class="dir-connect" style="pointer-events:none; opacity:.7;">Introduced</span>'
+          : status === 'declined' ? '<span class="dir-connect" style="pointer-events:none; opacity:.7;">Not this time</span>'
+          : `<button class="dir-connect intro-btn" data-id="${f.id}" data-name="${escapeHtml(f.first_name + ' ' + f.last_name)}">Request intro</button>`;
+        return `<div class="dir-card" style="cursor:default;">
+          <div class="dir-card-top"><div style="min-width:0; flex:1;"><div class="dir-card-name">${escapeHtml(f.first_name)} ${escapeHtml(f.last_name)}</div><div class="dir-tier">${escapeHtml([f.department, f.year_level].filter(Boolean).join(' · '))}</div></div>${action}</div>
+          ${f.pitch ? `<div class="dir-line" style="font-weight:600;">${escapeHtml(f.pitch)}</div>` : ''}
+          ${pj.name ? `<div class="dir-line"><b>Project</b>${escapeHtml(pj.name)}${pj.summary ? ' &mdash; ' + escapeHtml(pj.summary) : ''}</div>` : ''}
+          ${pj.problem ? `<div class="dir-line"><b>The problem</b>${escapeHtml(pj.problem)}</div>` : ''}
+          ${chips ? `<div class="dir-tags">${chips}</div>` : ''}
+        </div>`;
+      }).join('');
+      grid.querySelectorAll('.intro-btn').forEach(b => b.addEventListener('click', () => openIntro(b.dataset.id, b.dataset.name)));
+      reqBox.innerHTML = reqs.length ? reqs.map(r => `<div class="module-row"><div><h3>${escapeHtml(r.first_name)} ${escapeHtml(r.last_name)} <span style="font-weight:400; color:var(--text-secondary); font-size:13px;">· ${escapeHtml(r.status === 'introduced' ? 'Introduced' : r.status === 'declined' ? 'Not this time' : 'Waiting for the team')}</span></h3></div></div>`).join('') : '<p class="rl-empty">No requests yet.</p>';
+    } catch (e) { grid.innerHTML = `<p class="rl-empty" style="color:var(--error-text);">${escapeHtml(e.message)}</p>`; }
+  }
+  let introTarget = null;
+  function openIntro(id, name) {
+    introTarget = id; document.getElementById('introWho').textContent = `You are asking to meet ${name}.`;
+    document.getElementById('introNote').value = ''; hideError('introError'); openOverlay('introOverlay');
+  }
+  document.getElementById('introSend').addEventListener('click', async () => {
+    hideError('introError'); const btn = document.getElementById('introSend'); btn.disabled = true;
+    try {
+      await apiFetch('/v1/partners', { method: 'POST', body: JSON.stringify({ action: 'request-intro', memberId: introTarget, note: document.getElementById('introNote').value }) });
+      closeOverlay('introOverlay'); loadFounders();
+      showToast('Sent', 'Intro requested', 'The team will be in touch.', () => {});
+    } catch (e) { showError('introError', e.message || 'Could not send that.'); }
+    finally { btn.disabled = false; }
+  });
+  document.getElementById('openPartnerApply').addEventListener('click', () => { if (typeof closeSidebar === 'function') closeSidebar(); openPartnerApply(); });
+
+  // Investors and mentors land on Founders to meet and see nothing else.
+  function enterPartnerHome() {
+    document.querySelectorAll('.main-content > div[id$="Section"]').forEach(x => x.classList.add('hidden'));
+    document.querySelectorAll('.sidebar-item').forEach(i => i.classList.toggle('active', i.dataset.section === 'founders'));
+    document.getElementById('foundersSection').classList.remove('hidden');
+    loadFounders();
+  }
 
   // QUICK GUIDE: a short walk through the hub. Steps follow the sections this member can
   // actually see in the sidebar, so each pathway gets its own guide.
@@ -7762,6 +7988,7 @@
       if (section === 'attendance') loadAttendance();
       if (section === 'learn') loadLearn();
       if (section === 'resources') loadResources();
+      if (section === 'founders') loadFounders();
       if (section === 'investors') loadInvestors();
       if (section === 'problems') loadProblems();
       if (section === 'opportunities') loadOpportunities();
