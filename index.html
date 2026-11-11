@@ -664,6 +664,7 @@
   @media (max-width: 760px) { .gs-panel { margin-top: 0; align-self: stretch; } .sr-item small { max-width: 62vw; } }
   .prob-org { font-size: 15px; color: var(--text-secondary); margin: 6px 0 10px; }
   .prob-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; }
+  .partner-view .prob-interest { display: none; }
   .prob-interest { background: transparent; border: 1.5px solid var(--color-forest); color: var(--color-forest); border-radius: 999px; padding: 9px 18px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   [data-theme="dark"] .prob-interest { border-color: var(--color-bright); color: var(--color-bright-light); }
   .prob-interest.on { background: var(--color-forest); color: #fff; }
@@ -3266,7 +3267,8 @@
   const COHORT_TIER_ROLES = ['cohort_member', 'club_member', 'chapter_admin', 'super_admin'];
   function applyTierNavVisibility() {
     if (typeof isPartnerRole === 'function' && isPartnerRole(currentUser.role)) {
-      const lookAt = ['founders', 'learn', 'events', 'opportunities', 'announcements'];
+      document.body.classList.add('partner-view');
+      const lookAt = ['founders', 'learn', 'events', 'opportunities', 'announcements', 'leaderboard', 'problems'];
       document.querySelectorAll('.sidebar-item[data-section]').forEach(i => i.classList.toggle('hidden', !lookAt.includes(i.dataset.section)));
       document.querySelector('.sidebar-item[data-section="founders"]').classList.remove('hidden');
       if (!document.getElementById('lookLabel')) {
@@ -4119,12 +4121,22 @@
     const listEl = document.getElementById('leaderboardList');
     const mineEl = document.getElementById('leaderboardMine');
     const titleEl = document.getElementById('leaderboardTitle');
-    titleEl.textContent = currentUser.role === 'club_member' ? 'Club Leaderboard' : 'Cohort Leaderboard';
+    const asMentor = isPartnerRole(currentUser.role);
+    if (asMentor && !window.mentorBoard) window.mentorBoard = 'cohort';
+    const boardRole = asMentor ? (window.mentorBoard === 'club' ? 'club_member' : 'cohort_member') : currentUser.role;
+    titleEl.textContent = boardRole === 'club_member' ? 'Club Leaderboard' : 'Cohort Leaderboard';
+    if (asMentor && !document.getElementById('mentorBoardTabs')) {
+      const tabs = document.createElement('div'); tabs.id = 'mentorBoardTabs'; tabs.className = 'rl-tabs'; tabs.style.margin = '0 0 14px';
+      tabs.innerHTML = '<button type="button" class="rl-tab active" data-b="cohort">Cohort</button><button type="button" class="rl-tab" data-b="club">Club</button>';
+      listEl.before(tabs);
+      tabs.addEventListener('click', (e) => { const b = e.target.closest('[data-b]'); if (!b) return; window.mentorBoard = b.dataset.b; tabs.querySelectorAll('.rl-tab').forEach(x => x.classList.toggle('active', x === b)); loadLeaderboard(); });
+    }
     listEl.innerHTML = skeletonHTML();
     mineEl.style.display = 'none';
     try {
-      const { data } = await apiFetch('/v1/leaderboard');
-      if (data.mine) {
+      const { data } = await apiFetch('/v1/leaderboard' + (asMentor ? `?board=${window.mentorBoard}` : ''));
+      if (asMentor) mineEl.style.display = 'none';
+      else if (data.mine) {
         mineEl.style.display = 'block';
         mineEl.innerHTML = `
           <div class="module-row">
