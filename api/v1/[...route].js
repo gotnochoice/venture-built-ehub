@@ -51,6 +51,7 @@ const privacyApi = require('../../lib/ehub/privacy');
 const activity = require('../../lib/ehub/activity');
 const partners = require('../../lib/ehub/partners');
 const weekly = require('../../lib/ehub/weekly');
+const engagement = require('../../lib/ehub/engagement');
 const { PARTNER_ROLES, ALLOWED_FOR_PARTNERS, READ_ONLY_FOR_PARTNERS, OPEN_BEFORE_APPROVAL, currentRole, isApproved } = require('../../lib/ehub/partnerGuard');
 const { verifyToken } = require('../../lib/auth');
 const { getPool } = require('../../lib/db');
@@ -74,7 +75,7 @@ const resourceHandlers = {
   assignments, submissions, profile, directory, connections, reviews,
   ventures, attendance, resources: resourceLibrary,
   'builder-log': builderLog, leaderboard, spotlights, pods,
-  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, forum, notifications, analytics, search, badges, privacy: privacyApi, activity, partners, weekly,
+  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, forum, notifications, analytics, search, badges, privacy: privacyApi, activity, partners, weekly, engagement,
 };
 
 module.exports = async (req, res) => {

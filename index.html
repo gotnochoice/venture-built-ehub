@@ -3404,7 +3404,7 @@
 
   // Settings (which pop-ups, and a pause) come from the server, with a copy kept in
   // this browser so they still work before notifications_v1.sql has been run.
-  const NOTIF_DEFAULTS = { messages: true, connections: true, announcements: true, feedback: true, replies: true, opportunities: true, cobuilders: true, offers: true };
+  const NOTIF_DEFAULTS = { messages: true, connections: true, announcements: true, feedback: true, replies: true, opportunities: true, cobuilders: true, offers: true, digest: true };
   let notifPrefs = { ...NOTIF_DEFAULTS };
   let notifPausedUntil = null;       // ms timestamp, or null
   let notifServerOk = true;
@@ -3642,6 +3642,7 @@
       ['opportunities', 'New opportunities', 'Internships, competitions, hackathons and more'],
       ['offers', 'New on the Open to work board', 'When someone says they are open to work or volunteering'],
       ['cobuilders', 'New on the Co-builders board', 'When someone says they are looking for a team member or co-builder'],
+      ['digest', 'Weekly email', 'One short email a week with the weekly question and what is new'],
       ...(hasFeedback ? [['feedback', 'Assignment feedback', 'When the team reviews something you submitted']] : []),
     ];
     const paused = notifPaused();

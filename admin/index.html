@@ -376,6 +376,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
         Opportunities
       </button>
+      <button type="button" class="nav-item" data-view="engagement">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Engagement
+      </button>
       <button type="button" class="nav-item" data-view="investors">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
         Investor access
@@ -853,6 +857,37 @@
       </div>
 
       <!-- OPPORTUNITIES -->
+      <div id="view-engagement" class="view hidden">
+        <div class="view-head">
+          <h1>Engagement</h1>
+          <p class="view-sub">Bring members back. Each week a short email goes out with the weekly question and what is new. Here you can send it, and nudge people who have gone quiet.</p>
+        </div>
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:14px;"><label>Chapter</label><select id="engChapterSelect"></select></div>
+          <div id="engSummary" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px;"></div>
+        </div>
+        <div class="card">
+          <h2>Weekly email</h2>
+          <p class="sub">Goes out by itself every Monday (and Tuesday for anyone left over) once the CRON_SECRET setting is added in Vercel. You can also send it now. It never sends twice in a week to the same person, and skips anyone who turned it off or has not confirmed their email.</p>
+          <div id="engDigestMsg"></div>
+          <button type="button" class="btn btn-sm" id="engSendDigest">Send this week's email now (up to 80)</button>
+        </div>
+        <div class="card">
+          <h2>Gone quiet</h2>
+          <p class="sub">Members not seen for a while. Tick people and send a friendly nudge (up to 25 at a time, once a week each).</p>
+          <div class="inline-form" style="margin-bottom:12px;">
+            <div class="field" style="max-width:200px;"><label>Not seen for</label>
+              <select id="engDays"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></div>
+            <button type="button" class="btn btn-sm" id="engNudge" style="align-self:flex-end;">Send nudge to ticked</button>
+          </div>
+          <div id="engNudgeMsg"></div>
+          <div style="overflow-x:auto;"><table>
+            <thead><tr><th style="width:34px;"><input type="checkbox" id="engAll" aria-label="Tick everyone"></th><th>Member</th><th>Pathway</th><th>Last seen</th><th>This week</th></tr></thead>
+            <tbody id="engTableBody"><tr class="empty-row"><td colspan="5">Loading...</td></tr></tbody>
+          </table></div>
+        </div>
+      </div>
+
       <div id="view-investors" class="view hidden">
         <div class="view-head">
           <h1>Investor access</h1>
@@ -1109,6 +1144,55 @@
   });
 
   // VIEW SWITCHING (sidebar nav)
+  // ENGAGEMENT
+  const engAgo = (d) => { if (!d) return 'Never'; const days = Math.floor((Date.now() - new Date(d).getTime()) / 86400000); return days <= 0 ? 'Today' : days === 1 ? '1 day ago' : days + ' days ago'; };
+  async function loadEngagement() {
+    const chapterId = document.getElementById('engChapterSelect').value;
+    const sum = document.getElementById('engSummary'), body = document.getElementById('engTableBody');
+    if (!chapterId) { sum.innerHTML = ''; body.innerHTML = '<tr class="empty-row"><td colspan="5">Pick a chapter.</td></tr>'; return; }
+    try {
+      const { data: d } = await apiFetch(`/v1/engagement?chapterId=${encodeURIComponent(chapterId)}&summary=1`);
+      const tile = (n, l) => `<div style="border:1px solid var(--border-subtle,#e6eae4); border-radius:12px; padding:14px;"><div style="font-size:26px; font-weight:800;">${n}</div><div class="sub" style="margin:0;">${l}</div></div>`;
+      sum.innerHTML = tile(d.members, 'Members') + tile(d.active7, 'Seen in the last 7 days') + tile(d.answered, 'Answered this week') + tile(d.digestSent, 'Weekly email sent') + tile(d.digestWaiting, 'Still to email') + tile(d.unconfirmed, 'Email not confirmed (skipped)');
+      if (!d.emailReady) document.getElementById('engDigestMsg').innerHTML = '<p class="sub" style="color:#b42318;">Email is not set up yet, so nothing can be sent. See docs/EMAIL_SETUP.md.</p>';
+    } catch (e) { sum.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; body.innerHTML = ''; return; }
+    try {
+      const days = document.getElementById('engDays').value;
+      const { data: rows } = await apiFetch(`/v1/engagement?chapterId=${encodeURIComponent(chapterId)}&inactive=${days}`);
+      body.innerHTML = rows.length ? rows.map(m => `<tr><td><input type="checkbox" class="eng-pick" value="${escapeHtml(m.id)}" ${m.nudged ? 'disabled' : ''} aria-label="Pick ${escapeHtml(m.first_name)}"></td>
+        <td><b>${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}</b><br><span class="sub">${escapeHtml(m.email)}</span></td>
+        <td>${escapeHtml(PATHWAY_NAME[m.role] || m.role)}</td><td>${engAgo(m.last_seen_at)}</td><td>${m.nudged ? 'Nudged' : ''}</td></tr>`).join('')
+        : '<tr class="empty-row"><td colspan="5">Nobody has gone quiet for that long.</td></tr>';
+    } catch (e) { body.innerHTML = `<tr class="empty-row"><td colspan="5">${escapeHtml(e.message)}</td></tr>`; }
+  }
+  document.getElementById('engChapterSelect').addEventListener('change', loadEngagement);
+  document.getElementById('engDays').addEventListener('change', loadEngagement);
+  document.getElementById('engAll').addEventListener('change', (e) => document.querySelectorAll('.eng-pick:not(:disabled)').forEach(c => { c.checked = e.target.checked; }));
+  document.getElementById('engSendDigest').addEventListener('click', async () => {
+    const chapterId = document.getElementById('engChapterSelect').value; if (!chapterId) return;
+    if (!confirm('Send this week\'s email to up to 80 members who have not had it yet?')) return;
+    const btn = document.getElementById('engSendDigest'), msg = document.getElementById('engDigestMsg'); btn.disabled = true;
+    try { const { data: r } = await apiFetch('/v1/engagement', { method: 'POST', body: JSON.stringify({ action: 'send-digest', chapterId, limit: 80 }) });
+      msg.innerHTML = `<p class="sub" style="color:#1f8a52;">Sent ${r.sent}${r.failed ? ', ' + r.failed + ' failed' : ''}. ${r.remaining} still to email${r.remaining ? ' (run it again tomorrow: the email plan allows about 100 a day)' : ''}.</p>`;
+      loadEngagement();
+    } catch (e) { msg.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
+    btn.disabled = false;
+  });
+  document.getElementById('engNudge').addEventListener('click', async () => {
+    const chapterId = document.getElementById('engChapterSelect').value;
+    const ids = [...document.querySelectorAll('.eng-pick:checked')].map(c => c.value);
+    const msg = document.getElementById('engNudgeMsg');
+    if (!ids.length) { msg.innerHTML = '<p class="sub" style="color:#b42318;">Tick at least one member.</p>'; return; }
+    if (ids.length > 25) { msg.innerHTML = '<p class="sub" style="color:#b42318;">Pick up to 25 at a time.</p>'; return; }
+    if (!confirm(`Send a nudge email to ${ids.length} member${ids.length === 1 ? '' : 's'}?`)) return;
+    const btn = document.getElementById('engNudge'); btn.disabled = true;
+    try { const { data: r } = await apiFetch('/v1/engagement', { method: 'POST', body: JSON.stringify({ action: 'nudge', chapterId, userIds: ids }) });
+      msg.innerHTML = `<p class="sub" style="color:#1f8a52;">Sent ${r.sent}${r.skipped ? ', ' + r.skipped + ' already nudged this week' : ''}${r.failed ? ', ' + r.failed + ' failed' : ''}.</p>`;
+      loadEngagement();
+    } catch (e) { msg.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
+    btn.disabled = false;
+  });
+
   // INVESTOR ACCESS
   const invAgo = (d) => d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
   const invBtns = (kind, id, status) => status === 'pending'
@@ -1160,6 +1244,7 @@
 
   function switchView(view) {
     if (view === 'investors') loadInvestors();
+    if (view === 'engagement') loadEngagement();
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== `view-${view}`));
   }
@@ -1369,6 +1454,7 @@
     document.getElementById('reportsChapterSelect').innerHTML = options;
     document.getElementById('spotlightsChapterSelect').innerHTML = options;
     document.getElementById('membersChapterSelect').innerHTML = options;
+    document.getElementById('engChapterSelect').innerHTML = options;
     document.getElementById('announcementsChapterSelect').innerHTML = options;
     document.getElementById('oppChapterSelect').innerHTML = options;
     document.getElementById('roomsChapterSelect').innerHTML = options;
