@@ -3269,7 +3269,7 @@
   function applyTierNavVisibility() {
     if (typeof isPartnerRole === 'function' && isPartnerRole(currentUser.role)) {
       document.body.classList.add('partner-view');
-      const lookAt = !partnerApproved ? ['founders'] : ['founders', 'learn', 'events', 'opportunities', 'announcements', 'leaderboard', 'problems'];
+      const lookAt = !partnerApproved ? ['founders', 'learn', 'events', 'opportunities', 'announcements'] : ['founders', 'learn', 'events', 'opportunities', 'announcements', 'leaderboard', 'problems'];
       document.querySelectorAll('.sidebar-item[data-section]').forEach(i => i.classList.toggle('hidden', !lookAt.includes(i.dataset.section)));
       document.querySelector('.sidebar-item[data-section="founders"]').classList.remove('hidden');
       if (!document.getElementById('lookLabel')) {
@@ -3281,8 +3281,7 @@
         note.textContent = 'You are looking at the student hub in view-only mode. This is what students see.';
         document.querySelector('.main-content').prepend(note);
       }
-      { const lb = document.getElementById('lookLabel'); if (lb) lb.classList.toggle('hidden', !partnerApproved); }
-      ['openSearch', 'openSearchMobile', 'openGuide', 'openNotifSettings', 'openPrivacy'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.add('hidden'); });
+            ['openSearch', 'openSearchMobile', 'openGuide', 'openNotifSettings', 'openPrivacy'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.add('hidden'); });
       return;
     }
     const fo = document.querySelector('.sidebar-item[data-section="founders"]'); if (fo) fo.classList.add('hidden');
@@ -6423,7 +6422,7 @@
           : (person.looking_for ? escapeHtml(person.looking_for) : '');
         const tags = [
           person.open_to_co_build ? '<span class="dir-tag open">Open to co-build</span>' : '',
-          ...((person.looking_for_options || []).slice(0, 1).map(o => `<span class="dir-tag open">${escapeHtml(o)}</span>`)),
+          ...((person.looking_for_options || []).filter(o => o !== 'Just exploring').slice(0, 2).map(o => `<span class="dir-tag open">${escapeHtml(o)}</span>`)),
           ...((person.interests || []).slice(0, 3).map(i => `<span class="dir-tag">${escapeHtml(i)}</span>`)),
           person.stage ? `<span class="dir-tag">${escapeHtml(STAGE_LABEL[person.stage] || person.stage)}</span>` : '',
           person.availability ? `<span class="dir-tag">${escapeHtml(person.availability)}</span>` : '',
