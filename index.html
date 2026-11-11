@@ -3265,10 +3265,11 @@
   // cohort/club perks - a plain community member has no cohort to pull
   // either from, so the nav items for them shouldn't even show up.
   const COHORT_TIER_ROLES = ['cohort_member', 'club_member', 'chapter_admin', 'super_admin'];
+  let partnerApproved = false;
   function applyTierNavVisibility() {
     if (typeof isPartnerRole === 'function' && isPartnerRole(currentUser.role)) {
       document.body.classList.add('partner-view');
-      const lookAt = ['founders', 'learn', 'events', 'opportunities', 'announcements', 'leaderboard', 'problems'];
+      const lookAt = !partnerApproved ? ['founders'] : ['founders', 'learn', 'events', 'opportunities', 'announcements', 'leaderboard', 'problems'];
       document.querySelectorAll('.sidebar-item[data-section]').forEach(i => i.classList.toggle('hidden', !lookAt.includes(i.dataset.section)));
       document.querySelector('.sidebar-item[data-section="founders"]').classList.remove('hidden');
       if (!document.getElementById('lookLabel')) {
@@ -3280,6 +3281,7 @@
         note.textContent = 'You are looking at the student hub in view-only mode. This is what students see.';
         document.querySelector('.main-content').prepend(note);
       }
+      { const lb = document.getElementById('lookLabel'); if (lb) lb.classList.toggle('hidden', !partnerApproved); }
       ['openSearch', 'openSearchMobile', 'openGuide', 'openNotifSettings', 'openPrivacy'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.add('hidden'); });
       return;
     }
@@ -5815,18 +5817,31 @@
     let st = null;
     try { ({ data: st } = await apiFetch('/v1/partners?status=1')); } catch (e) { head.innerHTML = `<p class="rl-empty">${escapeHtml(e.message)}</p>`; body.classList.add('hidden'); return; }
     const app = st && st.application, name = escapeHtml(currentUser.firstName || '');
+    const wasApproved = partnerApproved; partnerApproved = !!(app && app.status === 'approved');
+    if (wasApproved !== partnerApproved) applyTierNavVisibility();
     if (!app || app.status !== 'approved') {
       body.classList.add('hidden');
       head.innerHTML = `<div class="gs-card"><div class="gs-head"><div class="gs-title">Welcome, ${name}</div><div class="gs-count">${app && app.status === 'declined' ? 'Not approved' : 'In review'}</div></div>
-        <div class="gs-sub">${app && app.status === 'declined' ? 'Your mentor application was not approved this time.' + (app.admin_note ? ' ' + escapeHtml(app.admin_note) : '') : 'Thanks for applying to mentor. The Venture Built team is reviewing your application and will email you once it is approved. Founders appear here after that.'}</div></div>`;
+        <div class="gs-sub">${app && app.status === 'declined' ? 'Your mentor application was not approved this time.' + (app.admin_note ? ' ' + escapeHtml(app.admin_note) : '') : 'Thanks for applying to mentor. The Venture Built team is reviewing your application and will email you once it is approved.'}</div></div>
+        ${app && app.status === 'declined' ? '' : `<div class="gs-card" style="margin-top:14px;"><div class="gs-title" style="margin-bottom:8px;">What happens next</div><div class="gs-sub" style="margin:0 0 6px;">1. The team checks your details.</div><div class="gs-sub" style="margin:0 0 6px;">2. You get an email when you are approved.</div><div class="gs-sub" style="margin:0;">3. You see founders who want a mentor, the leaderboard, problems, learning, events and opportunities, and you can ask for introductions.</div></div>`}`;
       return;
     }
     body.classList.remove('hidden');
     const s = st.stats || {};
-    head.innerHTML = `<h1 class="page-title">Welcome, ${name}</h1>
-      <div class="sub page-sub">Your mentor dashboard. Founders here asked for a mentor and passed our checklist.</div>
-      <div class="stat-row" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:16px 0 22px;">
-        ${[['Founders asking', s.listed || 0], ['Intros requested', s.requested || 0], ['Waiting for the team', s.waiting || 0], ['Introduced', s.introduced || 0]].map(([l, n]) => `<div class="gs-card" style="margin:0;"><div style="font-size:28px; font-weight:800;">${n}</div><div class="gs-sub" style="margin:0;">${l}</div></div>`).join('')}
+    const org = escapeHtml([app.title, app.organisation].filter(Boolean).join(', '));
+    const step = (n, t, d) => `<div style="flex:1 1 200px; display:flex; gap:12px; align-items:flex-start;"><span style="flex:0 0 30px; height:30px; border-radius:50%; background:var(--color-bright); color:#04140E; font-weight:800; display:inline-flex; align-items:center; justify-content:center;">${n}</span><div><div style="font-weight:700;">${t}</div><div class="gs-sub" style="margin:2px 0 0;">${d}</div></div></div>`;
+    head.innerHTML = `<div class="gs-card" style="margin:0 0 18px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between;">
+        <div><h1 class="page-title" style="margin:0 0 4px;">Welcome, ${name}</h1>
+          <div class="sub page-sub" style="margin:0;">${org ? org + ' &middot; ' : ''}Approved mentor</div></div>
+        <span class="dir-tag open" style="font-size:14px; padding:8px 14px;">Approved &#10003;</span>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:0 0 18px;">
+        ${[['Founders asking for a mentor', s.listed || 0], ['Intros you requested', s.requested || 0], ['Waiting for the team', s.waiting || 0], ['Introduced', s.introduced || 0]].map(([l, n]) => `<div class="gs-card" style="margin:0;"><div style="font-size:30px; font-weight:800; line-height:1.1;">${n}</div><div class="gs-sub" style="margin:4px 0 0;">${l}</div></div>`).join('')}
+      </div>
+      <div class="gs-card" style="margin:0 0 26px; display:flex; flex-wrap:wrap; gap:18px;">
+        ${step(1, 'Browse founders', 'Each one passed our checklist and was approved by the team.')}
+        ${step(2, 'Request an intro', 'Write a short note on why you would like to meet.')}
+        ${step(3, 'We introduce you', 'The team emails you both. Founders never see your email until then.')}
       </div>`;
     loadFounders();
   }
