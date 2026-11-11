@@ -2180,6 +2180,7 @@
           <div id="verifyBanner"></div>
           <div id="dashNotice"></div>
           <div id="getStarted"></div>
+          <div id="cobuildCard"></div>
           <div id="investorCard"></div>
 
           <div class="up-next" id="nextStepCard">
@@ -2728,7 +2729,7 @@
           </div>
           <section class="wanted-board" id="wantedBoard" hidden>
             <h2 class="wanted-title">Co-builders wanted</h2>
-            <div class="wanted-sub">Members who are open to co-building or looking for a team. Tap Connect to say hi.</div>
+            <div class="wanted-sub">Members who want a team and have written what they are building and who they need. Tap Connect to say hi. <button type="button" class="dir-link" id="wantedPostBtn" style="margin-left:6px;">Post what you need</button></div>
             <div class="dir-grid-cards" id="wantedGrid"></div>
           </section>
           <section class="wanted-board" id="offerBoard" hidden>
@@ -2957,17 +2958,27 @@
 <div class="pv-overlay hidden" id="lookingOverlay" aria-hidden="true">
   <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="lookingTitle">
     <button type="button" class="pv-close" data-close-overlay="lookingOverlay" aria-label="Close">&times;</button>
-    <h2 class="pv-name" id="lookingTitle">What are you looking for?</h2>
-    <p class="lk-intro">You said you are open to co-building. Tell people what kind of help you need. A team member does not have to be a co-founder.</p>
-    <div class="pf-section">How involved?</div>
-    <div class="pf-chips" id="lkInvolve" data-single></div>
-    <div class="pf-section">Who are you looking for?</div>
+    <h2 class="pv-name" id="lookingTitle">Your co-builder post</h2>
+    <p class="lk-intro">People can only find you on the Co-builders board once you say what you are building and who you need. A team member does not have to be a co-founder.</p>
+    <label class="dir-field"><span>What are you building? *</span>
+      <input type="text" id="lkBuilding" maxlength="300" placeholder="e.g. An app that shows which pharmacy near campus has your drug"></label>
+    <div class="pf-section">Who do you need? *</div>
     <div class="pf-chips" id="lkRole" data-single></div>
+    <div class="pf-section">How involved? *</div>
+    <div class="pf-chips" id="lkInvolve" data-single></div>
+    <label class="dir-field" style="margin-top:14px;"><span>What do you bring to the team?</span>
+      <input type="text" id="lkBring" maxlength="200" placeholder="e.g. I can code in React and have shipped two apps"></label>
+    <div class="pf-section">Time you can give</div>
+    <div class="pf-chips" id="lkHours" data-single></div>
+    <div class="pf-section">Terms</div>
+    <div class="pf-chips" id="lkTerms" data-single></div>
+    <div class="pf-section">Where</div>
+    <div class="pf-chips" id="lkMode" data-single></div>
     <label class="dir-field" style="margin-top:14px;"><span>Anything else? (optional)</span>
-      <input type="text" id="lkText" maxlength="300" placeholder="e.g. A designer for my fintech app"></label>
+      <input type="text" id="lkText" maxlength="300" placeholder="e.g. Must be able to meet on campus on Fridays"></label>
     <div id="lkError" class="auth-error hidden" style="margin-top:10px;"></div>
     <div class="gd-actions" style="margin-top:16px;">
-      <button type="button" class="btn-pill" id="lkSave">Save</button>
+      <button type="button" class="btn-pill" id="lkSave">Post to the board</button>
       <button type="button" class="dir-link" id="lkLater" style="color:var(--text-secondary);">Not now</button>
     </div>
   </div>
@@ -3689,6 +3700,7 @@
   async function loadDashboard() {
     loadGetStarted();
     loadInvestorCard();
+    loadCobuildCard();
     const sub = document.getElementById('dashboardSub');
     const nextStepCard = document.getElementById('nextStepCard');
     const nextStepLabel = document.getElementById('nextStepLabel');
@@ -4731,7 +4743,11 @@
     const box = document.getElementById('wantedBoard'), grid = document.getElementById('wantedGrid');
     try {
       const { data } = await apiFetch('/v1/directory?wanted=1');
-      if (!data || !data.length) { box.hidden = true; return; }
+      if (!data || !data.length) {
+        // Keep the board so people can post: an empty board is the invitation.
+        grid.innerHTML = '<p class="rl-empty" style="padding:6px 0;">No posts yet. Be the first to say what you are building and who you need.</p>';
+        box.hidden = false; return;
+      }
       grid.innerHTML = data.map(personCardHtml).join('');
       box.hidden = false;
       grid.querySelectorAll('.connect-btn').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); connectToUser(btn.dataset.userId, btn.dataset.name, btn); }));
@@ -5632,17 +5648,42 @@
   })();
 
 
-  // CO-BUILDERS: ask people who are on the board what they are looking for (once, until answered).
+  // CO-BUILDERS: a real post (what you build, who you need, what you bring, time, terms). Members who said
+  // they want a team get a notification and a card until they finish it; the board shows complete posts only.
   const LK_INVOLVE = [
     ['A co-founder', 'Looking for a co-builder'],
     ['A team member (not a co-founder)', 'Looking for a team member (not a co-founder)'],
     ['Help with a task or short project', 'Looking for help on a task or short project'],
   ];
   const LK_ROLES = [['Designer', 'Design'], ['Engineer', 'Engineering'], ['Product', 'Product'], ['Marketing & sales', 'Sales & Marketing'], ['Operations', 'Operations'], ['Finance', 'Finance'], ['Content & video', 'Content & Video'], ['Anyone helpful', 'Anyone']];
+  const LK_HOURS = ['A few hours a week', '5 to 10 hours a week', '10 to 20 hours a week', 'Full-time'];
+  const LK_TERMS = ['Equity', 'Paid', 'Unpaid for now', 'Open to discuss'];
+  const LK_MODE = ['Remote', 'In person', 'Either'];
+  const LK_TEAM_RE = /^Looking (for a co-builder|to join|for a (technical|business|team member)|for help)/;
   let lkProfile = null;
-  function lkPick(containerId, label) {
-    document.querySelectorAll(`#${containerId} .pf-chip`).forEach(b => { const on = b.dataset.chip === label; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const cbHas = (v) => !!v && String(v).trim().length > 0;
+  const cbComplete = (p) => !!p && cbHas(p.what_building) && cbHas(p.looking_for_role);
+  const cbWantsTeam = (p) => !!p && (p.open_to_co_build === true || (p.looking_for_options || []).some(o => LK_TEAM_RE.test(o)));
+
+  async function openCobuildPost() {
+    let p = null;
+    try { ({ data: p } = await apiFetch('/v1/profile')); } catch (e) { return; }
+    lkProfile = p || {};
+    const inv = (lkProfile.looking_for_options || []).map(o => (LK_INVOLVE.find(x => x[1] === o) || [])[0]).filter(Boolean);
+    const role = (LK_ROLES.find(x => x[1] === lkProfile.looking_for_role) || [])[0];
+    document.getElementById('lkBuilding').value = lkProfile.what_building || '';
+    document.getElementById('lkRole').innerHTML = chipsHtml(LK_ROLES.map(x => x[0]), role ? [role] : []);
+    document.getElementById('lkInvolve').innerHTML = chipsHtml(LK_INVOLVE.map(x => x[0]), inv.slice(0, 1));
+    document.getElementById('lkBring').value = lkProfile.cb_bring || '';
+    document.getElementById('lkHours').innerHTML = chipsHtml(LK_HOURS, [lkProfile.cb_hours].filter(Boolean));
+    document.getElementById('lkTerms').innerHTML = chipsHtml(LK_TERMS, [lkProfile.cb_terms].filter(Boolean));
+    document.getElementById('lkMode').innerHTML = chipsHtml(LK_MODE, [lkProfile.cb_mode].filter(Boolean));
+    document.getElementById('lkText').value = lkProfile.looking_for || '';
+    hideError('lkError');
+    openOverlay('lookingOverlay');
   }
+
+  // The nudge. Once every three days at most, until the post is finished.
   async function maybeAskLooking() {
     try {
       if (document.querySelector('.pv-overlay:not(.hidden)') || !document.getElementById('guideDock').classList.contains('hidden')) return;
@@ -5650,36 +5691,54 @@
       let later = 0; try { later = Number(localStorage.getItem(key)) || 0; } catch (e) {}
       if (later && Date.now() - later < 3 * 86400000) return;
       const { data: p } = await apiFetch('/v1/profile');
-      if (!p) return;
-      const onBoard = p.open_to_co_build === true || (p.looking_for_options || []).some(o => /^Looking (for a co-builder|to join|for a team member)/.test(o));
-      const answered = !!(p.looking_for_role && String(p.looking_for_role).trim()) || !!(p.looking_for && String(p.looking_for).trim());
-      if (!onBoard || answered) return;
-      lkProfile = p;
-      document.getElementById('lkInvolve').innerHTML = chipsHtml(LK_INVOLVE.map(x => x[0]), []);
-      document.getElementById('lkRole').innerHTML = chipsHtml(LK_ROLES.map(x => x[0]), []);
-      document.getElementById('lkText').value = ''; hideError('lkError');
-      openOverlay('lookingOverlay');
+      if (!p || !cbWantsTeam(p) || cbComplete(p)) return;
+      try { localStorage.setItem(key, String(Date.now())); } catch (e) {}
+      showToast('Co-builders board', 'Finish your co-builder post', 'You said you want a team. Add what you are building and who you need so people can find you.', openCobuildPost);
     } catch (e) { /* never get in the way */ }
   }
-  document.getElementById('lkLater').addEventListener('click', () => {
-    try { localStorage.setItem(`vb_ask_looking_${currentUser.id}`, String(Date.now())); } catch (e) {}
-    closeOverlay('lookingOverlay');
-  });
+
+  // A card on the dashboard until the post is finished, and an "edit" link afterwards.
+  async function loadCobuildCard() {
+    const el = document.getElementById('cobuildCard'); if (!el) return;
+    el.innerHTML = '';
+    try {
+      const { data: p } = await apiFetch('/v1/profile');
+      if (!p || !cbWantsTeam(p) || cbComplete(p)) return;
+      el.innerHTML = `<div class="gs-card" style="margin-top:16px;">
+        <div class="gs-head"><div class="gs-title">Finish your co-builder post</div><div class="gs-count">Not on the board yet</div></div>
+        <div class="gs-sub">You said you want a team. People only see you on the Co-builders board once you say what you are building and who you need.</div>
+        <div class="gs-foot"><button type="button" class="dir-link" id="cobuildCardBtn">Write my post</button></div></div>`;
+      document.getElementById('cobuildCardBtn').addEventListener('click', openCobuildPost);
+    } catch (e) { /* optional */ }
+  }
+
+  document.getElementById('lkLater').addEventListener('click', () => closeOverlay('lookingOverlay'));
   document.getElementById('lkSave').addEventListener('click', async () => {
-    const inv = chipValues('lkInvolve')[0], role = chipValues('lkRole')[0], text = document.getElementById('lkText').value.trim();
-    if (!inv && !role && !text) { showError('lkError', 'Pick who you are looking for, or write a line.'); return; }
-    const invValue = inv ? LK_INVOLVE.find(x => x[0] === inv)[1] : null;
-    const roleValue = role ? LK_ROLES.find(x => x[0] === role)[1] : null;
-    const keep = ((lkProfile && lkProfile.looking_for_options) || []).filter(o => !LK_INVOLVE.some(x => x[1] === o));
-    const options = [...new Set([...(invValue ? [invValue] : []), ...keep])].slice(0, 8);
+    const building = document.getElementById('lkBuilding').value.trim();
+    const role = chipValues('lkRole')[0], inv = chipValues('lkInvolve')[0];
+    const missing = [];
+    if (building.length < 10) missing.push('say what you are building');
+    if (!role) missing.push('pick who you need');
+    if (!inv) missing.push('pick how involved they would be');
+    if (missing.length) { showError('lkError', `Almost there: please ${missing.join(', ')}.`); return; }
+    const roleValue = LK_ROLES.find(x => x[0] === role)[1], invValue = LK_INVOLVE.find(x => x[0] === inv)[1];
+    const keep = ((lkProfile && lkProfile.looking_for_options) || []).filter(o => !LK_INVOLVE.some(x => x[1] === o) && o !== 'Just exploring');
+    const options = [...new Set([invValue, ...keep])].slice(0, 8);
+    const one = (id) => chipValues(id)[0] || null;
     const btn = document.getElementById('lkSave'); btn.disabled = true; hideError('lkError');
     try {
-      await apiFetch('/v1/profile', { method: 'PATCH', body: JSON.stringify({ ...(roleValue ? { lookingForRole: roleValue } : {}), ...(text ? { lookingFor: text } : {}), lookingForOptions: options }) });
+      await apiFetch('/v1/profile', { method: 'PATCH', body: JSON.stringify({
+        whatBuilding: building, lookingForRole: roleValue, lookingFor: document.getElementById('lkText').value.trim() || null,
+        lookingForOptions: options, cbBring: document.getElementById('lkBring').value.trim() || null,
+        cbHours: one('lkHours'), cbTerms: one('lkTerms'), cbMode: one('lkMode') }) });
       closeOverlay('lookingOverlay');
-      showToast('Saved', 'You are on the Co-builders board', 'Other members can now see what you are looking for.', () => {});
+      showToast('Saved', 'You are on the Co-builders board', 'Other members can now see your post.', () => {});
+      const c = document.getElementById('cobuildCard'); if (c) c.innerHTML = '';
+      if (typeof loadWantedBoard === 'function') loadWantedBoard();
     } catch (err) { showError('lkError', err.message || 'Could not save that.'); }
     finally { btn.disabled = false; }
   });
+  document.getElementById('wantedPostBtn').addEventListener('click', openCobuildPost);
 
 
   // INVESTORS AND MENTORS --------------------------------------------------------------------
@@ -6438,13 +6497,13 @@
           ? person.looking_for_role + (person.looking_for ? ` &mdash; ${escapeHtml(person.looking_for)}` : '')
           : (person.looking_for ? escapeHtml(person.looking_for) : '');
         const tags = [
-          person.open_to_co_build ? '<span class="dir-tag open">Open to co-build</span>' : '',
-          ...((person.looking_for_options || []).filter(o => o !== 'Just exploring').slice(0, 2).map(o => `<span class="dir-tag open">${escapeHtml(o)}</span>`)),
+          ...((person.looking_for_options || []).filter(o => o !== 'Just exploring' && o !== 'Looking for a mentor').slice(0, 1).map(o => `<span class="dir-tag open">${escapeHtml(o)}</span>`)),
+          ...[person.cb_hours, person.cb_terms, person.cb_mode].filter(Boolean).map(x => `<span class="dir-tag open">${escapeHtml(x)}</span>`),
           ...((person.interests || []).slice(0, 3).map(i => `<span class="dir-tag">${escapeHtml(i)}</span>`)),
           person.stage ? `<span class="dir-tag">${escapeHtml(STAGE_LABEL[person.stage] || person.stage)}</span>` : '',
           person.availability ? `<span class="dir-tag">${escapeHtml(person.availability)}</span>` : '',
           ...(person.skills || []).slice(0, 2).map(sk => `<span class="dir-tag">${escapeHtml(sk)}</span>`),
-        ].filter(Boolean).slice(0, 5).join('');
+        ].filter(Boolean).slice(0, 6).join('');
         return `
           <div class="dir-card" data-open-profile="${person.id}">
             <div class="dir-card-top">
@@ -6456,7 +6515,8 @@
               ${person.connection_status === 'accepted' ? '<span class="dir-connect" style="pointer-events:none; opacity:.7;">Connected</span>' : person.connection_status === 'pending' ? '<span class="dir-connect" style="pointer-events:none; opacity:.7;">Request sent</span>' : `<button class="dir-connect connect-btn" data-user-id="${person.id}" data-name="${escapeHtml(person.first_name)}">Connect</button>`}
             </div>
             ${person.what_building ? `<div class="dir-line"><b>Building</b>${escapeHtml(person.what_building)}</div>` : ''}
-            ${looking ? `<div class="dir-line"><b>Looking for</b>${person.looking_for_role ? escapeHtml(person.looking_for_role) + (person.looking_for ? ' &mdash; ' + escapeHtml(person.looking_for) : '') : looking}</div>` : ''}
+            ${looking ? `<div class="dir-line"><b>Needs</b>${person.looking_for_role ? escapeHtml(person.looking_for_role) + (person.looking_for ? ' &mdash; ' + escapeHtml(person.looking_for) : '') : looking}</div>` : ''}
+            ${person.cb_bring ? `<div class="dir-line"><b>Brings</b>${escapeHtml(person.cb_bring)}</div>` : ''}
             ${tags ? `<div class="dir-tags">${tags}</div>` : ''}
           </div>
         `;
