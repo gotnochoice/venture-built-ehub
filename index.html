@@ -750,6 +750,17 @@
     #loginScreen #regType .pf-chip.on { background: var(--color-bright); border-color: var(--color-bright); color: #04140E; font-weight: 700; }
     #loginScreen #regType .pf-chip:disabled { opacity: .45; cursor: not-allowed; }
     #loginScreen #regMentorFields .lk-intro { color: #B7C6BC; }
+  .wk-prompt { font-size: 18px; font-weight: 700; line-height: 1.35; margin: 4px 0 12px; }
+  .wk-form { display: flex; gap: 10px; flex-wrap: wrap; }
+  .wk-form input { flex: 1 1 220px; min-width: 0; padding: 12px 14px; border: 1.5px solid var(--border-subtle); border-radius: 10px; background: var(--bg-page); color: var(--text-primary); font-family: inherit; font-size: 16px; }
+  .wk-mine { font-size: 16px; line-height: 1.45; padding: 10px 14px; border-radius: 10px; background: var(--bg-page); border: 1px solid var(--border-subtle); }
+  .wk-list { margin-top: 14px; border-top: 1px solid var(--border-subtle); }
+  .wk-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border-subtle); font-size: 15px; line-height: 1.4; }
+  .wk-row:last-child { border-bottom: 0; }
+  .wk-text { min-width: 0; overflow-wrap: anywhere; }
+  .wk-cheer { flex: 0 0 auto; min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--color-forest); background: transparent; color: var(--color-forest); font: 700 14px inherit; font-family: inherit; cursor: pointer; }
+  [data-theme="dark"] .wk-cheer { border-color: var(--color-bright); color: var(--color-bright-light); }
+  .wk-cheer.on, .wk-cheer:disabled { opacity: .7; cursor: default; }
   .ck-list { margin: 6px 0 4px; }
   .ck-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border-subtle); font-size: 15.5px; line-height: 1.4; }
   .ck-row small { display: block; font-size: 13.5px; color: var(--text-secondary); margin-top: 2px; }
@@ -2179,6 +2190,7 @@
           </div>
           <div id="verifyBanner"></div>
           <div id="dashNotice"></div>
+          <div id="weeklyCard"></div>
           <div id="getStarted"></div>
           <div id="cobuildCard"></div>
           <div id="investorCard"></div>
@@ -3701,6 +3713,7 @@
     loadGetStarted();
     loadInvestorCard();
     loadCobuildCard();
+    loadWeeklyCard();
     const sub = document.getElementById('dashboardSub');
     const nextStepCard = document.getElementById('nextStepCard');
     const nextStepLabel = document.getElementById('nextStepLabel');
@@ -5740,6 +5753,44 @@
   });
   document.getElementById('wantedPostBtn').addEventListener('click', openCobuildPost);
 
+
+  // THIS WEEK: one prompt a week, a one-line answer, and cheers. Gives people something to do and see.
+  async function loadWeeklyCard() {
+    const el = document.getElementById('weeklyCard'); if (!el) return;
+    let d;
+    try { ({ data: d } = await apiFetch('/v1/weekly')); } catch (e) { el.innerHTML = ''; return; }
+    if (!d || !d.prompt) { el.innerHTML = ''; return; }
+    const others = d.recent || [];
+    const rows = others.map(r => `<div class="wk-row"><div class="wk-text"><b>${escapeHtml(r.name)}</b> ${escapeHtml(r.body)}</div>
+      <button type="button" class="wk-cheer${r.cheered ? ' on' : ''}" data-cheer="${escapeHtml(r.userId)}" ${r.cheered ? 'disabled' : ''}>${r.cheered ? 'Cheered' : 'Cheer'}${r.cheers ? ' &middot; ' + r.cheers : ''}</button></div>`).join('');
+    const streak = d.streak >= 2 ? `<span class="gs-count">${d.streak}-week streak</span>` : (d.count ? `<span class="gs-count">${d.count} answered</span>` : '');
+    el.innerHTML = `<div class="gs-card wk-card" style="margin-top:16px;">
+      <div class="gs-head"><div class="gs-title">This week</div>${streak}</div>
+      <div class="wk-prompt">${escapeHtml(d.prompt)}</div>
+      ${d.mine && !window.__wkEdit
+        ? `<div class="wk-mine"><span>${escapeHtml(d.mine)}</span> <button type="button" class="dir-link" id="wkEdit">Edit</button></div>
+           ${d.myCheers ? `<div class="gs-sub" style="margin-top:6px;">${d.myCheers} ${d.myCheers === 1 ? 'person' : 'people'} cheered you.</div>` : ''}`
+        : `<div class="wk-form"><input type="text" id="wkInput" maxlength="200" value="${escapeHtml(d.mine || '')}" placeholder="One line is enough" aria-label="Your answer"><button type="button" class="btn-pill" id="wkPost">${d.mine ? 'Save' : 'Post'}</button></div><div id="wkError" class="auth-error hidden" style="margin-top:8px;"></div>`}
+      ${rows ? `<div class="wk-list">${rows}</div>` : (d.mine ? '<div class="gs-sub" style="margin-top:8px;">Be the first to cheer someone as answers come in.</div>' : '')}
+    </div>`;
+    const post = document.getElementById('wkPost');
+    if (post) {
+      const send = async () => {
+        const v = document.getElementById('wkInput').value.trim(); hideError('wkError');
+        if (v.length < 3) { showError('wkError', 'Write a few words. One line is enough.'); return; }
+        post.disabled = true;
+        try { await apiFetch('/v1/weekly', { method: 'POST', body: JSON.stringify({ action: 'answer', body: v }) }); window.__wkEdit = false; showToast('Posted', 'Thanks for checking in', 'Others can see it and cheer you on.', () => {}); loadWeeklyCard(); }
+        catch (e) { showError('wkError', e.message || 'Could not post that.'); post.disabled = false; }
+      };
+      post.addEventListener('click', send);
+      document.getElementById('wkInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+    }
+    const edit = document.getElementById('wkEdit'); if (edit) edit.addEventListener('click', () => { window.__wkEdit = true; loadWeeklyCard(); });
+    el.querySelectorAll('[data-cheer]').forEach(b => b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await apiFetch('/v1/weekly', { method: 'POST', body: JSON.stringify({ action: 'cheer', userId: b.dataset.cheer }) }); b.classList.add('on'); b.textContent = 'Cheered'; } catch (e) { b.disabled = false; }
+    }));
+  }
 
   // INVESTORS AND MENTORS --------------------------------------------------------------------
   const PARTNER_ROLES_UI = ['investor', 'mentor'];
