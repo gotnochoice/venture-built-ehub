@@ -3266,7 +3266,18 @@
   const COHORT_TIER_ROLES = ['cohort_member', 'club_member', 'chapter_admin', 'super_admin'];
   function applyTierNavVisibility() {
     if (typeof isPartnerRole === 'function' && isPartnerRole(currentUser.role)) {
-      document.querySelectorAll('.sidebar-item[data-section]').forEach(i => i.classList.toggle('hidden', i.dataset.section !== 'founders'));
+      const lookAt = ['founders', 'learn', 'events', 'opportunities', 'announcements'];
+      document.querySelectorAll('.sidebar-item[data-section]').forEach(i => i.classList.toggle('hidden', !lookAt.includes(i.dataset.section)));
+      document.querySelector('.sidebar-item[data-section="founders"]').classList.remove('hidden');
+      if (!document.getElementById('lookLabel')) {
+        const lab = document.createElement('div'); lab.id = 'lookLabel'; lab.className = 'sidebar-label'; lab.textContent = 'Student hub (view only)';
+        lab.style.cssText = 'margin:14px 18px 4px; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; opacity:.65;';
+        document.querySelector('.sidebar-item[data-section="learn"]').before(lab);
+        const note = document.createElement('div'); note.id = 'viewOnlyNote'; note.className = 'hidden';
+        note.style.cssText = 'margin:0 0 16px; padding:10px 14px; border-radius:10px; background:var(--bg-card); border:1px solid var(--border-subtle); font-size:14px; color:var(--text-secondary);';
+        note.textContent = 'You are looking at the student hub in view-only mode. This is what students see.';
+        document.querySelector('.main-content').prepend(note);
+      }
       ['openSearch', 'openSearchMobile', 'openGuide', 'openNotifSettings', 'openPrivacy'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.add('hidden'); });
       return;
     }
@@ -7991,6 +8002,7 @@
       if (section === 'learn') loadLearn();
       if (section === 'resources') loadResources();
       if (section === 'founders') loadMentorHome();
+      { const n = document.getElementById('viewOnlyNote'); if (n) n.classList.toggle('hidden', section === 'founders'); }
       if (section === 'investors') loadInvestors();
       if (section === 'problems') loadProblems();
       if (section === 'opportunities') loadOpportunities();

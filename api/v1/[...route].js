@@ -50,7 +50,7 @@ const badges = require('../../lib/ehub/badges');
 const privacyApi = require('../../lib/ehub/privacy');
 const activity = require('../../lib/ehub/activity');
 const partners = require('../../lib/ehub/partners');
-const { PARTNER_ROLES, ALLOWED_FOR_PARTNERS, currentRole } = require('../../lib/ehub/partnerGuard');
+const { PARTNER_ROLES, ALLOWED_FOR_PARTNERS, READ_ONLY_FOR_PARTNERS, currentRole } = require('../../lib/ehub/partnerGuard');
 const { verifyToken } = require('../../lib/auth');
 const { getPool } = require('../../lib/db');
 const { isSuspended, SUSPENDED_MESSAGE } = require('../../lib/ehub/suspension');
@@ -112,8 +112,9 @@ module.exports = async (req, res) => {
     const dbRole = (await currentRole(getPool(), tokenUser.id)) || tokenUser.role;
     if (PARTNER_ROLES.includes(dbRole)) {
       const ownProfileOnly = resource !== 'profile' || !req.query.userId || req.query.userId === tokenUser.id;
-      if (!ALLOWED_FOR_PARTNERS.includes(resource) || !ownProfileOnly) {
-        return respondError(res, 403, 'This account can only use the investor and mentor pages.');
+      const lookOnly = READ_ONLY_FOR_PARTNERS.includes(resource) && req.method === 'GET';
+      if (!(ALLOWED_FOR_PARTNERS.includes(resource) || lookOnly) || !ownProfileOnly) {
+        return respondError(res, 403, 'Mentors can look at the student hub but not post or change anything there.');
       }
     }
   }
