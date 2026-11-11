@@ -744,6 +744,11 @@
   .wanted-sub { font-size: 14.5px; color: var(--text-secondary); margin-bottom: 14px; }
   .wanted-board[hidden] { display: none; }
   .lk-intro { font-size: 16px; line-height: 1.5; color: var(--text-secondary); margin: 6px 0 4px; }
+    #regType { display: flex; flex-wrap: wrap; gap: 8px; }
+    #loginScreen #regType .pf-chip { background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.22); color: #E9F3EC; min-height: 44px; }
+    #loginScreen #regType .pf-chip.on { background: var(--color-bright); border-color: var(--color-bright); color: #04140E; font-weight: 700; }
+    #loginScreen #regType .pf-chip:disabled { opacity: .45; cursor: not-allowed; }
+    #loginScreen #regMentorFields .lk-intro { color: #B7C6BC; }
   .ck-list { margin: 6px 0 4px; }
   .ck-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border-subtle); font-size: 15.5px; line-height: 1.4; }
   .ck-row small { display: block; font-size: 13.5px; color: var(--text-secondary); margin-top: 2px; }
@@ -1872,6 +1877,14 @@
             <p>Create your member account.</p>
             <div id="registerError" class="auth-error hidden"></div>
             <form id="registerForm">
+              <div class="form-group">
+                <label>I am joining as</label>
+                <div class="pf-chips" id="regType" data-single>
+                  <button type="button" class="pf-chip on" data-chip="student" aria-pressed="true">Student or builder</button>
+                  <button type="button" class="pf-chip" data-chip="mentor" aria-pressed="false">Mentor</button>
+                  <button type="button" class="pf-chip" disabled title="Investor access is coming soon">Investor (soon)</button>
+                </div>
+              </div>
               <div class="form-row">
                 <div class="form-group">
                   <label for="firstName">First Name</label>
@@ -1889,6 +1902,14 @@
               <div class="form-group">
                 <label for="regPassword">Password</label>
                 <input type="password" id="regPassword" placeholder="At least 8 characters" minlength="8" required>
+              </div>
+              <div id="regMentorFields" class="hidden">
+                <p class="lk-intro" style="margin:0 0 10px;">Mentors are approved by the Venture Built team before they see anything. Tell us a little about you.</p>
+                <div class="form-group"><label for="mOrg">What you do, or your company</label><input type="text" id="mOrg" maxlength="200" placeholder="e.g. Product lead at Acme, or independent growth coach"></div>
+                <div class="form-group"><label for="mTitle">Your role (optional)</label><input type="text" id="mTitle" maxlength="200" placeholder="e.g. Head of Product"></div>
+                <div class="form-group"><label for="mWeb">LinkedIn or website</label><input type="text" id="mWeb" maxlength="300" inputmode="url" autocapitalize="none" placeholder="linkedin.com/in/your-name"></div>
+                <div class="form-group"><label for="mFocus">Sectors you can help with (optional)</label><input type="text" id="mFocus" maxlength="600" placeholder="e.g. Fintech, agritech, go-to-market"></div>
+                <div class="form-group"><label for="mWhy">Why do you want to mentor founders here?</label><input type="text" id="mWhy" maxlength="1500" placeholder="A couple of lines"></div>
               </div>
               <label class="consent-row" for="regConsent">
                 <input type="checkbox" id="regConsent" required>
@@ -2013,7 +2034,7 @@
         </a>
         <a href="#" class="sidebar-item hidden" data-section="founders">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-          Founders to meet
+          Mentor home
         </a>
         <a href="#" class="sidebar-item" data-section="learn">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/></svg>
@@ -2099,10 +2120,6 @@
           <div class="sidebar-user-email" id="userEmail">user@example.com</div>
         </div>
       </div>
-      <button type="button" class="theme-toggle" id="openPartnerApply">
-        <svg class="icon" style="display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
-        <span class="notif-toggle-label">Investor or mentor?</span>
-      </button>
       <button type="button" class="theme-toggle" id="openGuide">
         <svg class="icon" style="display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
         <span class="notif-toggle-label">Quick guide</span>
@@ -2536,15 +2553,14 @@
 
         <!-- FOUNDERS TO MEET (investors and mentors only) -->
         <div id="foundersSection" class="hidden">
-          <div class="page-header">
-            <div>
-              <h1 class="page-title">Founders to meet</h1>
-              <div class="sub page-sub">Student founders who finished our checklist and were approved by the Venture Built team.<span class="sub-extra"> Tap Request intro and the team will introduce you.</span></div>
-            </div>
+          <div id="mentorHead"></div>
+          <div id="foundersBody">
+            <h2 class="wanted-title">Founders who want a mentor</h2>
+            <div class="sub page-sub" style="margin-bottom:12px;">They finished our checklist and were approved by the team. Tap Request intro and the team will introduce you.</div>
+            <div class="dir-grid-cards" id="foundersGrid"></div>
+            <h2 class="wanted-title" style="margin-top:30px;">Your intro requests</h2>
+            <div id="foundersRequests"></div>
           </div>
-          <div class="dir-grid-cards" id="foundersGrid"></div>
-          <h2 class="wanted-title" style="margin-top:30px;">Your intro requests</h2>
-          <div id="foundersRequests"></div>
         </div>
 
         <!-- OPPORTUNITIES -->
@@ -2804,7 +2820,7 @@
       </ul>
 
       <h3>Who we share it with</h3>
-      <p>We don&rsquo;t sell your information. We use trusted services to run the hub, such as for hosting, our database, file storage and, when switched on, email. They handle data only to provide that service, and may store it on servers outside Nigeria. We will not share your profile with investors, companies or other outside organisations without asking you first. The one exception is a choice you make: if you ask to be listed for investors or mentors, and the Venture Built team approves it, approved investors and mentors can see your name, department, project, pitch and progress counts, never your email. They cannot contact you directly: the team introduces people, and you decide whether to meet. Only members aged 18 or over can be listed, and you can withdraw at any time.</p>
+      <p>We don&rsquo;t sell your information. We use trusted services to run the hub, such as for hosting, our database, file storage and, when switched on, email. They handle data only to provide that service, and may store it on servers outside Nigeria. We will not share your profile with investors, companies or other outside organisations without asking you first. The one exception is a choice you make: if you ask to be listed for mentors, and the Venture Built team approves it, approved mentors can see your name, department, project, pitch and progress counts, never your email. They cannot contact you directly: the team introduces people, and you decide whether to meet. Only members aged 18 or over can be listed, and you can withdraw at any time.</p>
 
       <h3>Your choices and rights</h3>
       <ul>
@@ -2958,15 +2974,8 @@
 <div class="pv-overlay hidden" id="listingOverlay" aria-hidden="true">
   <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="listingTitle">
     <button type="button" class="pv-close" data-close-overlay="listingOverlay" aria-label="Close">&times;</button>
-    <h2 class="pv-name" id="listingTitle">Be seen by investors and mentors</h2>
+    <h2 class="pv-name" id="listingTitle">Be seen by mentors</h2>
     <div id="listingBody"></div>
-  </div>
-</div>
-<div class="pv-overlay hidden" id="partnerOverlay" aria-hidden="true">
-  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="partnerTitle">
-    <button type="button" class="pv-close" data-close-overlay="partnerOverlay" aria-label="Close">&times;</button>
-    <h2 class="pv-name" id="partnerTitle">Investor or mentor? Ask for access</h2>
-    <div id="partnerBody"></div>
   </div>
 </div>
 <div class="pv-overlay hidden" id="introOverlay" aria-hidden="true">
@@ -3050,6 +3059,10 @@
   // REGISTER
   // Create Account stays off until the tick box is ticked.
   document.getElementById('regConsent').addEventListener('change', (e) => { document.getElementById('regSubmit').disabled = !e.target.checked; });
+  document.getElementById('regType').addEventListener('click', () => setTimeout(() => {
+    const m = chipValues('regType')[0] === 'mentor';
+    document.getElementById('regMentorFields').classList.toggle('hidden', !m);
+  }, 0));
   document.getElementById('registerForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     hideError('registerError');
@@ -3058,11 +3071,13 @@
     const lastName = document.getElementById('lastName').value;
     const email = document.getElementById('regEmail').value;
     const password = document.getElementById('regPassword').value;
+    const isMentor = chipValues('regType')[0] === 'mentor';
+    const extra = isMentor ? { accountType: 'mentor', organisation: document.getElementById('mOrg').value, title: document.getElementById('mTitle').value, website: document.getElementById('mWeb').value, focus: document.getElementById('mFocus').value, why: document.getElementById('mWhy').value } : {};
     try {
       const response = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ firstName, lastName, email, password, privacyAccepted: true })
+        body: JSON.stringify({ firstName, lastName, email, password, privacyAccepted: true, ...extra })
       });
       const data = await response.json();
       if (response.ok) {
@@ -3070,6 +3085,7 @@
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
         document.getElementById('loginScreen').classList.add('hidden');
+        if (isMentor) { showPortal(); return; }   // mentors skip the student welcome
         renderOnboardingChips();
         document.getElementById('onboardingScreen').classList.remove('hidden');
       } else {
@@ -3192,7 +3208,7 @@
     } catch (e) {
       needsOnboarding = false; // can't check right now: don't lock anyone out
     }
-    if (needsOnboarding) showOnboarding(); else showPortal();
+    if (needsOnboarding && !isPartnerRole(currentUser.role)) showOnboarding(); else showPortal();
   }
 
   function initials(first, last) {
@@ -3251,10 +3267,9 @@
   function applyTierNavVisibility() {
     if (typeof isPartnerRole === 'function' && isPartnerRole(currentUser.role)) {
       document.querySelectorAll('.sidebar-item[data-section]').forEach(i => i.classList.toggle('hidden', i.dataset.section !== 'founders'));
-      ['openSearch', 'openSearchMobile', 'openGuide', 'openPartnerApply', 'openNotifSettings', 'openPrivacy'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.add('hidden'); });
+      ['openSearch', 'openSearchMobile', 'openGuide', 'openNotifSettings', 'openPrivacy'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.add('hidden'); });
       return;
     }
-    const pa = document.getElementById('openPartnerApply'); if (pa) pa.classList.remove('hidden');
     const fo = document.querySelector('.sidebar-item[data-section="founders"]'); if (fo) fo.classList.add('hidden');
     const hasCohortAccess = COHORT_TIER_ROLES.includes(currentUser.role);
     // Cohort/Club-only: Curriculum + Leaderboard (no cohort to pull from),
@@ -5648,7 +5663,7 @@
   const isPartnerRole = (role) => PARTNER_ROLES_UI.includes(role);
   const PJ_STAGE = { exploring: 'Exploring', idea: 'Idea', testing: 'Testing', prototype: 'Prototype', product: 'Product', launched: 'Launched' };
 
-  // Member side: the "Be seen by investors and mentors" card and its checklist.
+  // Member side: the "Be seen by mentors" card and its checklist.
   async function loadInvestorCard() {
     const el = document.getElementById('investorCard'); if (!el) return;
     let d;
@@ -5657,12 +5672,12 @@
     const done = d.checklist.items.filter(i => i.met).length, total = d.checklist.items.length;
     const st = d.listing && d.listing.status;
     let line, btn = 'See the checklist';
-    if (st === 'approved') { line = 'You are listed. Approved investors and mentors can ask the team to introduce you.'; btn = 'Manage my listing'; }
+    if (st === 'approved') { line = 'You are listed. Approved mentors can ask the team to introduce you.'; btn = 'Manage my listing'; }
     else if (st === 'pending') { line = 'Your request is with the Venture Built team. We will let you know.'; btn = 'View request'; }
     else if (st === 'declined') { line = `Not approved yet${d.listing.admin_note ? ': ' + d.listing.admin_note : '.'} You can improve and ask again.`; btn = 'Update and ask again'; }
-    else line = `Show approved investors and mentors a short profile of you and your project. ${done} of ${total} checklist steps done.`;
+    else line = `Show approved mentors a short profile of you and your project. ${done} of ${total} checklist steps done.`;
     el.innerHTML = `<div class="gs-card" style="margin-top:16px;">
-      <div class="gs-head"><div class="gs-title">Be seen by investors and mentors</div><div class="gs-count">${st === 'approved' ? 'Listed' : st === 'pending' ? 'In review' : done + ' of ' + total}</div></div>
+      <div class="gs-head"><div class="gs-title">Be seen by mentors</div><div class="gs-count">${st === 'approved' ? 'Listed' : st === 'pending' ? 'In review' : done + ' of ' + total}</div></div>
       <div class="gs-sub">${escapeHtml(line)}</div>
       <div class="gs-foot"><button type="button" class="dir-link" id="investorCardBtn">${escapeHtml(btn)}</button></div>
     </div>`;
@@ -5679,19 +5694,18 @@
     const seeking = new Set((l && l.seeking) || []);
     const locked = l && (l.status === 'pending');
     body.innerHTML = `
-      <p class="lk-intro">Investors and mentors are busy, so we only show them founders who have done real work. Finish the checklist, then ask to be listed. The team approves every listing.</p>
+      <p class="lk-intro">Mentors are busy, so we only show them founders who have done real work. Finish the checklist, then ask to be listed. The team approves every listing.</p>
       <div class="pf-section">Checklist</div>
       <div class="ck-list">${items.map(i => `<div class="ck-row ${i.met ? 'met' : ''}"><span class="ck-tick">${i.met ? '&#10003;' : ''}</span><span>${escapeHtml(i.label)}<small>${i.met ? 'Done' : 'So far: ' + escapeHtml(String(i.have))+ (typeof i.need === 'number' ? ' of ' + i.need : '')}</small></span></div>`).join('')}</div>
       ${l && l.status === 'declined' ? `<p class="lk-intro" style="color:var(--error-text);">The team said: ${escapeHtml(l.admin_note || 'not yet')}.</p>` : ''}
       <div class="pf-section">What are you after?</div>
       <div class="pf-chips" id="lsSeeking">
-        <button type="button" class="pf-chip${seeking.has('funding') ? ' on' : ''}" data-chip="funding" aria-pressed="${seeking.has('funding')}">Funding</button>
-        <button type="button" class="pf-chip${seeking.has('mentorship') ? ' on' : ''}" data-chip="mentorship" aria-pressed="${seeking.has('mentorship')}">Mentorship</button>
+        <button type="button" class="pf-chip on" data-chip="mentorship" aria-pressed="true">Mentorship</button>
       </div>
       <label class="dir-field" style="margin-top:14px;"><span>One line on what you are building</span>
         <input type="text" id="lsPitch" maxlength="300" value="${escapeHtml((l && l.pitch) || '')}" placeholder="e.g. Medicare shows which pharmacy near campus has your drug in stock"></label>
       <label class="consent-row" style="margin-top:6px;"><input type="checkbox" id="lsAdult"><span>I confirm I am 18 or over.<small>Only members aged 18 or over can be shown to investors and mentors.</small></span></label>
-      <p class="lk-intro" style="font-size:14px;">Investors see your name, department, project, pitch and progress counts. Never your email. They cannot contact you: the team introduces people by hand, and you decide whether to meet. You can withdraw any time.</p>
+      <p class="lk-intro" style="font-size:14px;">Mentors see your name, department, project, pitch and progress counts. Never your email. They cannot contact you: the team introduces people by hand, and you decide whether to meet. You can withdraw any time.</p>
       <div id="lsError" class="auth-error hidden"></div>
       <div class="gd-actions" style="margin-top:12px;">
         <button type="button" class="btn-pill" id="lsSave" ${ok && !locked ? '' : 'disabled'}>${locked ? 'Request sent' : l && l.status === 'approved' ? 'Update and re-submit' : 'Ask to be listed'}</button>
@@ -5701,7 +5715,7 @@
     document.getElementById('lsSave').addEventListener('click', async () => {
       const btn = document.getElementById('lsSave'); hideError('lsError');
       const seekingNow = chipValues('lsSeeking');
-      if (!seekingNow.length) { showError('lsError', 'Pick funding, mentorship or both.'); return; }
+      if (!seekingNow.length) { showError('lsError', 'Pick mentorship.'); return; }
       if (!document.getElementById('lsAdult').checked) { showError('lsError', 'Please confirm you are 18 or over.'); return; }
       btn.disabled = true;
       try {
@@ -5714,38 +5728,6 @@
     if (wd) wd.addEventListener('click', async () => {
       if (!confirm('Take yourself off the list?')) return;
       try { await apiFetch('/v1/partners', { method: 'POST', body: JSON.stringify({ action: 'withdraw-listing' }) }); closeOverlay('listingOverlay'); loadInvestorCard(); } catch (e) { showError('lsError', e.message); }
-    });
-  }
-
-  // Anyone can ask to become an investor or mentor; the team approves.
-  async function openPartnerApply() {
-    const body = document.getElementById('partnerBody');
-    body.innerHTML = skeletonHTML(2);
-    openOverlay('partnerOverlay');
-    let a = null;
-    try { ({ data: a } = await apiFetch('/v1/partners?application=1')); } catch (e) { body.innerHTML = `<p class="rl-empty">${escapeHtml(e.message)}</p>`; return; }
-    if (a && a.status === 'pending') { body.innerHTML = `<p class="lk-intro">Thanks. Your application as ${escapeHtml(a.kind)}${a.organisation ? ' (' + escapeHtml(a.organisation) + ')' : ''} is with the Venture Built team. We will email you or update this page when it is decided.</p>`; return; }
-    body.innerHTML = `
-      <p class="lk-intro">We introduce investors and mentors to founders who have done real work. Tell us who you are and the team will review it. ${a && a.status === 'declined' ? '<br><b>Your last application was not approved' + (a.admin_note ? ': ' + escapeHtml(a.admin_note) : '') + '.</b>' : ''}</p>
-      <div class="pf-section">I am an</div>
-      <div class="pf-chips" id="paKind" data-single><button type="button" class="pf-chip" data-chip="investor" aria-pressed="false">Investor</button><button type="button" class="pf-chip" data-chip="mentor" aria-pressed="false">Mentor</button></div>
-      <label class="dir-field" style="margin-top:12px;"><span>Fund, company or what you do</span><input type="text" id="paOrg" maxlength="200" placeholder="e.g. Acme Ventures, or Independent growth coach"></label>
-      <label class="dir-field"><span>Your role (optional)</span><input type="text" id="paTitle" maxlength="200" placeholder="e.g. Partner"></label>
-      <label class="dir-field"><span>Website or LinkedIn (optional)</span><input type="text" id="paWeb" maxlength="300" inputmode="url" autocapitalize="none" placeholder="linkedin.com/in/your-name"></label>
-      <label class="dir-field"><span>Sectors and stages you care about (optional)</span><input type="text" id="paFocus" maxlength="600" placeholder="e.g. Fintech and agritech, pre-seed"></label>
-      <label class="dir-field"><span>Why do you want to meet founders here?</span><input type="text" id="paWhy" maxlength="1500" placeholder="A couple of lines"></label>
-      <div id="paError" class="auth-error hidden"></div>
-      <div class="gd-actions" style="margin-top:12px;"><button type="button" class="btn-pill" id="paSend">Send application</button></div>`;
-    document.getElementById('paSend').addEventListener('click', async () => {
-      hideError('paError'); const btn = document.getElementById('paSend');
-      const kind = chipValues('paKind')[0];
-      if (!kind) { showError('paError', 'Choose investor or mentor.'); return; }
-      btn.disabled = true;
-      try {
-        await apiFetch('/v1/partners', { method: 'POST', body: JSON.stringify({ action: 'apply-partner', kind, organisation: document.getElementById('paOrg').value, title: document.getElementById('paTitle').value, website: document.getElementById('paWeb').value, focus: document.getElementById('paFocus').value, why: document.getElementById('paWhy').value }) });
-        closeOverlay('partnerOverlay');
-        showToast('Thank you', 'Application sent', 'The Venture Built team will review it.', () => {});
-      } catch (e) { showError('paError', e.message || 'Could not send that.'); btn.disabled = false; }
     });
   }
 
@@ -5796,13 +5778,33 @@
     } catch (e) { showError('introError', e.message || 'Could not send that.'); }
     finally { btn.disabled = false; }
   });
-  document.getElementById('openPartnerApply').addEventListener('click', () => { if (typeof closeSidebar === 'function') closeSidebar(); openPartnerApply(); });
 
-  // Investors and mentors land on Founders to meet and see nothing else.
-  function enterPartnerHome() {
+  // Mentors get their own home: a status card, a few numbers, then the founders asking for mentorship.
+  async function enterPartnerHome() {
     document.querySelectorAll('.main-content > div[id$="Section"]').forEach(x => x.classList.add('hidden'));
     document.querySelectorAll('.sidebar-item').forEach(i => i.classList.toggle('active', i.dataset.section === 'founders'));
     document.getElementById('foundersSection').classList.remove('hidden');
+    loadMentorHome();
+  }
+  async function loadMentorHome() {
+    const head = document.getElementById('mentorHead'), grid = document.getElementById('foundersGrid');
+    const body = document.getElementById('foundersBody');
+    let st = null;
+    try { ({ data: st } = await apiFetch('/v1/partners?status=1')); } catch (e) { head.innerHTML = `<p class="rl-empty">${escapeHtml(e.message)}</p>`; body.classList.add('hidden'); return; }
+    const app = st && st.application, name = escapeHtml(currentUser.firstName || '');
+    if (!app || app.status !== 'approved') {
+      body.classList.add('hidden');
+      head.innerHTML = `<div class="gs-card"><div class="gs-head"><div class="gs-title">Welcome, ${name}</div><div class="gs-count">${app && app.status === 'declined' ? 'Not approved' : 'In review'}</div></div>
+        <div class="gs-sub">${app && app.status === 'declined' ? 'Your mentor application was not approved this time.' + (app.admin_note ? ' ' + escapeHtml(app.admin_note) : '') : 'Thanks for applying to mentor. The Venture Built team is reviewing your application and will email you once it is approved. Founders appear here after that.'}</div></div>`;
+      return;
+    }
+    body.classList.remove('hidden');
+    const s = st.stats || {};
+    head.innerHTML = `<h1 class="page-title">Welcome, ${name}</h1>
+      <div class="sub page-sub">Your mentor dashboard. Founders here asked for a mentor and passed our checklist.</div>
+      <div class="stat-row" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:16px 0 22px;">
+        ${[['Founders asking', s.listed || 0], ['Intros requested', s.requested || 0], ['Waiting for the team', s.waiting || 0], ['Introduced', s.introduced || 0]].map(([l, n]) => `<div class="gs-card" style="margin:0;"><div style="font-size:28px; font-weight:800;">${n}</div><div class="gs-sub" style="margin:0;">${l}</div></div>`).join('')}
+      </div>`;
     loadFounders();
   }
 
@@ -7988,7 +7990,7 @@
       if (section === 'attendance') loadAttendance();
       if (section === 'learn') loadLearn();
       if (section === 'resources') loadResources();
-      if (section === 'founders') loadFounders();
+      if (section === 'founders') loadMentorHome();
       if (section === 'investors') loadInvestors();
       if (section === 'problems') loadProblems();
       if (section === 'opportunities') loadOpportunities();

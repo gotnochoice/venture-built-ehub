@@ -3,6 +3,7 @@ const { generateToken, hashPassword, respondError, respondSuccess, applyCors } =
 const { admitIfAcceptedOnMarketingSite } = require('../../lib/ehub/memberships');
 const { hasColumns } = require('../../lib/ehub/schemaCheck');
 const rl = require('../../lib/ratelimit');
+const { clean, cleanLink } = require('../../lib/ehub/partners');
 
 // At most 10 new accounts an hour from one address.
 const SIGNUP_LIMITS = { perIp: 10, windowMinutes: 60, onlyFailed: false };
@@ -41,7 +42,24 @@ module.exports = async (req, res) => {
       return respondError(res, 400, 'Please agree to the Privacy Notice to create your account.');
     }
 
+    // Mentors can sign up here (the team approves them); investor sign-up is not open yet.
+    const accountType = body.accountType === 'mentor' ? 'mentor' : body.accountType === 'investor' ? 'investor' : 'student';
+    if (accountType === 'investor') return respondError(res, 400, 'Investor sign-up is coming soon.');
+    let mentor = null;
+    if (accountType === 'mentor') {
+      const organisation = clean(body.organisation, 200);
+      const why = clean(body.why, 1500);
+      const link = cleanLink(body.website);
+      if (!organisation) return respondError(res, 400, 'Tell us what you do, or your company.');
+      if (why.length < 20) return respondError(res, 400, 'Tell us a little more about why you want to mentor (at least 20 characters).');
+      if (!link.ok) return respondError(res, 400, 'That website or LinkedIn link does not look right.');
+      mentor = { organisation, why, website: link.value, title: clean(body.title, 200) || null, focus: clean(body.focus, 600) || null };
+    }
+
     const pool = getPool();
+    if (mentor && !(await hasColumns(pool, 'partner_applications', ['kind', 'status']))) {
+      return respondError(res, 503, 'Mentor sign-up is not open yet. Please check back soon.');
+    }
     const who = { emailKey: email, ip: rl.clientIp(req) };
     if (await rl.isLimited(pool, 'register', who, SIGNUP_LIMITS)) {
       return respondError(res, 429, 'Too many accounts were created from your connection just now. Please try again in an hour.');
@@ -86,10 +104,18 @@ module.exports = async (req, res) => {
     // marketing site (same database), admit them into a cohort right
     // now instead of making an admin look them up and admit manually.
     let role = 'community_member';
-    if (chapterId) {
+    if (chapterId && !mentor) {
       const admitResult = await admitIfAcceptedOnMarketingSite(pool, { id: userId, email, chapterId });
       // admitResult.kind says which pathway they were admitted to: a Club applicant is a Club member.
       if (admitResult) role = admitResult.kind === 'club_track' ? 'club_member' : 'cohort_member';
+    }
+
+    if (mentor) {
+      role = 'mentor';
+      await pool.query(`UPDATE users SET role = 'mentor' WHERE id = $1`, [userId]);
+      await pool.query(
+        `INSERT INTO partner_applications (user_id, kind, organisation, title, website, focus, why) VALUES ($1, 'mentor', $2, $3, $4, $5, $6)`,
+        [userId, mentor.organisation, mentor.title, mentor.website, mentor.focus, mentor.why]);
     }
 
     // Ask them to confirm their email. Never blocks sign-up: if email isn't set up or fails, they just carry on.
