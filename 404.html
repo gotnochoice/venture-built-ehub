@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#04140E">
+<meta name="robots" content="noindex">
+<title>Page not found - Venture Built Club</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/images/favicon/favicon-32.png">
+<link rel="apple-touch-icon" href="/images/favicon/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #04140E; --green: #3EBD79; --text: #fff; --muted: rgba(255,255,255,0.72); --faint: rgba(255,255,255,0.5); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--text);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1.4px); background-size: 26px 26px;
+    display: flex; flex-direction: column;
+  }
+  header { padding: 22px 28px; }
+  .brand { font-weight: 800; font-size: 19px; color: var(--text); text-decoration: none; }
+  .brand span { color: var(--green); }
+  main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px 20px 40px; }
+  .card { width: 100%; max-width: 520px; text-align: center; }
+  .code { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green); margin-bottom: 14px; }
+  .big { font-size: clamp(88px, 22vw, 150px); font-weight: 800; line-height: 1; letter-spacing: -0.04em; margin-bottom: 8px;
+         background: linear-gradient(180deg, #fff 20%, rgba(62,189,121,0.55)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h1 { font-size: clamp(24px, 6vw, 32px); font-weight: 800; line-height: 1.2; margin-bottom: 12px; }
+  p { font-size: 16px; line-height: 1.55; color: var(--muted); margin-bottom: 28px; }
+  .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 26px; border-radius: 999px; font: 700 16px 'Plus Jakarta Sans', system-ui, sans-serif; text-decoration: none; cursor: pointer; border: 1.5px solid transparent; }
+  .btn.primary { background: var(--green); color: #04140E; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.ghost { background: transparent; color: var(--text); border-color: rgba(255,255,255,0.28); }
+  .btn.ghost:hover { border-color: var(--green); color: var(--green); }
+  .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .links { margin-top: 30px; font-size: 14px; color: var(--faint); }
+  .links a { color: var(--green); font-weight: 600; }
+  footer { padding: 0 20px 22px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.08em; color: rgba(255,255,255,0.4); text-transform: uppercase; }
+  @media (max-width: 480px) { header { padding: 18px 20px 6px; } .btn { width: 100%; } .actions { flex-direction: column; } }
+</style>
+</head>
+<body>
+  <header><a class="brand" href="/">Venture Built <span>Club</span></a></header>
+  <main>
+    <div class="card">
+      <div class="code">Error 404</div>
+      <div class="big" aria-hidden="true">404</div>
+      <h1>We couldn&rsquo;t find that page</h1>
+      <p>The link may be old, or the address may have a typo. Nothing is wrong with your account.</p>
+      <div class="actions">
+        <a class="btn primary" href="/">Go to the hub</a>
+        <button type="button" class="btn ghost" id="back">Go back</button>
+      </div>
+      <div class="links">Popular places: <a href="/opportunities">Opportunities</a> &middot; <a href="/community">Community</a> &middot; <a href="/directory">Directory</a></div>
+    </div>
+  </main>
+  <footer>Open and free to all</footer>
+  <script>
+    document.getElementById('back').addEventListener('click', function () {
+      if (history.length > 1) history.back(); else location.href = '/';
+    });
+  </script>
+</body>
+</html>
