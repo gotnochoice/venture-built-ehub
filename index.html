@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#04140E">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Dashboard - Venture Built Club</title>
+<title>Venture Built Club</title>
+<meta name="description" content="The Venture Built member hub: learn, find opportunities, meet co-builders and grow your startup.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Venture Built Club">
+<meta property="og:title" content="Venture Built Club: member hub">
+<meta property="og:description" content="Opportunities, learning, co-builders and a community for student founders. Sign in or join free.">
+<meta property="og:image" content="https://hub.venturebuiltclub.com/images/favicon/apple-touch-icon.png">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon/favicon-16.png">
@@ -761,6 +768,11 @@
   .wk-cheer { flex: 0 0 auto; min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--color-forest); background: transparent; color: var(--color-forest); font: 700 14px inherit; font-family: inherit; cursor: pointer; }
   [data-theme="dark"] .wk-cheer { border-color: var(--color-bright); color: var(--color-bright-light); }
   .wk-cheer.on, .wk-cheer:disabled { opacity: .7; cursor: default; }
+  .opp-flash { outline: 3px solid var(--color-bright); outline-offset: 3px; transition: outline-color .3s; }
+  .opp-share { flex: 0 0 auto; align-self: flex-start; width: auto; min-height: 40px; padding: 8px 18px; font-size: 15px; background: transparent; border: 1.5px solid var(--color-forest); color: var(--color-forest); box-shadow: none; }
+  [data-theme="dark"] .opp-share { border-color: var(--color-bright); color: var(--color-bright-light); }
+  .opp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  .opp-copy { margin-left: auto; }
   .ck-list { margin: 6px 0 4px; }
   .ck-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border-subtle); font-size: 15.5px; line-height: 1.4; }
   .ck-row small { display: block; font-size: 13.5px; color: var(--text-secondary); margin-top: 2px; }
@@ -2584,6 +2596,7 @@
               <h1 class="page-title">Opportunities</h1>
               <div class="sub page-sub">Funding, credits, free tools and more.<span class="sub-extra"> Shared by the Venture Built team. Open to everyone.</span></div>
             </div>
+            <button type="button" class="btn-pill opp-share" data-share="/opportunities" data-share-title="Opportunities">Share this page</button>
           </div>
           <div class="rl-search" style="max-width:520px; margin-bottom:12px;"><input type="search" id="oppSearch" placeholder="Search opportunities" aria-label="Search opportunities" autocomplete="off"></div>
           <div class="opp-chips" id="oppFilterRow"></div>
@@ -3201,7 +3214,7 @@
     e.preventDefault();
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    location.reload();
+    location.href = '/';
   });
 
   // The welcome questions can't be skipped: whenever someone signs in or
@@ -8090,7 +8103,7 @@
     const rest = rows.filter(r => r !== first);
     const hasMore = rest.length || plain.length;
     return `
-      <article class="inv-card opp-card">
+      <article class="inv-card opp-card" id="opp-${escapeHtml(o.id)}" data-opp-id="${escapeHtml(o.id)}">
         <div class="opp-top"><span class="inv-type">${escapeHtml(OPP_KINDS[o.kind] || 'Opportunity')}</span>${oppDeadlineHtml(o)}</div>
         <h3 class="inv-name">${escapeHtml(o.title)}</h3>
         ${o.organisation ? `<div class="opp-org">${escapeHtml(o.organisation)}</div>` : ''}
@@ -8098,12 +8111,12 @@
         ${first ? oppRowHtml(first) : ''}
         ${hasMore ? `<details class="opp-more"><summary>More details</summary>${rest.map(oppRowHtml).join('')}${plain.map(l => `<p class="inv-desc opp-line">${escapeHtml(l)}</p>`).join('')}</details>` : ''}
         ${o.location ? `<div class="opp-meta"><span>${escapeHtml(o.location)}</span></div>` : ''}
-        ${safeLink ? `<div class="opp-actions"><a href="${safeHref(safeLink)}" target="_blank" rel="noopener noreferrer">Apply or read more &rarr;</a></div>` : ''}
+        <div class="opp-actions">${safeLink ? `<a href="${safeHref(safeLink)}" target="_blank" rel="noopener noreferrer">Apply or read more &rarr;</a>` : ''}<button type="button" class="dir-link opp-copy" data-share="/opportunities/${escapeHtml(o.id)}" data-share-title="${escapeHtml(o.title)}">Share</button></div>
       </article>
     `;
   }
 
-  function renderOppGrid() {
+  function renderOppGrid(retry) {
     const grid = document.getElementById('oppGrid');
     const q = oppQuery.toLowerCase();
     let list = allOpps;
@@ -8121,6 +8134,24 @@
       return `<section class="opp-section"><h2 class="opp-section-title"><span class="t-full">${escapeHtml(sec.title)}</span><span class="t-short">${escapeHtml(sec.phone || sec.title)}</span> <span class="opp-chip-n">${items.length}</span></h2><div class="opp-section-sub">${escapeHtml(sec.sub)}</div><div class="inv-grid">${items.map(oppCardHtml).join('')}</div></section>`;
     }).join('');
     grid.innerHTML = html || '<p class="rl-empty">Nothing here right now.</p>';
+    focusPendingOpp(retry === true);
+  }
+  // Someone opened /opportunities/<id>: scroll to that card and open it. If it has closed, say so.
+  function focusPendingOpp(retry) {
+    if (!pendingOppId) return;
+    const id = pendingOppId;
+    const el = document.getElementById('opp-' + id);
+    if (!el) {
+      if (!retry && allOpps.some(o => String(o.id) === id)) {   // it is open but filtered out: clear the filters and look again
+        oppSection = -1; oppQuery = ''; const sb = document.getElementById('oppSearch'); if (sb) sb.value = '';
+        renderOppChips(); renderOppGrid(true); return;
+      }
+      if (allOpps.length) { pendingOppId = null; showToast('Opportunities', 'That one is no longer open', 'Here is everything that is open now.', () => {}); try { history.replaceState({ section: 'opportunities' }, '', '/opportunities'); } catch (e) {} }
+      return;
+    }
+    pendingOppId = null;
+    const more = el.querySelector('details'); if (more) more.open = true;
+    setTimeout(() => { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('opp-flash'); setTimeout(() => el.classList.remove('opp-flash'), 2400); }, 60);
   }
   document.getElementById('oppSearch').addEventListener('input', (e) => { oppQuery = e.target.value.trim(); renderOppGrid(); });
 
@@ -8137,15 +8168,32 @@
     renderResourcesGrid();
   });
 
+  // SHARE: copy (or, on a phone, share) the link to a page or to one opportunity. People need to sign in to open it.
+  async function shareLink(path, title) {
+    const url = location.origin + path;
+    try {
+      if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) { await navigator.share({ title, url }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url); showToast('Link copied', title, 'Paste it anywhere to share. People need to sign in to see it.', () => {}); }
+    catch (e) { window.prompt('Copy this link', url); }
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-share]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    shareLink(b.dataset.share, b.dataset.shareTitle || 'Venture Built Club');
+  });
+
   // PAGE ADDRESSES: each section has its own web address (/opportunities, /community ...), so a section can
   // be bookmarked or shared, and the browser's Back button works. The app is still one page underneath.
-  let navFromHistory = false, routedOnce = false;
+  let navFromHistory = false, routedOnce = false, pendingOppId = null;
   const SECTION_TITLES = {};
   function sectionPath(section) { return '/' + section; }
   function routeFromUrl() {
     if (routedOnce) return; routedOnce = true;
     const seg = (location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0] || '').toLowerCase();
     if (!/^[a-z]+$/.test(seg)) return;
+    const idPart = location.pathname.replace(/^\/+|\/+$/g, '').split('/')[1] || '';
+    if (seg === 'opportunities' && /^[0-9a-f-]{8,40}$/i.test(idPart)) pendingOppId = idPart;   // /opportunities/<id> opens that one
     const item = document.querySelector(`.sidebar-item[data-section="${seg}"]`);
     if (item && !item.classList.contains('hidden')) { navFromHistory = true; try { item.click(); } finally { navFromHistory = false; } }
     else { try { history.replaceState(null, '', '/'); } catch (e) {} }   // not a page you can see: back to the start
@@ -8155,7 +8203,7 @@
     const seg = (location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0] || 'dashboard').toLowerCase();
     const item = /^[a-z]+$/.test(seg) && document.querySelector(`.sidebar-item[data-section="${seg}"]`);
     const target = item && !item.classList.contains('hidden') ? item : document.querySelector('.sidebar-item[data-section="dashboard"]');
-    if (target) { navFromHistory = true; try { target.click(); } finally { navFromHistory = false; } }
+    if (target && !target.classList.contains('active')) { navFromHistory = true; try { target.click(); } finally { navFromHistory = false; } }
   });
 
   // SIDEBAR NAVIGATION
@@ -8230,7 +8278,7 @@
     e.preventDefault();
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    location.reload();
+    location.href = '/';
   });
 
   // EMAIL CONFIRMATION: a gentle nudge on the dashboard, and the page the emailed link opens

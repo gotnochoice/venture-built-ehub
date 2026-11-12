@@ -49,6 +49,10 @@
     {
       "source": "/(dashboard|founders|learn|curriculum|venture|directory|events|attendance|resources|investors|problems|opportunities|progress|journey|leaderboard|pod|community|messages|announcements)",
       "destination": "/index.html"
+    },
+    {
+      "source": "/opportunities/:id",
+      "destination": "/index.html"
     }
   ]
 }
