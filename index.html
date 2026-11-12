@@ -3350,12 +3350,13 @@
     document.getElementById('userAvatar').textContent = initial;
     document.getElementById('userAvatarMobile').textContent = initial;
     applyTierNavVisibility();
-    if (isPartnerRole(currentUser.role)) { enterPartnerHome(); return; }
+    if (isPartnerRole(currentUser.role)) { enterPartnerHome(); routeFromUrl(); return; }
     loadDashboard();
     renderDashNotice();
     renderVerifyBanner();
     handlePendingCheckin();
     startNotificationPolling();
+    routeFromUrl();
   }
 
   // NOTIFICATION TOASTS - a live card that pops in for a new message,
@@ -7625,7 +7626,7 @@
   // opened them. One small request every 20 seconds while the tab is open.
   const BADGE_SECTIONS = ['messages', 'community', 'directory', 'announcements', 'opportunities', 'problems'];
   const SEEN_SECTIONS = ['announcements', 'opportunities', 'problems'];
-  const BASE_TITLE = document.title;
+  let BASE_TITLE = document.title;
   let badgeCounts = {}, badgeNow = null, badgeTimer = null;
   const seenKey = (sec) => `vb_seen_${sec}_${currentUser.id}`;
   const getSeen = (sec) => { try { return localStorage.getItem(seenKey(sec)); } catch (e) { return null; } };
@@ -8136,6 +8137,27 @@
     renderResourcesGrid();
   });
 
+  // PAGE ADDRESSES: each section has its own web address (/opportunities, /community ...), so a section can
+  // be bookmarked or shared, and the browser's Back button works. The app is still one page underneath.
+  let navFromHistory = false, routedOnce = false;
+  const SECTION_TITLES = {};
+  function sectionPath(section) { return '/' + section; }
+  function routeFromUrl() {
+    if (routedOnce) return; routedOnce = true;
+    const seg = (location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0] || '').toLowerCase();
+    if (!/^[a-z]+$/.test(seg)) return;
+    const item = document.querySelector(`.sidebar-item[data-section="${seg}"]`);
+    if (item && !item.classList.contains('hidden')) { navFromHistory = true; try { item.click(); } finally { navFromHistory = false; } }
+    else { try { history.replaceState(null, '', '/'); } catch (e) {} }   // not a page you can see: back to the start
+  }
+  window.addEventListener('popstate', () => {
+    if (document.getElementById('portalScreen').classList.contains('hidden')) return;
+    const seg = (location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0] || 'dashboard').toLowerCase();
+    const item = /^[a-z]+$/.test(seg) && document.querySelector(`.sidebar-item[data-section="${seg}"]`);
+    const target = item && !item.classList.contains('hidden') ? item : document.querySelector('.sidebar-item[data-section="dashboard"]');
+    if (target) { navFromHistory = true; try { target.click(); } finally { navFromHistory = false; } }
+  });
+
   // SIDEBAR NAVIGATION
   document.querySelectorAll('.sidebar-item[data-section]').forEach(item => {
     item.addEventListener('click', (e) => {
@@ -8143,6 +8165,12 @@
       document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
       item.classList.add('active');
       const section = item.dataset.section;
+      try {
+        const path = sectionPath(section);
+        if (!navFromHistory && location.pathname !== path) history.pushState({ section }, '', path);
+        const label = (item.textContent || '').replace(/\s+\d+\s*$/, '').trim();
+        if (label) { BASE_TITLE = `${label} - Venture Built Club`; document.title = BASE_TITLE; if (document.getElementById('menuBadge')) renderBadges(); }
+      } catch (e) {}
       document.querySelectorAll('.main-content > div[id$="Section"]').forEach(s => s.classList.add('hidden'));
       document.getElementById(section + 'Section').classList.remove('hidden');
       if (section === 'curriculum') { try { localStorage.setItem(`vb_seen_curriculum_${currentUser.id}`, '1'); } catch (e) {} }

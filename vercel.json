@@ -44,5 +44,11 @@
       "path": "/api/cron/digest",
       "schedule": "0 8 * * 2"
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/(dashboard|founders|learn|curriculum|venture|directory|events|attendance|resources|investors|problems|opportunities|progress|journey|leaderboard|pod|community|messages|announcements)",
+      "destination": "/index.html"
+    }
   ]
 }
