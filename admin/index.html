@@ -1278,7 +1278,7 @@
       obData = data; renderOb(cohortId);
     } catch (e) { body.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}${/not switched on/i.test(e.message) ? '' : ''}</p>`; document.getElementById('obSwitch').innerHTML = ''; }
   }
-  const OB_DAYS = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat']], OB_PERIODS = [['3', '3pm'], ['4', '4pm'], ['5', '5pm']];
+  const OB_DAYS = [['fri', 'Friday']], OB_PERIODS = [['3', '3pm'], ['4', '4pm'], ['5', '5pm']];
   const obTimeLabel = (id) => { const [d, pe] = id.split('-'); return `${(OB_DAYS.find(x => x[0] === d) || [d, d])[1]} ${(OB_PERIODS.find(x => x[0] === pe) || [pe, pe])[1]}`; };
   function renderObTimes(people) {
     const tally = {}; let voters = 0;
@@ -1286,7 +1286,7 @@
     const max = Math.max(0, ...Object.values(tally));
     const cell = (id) => { const n = tally[id] || 0; const strong = max > 0 && n === max; return `<td style="text-align:center; padding:8px 4px; ${strong ? 'background:#3ebd79; color:#04140E; font-weight:800;' : n ? 'background:#e8f5ee;' : 'color:#9aa39a;'}">${n || '-'}</td>`; };
     const best = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 3).filter(x => x[1] > 0).map(([id, n]) => `${obTimeLabel(id)} (${n})`).join(', ');
-    return `<div style="border:1px solid var(--border-subtle,#e6eae4); border-radius:12px; padding:12px 14px; margin-bottom:14px;"><b>Best times for the physical classes</b>
+    return `<div style="border:1px solid var(--border-subtle,#e6eae4); border-radius:12px; padding:12px 14px; margin-bottom:14px;"><b>Best Friday time for the physical classes</b>
       <div class="sub" style="margin:2px 0 8px;">${voters ? `${voters} of ${people.length} have picked times. ${best ? 'Most popular: ' + escapeHtml(best) + '.' : ''}` : 'Nobody has picked times yet.'}</div>
       <div style="overflow-x:auto;"><table style="min-width:360px;"><thead><tr><th></th>${OB_PERIODS.map(x => `<th style="text-align:center;">${x[1]}</th>`).join('')}</tr></thead><tbody>${OB_DAYS.map(([d, name]) => `<tr><td><b>${name}</b></td>${OB_PERIODS.map(([pe]) => cell(d + '-' + pe)).join('')}</tr>`).join('')}</tbody></table></div></div>`;
   }
