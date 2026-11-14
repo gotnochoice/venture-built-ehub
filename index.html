@@ -862,6 +862,9 @@
   .vp-col + .vp-col { border-left: 1px solid var(--border-subtle); }
   .vp-col span { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; }
   .vp-col strong { display: block; font-size: 24px; line-height: 1.15; font-weight: 800; margin-bottom: 4px; }
+  .vp-team { display: flex; flex-wrap: wrap; gap: 8px; }
+  .vp-person { display: inline-flex; align-items: baseline; gap: 6px; background: var(--bg-subtle, #f1f5f2); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 6px 12px; font-size: 14px; line-height: 1.2; font-weight: 700; color: var(--text-primary); }
+  .vp-person em { font-style: normal; font-weight: 500; font-size: 12.5px; color: var(--text-secondary); }
   .vp-col p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text-primary); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .vp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 18px 32px 22px; }
   .vp-primary { background: var(--color-bright); color: #04140E; border: 0; border-radius: 12px; padding: 12px 24px; min-height: 46px; font-weight: 700; font-size: 16px; font-family: inherit; cursor: pointer; }
@@ -3315,7 +3318,7 @@
       <div class="notice-card">
         <div class="nc-label">Things to know</div>
         <h3>You&rsquo;re on the ${prog} leaderboard</h3>
-        <p>Everyone in ${prog} is listed. Your score comes from My Journey entries, check-ins and approved work. Only ${prog} members in your chapter can see it.</p>
+        <p>Everyone in ${prog} is listed, and only ${prog} members in your chapter can see it.</p>
         <div class="nc-actions"><button type="button" id="ncView">View the leaderboard</button><button type="button" class="nc-dismiss" id="ncDismiss">Got it</button></div>
       </div>`;
     const done = () => { try { localStorage.setItem(key, '1'); } catch (e) {} el.innerHTML = ''; };
@@ -6306,6 +6309,16 @@
 
   // YOUR VENTURE: the cohort member's own card on the dashboard (photo, product, stage, classes), with Edit.
   const VC_STAGE = { idea: 'Idea', prototype: 'Prototype', live: 'Live' };
+  // "Enny (CEO), Tolu - tech; Ada" -> one neat pill per person, with the role in lighter text.
+  function teamHtml(raw) {
+    const parts = String(raw || '').split(/[\n,;]+|\s+&\s+|\s+and\s+/i).map(x => x.trim()).filter(Boolean).slice(0, 8);
+    if (parts.length < 2 && !/[()\-–:]/.test(String(raw))) return `<p>${escapeHtml(raw)}</p>`;
+    return `<div class="vp-team">${parts.map(x => {
+      const m = x.match(/^(.+?)\s*(?:\(([^)]*)\)|[-–:]\s*(.+))$/);
+      const name = m ? m[1] : x, role = m ? (m[2] || m[3] || '') : '';
+      return `<div class="vp-person">${escapeHtml(name)}${role ? `<em>${escapeHtml(role)}</em>` : ''}</div>`;
+    }).join('')}</div>`;
+  }
   async function loadVentureCard() {
     const el = document.getElementById('ventureCard'); if (!el) return false;
     el.innerHTML = '';
@@ -6328,7 +6341,7 @@
     if (problem) cols.push(`<div class="vp-col"><span>The problem</span><p>${escapeHtml(problem)}</p></div>`);
     // Only show the team when it reads like a team (short, and not the product pitch pasted a second time).
     const teamN = norm(pr.team), sameAs = (x) => x && (teamN === norm(x) || teamN.includes(norm(x).slice(0, 40)) || norm(x).includes(teamN));
-    if (pr.team && pr.team.length <= 160 && !sameAs(pr.oneLiner) && !sameAs(pr.problem)) cols.push(`<div class="vp-col"><span>Your team</span><p>${escapeHtml(pr.team)}</p></div>`);
+    if (pr.team && pr.team.length <= 160 && !sameAs(pr.oneLiner) && !sameAs(pr.problem)) cols.push(`<div class="vp-col"><span>Your team</span>${teamHtml(pr.team)}</div>`);
     if (d.volunteerGroup) cols.push(`<div class="vp-col"><span>Volunteer group</span><strong style="font-size:20px;">${escapeHtml(d.volunteerGroup)}</strong></div>`);
     el.innerHTML = d.hasDetails ? `<section class="vp">
         <div class="vp-cover">
