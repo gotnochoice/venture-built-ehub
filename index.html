@@ -6001,11 +6001,13 @@
   });
 
   // JOIN: apply for the Club or the Cohort straight from the home page.
-  const JOIN_INFO = {
-    club: { title: 'Club', blurb: 'Weekly sessions, a leaderboard and a community of student builders. Apply any time.' },
-    cohort: { title: 'Cohort', blurb: 'The structured 12-week programme with weekly sessions and assignments.' },
+  // JOIN: the waiting list for the next Cohort and Club. The number comes from the open cohort's name (Cohort 2 -> Club 2).
+  const JOIN_BLURB = {
+    club: 'Weekly sessions, a leaderboard and a community of student builders.',
+    cohort: 'The structured 12-week programme with weekly sessions and assignments.',
   };
-  let joinOptions = null;
+  let joinOptions = null, joinNo = 2;
+  const joinLabel = (key) => `${key === 'club' ? 'Club' : 'Cohort'} ${joinNo}`;
   async function loadJoinCard() {
     const el = document.getElementById('joinCard'); if (!el) return;
     el.innerHTML = '';
@@ -6013,27 +6015,29 @@
     let d;
     try { ({ data: d } = await apiFetch('/v1/memberships?options=1')); } catch (e) { return; }
     if (!d) return; joinOptions = d;
+    const num = /(\d+)/.exec((d.cohort && d.cohort.name) || ''); joinNo = num ? Math.max(2, Number(num[1])) : 2;
     const rows = [];
-    for (const key of ['club', 'cohort']) {
+    for (const key of ['cohort', 'club']) {
       const o = d[key]; if (!o) continue;
       if (key === 'club' && currentUser.role === 'club_member') continue;     // already in the Club
       if (o.state === 'member') continue;
-      const info = JOIN_INFO[key];
-      const action = o.state === 'open' ? `<button type="button" class="btn-pill join-apply" data-kind="${key}">Apply</button>`
-        : `<span class="gs-count">${({ applied: 'Application in review', waitlisted: 'On the waitlist', declined: 'Not accepted this round' })[o.state] || ''}</span>`;
-      rows.push(`<div class="join-row"><div><div class="join-name">${info.title}</div><div class="gs-sub" style="margin:2px 0 0;">${info.blurb}</div></div>${action}</div>`);
+      const action = o.state === 'open' ? `<button type="button" class="btn-pill join-apply" data-kind="${key}">Join waiting list</button>`
+        : `<span class="gs-count">${({ applied: 'On the waiting list', waitlisted: 'On the waiting list', declined: 'Not accepted this round' })[o.state] || ''}</span>`;
+      rows.push(`<div class="join-row"><div><div class="join-name">${joinLabel(key)}</div><div class="gs-sub" style="margin:2px 0 0;">${JOIN_BLURB[key]}</div></div>${action}</div>`);
     }
-    if (!d.cohort && currentUser.role !== 'club_member') rows.push('<div class="join-row"><div><div class="join-name">Cohort</div><div class="gs-sub" style="margin:2px 0 0;">Applications are not open right now. We will announce when the next Cohort opens.</div></div></div>');
+    if (!d.cohort && currentUser.role !== 'club_member') rows.unshift(`<div class="join-row"><div><div class="join-name">Cohort ${joinNo}</div><div class="gs-sub" style="margin:2px 0 0;">The waiting list is not open yet. We will announce it here.</div></div></div>`);
     if (!rows.length) return;
-    el.innerHTML = `<div class="gs-card" style="margin-top:16px;"><div class="gs-head"><div class="gs-title">Join the Club or the Cohort</div></div>
-      <div class="gs-sub">Go deeper than the open community. Apply below and the team will review it.</div>${rows.join('')}</div>`;
+    const title = currentUser.role === 'club_member' ? `Join the waiting list for Cohort ${joinNo}` : `Join the waiting list for Cohort ${joinNo} and Club ${joinNo}`;
+    el.innerHTML = `<div class="gs-card" style="margin-top:16px;"><div class="gs-head"><div class="gs-title">${title}</div></div>
+      <div class="gs-sub">Cohort ${joinNo - 1} and Club ${joinNo - 1} are full and under way. Add your name now and we will contact you when places open.</div>${rows.join('')}</div>`;
     el.querySelectorAll('.join-apply').forEach(b => b.addEventListener('click', () => openJoin(b.dataset.kind)));
   }
   let joinKind = null;
   function openJoin(kind) {
     joinKind = kind; const o = joinOptions && joinOptions[kind]; if (!o) return;
-    document.getElementById('applyTitle').textContent = `Apply to the ${JOIN_INFO[kind].title}`;
-    document.getElementById('applyIntro').textContent = JOIN_INFO[kind].blurb + ' The Venture Built team reads every application.';
+    document.getElementById('applyTitle').textContent = `Join the ${joinLabel(kind)} waiting list`;
+    document.getElementById('applyIntro').textContent = JOIN_BLURB[kind] + ' You will not be placed straight away: the Venture Built team reads every request and contacts you when places open.';
+    document.getElementById('applySend').textContent = 'Join the waiting list';
     document.getElementById('applyWhy').value = ''; hideError('applyError');
     openOverlay('applyOverlay');
   }
@@ -6043,7 +6047,7 @@
     try {
       await apiFetch('/v1/memberships', { method: 'POST', body: JSON.stringify({ action: 'apply', cohortId: o.cohortId, answers: document.getElementById('applyWhy').value.trim() || null }) });
       closeOverlay('applyOverlay');
-      showToast('Application sent', `Applied to the ${JOIN_INFO[joinKind].title}`, 'We will email or update you when it is reviewed.', () => {});
+      showToast('You are on the list', `${joinLabel(joinKind)} waiting list`, 'We will contact you when places open.', () => {});
       loadJoinCard();
     } catch (e) { showError('applyError', e.message || 'Could not send that.'); }
     finally { btn.disabled = false; }
