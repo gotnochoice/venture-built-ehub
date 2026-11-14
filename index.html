@@ -773,6 +773,11 @@
   [data-theme="dark"] .opp-share { border-color: var(--color-bright); color: var(--color-bright-light); }
   .opp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
   .opp-copy { margin-left: auto; }
+  .join-row { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--border-subtle); }
+  .join-row > div:first-child { flex: 1 1 220px; min-width: 0; }
+  .join-row:first-of-type { margin-top: 6px; }
+  .join-name { font-weight: 700; font-size: 17px; }
+  .join-apply { flex: 0 0 auto; width: auto !important; min-height: 44px; padding: 10px 26px; }
   .ck-list { margin: 6px 0 4px; }
   .ck-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border-subtle); font-size: 15.5px; line-height: 1.4; }
   .ck-row small { display: block; font-size: 13.5px; color: var(--text-secondary); margin-top: 2px; }
@@ -2207,6 +2212,7 @@
           <div id="verifyBanner"></div>
           <div id="dashNotice"></div>
           <div id="weeklyCard"></div>
+          <div id="joinCard"></div>
           <div id="getStarted"></div>
           <div id="cobuildCard"></div>
           <div id="investorCard"></div>
@@ -3012,6 +3018,17 @@
     </div>
   </div>
 </div>
+<div class="pv-overlay hidden" id="applyOverlay" aria-hidden="true">
+  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="applyTitle">
+    <button type="button" class="pv-close" data-close-overlay="applyOverlay" aria-label="Close">&times;</button>
+    <h2 class="pv-name" id="applyTitle">Apply</h2>
+    <p class="lk-intro" id="applyIntro"></p>
+    <label class="dir-field"><span>Why do you want to join? (a few lines)</span>
+      <textarea id="applyWhy" maxlength="800" rows="5" placeholder="What are you building or hoping to learn?" style="width:100%; padding:12px 14px; border:1.5px solid var(--border-subtle); border-radius:10px; background:var(--bg-page); color:var(--text-primary); font-family:inherit; font-size:16px;"></textarea></label>
+    <div id="applyError" class="auth-error hidden" style="margin-top:10px;"></div>
+    <div class="gd-actions" style="margin-top:14px;"><button type="button" class="btn-pill" id="applySend">Send my application</button></div>
+  </div>
+</div>
 <div class="pv-overlay hidden" id="feedbackOverlay" aria-hidden="true">
   <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
     <button type="button" class="pv-close" data-close-overlay="feedbackOverlay" aria-label="Close">&times;</button>
@@ -3747,6 +3764,7 @@
     loadInvestorCard();
     loadCobuildCard();
     loadWeeklyCard();
+    loadJoinCard();
     const sub = document.getElementById('dashboardSub');
     const nextStepCard = document.getElementById('nextStepCard');
     const nextStepLabel = document.getElementById('nextStepLabel');
@@ -5843,6 +5861,55 @@
       closeOverlay('feedbackOverlay');
       showToast('Thank you', 'Feedback sent', 'The team reads every one.', () => {});
     } catch (e) { showError('fbError', e.message || 'Could not send that.'); }
+    finally { btn.disabled = false; }
+  });
+
+  // JOIN: apply for the Club or the Cohort straight from the home page.
+  const JOIN_INFO = {
+    club: { title: 'Club', blurb: 'Weekly sessions, a leaderboard and a community of student builders. Apply any time.' },
+    cohort: { title: 'Cohort', blurb: 'The structured 12-week programme with weekly sessions and assignments.' },
+  };
+  let joinOptions = null;
+  async function loadJoinCard() {
+    const el = document.getElementById('joinCard'); if (!el) return;
+    el.innerHTML = '';
+    if (!['community_member', 'member', 'club_member'].includes(currentUser.role)) return;   // Cohort members are already in
+    let d;
+    try { ({ data: d } = await apiFetch('/v1/memberships?options=1')); } catch (e) { return; }
+    if (!d) return; joinOptions = d;
+    const rows = [];
+    for (const key of ['club', 'cohort']) {
+      const o = d[key]; if (!o) continue;
+      if (key === 'club' && currentUser.role === 'club_member') continue;     // already in the Club
+      if (o.state === 'member') continue;
+      const info = JOIN_INFO[key];
+      const action = o.state === 'open' ? `<button type="button" class="btn-pill join-apply" data-kind="${key}">Apply</button>`
+        : `<span class="gs-count">${({ applied: 'Application in review', waitlisted: 'On the waitlist', declined: 'Not accepted this round' })[o.state] || ''}</span>`;
+      rows.push(`<div class="join-row"><div><div class="join-name">${info.title}</div><div class="gs-sub" style="margin:2px 0 0;">${info.blurb}</div></div>${action}</div>`);
+    }
+    if (!d.cohort && currentUser.role !== 'club_member') rows.push('<div class="join-row"><div><div class="join-name">Cohort</div><div class="gs-sub" style="margin:2px 0 0;">Applications are not open right now. We will announce when the next Cohort opens.</div></div></div>');
+    if (!rows.length) return;
+    el.innerHTML = `<div class="gs-card" style="margin-top:16px;"><div class="gs-head"><div class="gs-title">Join the Club or the Cohort</div></div>
+      <div class="gs-sub">Go deeper than the open community. Apply below and the team will review it.</div>${rows.join('')}</div>`;
+    el.querySelectorAll('.join-apply').forEach(b => b.addEventListener('click', () => openJoin(b.dataset.kind)));
+  }
+  let joinKind = null;
+  function openJoin(kind) {
+    joinKind = kind; const o = joinOptions && joinOptions[kind]; if (!o) return;
+    document.getElementById('applyTitle').textContent = `Apply to the ${JOIN_INFO[kind].title}`;
+    document.getElementById('applyIntro').textContent = JOIN_INFO[kind].blurb + ' The Venture Built team reads every application.';
+    document.getElementById('applyWhy').value = ''; hideError('applyError');
+    openOverlay('applyOverlay');
+  }
+  document.getElementById('applySend').addEventListener('click', async () => {
+    const o = joinOptions && joinOptions[joinKind]; if (!o) return;
+    const btn = document.getElementById('applySend'); btn.disabled = true; hideError('applyError');
+    try {
+      await apiFetch('/v1/memberships', { method: 'POST', body: JSON.stringify({ action: 'apply', cohortId: o.cohortId, answers: document.getElementById('applyWhy').value.trim() || null }) });
+      closeOverlay('applyOverlay');
+      showToast('Application sent', `Applied to the ${JOIN_INFO[joinKind].title}`, 'We will email or update you when it is reviewed.', () => {});
+      loadJoinCard();
+    } catch (e) { showError('applyError', e.message || 'Could not send that.'); }
     finally { btn.disabled = false; }
   });
 
