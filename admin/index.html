@@ -1278,8 +1278,8 @@
       obData = data; renderOb(cohortId);
     } catch (e) { body.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}${/not switched on/i.test(e.message) ? '' : ''}</p>`; document.getElementById('obSwitch').innerHTML = ''; }
   }
-  const OB_DAYS = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat'], ['sun', 'Sun']], OB_PERIODS = [['am', 'Morning'], ['pm', 'Afternoon'], ['eve', 'Evening']];
-  const obTimeLabel = (id) => { const [d, pe] = id.split('-'); return `${(OB_DAYS.find(x => x[0] === d) || [d, d])[1]} ${(OB_PERIODS.find(x => x[0] === pe) || [pe, pe])[1].toLowerCase()}`; };
+  const OB_DAYS = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat']], OB_PERIODS = [['3', '3pm'], ['4', '4pm'], ['5', '5pm']];
+  const obTimeLabel = (id) => { const [d, pe] = id.split('-'); return `${(OB_DAYS.find(x => x[0] === d) || [d, d])[1]} ${(OB_PERIODS.find(x => x[0] === pe) || [pe, pe])[1]}`; };
   function renderObTimes(people) {
     const tally = {}; let voters = 0;
     people.forEach(p => { const t = (p.expectations && p.expectations.times) || []; if (t.length) voters++; t.forEach(id => { tally[id] = (tally[id] || 0) + 1; }); });

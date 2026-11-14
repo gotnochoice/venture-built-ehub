@@ -6015,8 +6015,8 @@
     'Is there anything else you want us to know?',
   ];
   const COB_SOCIALS = [['f_linkedin', 'LinkedIn', 'https://www.linkedin.com/company/venturebuiltclub'], ['f_instagram', 'Instagram', 'https://www.instagram.com/venturebuiltclub/'], ['f_x', 'X', 'https://x.com/thevbclub']];
-  const COB_DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
-  const COB_PERIODS = [['am', 'Morning'], ['pm', 'Afternoon'], ['eve', 'Evening']];
+  const COB_DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday']];
+  const COB_PERIODS = [['3', '3pm'], ['4', '4pm'], ['5', '5pm']];
   const COB_WHATSAPP = 'https://chat.whatsapp.com/GZBrJ0ER6kQ2WTbHUSkuni?s=cl&p=i&mlu=4&ilr=4&iam=2';
   let cobState = null, cobTimer = null, cobChain = Promise.resolve(), cobSaveTimer = null;
   async function checkCohortGate() {
@@ -6093,7 +6093,7 @@
       <details class="cob-part" data-part="expectations" ${firstOpen === 'expectations' ? 'open' : ''}><summary><span class="cob-num">4</span> Expectation sheet ${partBadge('expectations')}</summary>
         <div class="cob-body">${missing('expectations')}<p class="cob-note">Honest answers in a sentence or two. One-word or placeholder answers will not count (for question 8, "No" is fine).</p>
           <div class="cob-timesbox"><b>Which times work for the physical classes at Opolo Hub?</b>
-            <p class="cob-note" style="margin:2px 0 8px;">Tap every slot you can make. Pick at least 2 so we can find a time that suits most people. Morning is 8am to 12pm, afternoon 12pm to 4pm, evening 4pm to 8pm.</p>
+            <p class="cob-note" style="margin:2px 0 8px;">Classes can start at 3pm, 4pm or 5pm. Tap every day and time you can make. Pick at least 2 so we can find the time that suits most people.</p>
             <div id="cobTimes">${COB_DAYS.map(([d, name]) => `<div class="cob-timerow"><span class="cob-day">${name}</span>${COB_PERIODS.map(([pe, label]) => { const id = d + '-' + pe, on = (ex.times || []).includes(id); return `<button type="button" class="pf-chip${on ? ' on' : ''}" data-chip="${id}" aria-pressed="${on}">${label}</button>`; }).join('')}</div>`).join('')}</div></div>
           ${COB_QUESTIONS.map((t, i) => i === 5
             ? `<div class="dir-field"><span>${i + 1}. ${cobEsc(t)}</span><div class="pf-chips" id="cobQ6" data-single>${['yes', 'no'].map(x => `<button type="button" class="pf-chip${ex.q6 === x ? ' on' : ''}" data-chip="${x}" aria-pressed="${ex.q6 === x}">${x === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div></div>`
