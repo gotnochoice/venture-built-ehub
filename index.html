@@ -6065,7 +6065,7 @@
           <div id="cobErr-profile" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="profile">Save part 1</button></div></details>
 
       <details class="cob-part" data-part="product" ${firstOpen === 'product' ? 'open' : ''}><summary><span class="cob-num">2</span> Your product ${partBadge('product')}</summary>
-        <div class="cob-body">${missing('product')}
+        <div class="cob-body">${missing('product')}<p class="cob-note">Write real answers, a sentence or two in your own words. One-word or placeholder answers will not count.</p>
           ${inp('cobProdName', 'Product name', pd.product_name, 'maxlength="100"')}
           ${inp('cobOneLiner', 'One-line description', pd.one_liner, 'maxlength="200"')}
           ${area('cobProblem', 'The problem you are solving', pd.problem)}${area('cobSolution', 'Your solution', pd.solution)}
@@ -6084,7 +6084,7 @@
           <div id="cobErr-commitments" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="commitments">Save part 3</button></div></details>
 
       <details class="cob-part" data-part="expectations" ${firstOpen === 'expectations' ? 'open' : ''}><summary><span class="cob-num">4</span> Expectation sheet ${partBadge('expectations')}</summary>
-        <div class="cob-body">${missing('expectations')}<p class="cob-note">Short, honest answers are enough.</p>
+        <div class="cob-body">${missing('expectations')}<p class="cob-note">Honest answers in a sentence or two. One-word or placeholder answers will not count (for question 8, "No" is fine).</p>
           ${COB_QUESTIONS.map((t, i) => i === 5
             ? `<div class="dir-field"><span>${i + 1}. ${cobEsc(t)}</span><div class="pf-chips" id="cobQ6" data-single>${['yes', 'no'].map(x => `<button type="button" class="pf-chip${ex.q6 === x ? ' on' : ''}" data-chip="${x}" aria-pressed="${ex.q6 === x}">${x === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div></div>`
             : area('cobQ' + (i + 1), `${i + 1}. ${cobEsc(t)}`, ex['q' + (i + 1)], 1500)).join('')}
