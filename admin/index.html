@@ -1414,10 +1414,15 @@
       const late = now > new Date(p.dueAt).getTime();
       const status = p.completed ? '<b style="color:#1f8a52;">Done</b>' : p.waived ? '<b style="color:#1f8a52;">Let in by an admin</b>' : (late ? '<b style="color:#b42318;">Overdue</b>' : '<b>In progress</b>') + `<br><span class="sub">due ${new Date(p.dueAt).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>`;
       return `<tr><td><b>${escapeHtml(p.name)}</b><br><span class="sub">${escapeHtml(p.email)}</span></td><td>${p.parts.map(x => tick(x.done)).join('')}</td><td>${status}</td>
-        <td><button class="btn btn-outline btn-sm ob-view" data-id="${escapeHtml(p.id)}">View</button> ${p.completed ? '' : `<button class="btn btn-outline btn-sm ob-waive" data-id="${escapeHtml(p.id)}" data-on="${p.waived ? 'false' : 'true'}">${p.waived ? 'Re-lock' : 'Let in'}</button>`}</td></tr>
+        <td><button class="btn btn-outline btn-sm ob-view" data-id="${escapeHtml(p.id)}">View</button> ${p.completed ? '' : `<button class="btn btn-outline btn-sm ob-waive" data-id="${escapeHtml(p.id)}" data-on="${p.waived ? 'false' : 'true'}">${p.waived ? 'Re-lock' : 'Let in'}</button>`} <button class="btn btn-outline btn-sm ob-remove" data-id="${escapeHtml(p.id)}" data-name="${escapeHtml(p.name)}" style="color:#b42318; border-color:#b42318;">Remove</button></td></tr>
         <tr class="hidden" id="obd-${escapeHtml(p.id)}"><td colspan="4" id="obdc-${escapeHtml(p.id)}"></td></tr>`;
     }).join('')}</tbody></table></div>` : '<p class="sub">No members in this cohort yet.</p>';
     body.querySelectorAll('.ob-view').forEach(b => b.addEventListener('click', () => toggleObDetail(b.dataset.id)));
+    body.querySelectorAll('.ob-remove').forEach(b => b.addEventListener('click', async () => {
+      if (!confirm(`Remove ${b.dataset.name} from ${d.cohort}?\n\nThey become a Community member. They keep their account and profile but lose access to the cohort pages. Their answers are kept, and you can add them back any time.`)) return;
+      b.disabled = true;
+      try { await apiFetch('/v1/members', { method: 'POST', body: JSON.stringify({ action: 'move', userIds: [b.dataset.id], to: 'community' }) }); loadObView(); } catch (e) { alert(e.message); b.disabled = false; }
+    }));
     body.querySelectorAll('.ob-waive').forEach(b => b.addEventListener('click', async () => {
       const on = b.dataset.on === 'true';
       if (on && !confirm('Let this person into the hub without finishing the checklist?')) return;
