@@ -907,6 +907,7 @@
           </div>
           <div id="obSwitch" style="margin-bottom:12px;"></div>
           <div id="obSummary" class="sub" style="margin-bottom:10px;"></div>
+          <div id="obTimes"></div>
           <button type="button" class="btn btn-outline btn-sm" id="obCsv" style="margin-bottom:12px;">Download answers (CSV)</button>
           <div id="obBody"><p class="sub">Pick a cohort.</p></div>
         </div>
@@ -1277,6 +1278,18 @@
       obData = data; renderOb(cohortId);
     } catch (e) { body.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}${/not switched on/i.test(e.message) ? '' : ''}</p>`; document.getElementById('obSwitch').innerHTML = ''; }
   }
+  const OB_DAYS = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat'], ['sun', 'Sun']], OB_PERIODS = [['am', 'Morning'], ['pm', 'Afternoon'], ['eve', 'Evening']];
+  const obTimeLabel = (id) => { const [d, pe] = id.split('-'); return `${(OB_DAYS.find(x => x[0] === d) || [d, d])[1]} ${(OB_PERIODS.find(x => x[0] === pe) || [pe, pe])[1].toLowerCase()}`; };
+  function renderObTimes(people) {
+    const tally = {}; let voters = 0;
+    people.forEach(p => { const t = (p.expectations && p.expectations.times) || []; if (t.length) voters++; t.forEach(id => { tally[id] = (tally[id] || 0) + 1; }); });
+    const max = Math.max(0, ...Object.values(tally));
+    const cell = (id) => { const n = tally[id] || 0; const strong = max > 0 && n === max; return `<td style="text-align:center; padding:8px 4px; ${strong ? 'background:#3ebd79; color:#04140E; font-weight:800;' : n ? 'background:#e8f5ee;' : 'color:#9aa39a;'}">${n || '-'}</td>`; };
+    const best = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 3).filter(x => x[1] > 0).map(([id, n]) => `${obTimeLabel(id)} (${n})`).join(', ');
+    return `<div style="border:1px solid var(--border-subtle,#e6eae4); border-radius:12px; padding:12px 14px; margin-bottom:14px;"><b>Best times for the physical classes</b>
+      <div class="sub" style="margin:2px 0 8px;">${voters ? `${voters} of ${people.length} have picked times. ${best ? 'Most popular: ' + escapeHtml(best) + '.' : ''}` : 'Nobody has picked times yet.'}</div>
+      <div style="overflow-x:auto;"><table style="min-width:360px;"><thead><tr><th></th>${OB_PERIODS.map(x => `<th style="text-align:center;">${x[1]}</th>`).join('')}</tr></thead><tbody>${OB_DAYS.map(([d, name]) => `<tr><td><b>${name}</b></td>${OB_PERIODS.map(([pe]) => cell(d + '-' + pe)).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  }
   function renderOb(cohortId) {
     const d = obData, body = document.getElementById('obBody');
     const finished = d.people.filter(p => p.completed || p.waived).length, now = Date.now();
@@ -1287,6 +1300,7 @@
       if (!d.required && !confirm(`Turn the checklist on for ${d.cohort}? Members who have not finished it will only see the checklist until they do.`)) return;
       try { await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'set-required', cohortId, on: !d.required }) }); loadObView(); } catch (e) { alert(e.message); }
     });
+    document.getElementById('obTimes').innerHTML = renderObTimes(d.people);
     document.getElementById('obSummary').textContent = `${d.people.length} member${d.people.length === 1 ? '' : 's'}, ${finished} finished or let in.`;
     const tick = (ok) => `<span style="display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; margin-right:4px; font-size:12px; font-weight:800; ${ok ? 'background:#3ebd79; color:#04140E;' : 'border:1.5px solid #c9d1c7; color:#8a948a;'}">${ok ? '&#10003;' : ''}</span>`;
     body.innerHTML = d.people.length ? `<div style="overflow-x:auto;"><table><thead><tr><th>Member</th><th>Parts 1 to 4</th><th>Status</th><th></th></tr></thead><tbody>${d.people.map(p => {
@@ -1313,7 +1327,7 @@
       <div><b>Profile</b>${kv('Phone', pr.phone)}${kv('School', pr.school)}${kv('Department and level', [pr.department, pr.level].filter(Boolean).join(', '))}${kv('LinkedIn', pr.linkedin)}${kv('Other link', pr.other)}${kv('Says they follow us on', [p.commitments.f_linkedin && 'LinkedIn', p.commitments.f_instagram && 'Instagram', p.commitments.f_x && 'X'].filter(Boolean).join(', '))}${pr.photo ? `<img src="${escapeHtml(pr.photo)}" alt="" width="64" height="64" style="border-radius:50%; object-fit:cover;">` : kv('Photo', '')}</div>
       <div><b>Product</b>${kv('Name', pd.product_name)}${kv('One line', pd.one_liner)}${kv('Problem', pd.problem)}${kv('Solution', pd.solution)}${kv('Target market', pd.target_market)}${kv('Competitors', pd.competitors)}${kv('Stage', pd.stage)}${kv('Revenue', pd.revenue_model)}${kv('Traction', pd.traction)}${kv('Team', pd.team)}${pd.deck_url ? `<a href="${escapeHtml(pd.deck_url)}" target="_blank" rel="noopener">Open deck (PDF)</a>` : kv('Deck', '')}</div>
       <div><b>Commitments</b>${OB_COMMIT.map((t, i) => `<div>${p.commitments['c' + (i + 1)] ? '&#10003;' : '&#9744;'} ${escapeHtml(t)}</div>`).join('')}</div>
-      <div><b>Expectation sheet</b>${OB_Q.map((t, i) => kv((i + 1) + '. ' + t, p.expectations['q' + (i + 1)])).join('')}</div></div>`;
+      <div><b>Expectation sheet</b>${kv('Times that work for physical classes', (p.expectations.times || []).map(obTimeLabel).join(', '))}${OB_Q.map((t, i) => kv((i + 1) + '. ' + t, p.expectations['q' + (i + 1)])).join('')}</div></div>`;
     row.classList.remove('hidden');
   }
   document.getElementById('obChapterSelect').addEventListener('change', loadObCohorts);
@@ -1321,9 +1335,9 @@
   document.getElementById('obCsv').addEventListener('click', () => {
     if (!obData) return;
     const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const head = ['Name', 'Email', 'Status', 'Phone', 'School', 'Department', 'Level', 'LinkedIn', 'Product', 'One line', 'Problem', 'Solution', 'Target market', 'Competitors', 'Stage', 'Revenue', 'Traction', 'Team', 'Deck', 'Follows LinkedIn', 'Follows Instagram', 'Follows X', ...OB_Q];
+    const head = ['Name', 'Email', 'Status', 'Phone', 'School', 'Department', 'Level', 'LinkedIn', 'Product', 'One line', 'Problem', 'Solution', 'Target market', 'Competitors', 'Stage', 'Revenue', 'Traction', 'Team', 'Deck', 'Follows LinkedIn', 'Follows Instagram', 'Follows X', 'Times for physical classes', ...OB_Q];
     const rows = obData.people.map(p => [p.name, p.email, p.completed ? 'Done' : p.waived ? 'Let in' : 'Not finished', p.profile.phone, p.profile.school, p.profile.department, p.profile.level, p.profile.linkedin,
-      p.product.product_name, p.product.one_liner, p.product.problem, p.product.solution, p.product.target_market, p.product.competitors, p.product.stage, p.product.revenue_model, p.product.traction, p.product.team, p.product.deck_url, p.commitments.f_linkedin ? 'yes' : 'no', p.commitments.f_instagram ? 'yes' : 'no', p.commitments.f_x ? 'yes' : 'no',
+      p.product.product_name, p.product.one_liner, p.product.problem, p.product.solution, p.product.target_market, p.product.competitors, p.product.stage, p.product.revenue_model, p.product.traction, p.product.team, p.product.deck_url, p.commitments.f_linkedin ? 'yes' : 'no', p.commitments.f_instagram ? 'yes' : 'no', p.commitments.f_x ? 'yes' : 'no', ((p.expectations.times || []).map(obTimeLabel).join('; ')),
       ...OB_Q.map((t, i) => p.expectations['q' + (i + 1)])]);
     const csv = [head, ...rows].map(r => r.map(q).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `cohort-checklist-${(obData.cohort || 'cohort').replace(/\W+/g, '-')}.csv`; a.click();
