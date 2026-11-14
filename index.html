@@ -823,6 +823,7 @@
   }
   .cob-saved { font-size: 13.5px; color: var(--text-secondary); margin: -8px 0 14px; }
   .cob-timesbox { margin: 6px 0 14px; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 12px; }
+  .cob-vl { font-size: 13.5px; font-weight: 700; margin: 12px 0 6px; }
   .cob-timerow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 4px 0; }
   .cob-day { flex: 0 0 92px; font-size: 14.5px; font-weight: 600; }
   .cob-timerow .pf-chip { min-height: 40px; padding: 8px 14px; font-size: 14.5px; }
@@ -855,7 +856,7 @@
   .vp-path li.now i::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #04140E; }
   .vp-path li.past, .vp-path li.now { color: #fff; }
   .vp-body { display: grid; border-bottom: 1px solid var(--border-subtle); }
-  .vp-cols-1 { grid-template-columns: 1fr; } .vp-cols-2 { grid-template-columns: 1fr 1fr; } .vp-cols-3 { grid-template-columns: 1.4fr 1fr 1fr; }
+  .vp-cols-1 { grid-template-columns: 1fr; } .vp-cols-2 { grid-template-columns: 1fr 1fr; } .vp-cols-3 { grid-template-columns: 1.4fr 1fr 1fr; } .vp-cols-4 { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
   .vp-col { padding: 20px 32px; min-width: 0; }
   .vp-col + .vp-col { border-left: 1px solid var(--border-subtle); }
   .vp-col span { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; }
@@ -877,7 +878,7 @@
     .vp-name { font-size: 32px; margin: 18px 0 8px; }
     .vp-line { font-size: 15.5px; }
     .vp-path { margin-top: 22px; max-width: none; }
-    .vp-cols-1, .vp-cols-2, .vp-cols-3 { grid-template-columns: 1fr; }
+    .vp-cols-1, .vp-cols-2, .vp-cols-3, .vp-cols-4 { grid-template-columns: 1fr; }
     .vp-col { padding: 16px 18px; } .vp-col + .vp-col { border-left: 0; border-top: 1px solid var(--border-subtle); }
     .vp-col strong { font-size: 22px; }
     .vp-actions { flex-direction: column; align-items: stretch; padding: 16px 18px 20px; }
@@ -6064,7 +6065,7 @@
   const COB_QUESTIONS = [
     'What do you expect to get from the 12 weeks?',
     'What do you want to have achieved by the end of week 4, and by week 12?',
-    'What will you give back to the club as a volunteer? Name the skills, the hours per week and any resources you can offer.',
+    'Tell us more about what you will give back to the club as a volunteer: your skills, the hours per week and any resources you can offer.',
     'What is the biggest challenge with your product right now?',
     'When are you free each week for the masterclass and your strategy session? List any clashes, such as exams.',
     'Can you commit to all 12 sessions? Answer yes or no.',
@@ -6074,6 +6075,9 @@
   const COB_SOCIALS = [['f_linkedin', 'LinkedIn', 'https://www.linkedin.com/company/venturebuiltclub'], ['f_instagram', 'Instagram', 'https://www.instagram.com/venturebuiltclub/'], ['f_x', 'X', 'https://x.com/thevbclub']];
   const COB_DAYS = [['fri', 'Friday']];
   const COB_PERIODS = [['3', '3pm'], ['4', '4pm'], ['5', '5pm']];
+  const COB_VOL_SKILLS = [['design', 'Graphic design'], ['social', 'Social media'], ['video', 'Video & photography'], ['writing', 'Writing & content'], ['events', 'Events & logistics'], ['ushering', 'Registration & ushering'], ['speaking', 'MC & public speaking'], ['tech', 'Tech & web development'], ['research', 'Research'], ['partners', 'Partnerships & sponsors'], ['finance', 'Finance & budgeting'], ['outreach', 'Community & outreach']];
+  const COB_VOL_HOURS = [['1-2', '1 to 2 hours'], ['3-5', '3 to 5 hours'], ['6-10', '6 to 10 hours'], ['10+', '10+ hours']];
+  const COB_VOL_RES = [['venue', 'A venue or space'], ['equipment', 'Projector or equipment'], ['speakers', 'Speakers or guests'], ['sponsors', 'Sponsors or funding'], ['transport', 'Transport'], ['contacts', 'Useful contacts'], ['other', 'Something else']];
   const COB_WHATSAPP = 'https://chat.whatsapp.com/GZBrJ0ER6kQ2WTbHUSkuni?s=cl&p=i&mlu=4&ilr=4&iam=2';
   let cobEditMode = false, cobState = null, cobTimer = null, cobChain = Promise.resolve(), cobSaveTimer = null;
   async function checkCohortGate() {
@@ -6152,9 +6156,16 @@
           <div class="cob-timesbox"><b>Which Friday start times work for the physical classes at Opolo Hub?</b>
             <p class="cob-note" style="margin:2px 0 8px;">The physical classes are on Fridays and can start at 3pm, 4pm or 5pm. Tap every start time you can make. Pick at least 2 so we can find the time that suits most people.</p>
             <div id="cobTimes">${COB_DAYS.map(([d, name]) => `<div class="cob-timerow"><span class="cob-day">${name}</span>${COB_PERIODS.map(([pe, label]) => { const id = d + '-' + pe, on = (ex.times || []).includes(id); return `<button type="button" class="pf-chip${on ? ' on' : ''}" data-chip="${id}" aria-pressed="${on}">${label}</button>`; }).join('')}</div>`).join('')}</div></div>
-          ${COB_QUESTIONS.map((t, i) => i === 5
+          ${COB_QUESTIONS.map((t, i) => (i === 2 ? `<div class="cob-timesbox"><b>How will you give back to the club as a volunteer?</b>
+              <p class="cob-note" style="margin:2px 0 6px;">We use this to put you in a volunteer group, so tap everything you can do.</p>
+              <div class="cob-vl">What can you do? Pick at least one</div>
+              <div class="pf-chips" id="cobVolSkills">${COB_VOL_SKILLS.map(([k, l]) => { const on = (ex.vol_skills || []).includes(k); return `<button type="button" class="pf-chip${on ? ' on' : ''}" data-chip="${k}" aria-pressed="${on}">${l}</button>`; }).join('')}</div>
+              <div class="cob-vl">Hours a week you can give</div>
+              <div class="pf-chips" id="cobVolHours" data-single>${COB_VOL_HOURS.map(([k, l]) => `<button type="button" class="pf-chip${ex.vol_hours === k ? ' on' : ''}" data-chip="${k}" aria-pressed="${ex.vol_hours === k}">${l}</button>`).join('')}</div>
+              <div class="cob-vl">Anything you can bring? (optional)</div>
+              <div class="pf-chips" id="cobVolRes">${COB_VOL_RES.map(([k, l]) => { const on = (ex.vol_resources || []).includes(k); return `<button type="button" class="pf-chip${on ? ' on' : ''}" data-chip="${k}" aria-pressed="${on}">${l}</button>`; }).join('')}</div></div>` : '') + (i === 5
             ? `<div class="dir-field"><span>${i + 1}. ${cobEsc(t)}</span><div class="pf-chips" id="cobQ6" data-single>${['yes', 'no'].map(x => `<button type="button" class="pf-chip${ex.q6 === x ? ' on' : ''}" data-chip="${x}" aria-pressed="${ex.q6 === x}">${x === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div></div>`
-            : area('cobQ' + (i + 1), `${i + 1}. ${cobEsc(t)}`, ex['q' + (i + 1)], 1500)).join('')}
+            : area('cobQ' + (i + 1), `${i + 1}. ${cobEsc(t)}`, ex['q' + (i + 1)], 1500))).join('')}
           <div id="cobErr-expectations" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="expectations">Save part 4</button></div></details>
 
       <div class="cob-submit"><div id="cobErr-submit" class="auth-error hidden"></div>
@@ -6168,7 +6179,7 @@
     document.getElementById('cobFeedback').addEventListener('click', (e) => { e.preventDefault(); if (typeof openFeedback === 'function') openFeedback(); });
     scr.addEventListener('input', (e) => { if (e.target.matches('input[type="text"], textarea')) cobQueueSave(); });
     scr.addEventListener('change', (e) => { if (e.target.matches('.cob-commit, .cob-follow-box')) cobQueueSave(); });
-    scr.addEventListener('click', (e) => { if (e.target.closest('#cobStage, #cobQ6, #cobTimes') && e.target.closest('.pf-chip')) setTimeout(cobQueueSave, 50); });
+    scr.addEventListener('click', (e) => { if (e.target.closest('#cobStage, #cobQ6, #cobTimes, #cobVolSkills, #cobVolHours, #cobVolRes') && e.target.closest('.pf-chip')) setTimeout(cobQueueSave, 50); });
     document.getElementById('cobPhotoIn').addEventListener('change', cobPhoto);
     document.getElementById('cobDeckIn').addEventListener('change', cobDeck);
   }
@@ -6183,7 +6194,7 @@
   function cobCollect() {
     const commitments = {}; document.querySelectorAll('.cob-commit').forEach(c => { commitments[c.dataset.k] = c.checked; });
     const follow = {}; document.querySelectorAll('.cob-follow-box').forEach(c => { follow[c.dataset.k] = c.checked; });
-    const expectations = { times: chipValues('cobTimes') }; for (let i = 1; i <= 8; i++) expectations['q' + i] = i === 6 ? (chipValues('cobQ6')[0] || '') : cobVal('cobQ' + i);
+    const expectations = { times: chipValues('cobTimes'), vol_skills: chipValues('cobVolSkills'), vol_hours: chipValues('cobVolHours')[0] || '', vol_resources: chipValues('cobVolRes') }; for (let i = 1; i <= 8; i++) expectations['q' + i] = i === 6 ? (chipValues('cobQ6')[0] || '') : cobVal('cobQ' + i);
     const profile = { phone: cobVal('cobPhone').trim(), school: cobVal('cobSchool').trim(), department: cobVal('cobDept').trim(), yearLevel: cobVal('cobLevel').trim(),
       linkedinUrl: cobVal('cobLinkedin').trim() || null, websiteUrl: cobVal('cobOther').trim() || null };
     if (follow.f_linkedin) profile.followsLinkedin = true;      // only ever tick these, never clear one
@@ -6298,6 +6309,7 @@
     if (problem) cols.push(`<div class="vp-col"><span>The problem</span><p>${escapeHtml(problem)}</p></div>`);
     cols.push(`<div class="vp-col" id="vpNext"><span>Next class</span><strong>Fridays</strong><p>${escapeHtml(timesText ? timesText + ' at Opolo Hub' : 'Pick your times in your details')}</p></div>`);
     if (pr.team) cols.push(`<div class="vp-col"><span>Your team</span><p>${escapeHtml(pr.team)}</p></div>`);
+    if (d.volunteerGroup) cols.push(`<div class="vp-col"><span>Volunteer group</span><strong style="font-size:20px;">${escapeHtml(d.volunteerGroup)}</strong></div>`);
     el.innerHTML = d.hasDetails ? `<section class="vp">
         <div class="vp-cover">
           <div class="vp-top">

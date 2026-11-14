@@ -281,6 +281,16 @@
     .form-row { grid-template-columns: 1fr; }
     main { padding: 24px 16px 60px; }
   }
+  .vol-title { font-size: 17px; margin: 18px 0 8px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .vol-title span { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+  .vol-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .vol-card { border: 1px solid var(--border-subtle, #e6eae4); border-radius: 12px; padding: 14px; background: var(--bg-card, #fff); display: flex; flex-direction: column; gap: 4px; }
+  .vol-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .vol-hrs { font-size: 12px; font-weight: 700; background: #e8f5ee; color: #14633a; border-radius: 99px; padding: 3px 10px; }
+  .vol-l { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); margin-top: 8px; }
+  .vol-card ul { margin: 2px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
+  .vol-note { font-size: 13px; color: var(--text-secondary); margin-top: 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .vol-move { margin-top: 10px; width: 100%; padding: 8px 10px; border: 1px solid var(--border-subtle, #d9dfd7); border-radius: 8px; font-family: inherit; font-size: 14px; background: var(--bg-card, #fff); }
 </style>
 </head>
 <body>
@@ -409,6 +419,10 @@
       <button type="button" class="nav-item" data-view="onboarding">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M3 12l5 5"/></svg>
         Cohort checklist
+      </button>
+      <button type="button" class="nav-item" data-view="volunteers">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        Volunteers
       </button>
       <button type="button" class="nav-item" data-view="attendance">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
@@ -913,6 +927,27 @@
         </div>
       </div>
 
+      <div id="view-volunteers" class="view hidden">
+        <div class="view-head">
+          <h1>Volunteers</h1>
+          <p class="view-sub">What each cohort member can give back to the club, as simple lists, and the volunteer group they are in. Members choose their skills, hours and what they can bring in the checklist. Press "Suggest groups" to sort everyone by skill, then move anyone you like.</p>
+        </div>
+        <div class="card">
+          <div class="inline-form" style="margin-bottom:12px;">
+            <div class="field" style="max-width:260px;"><label>Chapter</label><select id="volChapterSelect"></select></div>
+            <div class="field" style="max-width:260px;"><label>Cohort</label><select id="volCohortSelect"></select></div>
+            <div class="field" style="max-width:240px;"><label>Show</label><select id="volFilter"></select></div>
+          </div>
+          <div id="volSummary" class="sub" style="margin-bottom:10px;"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+            <button type="button" class="btn btn-sm" id="volSuggest">Suggest groups for people without one</button>
+            <button type="button" class="btn btn-outline btn-sm" id="volCsv">Download list (CSV)</button>
+          </div>
+          <div id="volMsg"></div>
+          <div id="volBoard"><p class="sub">Pick a cohort.</p></div>
+        </div>
+      </div>
+
       <div id="view-attendance" class="view hidden">
         <div class="view-head">
           <h1>Attendance</h1>
@@ -1256,6 +1291,78 @@
     loadRankingSwitch();
   });
 
+  // VOLUNTEERS (admin): who can do what, sorted into groups
+  const V_SKILLS = { design: 'Graphic design', social: 'Social media', video: 'Video & photography', writing: 'Writing & content', events: 'Events & logistics', ushering: 'Registration & ushering', speaking: 'MC & public speaking', tech: 'Tech & web development', research: 'Research', partners: 'Partnerships & sponsors', finance: 'Finance & budgeting', outreach: 'Community & outreach' };
+  const V_HOURS = { '1-2': '1 to 2 hrs a week', '3-5': '3 to 5 hrs a week', '6-10': '6 to 10 hrs a week', '10+': '10+ hrs a week' };
+  const V_RES = { venue: 'A venue or space', equipment: 'Projector or equipment', speakers: 'Speakers or guests', sponsors: 'Sponsors or funding', transport: 'Transport', contacts: 'Useful contacts', other: 'Something else' };
+  const V_HOURS_GUESS = { '1-2': 1.5, '3-5': 4, '6-10': 8, '10+': 12 };
+  let volData = null;
+  async function loadVolCohorts() {
+    const chapterId = document.getElementById('volChapterSelect').value, sel = document.getElementById('volCohortSelect');
+    if (!chapterId) { sel.innerHTML = ''; return; }
+    try {
+      const { data } = await apiFetch(`/v1/cohorts?chapterId=${encodeURIComponent(chapterId)}`);
+      sel.innerHTML = data.filter(c => c.kind !== 'club_track').map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('') || '<option value="">No cohorts yet</option>';
+      if (!document.getElementById('view-volunteers').classList.contains('hidden')) loadVolunteers();
+    } catch (e) { sel.innerHTML = ''; }
+  }
+  async function loadVolunteers() {
+    const cohortId = document.getElementById('volCohortSelect').value, board = document.getElementById('volBoard');
+    if (!cohortId) { board.innerHTML = '<p class="sub">Create a cohort first.</p>'; return; }
+    board.innerHTML = '<p class="sub">Loading...</p>';
+    try { const { data } = await apiFetch(`/v1/cohortob?volunteers=1&cohortId=${encodeURIComponent(cohortId)}`); volData = data; renderVolunteers(); }
+    catch (e) { board.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
+  }
+  function volGroupNames() {
+    const extra = [...new Set(volData.people.map(p => p.group).filter(g => g && !volData.groups.includes(g)))];
+    return [...volData.groups, ...extra];
+  }
+  function renderVolunteers() {
+    const d = volData, board = document.getElementById('volBoard'), names = volGroupNames();
+    const sel = document.getElementById('volFilter'), keep = sel.value || 'all';
+    sel.innerHTML = '<option value="all">Everyone</option><option value="none">Not in a group</option>' + names.map(g => `<option value="g:${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+    sel.value = [...sel.options].some(o => o.value === keep) ? keep : 'all';
+    const unassigned = d.people.filter(p => !p.group), waiting = unassigned.filter(p => p.skills.length).length;
+    document.getElementById('volSummary').textContent = `${d.people.length} member${d.people.length === 1 ? '' : 's'}, ${unassigned.length} not in a group yet. About ${Math.round(d.hoursTotal)} volunteer hours a week in total.`;
+    document.getElementById('volSuggest').disabled = !d.groupsReady || !waiting;
+    const personCard = (p) => `<div class="vol-card">
+      <div class="vol-head"><b>${escapeHtml(p.name)}</b>${p.hours ? `<span class="vol-hrs">${escapeHtml(V_HOURS[p.hours] || p.hours)}</span>` : ''}</div>
+      ${p.skills.length ? `<div class="vol-l">Can do</div><ul>${p.skills.map(k => `<li>${escapeHtml(V_SKILLS[k] || k)}</li>`).join('')}</ul>` : '<div class="sub">Has not picked any skills yet.</div>'}
+      ${p.resources.length ? `<div class="vol-l">Can bring</div><ul>${p.resources.map(k => `<li>${escapeHtml(V_RES[k] || k)}</li>`).join('')}</ul>` : ''}
+      ${p.note ? `<div class="vol-note">${escapeHtml(p.note)}</div>` : ''}
+      <select class="vol-move" data-id="${escapeHtml(p.id)}" ${d.groupsReady ? '' : 'disabled'} aria-label="Group for ${escapeHtml(p.name)}"><option value="">No group</option>${names.map(g => `<option ${p.group === g ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('')}<option value="__new">New group...</option></select></div>`;
+    const sections = [];
+    const f = sel.value;
+    if (f === 'all' || f === 'none') { if (unassigned.length) sections.push(['Not in a group yet', unassigned]); }
+    if (f === 'all' || f.startsWith('g:')) names.forEach(g => { if (f !== 'all' && f !== 'g:' + g) return; const m = d.people.filter(p => p.group === g); if (m.length || f !== 'all') sections.push([g, m]); });
+    board.innerHTML = (d.groupsReady ? '' : '<p class="sub" style="color:#b42318;">Groups are not switched on yet. Run backend/cohort_groups_v1.sql in Supabase to assign people.</p>')
+      + (sections.length ? sections.map(([title, list]) => { const hrs = list.reduce((n, p) => n + (V_HOURS_GUESS[p.hours] || 0), 0);
+        return `<h3 class="vol-title">${escapeHtml(title)} <span>${list.length} ${list.length === 1 ? 'person' : 'people'}${hrs ? ', about ' + Math.round(hrs) + ' hrs a week' : ''}</span></h3><div class="vol-grid">${list.map(personCard).join('') || '<p class="sub">Nobody yet.</p>'}</div>`; }).join('') : '<p class="sub">Nobody here.</p>');
+    board.querySelectorAll('.vol-move').forEach(s => s.addEventListener('change', async () => {
+      let group = s.value;
+      if (group === '__new') { group = (prompt('Name the new group:', '') || '').trim(); if (!group) { renderVolunteers(); return; } }
+      s.disabled = true;
+      try { await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'set-group', cohortId: document.getElementById('volCohortSelect').value, userId: s.dataset.id, group }) }); await loadVolunteers(); }
+      catch (e) { alert(e.message); s.disabled = false; }
+    }));
+  }
+  document.getElementById('volChapterSelect').addEventListener('change', loadVolCohorts);
+  document.getElementById('volCohortSelect').addEventListener('change', loadVolunteers);
+  document.getElementById('volFilter').addEventListener('change', renderVolunteers);
+  document.getElementById('volSuggest').addEventListener('click', async () => {
+    const msg = document.getElementById('volMsg'), btn = document.getElementById('volSuggest'); btn.disabled = true;
+    try { const { data } = await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'suggest-groups', cohortId: document.getElementById('volCohortSelect').value }) });
+      msg.innerHTML = `<p class="sub" style="color:#1f8a52;">Put ${data.assigned} ${data.assigned === 1 ? 'person' : 'people'} into a group by their skills. You can move anyone with the dropdown on their card.</p>`; await loadVolunteers(); }
+    catch (e) { msg.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; btn.disabled = false; }
+  });
+  document.getElementById('volCsv').addEventListener('click', () => {
+    if (!volData) return;
+    const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const rows = volData.people.map(p => [p.name, p.email, p.group, V_HOURS[p.hours] || '', p.skills.map(k => V_SKILLS[k]).join('; '), p.resources.map(k => V_RES[k]).join('; '), p.note]);
+    const csv = [['Name', 'Email', 'Group', 'Hours', 'Can do', 'Can bring', 'Notes'], ...rows].map(r => r.map(q).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `volunteers-${(volData.cohort || 'cohort').replace(/\W+/g, '-')}.csv`; a.click();
+  });
+
   // COHORT CHECKLIST (admin)
   let obData = null;
   const OB_COMMIT = ['Attend every session at Opolo Hub', 'Pitch for 3 minutes at every session', 'Join all 12 classes', 'Agrees to book weekly 20-minute strategy session', 'Understands week-4 cut-off and leaderboard', 'Understands assignments are practical', 'Will volunteer for the club', 'Joined the cohort WhatsApp group', 'Agrees photo and product may be shown'];
@@ -1327,7 +1434,7 @@
       <div><b>Profile</b>${kv('Phone', pr.phone)}${kv('School', pr.school)}${kv('Department and level', [pr.department, pr.level].filter(Boolean).join(', '))}${kv('LinkedIn', pr.linkedin)}${kv('Other link', pr.other)}${kv('Says they follow us on', [p.commitments.f_linkedin && 'LinkedIn', p.commitments.f_instagram && 'Instagram', p.commitments.f_x && 'X'].filter(Boolean).join(', '))}${pr.photo ? `<img src="${escapeHtml(pr.photo)}" alt="" width="64" height="64" style="border-radius:50%; object-fit:cover;">` : kv('Photo', '')}</div>
       <div><b>Product</b>${kv('Name', pd.product_name)}${kv('One line', pd.one_liner)}${kv('Problem', pd.problem)}${kv('Solution', pd.solution)}${kv('Target market', pd.target_market)}${kv('Competitors', pd.competitors)}${kv('Stage', pd.stage)}${kv('Revenue', pd.revenue_model)}${kv('Traction', pd.traction)}${kv('Team', pd.team)}${pd.deck_url ? `<a href="${escapeHtml(pd.deck_url)}" target="_blank" rel="noopener">Open deck (PDF)</a>` : kv('Deck', '')}</div>
       <div><b>Commitments</b>${OB_COMMIT.map((t, i) => `<div>${p.commitments['c' + (i + 1)] ? '&#10003;' : '&#9744;'} ${escapeHtml(t)}</div>`).join('')}</div>
-      <div><b>Expectation sheet</b>${kv('Times that work for physical classes', (p.expectations.times || []).map(obTimeLabel).join(', '))}${OB_Q.map((t, i) => kv((i + 1) + '. ' + t, p.expectations['q' + (i + 1)])).join('')}</div></div>`;
+      <div><b>Expectation sheet</b>${kv('Volunteer: can do', (p.expectations.vol_skills || []).map(k => V_SKILLS[k] || k).join(', '))}${kv('Volunteer: hours and can bring', [(V_HOURS[p.expectations.vol_hours] || ''), ...(p.expectations.vol_resources || []).map(k => V_RES[k] || k)].filter(Boolean).join(', '))}${kv('Times that work for physical classes', (p.expectations.times || []).map(obTimeLabel).join(', '))}${OB_Q.map((t, i) => kv((i + 1) + '. ' + t, p.expectations['q' + (i + 1)])).join('')}</div></div>`;
     row.classList.remove('hidden');
   }
   document.getElementById('obChapterSelect').addEventListener('change', loadObCohorts);
@@ -1335,9 +1442,9 @@
   document.getElementById('obCsv').addEventListener('click', () => {
     if (!obData) return;
     const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const head = ['Name', 'Email', 'Status', 'Phone', 'School', 'Department', 'Level', 'LinkedIn', 'Product', 'One line', 'Problem', 'Solution', 'Target market', 'Competitors', 'Stage', 'Revenue', 'Traction', 'Team', 'Deck', 'Follows LinkedIn', 'Follows Instagram', 'Follows X', 'Times for physical classes', ...OB_Q];
+    const head = ['Name', 'Email', 'Status', 'Phone', 'School', 'Department', 'Level', 'LinkedIn', 'Product', 'One line', 'Problem', 'Solution', 'Target market', 'Competitors', 'Stage', 'Revenue', 'Traction', 'Team', 'Deck', 'Follows LinkedIn', 'Follows Instagram', 'Follows X', 'Times for physical classes', 'Volunteer skills', 'Volunteer hours', 'Volunteer can bring', ...OB_Q];
     const rows = obData.people.map(p => [p.name, p.email, p.completed ? 'Done' : p.waived ? 'Let in' : 'Not finished', p.profile.phone, p.profile.school, p.profile.department, p.profile.level, p.profile.linkedin,
-      p.product.product_name, p.product.one_liner, p.product.problem, p.product.solution, p.product.target_market, p.product.competitors, p.product.stage, p.product.revenue_model, p.product.traction, p.product.team, p.product.deck_url, p.commitments.f_linkedin ? 'yes' : 'no', p.commitments.f_instagram ? 'yes' : 'no', p.commitments.f_x ? 'yes' : 'no', ((p.expectations.times || []).map(obTimeLabel).join('; ')),
+      p.product.product_name, p.product.one_liner, p.product.problem, p.product.solution, p.product.target_market, p.product.competitors, p.product.stage, p.product.revenue_model, p.product.traction, p.product.team, p.product.deck_url, p.commitments.f_linkedin ? 'yes' : 'no', p.commitments.f_instagram ? 'yes' : 'no', p.commitments.f_x ? 'yes' : 'no', ((p.expectations.times || []).map(obTimeLabel).join('; ')), (p.expectations.vol_skills || []).map(k => V_SKILLS[k] || k).join('; '), V_HOURS[p.expectations.vol_hours] || '', (p.expectations.vol_resources || []).map(k => V_RES[k] || k).join('; '),
       ...OB_Q.map((t, i) => p.expectations['q' + (i + 1)])]);
     const csv = [head, ...rows].map(r => r.map(q).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `cohort-checklist-${(obData.cohort || 'cohort').replace(/\W+/g, '-')}.csv`; a.click();
@@ -1544,6 +1651,7 @@
     if (view === 'feedback') loadFeedback();
     if (view === 'attendance') loadAttendanceView();
     if (view === 'onboarding') loadObView();
+    if (view === 'volunteers') loadVolunteers();
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== `view-${view}`));
   }
@@ -1809,8 +1917,10 @@
     document.getElementById('fbChapterSelect').innerHTML = options;
     document.getElementById('attChapterSelect').innerHTML = options;
     document.getElementById('obChapterSelect').innerHTML = options;
+    document.getElementById('volChapterSelect').innerHTML = options;
     loadAttCohorts();
     loadObCohorts();
+    loadVolCohorts();
     document.getElementById('announcementsChapterSelect').innerHTML = options;
     document.getElementById('oppChapterSelect').innerHTML = options;
     document.getElementById('roomsChapterSelect').innerHTML = options;
