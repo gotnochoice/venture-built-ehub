@@ -3299,10 +3299,12 @@
       <div style="margin-top:8px;"><a href="#" data-open-guidelines>Community Guidelines</a> &middot; <a href="#" data-open-privacy-notice>Privacy Notice</a></div>`;
   }
   // One-time card on the dashboard for Club and Cohort members, like an announcement.
-  function renderDashNotice() {
+  async function renderDashNotice() {
     const el = document.getElementById('dashNotice');
     const prog = programmeName(currentUser.role);
     if (!prog) { el.innerHTML = ''; return; }
+    // While ranking is switched off there is nothing to tell people about their score, so no notice.
+    try { const { data } = await apiFetch('/v1/leaderboard'); if (data && data.ranking === false) { el.innerHTML = ''; return; } } catch (e) { /* show it as before */ }
     const key = `vb_notice_leaderboard_${currentUser.id}_${currentUser.role}`;
     let seen = false;
     try { seen = !!localStorage.getItem(key); } catch (e) {}
@@ -6312,7 +6314,9 @@
     const cols = [];
     if (problem) cols.push(`<div class="vp-col"><span>The problem</span><p>${escapeHtml(problem)}</p></div>`);
     cols.push(`<div class="vp-col" id="vpNext"><span>Next class</span><strong>Fridays</strong><p>${escapeHtml(timesText ? timesText + ' at Opolo Hub' : 'Pick your times in your details')}</p></div>`);
-    if (pr.team) cols.push(`<div class="vp-col"><span>Your team</span><p>${escapeHtml(pr.team)}</p></div>`);
+    // Only show the team when it reads like a team (short, and not the product pitch pasted a second time).
+    const teamN = norm(pr.team), sameAs = (x) => x && (teamN === norm(x) || teamN.includes(norm(x).slice(0, 40)) || norm(x).includes(teamN));
+    if (pr.team && pr.team.length <= 160 && !sameAs(pr.oneLiner) && !sameAs(pr.problem)) cols.push(`<div class="vp-col"><span>Your team</span><p>${escapeHtml(pr.team)}</p></div>`);
     if (d.volunteerGroup) cols.push(`<div class="vp-col"><span>Volunteer group</span><strong style="font-size:20px;">${escapeHtml(d.volunteerGroup)}</strong></div>`);
     el.innerHTML = d.hasDetails ? `<section class="vp">
         <div class="vp-cover">
