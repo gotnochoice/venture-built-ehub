@@ -430,6 +430,7 @@
   .up-next .btn-pill { width: auto; padding: 12px 22px; flex-shrink: 0; }
 
   /* Stat strip */
+  #dashboardSection > div[id]:not(:empty):not(.up-next) { margin-bottom: var(--spacing-lg); }
   .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--spacing-md); margin-bottom: var(--spacing-2xl); }
   .stat-tile { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--spacing-lg); box-shadow: var(--shadow-card-rest); transition: box-shadow 0.2s var(--ease-out), transform 0.2s var(--ease-out); display: block; text-decoration: none; color: inherit; cursor: pointer; }
   .stat-tile:hover { box-shadow: var(--shadow-card-hover); transform: translateY(-2px); }
@@ -1701,7 +1702,8 @@
     .gs-foot { justify-content: center; gap: 22px; }
     .up-next { padding: 16px; }
     .up-next-title { font-size: 17px; }
-    .stat-tile { padding: 14px 10px; text-align: center; }
+    .stat-tile { padding: 14px 12px; text-align: left; }
+    .stat-strip .stat-tile.odd-last { grid-column: 1 / -1; }
     .stat-tile-value { font-size: 22px; }
     .stat-tile-label { font-size: 12px; }
     .pc-line { font-size: 13px; }
@@ -3313,7 +3315,7 @@
       <div class="notice-card">
         <div class="nc-label">Things to know</div>
         <h3>You&rsquo;re on the ${prog} leaderboard</h3>
-        <p>It&rsquo;s part of taking part in ${prog}, so everyone in the programme is included. Your score comes from your My Journey entries, session check-ins and approved work over the last 90 days. Only ${prog} members in your chapter can see it.</p>
+        <p>Everyone in ${prog} is listed. Your score comes from My Journey entries, check-ins and approved work. Only ${prog} members in your chapter can see it.</p>
         <div class="nc-actions"><button type="button" id="ncView">View the leaderboard</button><button type="button" class="nc-dismiss" id="ncDismiss">Got it</button></div>
       </div>`;
     const done = () => { try { localStorage.setItem(key, '1'); } catch (e) {} el.innerHTML = ''; };
@@ -3906,7 +3908,7 @@
 
     let assignments = [];
     if (membership) {
-      sub.textContent = `${membership.cohort_name} · ${membership.chapter_name}`;
+      sub.textContent = [membership.cohort_name, membership.chapter_name].filter(Boolean).join(' · ') || "Here's where things stand today.";
       try {
         ({ data: assignments } = await apiFetch(`/v1/assignments?cohortId=${encodeURIComponent(membership.cohort_id)}`));
       } catch (error) {
@@ -3951,6 +3953,7 @@
     // the student to act - nothing submitted yet, or sent back for
     // revision. Approved and already-submitted-and-waiting items don't
     // need action, so they're skipped.
+    let noNextStep = false;
     const needsAction = assignments.find(a => !a.my_submission_status || a.my_submission_status === 'needs_revision');
     if (needsAction) {
       const weekLabelText = needsAction.week_number === 99 ? 'Final' : `Week ${String(needsAction.week_number).padStart(2, '0')}`;
@@ -3972,6 +3975,7 @@
       nextStepTitle.textContent = 'No assignments posted yet';
       nextStepMeta.textContent = 'This week\'s work isn\'t posted yet.';
       nextStepAction.classList.add('hidden');
+      noNextStep = true;
     } else {
       nextStepLabel.textContent = 'Get Involved';
       nextStepTitle.textContent = 'Browse upcoming webinars';
@@ -3980,7 +3984,7 @@
       nextStepAction.classList.remove('hidden');
       nextStepAction.onclick = () => document.querySelector('.sidebar-item[data-section="events"]').click();
     }
-    nextStepCard.style.display = '';
+    nextStepCard.style.display = noNextStep ? 'none' : '';
 
     // PROGRESS TILE: assignment-completion % for Cohort/Club, Builder
     // Log activity for Community - each tier sees a number that
@@ -4021,10 +4025,12 @@
     // session check-ins, none of which are gated by tier.
     try {
       const { data } = await apiFetch('/v1/learn?streak=1');
-      document.getElementById('statStreak').textContent = data.streak;
+      document.getElementById('statStreak').textContent = (data && data.streak != null) ? data.streak : '0';
     } catch (error) {
       document.getElementById('statStreak').textContent = '–';
     }
+
+    (() => { const t = [...document.querySelectorAll('.stat-strip .stat-tile')]; t.forEach(x => x.classList.remove('odd-last')); const v = t.filter(x => !x.classList.contains('hidden')); if (v.length % 2) v[v.length - 1].classList.add('odd-last'); })();
 
     // SESSIONS: "up next" card + upcoming list + this-month count
     try {
@@ -4044,11 +4050,12 @@
       // moment it starts.
       const sessionsForList = (allSessions || [])
         .filter(s => new Date(s.starts_at) > now || (now - new Date(s.starts_at)) < 24 * 60 * 60 * 1000)
-        .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+        .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))
+        .filter(s => !(upcoming[0] && s.id === upcoming[0].id && new Date(s.starts_at) > now));
 
       if (upcoming.length > 0) {
         const next = upcoming[0];
-        document.getElementById('upNextFormatBadge').textContent = `Up Next · ${WEEK_FORMAT_LABEL[next.format] || next.format}`;
+        document.getElementById('upNextFormatBadge').textContent = ['Up next', WEEK_FORMAT_LABEL[next.format] || next.format].filter(Boolean).join(' · ');
         document.getElementById('upNextTitle').textContent = next.title;
         document.getElementById('upNextMeta').textContent =
           `${formatWhen(next.starts_at)}${next.location ? ' · ' + next.location : ''}`;
@@ -4064,7 +4071,13 @@
       const dashboardSessionsEl = document.getElementById('dashboardSessions');
       dashboardSessionsEl.innerHTML = sessionsForList.length
         ? `<div>${sessionsForList.slice(0, 3).map(s => renderSessionRow(s, { showWeek: !!membership })).join('')}</div>`
-        : '<div class="list-item"><div class="list-item-content"><p>No upcoming sessions yet.</p></div></div>';
+        : `<div class="list-item"><div class="list-item-content"><p>${upcoming.length ? 'That is the only session scheduled for now.' : 'No upcoming sessions yet.'}</p></div></div>`;
+      // Nothing besides the Up next card? Then skip the empty block and let the other panel use the width.
+      const sessSection = dashboardSessionsEl.closest('.section');
+      const sessRow = sessSection && sessSection.parentElement;
+      const hideSess = !sessionsForList.length && upcoming.length > 0;
+      if (sessSection) sessSection.style.display = hideSess ? 'none' : '';
+      if (sessRow) sessRow.style.gridTemplateColumns = hideSess ? '1fr' : '';
       dashboardSessionsEl.querySelectorAll('.rsvp-btn').forEach(btn => {
         btn.addEventListener('click', () => rsvpToSession(btn.dataset.sessionId, btn.dataset.action, loadDashboard));
       });
