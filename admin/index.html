@@ -459,6 +459,12 @@
           </div>
         </div>
 
+        <div class="card" style="margin-bottom:18px;">
+          <h2>Members by pathway</h2>
+          <div class="sub">Cohort and Club are separate programmes. Community is everyone else on the hub.</div>
+          <div id="overviewPathways" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:12px;"></div>
+        </div>
+
         <div class="card" id="setupCheckCard" style="margin-bottom:18px;">
           <h2>Setup check</h2>
           <div class="sub">Checks that your database has everything the hub needs. If something is missing, it tells you which SQL file to run.</div>
@@ -469,7 +475,7 @@
         <div class="overview-panels">
           <div class="card">
             <h2>Chapters</h2>
-            <div class="sub">Your campuses and their cohort counts.</div>
+            <div class="sub">Your campuses, their cohorts and members.</div>
             <div id="overviewChaptersList"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
           </div>
           <div class="card">
@@ -1288,6 +1294,7 @@
     let cohortsCount = 0;
     let applicationsCount = 0;
     const chapterRows = [];
+    const pathway = { cohort: 0, club: 0, community: 0 };
 
     for (const chapter of allChapters) {
       let cohorts = allCohortsByChapter[chapter.id];
@@ -1300,8 +1307,20 @@
           cohorts = [];
         }
       }
-      cohortsCount += cohorts.length;
-      chapterRows.push({ name: chapter.name, cohortCount: cohorts.length });
+      // The standing Club track is not a cohort: count real Cohorts only, and show Club on its own.
+      const programCohorts = cohorts.filter(c => c.kind !== 'club_track');
+      cohortsCount += programCohorts.length;
+      const row = { name: chapter.name, cohortCount: programCohorts.length, cohort: 0, club: 0, community: 0 };
+      try {
+        const { data: people } = await apiFetch(`/v1/members?chapterId=${encodeURIComponent(chapter.id)}`);
+        for (const m of people) {
+          if (m.role === 'cohort_member') row.cohort++;
+          else if (m.role === 'club_member') row.club++;
+          else if (m.role === 'community_member' || m.role === 'member') row.community++;
+        }
+        pathway.cohort += row.cohort; pathway.club += row.club; pathway.community += row.community;
+      } catch (error) { /* a chapter this admin cannot view */ }
+      chapterRows.push(row);
 
       for (const cohort of cohorts) {
         try {
@@ -1312,6 +1331,8 @@
     }
 
     document.getElementById('statCohorts').textContent = cohortsCount;
+    const tile = (n, l) => `<div style="border:1px solid var(--border-subtle,#e6eae4); border-radius:12px; padding:14px;"><div style="font-size:26px; font-weight:800;">${n}</div><div class="sub" style="margin:0;">${l}</div></div>`;
+    document.getElementById('overviewPathways').innerHTML = tile(pathway.cohort, 'Cohort members') + tile(pathway.club, 'Club members') + tile(pathway.community, 'Community members');
     document.getElementById('statApplications').textContent = applicationsCount;
 
     const chaptersListEl = document.getElementById('overviewChaptersList');
@@ -1319,7 +1340,7 @@
       ? chapterRows.map(c => `
           <div class="panel-list-row">
             <strong>${escapeHtml(c.name)}</strong>
-            <span class="meta">${c.cohortCount} cohort${c.cohortCount === 1 ? '' : 's'}</span>
+            <span class="meta">${c.cohortCount} cohort${c.cohortCount === 1 ? '' : 's'} &middot; ${c.cohort} Cohort, ${c.club} Club, ${c.community} Community</span>
           </div>
         `).join('')
       : '<p class="sub">No chapters yet.</p>';
