@@ -821,6 +821,7 @@
     .cob-missing, .cob-fixed, .cob-note { font-size: 13px; }
     .cob-body .consent-row > span { font-size: 14.5px; line-height: 1.4; }
   }
+  .cob-saved { font-size: 13.5px; color: var(--text-secondary); margin: -8px 0 14px; }
   .cob-missing { color: #b42318; font-size: 14.5px; margin: 0 0 10px; }
   .cob-fixed, .cob-note { font-size: 14.5px; color: var(--text-secondary); }
   .cob-photo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -5991,7 +5992,7 @@
     'I will attend every session at Opolo Hub. Attendance is compulsory.',
     'I will pitch for 3 minutes at every session.',
     'I will join all 12 classes: 7 masterclasses and 5 webinars with investors and founders.',
-    'I have booked my weekly 20-minute strategy session.',
+    'I agree to book my weekly 20-minute strategy session.',
     'I understand there is a cut-off at the end of week 4, and a leaderboard shows everyone\'s ranking.',
     'I understand the assignments are practical. For problem validation, for example, I must survey people physically or online.',
     'I will give back to the club as a volunteer.',
@@ -6009,7 +6010,8 @@
     'Is there anything else you want us to know?',
   ];
   const COB_SOCIALS = [['f_linkedin', 'LinkedIn', 'https://www.linkedin.com/company/venturebuiltclub'], ['f_instagram', 'Instagram', 'https://www.instagram.com/venturebuiltclub/'], ['f_x', 'X', 'https://x.com/thevbclub']];
-  let cobState = null, cobTimer = null;
+  const COB_WHATSAPP = 'https://chat.whatsapp.com/GZBrJ0ER6kQ2WTbHUSkuni?s=cl&p=i&mlu=4&ilr=4&iam=2';
+  let cobState = null, cobTimer = null, cobChain = Promise.resolve(), cobSaveTimer = null;
   async function checkCohortGate() {
     try {
       const { data } = await apiFetch('/v1/cohortob?status=1');
@@ -6033,7 +6035,7 @@
     const firstOpen = openKey || (d.parts.find(x => !x.done) || d.parts[0]).key;
     const pr = d.profile, pd = d.product, cm = d.commitments, ex = d.expectations;
     const partBadge = (k) => { const p = d.parts.find(x => x.key === k); return p.done ? '<span class="cob-badge ok">Done</span>' : '<span class="cob-badge">To do</span>'; };
-    const missing = (k) => { const p = d.parts.find(x => x.key === k); return p.done ? '' : `<p class="cob-missing">Still needed: ${cobEsc(p.missing.join(', '))}.</p>`; };
+    const missing = (k) => { const p = d.parts.find(x => x.key === k); return `<p class="cob-missing" data-miss="${k}"${p.done ? ' hidden' : ''}>${p.done ? '' : 'Still needed: ' + cobEsc(p.missing.join(', ')) + '.'}</p>`; };
     const inp = (id, label, val, extra = '') => `<label class="dir-field"><span>${label}</span><input type="text" id="${id}" value="${cobEsc(val)}" ${extra}></label>`;
     const area = (id, label, val, max = 600) => `<label class="dir-field"><span>${label}</span><textarea id="${id}" rows="3" maxlength="${max}">${cobEsc(val)}</textarea></label>`;
     scr.innerHTML = `<div class="cob-wrap">
@@ -6041,9 +6043,10 @@
         <div><a href="#" id="cobFeedback">Need help?</a> &nbsp;&middot;&nbsp; <a href="#" id="cobLogout">Sign out</a></div></div>
       <h1 class="cob-title">${cobEsc(d.cohort.name)}: onboarding checklist</h1>
       <p class="cob-lead">Every cohort member must complete all four parts below within 24 hours of receiving the onboarding mail. The rest of the hub opens as soon as you finish.</p>
-      <ul class="cob-notes"><li>Sign up with the same email you used to apply, so we can match your account to your application.</li><li>Fill in each part and press Save. The expectation sheet in Part 4 is filled in here too.</li><li>Questions about any item go to the Venture Built Club team before the 24 hours run out.</li></ul>
-      <div class="cob-status"><span id="cobDue" class="cob-due"></span><span><b>${done} of 4</b> parts done</span></div>
-      <div class="cob-bar"><i style="width:${done * 25}%"></i></div>
+      <ul class="cob-notes"><li>Sign up with the same email you used to apply, so we can match your account to your application.</li><li>Fill in each part. Your answers save by themselves as you go, so you can leave and come back to finish the rest. Nothing you saved is lost.</li><li>Questions about any item go to the Venture Built Club team before the 24 hours run out.</li></ul>
+      <div class="cob-status"><span id="cobDue" class="cob-due"></span><span id="cobCount"><b>${done} of 4</b> parts done</span></div>
+      <div class="cob-bar"><i id="cobBar" style="width:${done * 25}%"></i></div>
+      <p class="cob-saved" id="cobSaved" aria-live="polite">Your answers save automatically.</p>
 
       <details class="cob-part" data-part="profile" ${firstOpen === 'profile' ? 'open' : ''}><summary><span class="cob-num">1</span> Account and profile ${partBadge('profile')}</summary>
         <div class="cob-body">${missing('profile')}
@@ -6077,7 +6080,7 @@
 
       <details class="cob-part" data-part="commitments" ${firstOpen === 'commitments' ? 'open' : ''}><summary><span class="cob-num">3</span> Commitments ${partBadge('commitments')}</summary>
         <div class="cob-body">${missing('commitments')}
-          ${COB_COMMIT.map((t, i) => `<label class="consent-row"><input type="checkbox" class="cob-commit" data-k="c${i + 1}" ${cm['c' + (i + 1)] === true ? 'checked' : ''}><span>${cobEsc(t)}</span></label>`).join('')}
+          ${COB_COMMIT.map((t, i) => `<label class="consent-row"><input type="checkbox" class="cob-commit" data-k="c${i + 1}" ${cm['c' + (i + 1)] === true ? 'checked' : ''}><span>${cobEsc(t)}${i === 7 ? ` &nbsp;<a href="${COB_WHATSAPP}" target="_blank" rel="noopener noreferrer">Join the group &#8599;</a>` : ''}</span></label>`).join('')}
           <div id="cobErr-commitments" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="commitments">Save part 3</button></div></details>
 
       <details class="cob-part" data-part="expectations" ${firstOpen === 'expectations' ? 'open' : ''}><summary><span class="cob-num">4</span> Expectation sheet ${partBadge('expectations')}</summary>
@@ -6095,6 +6098,9 @@
     document.getElementById('cobSubmit').addEventListener('click', cobSubmit);
     document.getElementById('cobLogout').addEventListener('click', (e) => { e.preventDefault(); localStorage.removeItem('token'); localStorage.removeItem('user'); location.href = '/'; });
     document.getElementById('cobFeedback').addEventListener('click', (e) => { e.preventDefault(); if (typeof openFeedback === 'function') openFeedback(); });
+    scr.addEventListener('input', (e) => { if (e.target.matches('input[type="text"], textarea')) cobQueueSave(); });
+    scr.addEventListener('change', (e) => { if (e.target.matches('.cob-commit, .cob-follow-box')) cobQueueSave(); });
+    scr.addEventListener('click', (e) => { if (e.target.closest('#cobStage, #cobQ6') && e.target.closest('.pf-chip')) setTimeout(cobQueueSave, 50); });
     document.getElementById('cobPhotoIn').addEventListener('change', cobPhoto);
     document.getElementById('cobDeckIn').addEventListener('change', cobDeck);
   }
@@ -6104,29 +6110,64 @@
     if (!data.required) { location.href = '/'; return; }   // an admin let them in
     cobState = data; renderCohortOb(openKey);
   }
-  async function cobSave(part, btn) {
-    const err = document.getElementById('cobErr-' + part); err.classList.add('hidden'); btn.disabled = true;
+  // Everything on the page, read from the fields. Saving all of it at once means saving one part never wipes what is
+  // typed in another, and autosave can run at any time.
+  function cobCollect() {
+    const commitments = {}; document.querySelectorAll('.cob-commit').forEach(c => { commitments[c.dataset.k] = c.checked; });
+    const follow = {}; document.querySelectorAll('.cob-follow-box').forEach(c => { follow[c.dataset.k] = c.checked; });
+    const expectations = {}; for (let i = 1; i <= 8; i++) expectations['q' + i] = i === 6 ? (chipValues('cobQ6')[0] || '') : cobVal('cobQ' + i);
+    const profile = { phone: cobVal('cobPhone').trim(), school: cobVal('cobSchool').trim(), department: cobVal('cobDept').trim(), yearLevel: cobVal('cobLevel').trim(),
+      linkedinUrl: cobVal('cobLinkedin').trim() || null, websiteUrl: cobVal('cobOther').trim() || null };
+    if (follow.f_linkedin) profile.followsLinkedin = true;      // only ever tick these, never clear one
+    if (follow.f_instagram) profile.followsInstagram = true;
+    const product = { product_name: cobVal('cobProdName'), one_liner: cobVal('cobOneLiner'), problem: cobVal('cobProblem'), solution: cobVal('cobSolution'), target_market: cobVal('cobMarket'),
+      competitors: cobVal('cobComp'), stage: chipValues('cobStage')[0] || '', revenue_model: cobVal('cobRevenue'), traction: cobVal('cobTraction'), team: cobVal('cobTeam') };
+    return { profile, follow, product, commitments, expectations };
+  }
+  function cobPersist() {
+    // One save at a time, in order, so a quick Save press after typing never overlaps an autosave.
+    cobChain = cobChain.then(async () => {
+      if (!document.getElementById('cobPhone')) return;       // the page was replaced
+      const c = cobCollect();
+      await apiFetch('/v1/profile', { method: 'PATCH', body: JSON.stringify(c.profile) });
+      const post = (part, data) => apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'save', part, data }) });
+      await post('follow', c.follow); await post('product', c.product); await post('commitments', c.commitments); await post('expectations', c.expectations);
+    });
+    return cobChain;
+  }
+  // Update the badges, "still needed" lines, count and Finish button without rebuilding the page (so nothing you typed moves).
+  function cobUpdateChrome(d) {
+    cobState.parts = d.parts;
+    const done = d.parts.filter(x => x.done).length;
+    d.parts.forEach(p => {
+      const det = document.querySelector(`.cob-part[data-part="${p.key}"]`); if (!det) return;
+      const badge = det.querySelector('.cob-badge'); badge.textContent = p.done ? 'Done' : 'To do'; badge.classList.toggle('ok', p.done);
+      const m = det.querySelector('[data-miss]'); m.hidden = p.done; m.textContent = p.done ? '' : 'Still needed: ' + p.missing.join(', ') + '.';
+    });
+    document.getElementById('cobCount').innerHTML = `<b>${done} of 4</b> parts done`;
+    document.getElementById('cobBar').style.width = (done * 25) + '%';
+    const sub = document.getElementById('cobSubmit'); if (sub) sub.disabled = done !== 4;
+  }
+  async function cobAutosave() {
+    const note = document.getElementById('cobSaved'); if (!note) return;
+    note.textContent = 'Saving...';
     try {
-      if (part === 'profile') {
-        await apiFetch('/v1/profile', { method: 'PATCH', body: JSON.stringify({ phone: cobVal('cobPhone').trim(), school: cobVal('cobSchool').trim(), department: cobVal('cobDept').trim(),
-          yearLevel: cobVal('cobLevel').trim(), linkedinUrl: cobVal('cobLinkedin').trim() || null, websiteUrl: cobVal('cobOther').trim() || null,
-          followsLinkedin: document.querySelector('.cob-follow-box[data-k="f_linkedin"]').checked, followsInstagram: document.querySelector('.cob-follow-box[data-k="f_instagram"]').checked }) });
-        const follow = {}; document.querySelectorAll('.cob-follow-box').forEach(c => { follow[c.dataset.k] = c.checked; });
-        await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'save', part: 'follow', data: follow }) });
-      } else if (part === 'product') {
-        await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'save', part, data: {
-          product_name: cobVal('cobProdName'), one_liner: cobVal('cobOneLiner'), problem: cobVal('cobProblem'), solution: cobVal('cobSolution'), target_market: cobVal('cobMarket'),
-          competitors: cobVal('cobComp'), stage: chipValues('cobStage')[0] || '', revenue_model: cobVal('cobRevenue'), traction: cobVal('cobTraction'), team: cobVal('cobTeam') } }) });
-      } else if (part === 'commitments') {
-        const data = {}; document.querySelectorAll('.cob-commit').forEach(c => { data[c.dataset.k] = c.checked; });
-        await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'save', part, data }) });
-      } else {
-        const data = {}; for (let i = 1; i <= 8; i++) data['q' + i] = i === 6 ? (chipValues('cobQ6')[0] || '') : cobVal('cobQ' + i);
-        await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'save', part, data }) });
-      }
+      await cobPersist();
+      const { data } = await apiFetch('/v1/cohortob?status=1');
+      if (!data.required) { location.href = '/'; return; }
+      cobUpdateChrome(data);
+      const n = document.getElementById('cobSaved'); if (n) n.textContent = 'All changes saved. You can leave and come back any time.';
+    } catch (e) { const n = document.getElementById('cobSaved'); if (n) n.textContent = 'Could not save just now. Check your connection; we will try again as you type.'; }
+  }
+  function cobQueueSave() { clearTimeout(cobSaveTimer); const n = document.getElementById('cobSaved'); if (n) n.textContent = 'Saving...'; cobSaveTimer = setTimeout(cobAutosave, 900); }
+  async function cobSave(part, btn) {
+    const err = document.getElementById('cobErr-' + part); err.classList.add('hidden'); btn.disabled = true; clearTimeout(cobSaveTimer);
+    try {
+      await cobPersist();
       const order = ['profile', 'product', 'commitments', 'expectations'];
       await cobRefresh(order[Math.min(order.indexOf(part) + 1, 3)]);
-      if (cobState.parts.find(x => x.key === part).done) showToast('Saved', 'Part done', 'Nice. On to the next one.', () => {});
+      const done = cobState.parts.find(x => x.key === part).done;
+      showToast('Saved', done ? 'Part done' : 'Saved, with a little still to add', 'Everything is kept. You can come back any time to finish the rest.', () => {});
     } catch (e) { err.textContent = e.message || 'Could not save that.'; err.classList.remove('hidden'); btn.disabled = false; }
   }
   async function cobPhoto(e) {
