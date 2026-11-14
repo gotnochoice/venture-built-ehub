@@ -3349,9 +3349,14 @@
 
   // Authenticated fetch helper for the eHub API (api/v1/...). Throws
   // with the server's error message on a non-2xx response.
+  // A dropped connection says so in plain words (the browser's own message is just "Failed to fetch").
+  const netFetch = (...args) => fetch(...args).catch(() => {
+    const err = new Error('Could not reach the server. Please check your internet and try again. What you typed is still here.');
+    err.network = true; throw err;
+  });
   async function apiFetch(path, options = {}) {
     const token = localStorage.getItem('token');
-    const response = await fetch(`${API_URL}${path}`, {
+    const response = await netFetch(`${API_URL}${path}`, {
       ...options,
       headers: {
         'Content-Type': 'application/json',
@@ -6136,14 +6141,18 @@
   }
   function cobPersist() {
     // One save at a time, in order, so a quick Save press after typing never overlaps an autosave.
-    cobChain = cobChain.then(async () => {
+    // A failed save must not break the ones after it: the chain carries on even if this one throws.
+    const run = cobChain.catch(() => {}).then(async () => {
       if (!document.getElementById('cobPhone')) return;       // the page was replaced
       const c = cobCollect();
-      await apiFetch('/v1/profile', { method: 'PATCH', body: JSON.stringify(c.profile) });
-      const post = (part, data) => apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'save', part, data }) });
+      // A dropped connection gets one quiet retry before we tell the person.
+      const call = async (path, options) => { try { return await apiFetch(path, options); } catch (e) { if (!e.network) throw e; await new Promise(r => setTimeout(r, 1500)); return apiFetch(path, options); } };
+      await call('/v1/profile', { method: 'PATCH', body: JSON.stringify(c.profile) });
+      const post = (part, data) => call('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'save', part, data }) });
       await post('follow', c.follow); await post('product', c.product); await post('commitments', c.commitments); await post('expectations', c.expectations);
     });
-    return cobChain;
+    cobChain = run.catch(() => {});
+    return run;
   }
   // Update the badges, "still needed" lines, count and Finish button without rebuilding the page (so nothing you typed moves).
   function cobUpdateChrome(d) {
