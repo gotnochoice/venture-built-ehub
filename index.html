@@ -6313,7 +6313,6 @@
     const problem = pr.problem && norm(pr.problem) !== norm(pr.oneLiner) && !norm(pr.problem).startsWith(norm(pr.oneLiner)) ? pr.problem : '';
     const cols = [];
     if (problem) cols.push(`<div class="vp-col"><span>The problem</span><p>${escapeHtml(problem)}</p></div>`);
-    cols.push(`<div class="vp-col" id="vpNext"><span>Next class</span><strong>Fridays</strong><p>${escapeHtml(timesText ? timesText + ' at Opolo Hub' : 'Pick your times in your details')}</p></div>`);
     // Only show the team when it reads like a team (short, and not the product pitch pasted a second time).
     const teamN = norm(pr.team), sameAs = (x) => x && (teamN === norm(x) || teamN.includes(norm(x).slice(0, 40)) || norm(x).includes(teamN));
     if (pr.team && pr.team.length <= 160 && !sameAs(pr.oneLiner) && !sameAs(pr.problem)) cols.push(`<div class="vp-col"><span>Your team</span><p>${escapeHtml(pr.team)}</p></div>`);
@@ -6328,7 +6327,7 @@
           ${pr.oneLiner ? `<p class="vp-line">${escapeHtml(pr.oneLiner)}</p>` : ''}
           ${path}
         </div>
-        <div class="vp-body vp-cols-${cols.length}">${cols.join('')}</div>
+        ${cols.length ? `<div class="vp-body vp-cols-${cols.length}">${cols.join('')}</div>` : ''}
         <div class="vp-actions">
           <button type="button" class="vp-primary" id="vcEdit">Edit my details</button>
           <a class="vp-wa" href="${COB_WHATSAPP}" target="_blank" rel="noopener noreferrer">${wa}<span>Cohort WhatsApp group</span></a>
@@ -6339,19 +6338,6 @@
         <div class="vp-actions"><button type="button" class="vp-primary" id="vcEdit">Add my details</button></div></section>`;
     document.getElementById('vcEdit').addEventListener('click', openCohortEdit);
     const m = document.getElementById('vcMentors'); if (m) m.addEventListener('click', () => { if (typeof openListing === 'function') openListing(); });
-    // The real next class, when one is scheduled for the cohort.
-    if (d.hasDetails && d.cohortId) {
-      try {
-        const { data: list } = await apiFetch(`/v1/sessions?cohortId=${encodeURIComponent(d.cohortId)}`);
-        const next = (list || []).filter(x => new Date(x.starts_at).getTime() > Date.now()).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))[0];
-        const box = document.getElementById('vpNext');
-        if (next && box) {
-          const when = new Date(next.starts_at), days = Math.round((new Date(when.toDateString()) - new Date(new Date().toDateString())) / 86400000);
-          const rel = days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
-          box.innerHTML = `<span>Next class</span><strong>${escapeHtml(when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }))}</strong><p>${escapeHtml(when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }))} &middot; ${rel}${next.title ? '<br>' + escapeHtml(next.title) : ''}</p>`;
-        }
-      } catch (e) { /* the Fridays line stays */ }
-    }
     return true;
   }
   // Open the checklist answers for editing (no countdown, no lock): for someone who already finished.
