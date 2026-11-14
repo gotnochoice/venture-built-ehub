@@ -833,20 +833,50 @@
   .cob-file { width: auto !important; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 20px; }
   .cob-save { margin-top: 12px; width: auto !important; }
   .cob-submit { margin-top: 18px; }
-  .vc-card { display: flex; gap: 20px; align-items: flex-start; }
-  .vc-photo { flex: 0 0 96px; width: 96px; height: 96px; font-size: 30px; }
-  .vc-main { min-width: 0; flex: 1; }
-  .vc-kicker { font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 4px; }
-  .vc-name { font-size: 26px; font-weight: 800; line-height: 1.15; margin-bottom: 4px; overflow-wrap: anywhere; }
-  .vc-line { font-size: 17px; line-height: 1.4; color: var(--text-primary); margin-bottom: 10px; }
-  .vc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-  .vc-problem { font-size: 15px; line-height: 1.5; color: var(--text-secondary); margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .vc-problem b { color: var(--text-primary); }
-  .vc-actions { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-  .vc-actions .btn-pill { width: auto !important; min-height: 44px; padding: 10px 22px; }
-  .vc-link { background: none; border: 0; padding: 6px 0; font: 700 15px inherit; font-family: inherit; color: var(--color-forest); cursor: pointer; text-decoration: underline; }
-  [data-theme="dark"] .vc-link { color: var(--color-bright-light); }
-  @media (max-width: 640px) { .vc-card { flex-direction: column; gap: 12px; } .vc-photo { flex-basis: 72px; width: 72px; height: 72px; font-size: 24px; } .vc-name { font-size: 22px; } .vc-line { font-size: 15.5px; } .vc-problem { font-size: 14px; } }
+  /* YOUR VENTURE card: dark brand panel with the person, then the product. */
+  .vc2 { display: grid; grid-template-columns: 240px 1fr; margin-top: 16px; border-radius: 20px; overflow: hidden; border: 1px solid var(--border-subtle); background: var(--bg-card, #fff); }
+  .vc2-side { background: #0b2e20; color: #fff; padding: 28px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+  .vc2-photo { width: 104px; height: 104px; border-radius: 50%; overflow: hidden; border: 3px solid rgba(255,255,255,.9); background: #174c36; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 800; margin-bottom: 10px; flex: 0 0 auto; }
+  .vc2-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .vc2-person { font-size: 17px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+  .vc2-cohort { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: var(--color-bright); color: #04140E; border-radius: 99px; padding: 4px 12px; margin-top: 6px; }
+  .vc2-meta { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; font-size: 13.5px; line-height: 1.35; color: rgba(255,255,255,.85); }
+  .vc2-meta svg { flex: 0 0 auto; }
+  .vc2-main { padding: 28px 32px 26px; min-width: 0; }
+  .vc2-kicker { font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 6px; }
+  .vc2-name { font-size: 34px; line-height: 1.1; font-weight: 800; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .vc2-line { font-size: 18px; line-height: 1.45; color: var(--text-primary); margin: 0 0 20px; max-width: 62ch; }
+  .vc2-stage { display: flex; align-items: flex-start; margin: 0 0 20px; max-width: 420px; }
+  .vc2-step { flex: 1; position: relative; text-align: center; font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+  .vc2-step i { display: block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border-subtle); background: var(--bg-card, #fff); margin: 0 auto 6px; position: relative; z-index: 1; }
+  .vc2-step::before { content: ''; position: absolute; top: 7px; left: -50%; width: 100%; height: 2px; background: var(--border-subtle); }
+  .vc2-step:first-child::before { display: none; }
+  .vc2-step.past::before, .vc2-step.now::before { background: var(--color-bright); }
+  .vc2-step.past i { background: var(--color-bright); border-color: var(--color-bright); }
+  .vc2-step.now i { background: var(--color-bright); border-color: var(--color-bright); width: 18px; height: 18px; margin-top: -1px; }
+  .vc2-step.now { color: var(--text-primary); }
+  .vc2-problem { background: var(--bg-page); border-radius: 12px; padding: 14px 16px; margin: 0 0 20px; }
+  .vc2-problem span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 4px; }
+  .vc2-problem p { margin: 0; font-size: 15.5px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .vc2-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .vc2-primary { background: var(--color-bright); color: #04140E; border: 0; border-radius: 12px; padding: 12px 22px; min-height: 46px; font-weight: 700; font-size: 16px; font-family: inherit; cursor: pointer; }
+  .vc2-wa { display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid var(--color-forest); color: var(--color-forest); border-radius: 12px; padding: 11px 18px; min-height: 46px; font-weight: 700; font-size: 15px; text-decoration: none; }
+  [data-theme="dark"] .vc2-wa { border-color: var(--color-bright); color: var(--color-bright-light); }
+  .vc2-text { background: none; border: 0; padding: 8px 4px; font-weight: 600; font-size: 14.5px; font-family: inherit; color: var(--text-secondary); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 760px) {
+    .vc2 { grid-template-columns: 1fr; border-radius: 18px; }
+    .vc2-side { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; text-align: left; align-items: center; gap: 2px 14px; padding: 18px; }
+    .vc2-photo { width: 64px; height: 64px; font-size: 22px; margin: 0; grid-row: span 2; }
+    .vc2-person { font-size: 16px; flex: 1 1 0; min-width: 0; }
+    .vc2-cohort { margin-top: 0; font-size: 11px; padding: 3px 10px; }
+    .vc2-meta { flex-basis: 100%; justify-content: flex-start; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.18); }
+    .vc2-main { padding: 20px 18px 20px; }
+    .vc2-name { font-size: 26px; }
+    .vc2-line { font-size: 16px; margin-bottom: 16px; }
+    .vc2-actions { flex-direction: column; align-items: stretch; }
+    .vc2-primary, .vc2-wa { justify-content: center; text-align: center; width: 100%; }
+    .vc2-text { align-self: center; }
+  }
   .ck-list { margin: 6px 0 4px; }
   .ck-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border-subtle); font-size: 15.5px; line-height: 1.4; }
   .ck-row small { display: block; font-size: 13.5px; color: var(--text-secondary); margin-top: 2px; }
@@ -6247,25 +6277,38 @@
     if (!d || !d.card) return false;
     const pr = d.product, inits = (d.name.split(' ').map(x => x[0]).join('').slice(0, 2) || '?').toUpperCase();
     const times = (d.times || []).map(t => (({ '3': '3pm', '4': '4pm', '5': '5pm' })[t.split('-')[1]] || '')).filter(Boolean);
-    const photo = d.photo ? `<img class="av-img" src="${safeSrc(d.photo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : escapeHtml(inits);
-    el.innerHTML = d.hasDetails ? `<div class="gs-card vc-card" style="margin-top:16px;">
-        <div class="vc-photo avatar">${photo}</div>
-        <div class="vc-main">
-          <div class="vc-kicker">${escapeHtml(d.cohort)} &middot; Your venture</div>
-          <div class="vc-name">${escapeHtml(pr.name)}</div>
-          ${pr.oneLiner ? `<div class="vc-line">${escapeHtml(pr.oneLiner)}</div>` : ''}
-          <div class="vc-chips">${pr.stage ? `<span class="dir-tag open">${escapeHtml(VC_STAGE[pr.stage] || pr.stage)}</span>` : ''}<span class="dir-tag">${escapeHtml(d.name)}</span>${times.length ? `<span class="dir-tag">Classes: Fridays ${escapeHtml(times.join(', '))}</span>` : ''}</div>
-          ${pr.problem ? `<div class="vc-problem"><b>The problem</b> ${escapeHtml(pr.problem)}</div>` : ''}
-          <div class="vc-actions">
-            <button type="button" class="btn-pill" id="vcEdit">Edit my details</button>
-            ${pr.deckUrl ? `<a class="vc-link" href="${safeHref(pr.deckUrl)}" target="_blank" rel="noopener">View my deck</a>` : ''}
-            <a class="vc-link" href="${COB_WHATSAPP}" target="_blank" rel="noopener noreferrer">Cohort WhatsApp group</a>
-            <button type="button" class="vc-link" id="vcMentors">Be seen by mentors</button>
+    const photo = d.photo ? `<img src="${safeSrc(d.photo)}" alt="">` : `<span>${escapeHtml(inits)}</span>`;
+    const ico = { cal: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+      wa: '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.7-.8-1.9-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-1.7-.9-2.8-1.5-3.9-3.4-.3-.5.3-.5.8-1.5.1-.2 0-.4 0-.5-.1-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5 1.9.8 2.6.9 3.5.7.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.3-.6-.4zM12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2z"/></svg>' };
+    // The stage tracker: Idea, Prototype, Live. Everything up to the current stage is filled.
+    const order = ['idea', 'prototype', 'live'], at = order.indexOf(pr.stage);
+    const stage = at < 0 ? '' : `<div class="vc2-stage" aria-label="Stage: ${escapeHtml(VC_STAGE[pr.stage] || pr.stage)}">${order.map((k, i) => `<div class="vc2-step${i < at ? ' past' : i === at ? ' now' : ''}"><i></i><span>${VC_STAGE[k]}</span></div>`).join('')}</div>`;
+    // Do not repeat the one-liner as "the problem" when they wrote the same thing twice.
+    const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const showProblem = pr.problem && norm(pr.problem) !== norm(pr.oneLiner) && !norm(pr.problem).startsWith(norm(pr.oneLiner)) ;
+    el.innerHTML = d.hasDetails ? `<section class="vc2">
+        <aside class="vc2-side">
+          <div class="vc2-photo">${photo}</div>
+          <div class="vc2-person">${escapeHtml(d.name)}</div>
+          <div class="vc2-cohort">${escapeHtml(d.cohort)}</div>
+          ${times.length ? `<div class="vc2-meta">${ico.cal}<span>Classes: Fridays ${escapeHtml(times.length > 1 ? times.slice(0, -1).join(', ') + ' or ' + times[times.length - 1] : times[0])}</span></div>` : ''}
+        </aside>
+        <div class="vc2-main">
+          <div class="vc2-kicker">Your venture</div>
+          <h2 class="vc2-name">${escapeHtml(pr.name)}</h2>
+          ${pr.oneLiner ? `<p class="vc2-line">${escapeHtml(pr.oneLiner)}</p>` : ''}
+          ${stage}
+          ${showProblem ? `<div class="vc2-problem"><span>The problem</span><p>${escapeHtml(pr.problem)}</p></div>` : ''}
+          <div class="vc2-actions">
+            <button type="button" class="vc2-primary" id="vcEdit">Edit my details</button>
+            <a class="vc2-wa" href="${COB_WHATSAPP}" target="_blank" rel="noopener noreferrer">${ico.wa}<span>Cohort WhatsApp group</span></a>
+            <button type="button" class="vc2-text" id="vcMentors">Be seen by mentors</button>
           </div>
-        </div></div>`
-      : `<div class="gs-card" style="margin-top:16px;"><div class="gs-head"><div class="gs-title">Your venture</div><div class="gs-count">${escapeHtml(d.cohort)}</div></div>
-        <div class="gs-sub">Tell us about your product so it shows here and the team knows what you are building.</div>
-        <div class="gs-foot"><button type="button" class="dir-link" id="vcEdit">Add my details</button></div></div>`;
+        </div></section>`
+      : `<section class="vc2 vc2-empty"><aside class="vc2-side"><div class="vc2-photo">${photo}</div><div class="vc2-person">${escapeHtml(d.name)}</div><div class="vc2-cohort">${escapeHtml(d.cohort)}</div></aside>
+        <div class="vc2-main"><div class="vc2-kicker">Your venture</div><h2 class="vc2-name">Tell us what you are building</h2>
+          <p class="vc2-line">Add your product so it shows here and the team knows what you are working on.</p>
+          <div class="vc2-actions"><button type="button" class="vc2-primary" id="vcEdit">Add my details</button></div></div></section>`;
     document.getElementById('vcEdit').addEventListener('click', openCohortEdit);
     const m = document.getElementById('vcMentors'); if (m) m.addEventListener('click', () => { if (typeof openListing === 'function') openListing(); });
     return true;
