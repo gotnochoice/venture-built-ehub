@@ -803,6 +803,24 @@
   .cob-body .consent-row { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; margin: 0; cursor: pointer; }
   .cob-body .consent-row input[type="checkbox"] { flex: 0 0 22px; width: 22px; height: 22px; margin: 2px 0 0; }
   .cob-body .consent-row > span { flex: 1; min-width: 0; font-size: 16px; line-height: 1.45; display: block; }
+  @media (max-width: 640px) {
+    .cob-wrap { padding: 14px 14px 48px; }
+    .cob-top { font-size: 13.5px; margin-bottom: 10px; }
+    .cob-title { font-size: 21px; line-height: 1.25; margin-bottom: 6px; }
+    .cob-lead { font-size: 14px; line-height: 1.45; margin-bottom: 6px; }
+    .cob-notes { font-size: 13px; line-height: 1.4; padding-left: 16px; margin-bottom: 10px; }
+    .cob-notes li { margin-bottom: 3px; }
+    .cob-status { font-size: 13.5px; }
+    .cob-bar { margin-bottom: 12px; }
+    .cob-part > summary { padding: 13px 14px; font-size: 16px; gap: 10px; }
+    .cob-num { flex-basis: 26px; height: 26px; font-size: 13px; }
+    .cob-badge { font-size: 12px; padding: 3px 10px; }
+    .cob-body { padding: 0 14px 14px; }
+    .cob-body .dir-field > span, .cob-body .dir-field span:first-child { font-size: 14px; }
+    .cob-body textarea, .cob-body input[type="text"] { font-size: 16px; padding: 10px 12px; }
+    .cob-missing, .cob-fixed, .cob-note { font-size: 13px; }
+    .cob-body .consent-row > span { font-size: 14.5px; line-height: 1.4; }
+  }
   .cob-missing { color: #b42318; font-size: 14.5px; margin: 0 0 10px; }
   .cob-fixed, .cob-note { font-size: 14.5px; color: var(--text-secondary); }
   .cob-photo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
