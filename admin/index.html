@@ -512,8 +512,9 @@
             <div class="field"><label>Slug</label><input type="text" id="chapterSlug" placeholder="e.g. oau" required></div>
             <button type="submit" class="btn btn-sm">Create Chapter</button>
           </form>
+          <div id="chapterDeletePanel"></div>
           <table>
-            <thead><tr><th>Chapter</th><th>University</th></tr></thead>
+            <thead><tr><th>Chapter</th><th>University</th><th></th></tr></thead>
             <tbody id="chaptersTableBody"><tr class="empty-row"><td colspan="2"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr></tbody>
           </table>
         </div>
@@ -1474,7 +1475,43 @@
       body.innerHTML = '<tr class="empty-row"><td colspan="2">No chapters yet.</td></tr>';
       return;
     }
-    body.innerHTML = chapters.map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.university_name)}</td></tr>`).join('');
+    const canDelete = currentUser.role === 'super_admin' && chapters.length > 1;
+    body.innerHTML = chapters.map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.university_name)}</td><td>${canDelete ? `<button class="btn btn-outline btn-sm" data-delete-chapter="${c.id}" data-name="${escapeHtml(c.name)}" style="color:#b42318; border-color:#b42318;">Delete</button>` : ''}</td></tr>`).join('');
+    body.querySelectorAll('[data-delete-chapter]').forEach(b => b.addEventListener('click', () => startDeleteChapter(b.dataset.deleteChapter, b.dataset.name)));
+  }
+
+  // Delete a chapter: an empty one goes straight away; otherwise pick where its members and content move to.
+  async function startDeleteChapter(id, name) {
+    const panel = document.getElementById('chapterDeletePanel');
+    panel.innerHTML = '';
+    try {
+      await apiFetch('/v1/chapters', { method: 'POST', body: JSON.stringify({ action: 'delete-chapter', chapterId: id }) });
+      await loadChapters(); return;   // it was empty and is gone
+    } catch (e) {
+      if (!(e.data && e.data.needsTarget)) { alert(e.message); return; }
+      const c = e.data.counts;
+      const bits = [['member', c.members], ['cohort', c.cohorts], ['session', c.sessions], ['announcement', c.announcements], ['resource', c.resources], ['opportunity', c.opportunities, 'opportunities'], ['room', c.rooms], ['pod', c.pods], ['problem', c.problems], ['report', c.reports]]
+        .filter(x => x[1] > 0).map(x => `${x[1]} ${x[1] === 1 ? x[0] : (x[2] || x[0] + 's')}`).join(', ');
+      const others = allChapters.filter(x => x.id !== id);
+      panel.innerHTML = `<div class="card" style="border:1px solid #b42318; margin-top:14px;">
+        <h2>Delete "${escapeHtml(name)}"</h2>
+        <p class="sub">It has ${escapeHtml(bits)}. They will all be moved to the chapter you pick, then "${escapeHtml(name)}" is deleted. The Club track is merged into the other chapter's Club track (its curriculum is not kept). This cannot be undone.</p>
+        <div class="field" style="max-width:320px; margin-bottom:12px;"><label>Move everything to</label><select id="chapterMoveTo">${others.map(o => `<option value="${o.id}">${escapeHtml(o.name)}</option>`).join('')}</select></div>
+        <button type="button" class="btn btn-sm" id="chapterDeleteGo" style="background:#b42318;">Move everything and delete</button>
+        <button type="button" class="btn btn-outline btn-sm" id="chapterDeleteCancel">Cancel</button>
+        <div id="chapterDeleteMsg" style="margin-top:8px;"></div></div>`;
+      document.getElementById('chapterDeleteCancel').addEventListener('click', () => { panel.innerHTML = ''; });
+      document.getElementById('chapterDeleteGo').addEventListener('click', async () => {
+        const moveTo = document.getElementById('chapterMoveTo').value, msg = document.getElementById('chapterDeleteMsg');
+        const targetName = (allChapters.find(x => x.id === moveTo) || {}).name || 'that chapter';
+        if (!confirm(`Move everything from "${name}" to "${targetName}" and delete "${name}"? This cannot be undone.`)) return;
+        const go = document.getElementById('chapterDeleteGo'); go.disabled = true;
+        try {
+          await apiFetch('/v1/chapters', { method: 'POST', body: JSON.stringify({ action: 'delete-chapter', chapterId: id, moveTo, force: true }) });
+          panel.innerHTML = ''; await loadChapters();
+        } catch (err) { msg.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(err.message)}</p>`; go.disabled = false; }
+      });
+    }
   }
 
   function renderChapterSelects(chapters) {
