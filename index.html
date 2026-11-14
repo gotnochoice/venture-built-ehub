@@ -799,6 +799,10 @@
   .cob-badge.ok { background: var(--color-bright); border-color: var(--color-bright); color: #04140E; }
   .cob-body { padding: 0 18px 18px; }
   .cob-body textarea, .cob-body input[type="text"] { width: 100%; padding: 12px 14px; border: 1.5px solid var(--border-subtle); border-radius: 10px; background: var(--bg-page); color: var(--text-primary); font-family: inherit; font-size: 16px; }
+  .cob-followbox { margin: 14px 0 4px; }
+  .cob-body .consent-row { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; margin: 0; cursor: pointer; }
+  .cob-body .consent-row input[type="checkbox"] { flex: 0 0 22px; width: 22px; height: 22px; margin: 2px 0 0; }
+  .cob-body .consent-row > span { flex: 1; min-width: 0; font-size: 16px; line-height: 1.45; display: block; }
   .cob-missing { color: #b42318; font-size: 14.5px; margin: 0 0 10px; }
   .cob-fixed, .cob-note { font-size: 14.5px; color: var(--text-secondary); }
   .cob-photo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -5986,6 +5990,7 @@
     'Are you aiming for one of the 10 places to exhibit at next year\'s summit? Why should you get one?',
     'Is there anything else you want us to know?',
   ];
+  const COB_SOCIALS = [['f_linkedin', 'LinkedIn', 'https://www.linkedin.com/company/venturebuiltclub'], ['f_instagram', 'Instagram', 'https://www.instagram.com/venturebuiltclub/'], ['f_x', 'X', 'https://x.com/thevbclub']];
   let cobState = null, cobTimer = null;
   async function checkCohortGate() {
     try {
@@ -6034,6 +6039,8 @@
               <label class="btn-pill cob-file">Choose photo<input type="file" id="cobPhotoIn" accept="image/*" hidden></label><span id="cobPhotoNote" class="cob-note"></span></div></div>
           ${inp('cobLinkedin', 'LinkedIn link', pr.linkedin, 'inputmode="url" autocapitalize="none" maxlength="300" placeholder="linkedin.com/in/your-name"')}
           ${inp('cobOther', 'Any other social or website link (optional)', pr.other, 'inputmode="url" autocapitalize="none" maxlength="300"')}
+          <div class="cob-followbox"><b>Follow Venture Built</b><p class="cob-note" style="margin:2px 0 8px;">Follow us on all three, then tick each box. Opportunities and news go out there first.</p>
+            ${COB_SOCIALS.map(([k, name, url]) => `<label class="consent-row cob-follow"><input type="checkbox" class="cob-follow-box" data-k="${k}" ${cm[k] === true ? 'checked' : ''}><span>I follow Venture Built on ${name} &nbsp;<a href="${url}" target="_blank" rel="noopener noreferrer">Open ${name} &#8599;</a></span></label>`).join('')}</div>
           <div id="cobErr-profile" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="profile">Save part 1</button></div></details>
 
       <details class="cob-part" data-part="product" ${firstOpen === 'product' ? 'open' : ''}><summary><span class="cob-num">2</span> Your product ${partBadge('product')}</summary>
@@ -6084,7 +6091,10 @@
     try {
       if (part === 'profile') {
         await apiFetch('/v1/profile', { method: 'PATCH', body: JSON.stringify({ phone: cobVal('cobPhone').trim(), school: cobVal('cobSchool').trim(), department: cobVal('cobDept').trim(),
-          yearLevel: cobVal('cobLevel').trim(), linkedinUrl: cobVal('cobLinkedin').trim() || null, websiteUrl: cobVal('cobOther').trim() || null }) });
+          yearLevel: cobVal('cobLevel').trim(), linkedinUrl: cobVal('cobLinkedin').trim() || null, websiteUrl: cobVal('cobOther').trim() || null,
+          followsLinkedin: document.querySelector('.cob-follow-box[data-k="f_linkedin"]').checked, followsInstagram: document.querySelector('.cob-follow-box[data-k="f_instagram"]').checked }) });
+        const follow = {}; document.querySelectorAll('.cob-follow-box').forEach(c => { follow[c.dataset.k] = c.checked; });
+        await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'save', part: 'follow', data: follow }) });
       } else if (part === 'product') {
         await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'save', part, data: {
           product_name: cobVal('cobProdName'), one_liner: cobVal('cobOneLiner'), problem: cobVal('cobProblem'), solution: cobVal('cobSolution'), target_market: cobVal('cobMarket'),

@@ -1310,7 +1310,7 @@
     const p = obData.people.find(x => x.id === id), pr = p.profile, pd = p.product;
     const kv = (k, v) => `<div style="margin-bottom:6px;"><span class="sub">${escapeHtml(k)}</span><br>${v ? escapeHtml(v) : '<span class="sub">(blank)</span>'}</div>`;
     cell.innerHTML = `<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; padding:8px 0;">
-      <div><b>Profile</b>${kv('Phone', pr.phone)}${kv('School', pr.school)}${kv('Department and level', [pr.department, pr.level].filter(Boolean).join(', '))}${kv('LinkedIn', pr.linkedin)}${kv('Other link', pr.other)}${pr.photo ? `<img src="${escapeHtml(pr.photo)}" alt="" width="64" height="64" style="border-radius:50%; object-fit:cover;">` : kv('Photo', '')}</div>
+      <div><b>Profile</b>${kv('Phone', pr.phone)}${kv('School', pr.school)}${kv('Department and level', [pr.department, pr.level].filter(Boolean).join(', '))}${kv('LinkedIn', pr.linkedin)}${kv('Other link', pr.other)}${kv('Says they follow us on', [p.commitments.f_linkedin && 'LinkedIn', p.commitments.f_instagram && 'Instagram', p.commitments.f_x && 'X'].filter(Boolean).join(', '))}${pr.photo ? `<img src="${escapeHtml(pr.photo)}" alt="" width="64" height="64" style="border-radius:50%; object-fit:cover;">` : kv('Photo', '')}</div>
       <div><b>Product</b>${kv('Name', pd.product_name)}${kv('One line', pd.one_liner)}${kv('Problem', pd.problem)}${kv('Solution', pd.solution)}${kv('Target market', pd.target_market)}${kv('Competitors', pd.competitors)}${kv('Stage', pd.stage)}${kv('Revenue', pd.revenue_model)}${kv('Traction', pd.traction)}${kv('Team', pd.team)}${pd.deck_url ? `<a href="${escapeHtml(pd.deck_url)}" target="_blank" rel="noopener">Open deck (PDF)</a>` : kv('Deck', '')}</div>
       <div><b>Commitments</b>${OB_COMMIT.map((t, i) => `<div>${p.commitments['c' + (i + 1)] ? '&#10003;' : '&#9744;'} ${escapeHtml(t)}</div>`).join('')}</div>
       <div><b>Expectation sheet</b>${OB_Q.map((t, i) => kv((i + 1) + '. ' + t, p.expectations['q' + (i + 1)])).join('')}</div></div>`;
@@ -1321,9 +1321,9 @@
   document.getElementById('obCsv').addEventListener('click', () => {
     if (!obData) return;
     const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const head = ['Name', 'Email', 'Status', 'Phone', 'School', 'Department', 'Level', 'LinkedIn', 'Product', 'One line', 'Problem', 'Solution', 'Target market', 'Competitors', 'Stage', 'Revenue', 'Traction', 'Team', 'Deck', ...OB_Q];
+    const head = ['Name', 'Email', 'Status', 'Phone', 'School', 'Department', 'Level', 'LinkedIn', 'Product', 'One line', 'Problem', 'Solution', 'Target market', 'Competitors', 'Stage', 'Revenue', 'Traction', 'Team', 'Deck', 'Follows LinkedIn', 'Follows Instagram', 'Follows X', ...OB_Q];
     const rows = obData.people.map(p => [p.name, p.email, p.completed ? 'Done' : p.waived ? 'Let in' : 'Not finished', p.profile.phone, p.profile.school, p.profile.department, p.profile.level, p.profile.linkedin,
-      p.product.product_name, p.product.one_liner, p.product.problem, p.product.solution, p.product.target_market, p.product.competitors, p.product.stage, p.product.revenue_model, p.product.traction, p.product.team, p.product.deck_url,
+      p.product.product_name, p.product.one_liner, p.product.problem, p.product.solution, p.product.target_market, p.product.competitors, p.product.stage, p.product.revenue_model, p.product.traction, p.product.team, p.product.deck_url, p.commitments.f_linkedin ? 'yes' : 'no', p.commitments.f_instagram ? 'yes' : 'no', p.commitments.f_x ? 'yes' : 'no',
       ...OB_Q.map((t, i) => p.expectations['q' + (i + 1)])]);
     const csv = [head, ...rows].map(r => r.map(q).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `cohort-checklist-${(obData.cohort || 'cohort').replace(/\W+/g, '-')}.csv`; a.click();
