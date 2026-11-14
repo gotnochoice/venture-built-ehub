@@ -833,6 +833,20 @@
   .cob-file { width: auto !important; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 20px; }
   .cob-save { margin-top: 12px; width: auto !important; }
   .cob-submit { margin-top: 18px; }
+  .vc-card { display: flex; gap: 20px; align-items: flex-start; }
+  .vc-photo { flex: 0 0 96px; width: 96px; height: 96px; font-size: 30px; }
+  .vc-main { min-width: 0; flex: 1; }
+  .vc-kicker { font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 4px; }
+  .vc-name { font-size: 26px; font-weight: 800; line-height: 1.15; margin-bottom: 4px; overflow-wrap: anywhere; }
+  .vc-line { font-size: 17px; line-height: 1.4; color: var(--text-primary); margin-bottom: 10px; }
+  .vc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .vc-problem { font-size: 15px; line-height: 1.5; color: var(--text-secondary); margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .vc-problem b { color: var(--text-primary); }
+  .vc-actions { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .vc-actions .btn-pill { width: auto !important; min-height: 44px; padding: 10px 22px; }
+  .vc-link { background: none; border: 0; padding: 6px 0; font: 700 15px inherit; font-family: inherit; color: var(--color-forest); cursor: pointer; text-decoration: underline; }
+  [data-theme="dark"] .vc-link { color: var(--color-bright-light); }
+  @media (max-width: 640px) { .vc-card { flex-direction: column; gap: 12px; } .vc-photo { flex-basis: 72px; width: 72px; height: 72px; font-size: 24px; } .vc-name { font-size: 22px; } .vc-line { font-size: 15.5px; } .vc-problem { font-size: 14px; } }
   .ck-list { margin: 6px 0 4px; }
   .ck-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border-subtle); font-size: 15.5px; line-height: 1.4; }
   .ck-row small { display: block; font-size: 13.5px; color: var(--text-secondary); margin-top: 2px; }
@@ -2268,6 +2282,7 @@
             </div>
           </div>
           <div id="verifyBanner"></div>
+          <div id="ventureCard"></div>
           <div id="dashNotice"></div>
           <div id="weeklyCard"></div>
           <div id="joinCard"></div>
@@ -3829,8 +3844,8 @@
   // Attendance isn't factored in yet because there's no check-in
   // mechanism to source it from.
   async function loadDashboard() {
-    loadGetStarted();
-    loadInvestorCard();
+    // Cohort members get their venture card instead of the Get started and mentors cards.
+    loadVentureCard().then(has => { if (!has) { loadGetStarted(); loadInvestorCard(); } });
     loadCobuildCard();
     loadWeeklyCard();
     loadJoinCard();
@@ -6023,7 +6038,7 @@
   const COB_DAYS = [['fri', 'Friday']];
   const COB_PERIODS = [['3', '3pm'], ['4', '4pm'], ['5', '5pm']];
   const COB_WHATSAPP = 'https://chat.whatsapp.com/GZBrJ0ER6kQ2WTbHUSkuni?s=cl&p=i&mlu=4&ilr=4&iam=2';
-  let cobState = null, cobTimer = null, cobChain = Promise.resolve(), cobSaveTimer = null;
+  let cobEditMode = false, cobState = null, cobTimer = null, cobChain = Promise.resolve(), cobSaveTimer = null;
   async function checkCohortGate() {
     try {
       const { data } = await apiFetch('/v1/cohortob?status=1');
@@ -6053,10 +6068,10 @@
     scr.innerHTML = `<div class="cob-wrap">
       <div class="cob-top"><div class="cover-brand" style="color:var(--text-primary);">Venture Built <span>Club</span></div>
         <div><a href="#" id="cobFeedback">Need help?</a> &nbsp;&middot;&nbsp; <a href="#" id="cobLogout">Sign out</a></div></div>
-      <h1 class="cob-title">${cobEsc(d.cohort.name)}: onboarding checklist</h1>
-      <p class="cob-lead">Every cohort member must complete all four parts below within 24 hours of receiving the onboarding mail. The rest of the hub opens as soon as you finish.</p>
-      <ul class="cob-notes"><li>Sign up with the same email you used to apply, so we can match your account to your application.</li><li>Fill in each part. Your answers save by themselves as you go, so you can leave and come back to finish the rest. Nothing you saved is lost.</li><li>Questions about any item go to the Venture Built Club team before the 24 hours run out.</li></ul>
-      <div class="cob-status"><span id="cobDue" class="cob-due"></span><span id="cobCount"><b>${done} of 4</b> parts done</span></div>
+      <h1 class="cob-title">${cobEditMode ? 'Your venture details' : cobEsc(d.cohort.name) + ': onboarding checklist'}</h1>
+      ${cobEditMode ? '<p class="cob-lead">Update anything, any time: your product, traction, deck or class times. It saves as you go, and your dashboard card updates.</p><div style="margin:0 0 12px;"><button type="button" class="btn-pill" id="cobBack" style="width:auto;">Back to my dashboard</button></div>' : '<p class="cob-lead">Every cohort member must complete all four parts below within 24 hours of receiving the onboarding mail. The rest of the hub opens as soon as you finish.</p>'}
+      ${cobEditMode ? '<ul class="cob-notes" hidden>' : '<ul class="cob-notes">'}<li>Sign up with the same email you used to apply, so we can match your account to your application.</li><li>Fill in each part. Your answers save by themselves as you go, so you can leave and come back to finish the rest. Nothing you saved is lost.</li><li>Questions about any item go to the Venture Built Club team before the 24 hours run out.</li></ul>
+      <div class="cob-status"${cobEditMode ? ' hidden' : ''}><span id="cobDue" class="cob-due"></span><span id="cobCount"><b>${done} of 4</b> parts done</span></div>
       <div class="cob-bar"><i id="cobBar" style="width:${done * 25}%"></i></div>
       <p class="cob-saved" id="cobSaved" aria-live="polite">Your answers save automatically.</p>
 
@@ -6106,11 +6121,12 @@
           <div id="cobErr-expectations" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="expectations">Save part 4</button></div></details>
 
       <div class="cob-submit"><div id="cobErr-submit" class="auth-error hidden"></div>
-        <button type="button" class="btn-pill" id="cobSubmit" ${done === 4 ? '' : 'disabled'}>Finish and open the hub</button>
-        ${done === 4 ? '' : '<p class="cob-note">This unlocks when all four parts are done.</p>'}</div></div>`;
+        ${cobEditMode ? '<button type="button" class="btn-pill" id="cobBack2" style="width:auto;">Done, back to my dashboard</button>'
+          : `<button type="button" class="btn-pill" id="cobSubmit" ${done === 4 ? '' : 'disabled'}>Finish and open the hub</button>${done === 4 ? '' : '<p class="cob-note">This unlocks when all four parts are done.</p>'}`}</div></div>`;
     cobCountdown(); clearInterval(cobTimer); cobTimer = setInterval(cobCountdown, 30000);
     scr.querySelectorAll('.cob-save').forEach(b => b.addEventListener('click', () => cobSave(b.dataset.save, b)));
-    document.getElementById('cobSubmit').addEventListener('click', cobSubmit);
+    const sb = document.getElementById('cobSubmit'); if (sb) sb.addEventListener('click', cobSubmit);
+    ['cobBack', 'cobBack2'].forEach(id => { const b = document.getElementById(id); if (b) b.addEventListener('click', () => { location.href = '/'; }); });
     document.getElementById('cobLogout').addEventListener('click', (e) => { e.preventDefault(); localStorage.removeItem('token'); localStorage.removeItem('user'); location.href = '/'; });
     document.getElementById('cobFeedback').addEventListener('click', (e) => { e.preventDefault(); if (typeof openFeedback === 'function') openFeedback(); });
     scr.addEventListener('input', (e) => { if (e.target.matches('input[type="text"], textarea')) cobQueueSave(); });
@@ -6121,8 +6137,8 @@
   }
   const cobVal = (id) => (document.getElementById(id) || {}).value || '';
   async function cobRefresh(openKey) {
-    const { data } = await apiFetch('/v1/cohortob?status=1');
-    if (!data.required) { location.href = '/'; return; }   // an admin let them in
+    const { data } = await apiFetch('/v1/cohortob?status=1' + (cobEditMode ? '&edit=1' : ''));
+    if (!data.required && !cobEditMode) { location.href = '/'; return; }   // an admin let them in
     cobState = data; renderCohortOb(openKey);
   }
   // Everything on the page, read from the fields. Saving all of it at once means saving one part never wipes what is
@@ -6165,15 +6181,15 @@
     });
     document.getElementById('cobCount').innerHTML = `<b>${done} of 4</b> parts done`;
     document.getElementById('cobBar').style.width = (done * 25) + '%';
-    const sub = document.getElementById('cobSubmit'); if (sub) sub.disabled = done !== 4;
+    const sub = document.getElementById('cobSubmit'); if (sub) sub.disabled = done !== 4;   // (not shown when editing)
   }
   async function cobAutosave() {
     const note = document.getElementById('cobSaved'); if (!note) return;
     note.textContent = 'Saving...';
     try {
       await cobPersist();
-      const { data } = await apiFetch('/v1/cohortob?status=1');
-      if (!data.required) { location.href = '/'; return; }
+      const { data } = await apiFetch('/v1/cohortob?status=1' + (cobEditMode ? '&edit=1' : ''));
+      if (!data.required && !cobEditMode) { location.href = '/'; return; }
       cobUpdateChrome(data);
       const n = document.getElementById('cobSaved'); if (n) n.textContent = 'All changes saved. You can leave and come back any time.';
     } catch (e) { const n = document.getElementById('cobSaved'); if (n) n.textContent = 'Could not save just now. Check your connection; we will try again as you type.'; }
@@ -6184,7 +6200,7 @@
     try {
       await cobPersist();
       const order = ['profile', 'product', 'commitments', 'expectations'];
-      await cobRefresh(order[Math.min(order.indexOf(part) + 1, 3)]);
+      await cobRefresh(cobEditMode ? part : order[Math.min(order.indexOf(part) + 1, 3)]);
       const done = cobState.parts.find(x => x.key === part).done;
       showToast('Saved', done ? 'Part done' : 'Saved, with a little still to add', 'Everything is kept. You can come back any time to finish the rest.', () => {});
     } catch (e) { err.textContent = e.message || 'Could not save that.'; err.classList.remove('hidden'); btn.disabled = false; }
@@ -6219,6 +6235,48 @@
       await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'submit' }) });
       location.href = '/';
     } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); btn.disabled = false; }
+  }
+
+  // YOUR VENTURE: the cohort member's own card on the dashboard (photo, product, stage, classes), with Edit.
+  const VC_STAGE = { idea: 'Idea', prototype: 'Prototype', live: 'Live' };
+  async function loadVentureCard() {
+    const el = document.getElementById('ventureCard'); if (!el) return false;
+    el.innerHTML = '';
+    let d;
+    try { ({ data: d } = await apiFetch('/v1/cohortob?card=1')); } catch (e) { return false; }
+    if (!d || !d.card) return false;
+    const pr = d.product, inits = (d.name.split(' ').map(x => x[0]).join('').slice(0, 2) || '?').toUpperCase();
+    const times = (d.times || []).map(t => (({ '3': '3pm', '4': '4pm', '5': '5pm' })[t.split('-')[1]] || '')).filter(Boolean);
+    const photo = d.photo ? `<img class="av-img" src="${safeSrc(d.photo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : escapeHtml(inits);
+    el.innerHTML = d.hasDetails ? `<div class="gs-card vc-card" style="margin-top:16px;">
+        <div class="vc-photo avatar">${photo}</div>
+        <div class="vc-main">
+          <div class="vc-kicker">${escapeHtml(d.cohort)} &middot; Your venture</div>
+          <div class="vc-name">${escapeHtml(pr.name)}</div>
+          ${pr.oneLiner ? `<div class="vc-line">${escapeHtml(pr.oneLiner)}</div>` : ''}
+          <div class="vc-chips">${pr.stage ? `<span class="dir-tag open">${escapeHtml(VC_STAGE[pr.stage] || pr.stage)}</span>` : ''}<span class="dir-tag">${escapeHtml(d.name)}</span>${times.length ? `<span class="dir-tag">Classes: Fridays ${escapeHtml(times.join(', '))}</span>` : ''}</div>
+          ${pr.problem ? `<div class="vc-problem"><b>The problem</b> ${escapeHtml(pr.problem)}</div>` : ''}
+          <div class="vc-actions">
+            <button type="button" class="btn-pill" id="vcEdit">Edit my details</button>
+            ${pr.deckUrl ? `<a class="vc-link" href="${safeHref(pr.deckUrl)}" target="_blank" rel="noopener">View my deck</a>` : ''}
+            <a class="vc-link" href="${COB_WHATSAPP}" target="_blank" rel="noopener noreferrer">Cohort WhatsApp group</a>
+            <button type="button" class="vc-link" id="vcMentors">Be seen by mentors</button>
+          </div>
+        </div></div>`
+      : `<div class="gs-card" style="margin-top:16px;"><div class="gs-head"><div class="gs-title">Your venture</div><div class="gs-count">${escapeHtml(d.cohort)}</div></div>
+        <div class="gs-sub">Tell us about your product so it shows here and the team knows what you are building.</div>
+        <div class="gs-foot"><button type="button" class="dir-link" id="vcEdit">Add my details</button></div></div>`;
+    document.getElementById('vcEdit').addEventListener('click', openCohortEdit);
+    const m = document.getElementById('vcMentors'); if (m) m.addEventListener('click', () => { if (typeof openListing === 'function') openListing(); });
+    return true;
+  }
+  // Open the checklist answers for editing (no countdown, no lock): for someone who already finished.
+  async function openCohortEdit() {
+    try {
+      const { data } = await apiFetch('/v1/cohortob?status=1&edit=1');
+      if (!data || !data.cohort) return;
+      cobEditMode = true; cobState = data; renderCohortOb();
+    } catch (e) { showToast('Venture', 'Could not open that', e.message || 'Please try again.', () => {}); }
   }
 
   // INVESTORS AND MENTORS --------------------------------------------------------------------
@@ -6544,13 +6602,13 @@
     const items = [
       { done: d.about, t: 'Add a line about you', s: 'A sentence is enough', go: openProfileEditorSoon },
       { done: d.interests, t: 'Pick your interests', s: 'So people with the same interests find you', go: openProfileEditorSoon },
-      { done: d.photo, t: 'Add a photo', s: 'Optional', go: openProfileEditorSoon },
+      { done: d.photo, t: 'Add a photo', s: 'Optional', optional: true, go: openProfileEditorSoon },
       { done: d.connections > 0, t: 'Connect with someone', s: 'Say hi in the Member Directory', go: () => goSection('directory') },
       pw === 'community'
         ? { done: d.modulesDone > 0, t: 'Submit Week 4 assignment', s: 'Start with Finding a Real Problem', go: () => goSection('learn') }
         : { done: d.submissions > 0 || sawCurriculum, t: 'Open your curriculum', s: 'See this week\'s work', go: () => goSection('curriculum') },
       { done: d.journey > 0, t: 'Log something in My Journey', s: 'Anything you learned or did', go: () => goSection('journey') },
-      { done: d.projects > 0, t: 'Add a project', s: 'Optional. Ideas count too', go: () => goSection('directory', () => openProjectEditor(null)) },
+      { done: d.projects > 0, t: 'Add a project', s: 'Optional. Ideas count too', optional: true, go: () => goSection('directory', () => openProjectEditor(null)) },
     ];
     // Follow our pages (only when the links are set). Server tick or the browser copy counts.
     loadFollowLocal();
@@ -6558,15 +6616,17 @@
     if (fwKinds.length) {
       const serverFollows = { linkedin: !!d.followsLinkedin, instagram: !!d.followsInstagram };
       fwKinds.forEach(k => { if (serverFollows[k]) followState[k] = true; });
-      items.push({ done: fwKinds.every(k => followState[k]), t: `Follow us on ${fwKinds.map(k => SOCIAL_META[k].name).join(' and ')}`, s: 'Optional. Opportunities and news', go: openFollowOverlay });
+      items.push({ optional: true, done: fwKinds.every(k => followState[k]), t: `Follow us on ${fwKinds.map(k => SOCIAL_META[k].name).join(' and ')}`, s: 'Optional. Opportunities and news', go: openFollowOverlay });
     }
-    const doneCount = items.filter(i => i.done).length;
-    if (doneCount === items.length) { el.innerHTML = ''; return; }
+    // The card is about the steps that matter; the optional ones are listed but never keep it on screen.
+    const core = items.filter(i => !i.optional);
+    const doneCount = core.filter(i => i.done).length;
+    if (doneCount === core.length) { el.innerHTML = ''; return; }
     el.innerHTML = `
       <div class="gs-card">
-        <div class="gs-head"><div class="gs-title">Get started</div><div class="gs-count">${doneCount} of ${items.length} done</div></div>
+        <div class="gs-head"><div class="gs-title">Get started</div><div class="gs-count">${doneCount} of ${core.length} done</div></div>
         <div class="gs-sub">A few small steps to get the most out of Venture Built. Do them in any order.</div>
-        <div class="progress-bar-bg gs-bar"><div class="progress-bar-fill" style="width:${Math.round(doneCount / items.length * 100)}%"></div></div>
+        <div class="progress-bar-bg gs-bar"><div class="progress-bar-fill" style="width:${Math.round(doneCount / core.length * 100)}%"></div></div>
         <div class="gs-list">${items.map((it, i) => `
           <button type="button" class="gs-item${it.done ? ' done' : ''}" data-gs="${i}"><span class="tick">${it.done ? '&#10003;' : ''}</span><span class="t">${escapeHtml(it.t)}<small>${escapeHtml(it.s)}</small></span></button>`).join('')}</div>
         <div class="gs-foot">
