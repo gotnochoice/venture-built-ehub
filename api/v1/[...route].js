@@ -54,6 +54,8 @@ const weekly = require('../../lib/ehub/weekly');
 const engagement = require('../../lib/ehub/engagement');
 const roster = require('../../lib/ehub/roster');
 const feedback = require('../../lib/ehub/feedback');
+const cohortob = require('../../lib/ehub/cohortob');
+const { ALLOWED_WHILE_GATED, isGated } = require('../../lib/ehub/onboardingGate');
 const { PARTNER_ROLES, ALLOWED_FOR_PARTNERS, READ_ONLY_FOR_PARTNERS, OPEN_BEFORE_APPROVAL, currentRole, isApproved } = require('../../lib/ehub/partnerGuard');
 const { verifyToken } = require('../../lib/auth');
 const { getPool } = require('../../lib/db');
@@ -77,7 +79,7 @@ const resourceHandlers = {
   assignments, submissions, profile, directory, connections, reviews,
   ventures, attendance, resources: resourceLibrary,
   'builder-log': builderLog, leaderboard, spotlights, pods,
-  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, forum, notifications, analytics, search, badges, privacy: privacyApi, activity, partners, weekly, engagement, roster, feedback,
+  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, forum, notifications, analytics, search, badges, privacy: privacyApi, activity, partners, weekly, engagement, roster, feedback, cohortob,
 };
 
 module.exports = async (req, res) => {
@@ -121,6 +123,12 @@ module.exports = async (req, res) => {
         return respondError(res, 403, 'Mentors can look at the student hub but not post or change anything there.');
       }
     }
+  }
+
+  // Cohort members whose cohort requires the onboarding checklist can only reach the checklist (and a few
+  // basics) until they finish it. Checked against the database, so an old saved login cannot get around it.
+  if (tokenUser && !ALLOWED_WHILE_GATED.includes(resource) && await isGated(getPool(), tokenUser.id)) {
+    return res.status(403).json({ error: 'Please finish your cohort onboarding checklist first.', onboardingRequired: true });
   }
 
   const handler = resourceHandlers[resource];

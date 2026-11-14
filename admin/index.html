@@ -406,6 +406,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         Weeks &amp; Sessions
       </button>
+      <button type="button" class="nav-item" data-view="onboarding">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M3 12l5 5"/></svg>
+        Cohort checklist
+      </button>
       <button type="button" class="nav-item" data-view="attendance">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
         Attendance
@@ -891,6 +895,23 @@
       </div>
 
       <!-- OPPORTUNITIES -->
+      <div id="view-onboarding" class="view hidden">
+        <div class="view-head">
+          <h1>Cohort checklist</h1>
+          <p class="view-sub">The four-part onboarding checklist for cohort members: profile, product, commitments and the expectation sheet. When it is switched on for a cohort, members can use nothing else on the hub until they finish it.</p>
+        </div>
+        <div class="card">
+          <div class="inline-form" style="margin-bottom:12px;">
+            <div class="field" style="max-width:260px;"><label>Chapter</label><select id="obChapterSelect"></select></div>
+            <div class="field" style="max-width:260px;"><label>Cohort</label><select id="obCohortSelect"></select></div>
+          </div>
+          <div id="obSwitch" style="margin-bottom:12px;"></div>
+          <div id="obSummary" class="sub" style="margin-bottom:10px;"></div>
+          <button type="button" class="btn btn-outline btn-sm" id="obCsv" style="margin-bottom:12px;">Download answers (CSV)</button>
+          <div id="obBody"><p class="sub">Pick a cohort.</p></div>
+        </div>
+      </div>
+
       <div id="view-attendance" class="view hidden">
         <div class="view-head">
           <h1>Attendance</h1>
@@ -1234,6 +1255,80 @@
     loadRankingSwitch();
   });
 
+  // COHORT CHECKLIST (admin)
+  let obData = null;
+  const OB_COMMIT = ['Attend every session at Opolo Hub', 'Pitch for 3 minutes at every session', 'Join all 12 classes', 'Booked weekly 20-minute strategy session', 'Understands week-4 cut-off and leaderboard', 'Understands assignments are practical', 'Will volunteer for the club', 'Joined the cohort WhatsApp group', 'Agrees photo and product may be shown'];
+  const OB_Q = ['Expects from the 12 weeks', 'Achieved by week 4 and week 12', 'Will give back as a volunteer', 'Biggest challenge now', 'Free times and clashes', 'Can commit to all 12 sessions?', 'Aiming for a summit exhibit place, and why', 'Anything else'];
+  async function loadObCohorts() {
+    const chapterId = document.getElementById('obChapterSelect').value, sel = document.getElementById('obCohortSelect');
+    if (!chapterId) { sel.innerHTML = ''; return; }
+    try {
+      const { data } = await apiFetch(`/v1/cohorts?chapterId=${encodeURIComponent(chapterId)}`);
+      sel.innerHTML = data.filter(c => c.kind !== 'club_track').map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('') || '<option value="">No cohorts yet</option>';
+      if (!document.getElementById('view-onboarding').classList.contains('hidden')) loadObView();
+    } catch (e) { sel.innerHTML = ''; }
+  }
+  async function loadObView() {
+    const cohortId = document.getElementById('obCohortSelect').value, body = document.getElementById('obBody');
+    if (!cohortId) { body.innerHTML = '<p class="sub">Create a cohort first.</p>'; document.getElementById('obSwitch').innerHTML = ''; return; }
+    body.innerHTML = '<p class="sub">Loading...</p>';
+    try {
+      const { data } = await apiFetch(`/v1/cohortob?admin=1&cohortId=${encodeURIComponent(cohortId)}`);
+      obData = data; renderOb(cohortId);
+    } catch (e) { body.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}${/not switched on/i.test(e.message) ? '' : ''}</p>`; document.getElementById('obSwitch').innerHTML = ''; }
+  }
+  function renderOb(cohortId) {
+    const d = obData, body = document.getElementById('obBody');
+    const finished = d.people.filter(p => p.completed || p.waived).length, now = Date.now();
+    document.getElementById('obSwitch').innerHTML = `<div style="border:1px solid var(--border-subtle,#e6eae4); border-radius:12px; padding:12px 14px; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+      <div><b>Checklist is ${d.required ? 'ON' : 'OFF'} for ${escapeHtml(d.cohort)}</b><div class="sub" style="margin:2px 0 0;">${d.required ? 'Members of this cohort who have not finished it can only see the checklist.' : 'Nobody is locked. Turn it on when you are ready for members to start.'}</div></div>
+      <button type="button" class="btn ${d.required ? 'btn-outline ' : ''}btn-sm" id="obToggle">${d.required ? 'Turn off' : 'Turn on'}</button></div>`;
+    document.getElementById('obToggle').addEventListener('click', async () => {
+      if (!d.required && !confirm(`Turn the checklist on for ${d.cohort}? Members who have not finished it will only see the checklist until they do.`)) return;
+      try { await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'set-required', cohortId, on: !d.required }) }); loadObView(); } catch (e) { alert(e.message); }
+    });
+    document.getElementById('obSummary').textContent = `${d.people.length} member${d.people.length === 1 ? '' : 's'}, ${finished} finished or let in.`;
+    const tick = (ok) => `<span style="display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; margin-right:4px; font-size:12px; font-weight:800; ${ok ? 'background:#3ebd79; color:#04140E;' : 'border:1.5px solid #c9d1c7; color:#8a948a;'}">${ok ? '&#10003;' : ''}</span>`;
+    body.innerHTML = d.people.length ? `<div style="overflow-x:auto;"><table><thead><tr><th>Member</th><th>Parts 1 to 4</th><th>Status</th><th></th></tr></thead><tbody>${d.people.map(p => {
+      const late = now > new Date(p.dueAt).getTime();
+      const status = p.completed ? '<b style="color:#1f8a52;">Done</b>' : p.waived ? '<b style="color:#1f8a52;">Let in by an admin</b>' : (late ? '<b style="color:#b42318;">Overdue</b>' : '<b>In progress</b>') + `<br><span class="sub">due ${new Date(p.dueAt).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>`;
+      return `<tr><td><b>${escapeHtml(p.name)}</b><br><span class="sub">${escapeHtml(p.email)}</span></td><td>${p.parts.map(x => tick(x.done)).join('')}</td><td>${status}</td>
+        <td><button class="btn btn-outline btn-sm ob-view" data-id="${escapeHtml(p.id)}">View</button> ${p.completed ? '' : `<button class="btn btn-outline btn-sm ob-waive" data-id="${escapeHtml(p.id)}" data-on="${p.waived ? 'false' : 'true'}">${p.waived ? 'Re-lock' : 'Let in'}</button>`}</td></tr>
+        <tr class="hidden" id="obd-${escapeHtml(p.id)}"><td colspan="4" id="obdc-${escapeHtml(p.id)}"></td></tr>`;
+    }).join('')}</tbody></table></div>` : '<p class="sub">No members in this cohort yet.</p>';
+    body.querySelectorAll('.ob-view').forEach(b => b.addEventListener('click', () => toggleObDetail(b.dataset.id)));
+    body.querySelectorAll('.ob-waive').forEach(b => b.addEventListener('click', async () => {
+      const on = b.dataset.on === 'true';
+      if (on && !confirm('Let this person into the hub without finishing the checklist?')) return;
+      b.disabled = true;
+      try { await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'waive', cohortId, userId: b.dataset.id, on }) }); loadObView(); } catch (e) { alert(e.message); b.disabled = false; }
+    }));
+  }
+  function toggleObDetail(id) {
+    const row = document.getElementById('obd-' + id), cell = document.getElementById('obdc-' + id); if (!row) return;
+    if (!row.classList.contains('hidden')) { row.classList.add('hidden'); return; }
+    const p = obData.people.find(x => x.id === id), pr = p.profile, pd = p.product;
+    const kv = (k, v) => `<div style="margin-bottom:6px;"><span class="sub">${escapeHtml(k)}</span><br>${v ? escapeHtml(v) : '<span class="sub">(blank)</span>'}</div>`;
+    cell.innerHTML = `<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; padding:8px 0;">
+      <div><b>Profile</b>${kv('Phone', pr.phone)}${kv('School', pr.school)}${kv('Department and level', [pr.department, pr.level].filter(Boolean).join(', '))}${kv('LinkedIn', pr.linkedin)}${kv('Other link', pr.other)}${pr.photo ? `<img src="${escapeHtml(pr.photo)}" alt="" width="64" height="64" style="border-radius:50%; object-fit:cover;">` : kv('Photo', '')}</div>
+      <div><b>Product</b>${kv('Name', pd.product_name)}${kv('One line', pd.one_liner)}${kv('Problem', pd.problem)}${kv('Solution', pd.solution)}${kv('Target market', pd.target_market)}${kv('Competitors', pd.competitors)}${kv('Stage', pd.stage)}${kv('Revenue', pd.revenue_model)}${kv('Traction', pd.traction)}${kv('Team', pd.team)}${pd.deck_url ? `<a href="${escapeHtml(pd.deck_url)}" target="_blank" rel="noopener">Open deck (PDF)</a>` : kv('Deck', '')}</div>
+      <div><b>Commitments</b>${OB_COMMIT.map((t, i) => `<div>${p.commitments['c' + (i + 1)] ? '&#10003;' : '&#9744;'} ${escapeHtml(t)}</div>`).join('')}</div>
+      <div><b>Expectation sheet</b>${OB_Q.map((t, i) => kv((i + 1) + '. ' + t, p.expectations['q' + (i + 1)])).join('')}</div></div>`;
+    row.classList.remove('hidden');
+  }
+  document.getElementById('obChapterSelect').addEventListener('change', loadObCohorts);
+  document.getElementById('obCohortSelect').addEventListener('change', loadObView);
+  document.getElementById('obCsv').addEventListener('click', () => {
+    if (!obData) return;
+    const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const head = ['Name', 'Email', 'Status', 'Phone', 'School', 'Department', 'Level', 'LinkedIn', 'Product', 'One line', 'Problem', 'Solution', 'Target market', 'Competitors', 'Stage', 'Revenue', 'Traction', 'Team', 'Deck', ...OB_Q];
+    const rows = obData.people.map(p => [p.name, p.email, p.completed ? 'Done' : p.waived ? 'Let in' : 'Not finished', p.profile.phone, p.profile.school, p.profile.department, p.profile.level, p.profile.linkedin,
+      p.product.product_name, p.product.one_liner, p.product.problem, p.product.solution, p.product.target_market, p.product.competitors, p.product.stage, p.product.revenue_model, p.product.traction, p.product.team, p.product.deck_url,
+      ...OB_Q.map((t, i) => p.expectations['q' + (i + 1)])]);
+    const csv = [head, ...rows].map(r => r.map(q).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `cohort-checklist-${(obData.cohort || 'cohort').replace(/\W+/g, '-')}.csv`; a.click();
+  });
+
   // ATTENDANCE
   let attData = null, attTab = 'sessions';
   async function loadAttCohorts() {
@@ -1434,6 +1529,7 @@
     if (view === 'engagement') loadEngagement();
     if (view === 'feedback') loadFeedback();
     if (view === 'attendance') loadAttendanceView();
+    if (view === 'onboarding') loadObView();
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== `view-${view}`));
   }
@@ -1698,7 +1794,9 @@
     document.getElementById('engChapterSelect').innerHTML = options;
     document.getElementById('fbChapterSelect').innerHTML = options;
     document.getElementById('attChapterSelect').innerHTML = options;
+    document.getElementById('obChapterSelect').innerHTML = options;
     loadAttCohorts();
+    loadObCohorts();
     document.getElementById('announcementsChapterSelect').innerHTML = options;
     document.getElementById('oppChapterSelect').innerHTML = options;
     document.getElementById('roomsChapterSelect').innerHTML = options;

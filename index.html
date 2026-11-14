@@ -778,6 +778,33 @@
   .join-row:first-of-type { margin-top: 6px; }
   .join-name { font-weight: 700; font-size: 17px; }
   .join-apply { flex: 0 0 auto; width: auto !important; min-height: 44px; padding: 10px 26px; }
+  #cohortObScreen { min-height: 100vh; background: var(--bg-page); color: var(--text-primary); }
+  .cob-wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 60px; }
+  .cob-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; font-size: 15px; gap: 12px; flex-wrap: wrap; }
+  .cob-top a { color: var(--color-forest); font-weight: 700; }
+  [data-theme="dark"] .cob-top a { color: var(--color-bright-light); }
+  .cob-title { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  .cob-lead { font-size: 17px; line-height: 1.5; color: var(--text-secondary); margin: 0 0 8px; }
+  .cob-notes { color: var(--text-secondary); font-size: 15px; line-height: 1.5; padding-left: 20px; margin: 0 0 14px; }
+  .cob-status { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 15px; margin-bottom: 8px; }
+  .cob-due { font-weight: 700; color: var(--color-forest); } .cob-due.late { color: #b42318; }
+  [data-theme="dark"] .cob-due { color: var(--color-bright-light); }
+  .cob-bar { height: 8px; border-radius: 99px; background: var(--border-subtle); overflow: hidden; margin-bottom: 18px; }
+  .cob-bar i { display: block; height: 100%; background: var(--color-bright); transition: width .3s; }
+  .cob-part { background: var(--bg-card, #fff); border: 1px solid var(--border-subtle); border-radius: 14px; margin-bottom: 12px; }
+  .cob-part > summary { list-style: none; cursor: pointer; padding: 16px 18px; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+  .cob-part > summary::-webkit-details-marker { display: none; }
+  .cob-num { flex: 0 0 30px; height: 30px; border-radius: 50%; background: var(--color-bright); color: #04140E; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
+  .cob-badge { margin-left: auto; font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+  .cob-badge.ok { background: var(--color-bright); border-color: var(--color-bright); color: #04140E; }
+  .cob-body { padding: 0 18px 18px; }
+  .cob-body textarea, .cob-body input[type="text"] { width: 100%; padding: 12px 14px; border: 1.5px solid var(--border-subtle); border-radius: 10px; background: var(--bg-page); color: var(--text-primary); font-family: inherit; font-size: 16px; }
+  .cob-missing { color: #b42318; font-size: 14.5px; margin: 0 0 10px; }
+  .cob-fixed, .cob-note { font-size: 14.5px; color: var(--text-secondary); }
+  .cob-photo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .cob-file { width: auto !important; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 20px; }
+  .cob-save { margin-top: 12px; width: auto !important; }
+  .cob-submit { margin-top: 18px; }
   .ck-list { margin: 6px 0 4px; }
   .ck-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border-subtle); font-size: 15.5px; line-height: 1.4; }
   .ck-row small { display: block; font-size: 13.5px; color: var(--text-secondary); margin-top: 2px; }
@@ -1959,6 +1986,9 @@
     </div>
   </div>
 </div>
+
+<!-- COHORT CHECKLIST: shown to cohort members until they finish it -->
+<div id="cohortObScreen" class="hidden"></div>
 
 <!-- ONBOARDING: co-builder profile, shown once right after signup -->
 <div id="onboardingScreen" class="hidden">
@@ -3158,6 +3188,7 @@
         localStorage.setItem('user', JSON.stringify(data.user));
         document.getElementById('loginScreen').classList.add('hidden');
         if (isMentor) { showPortal(); return; }   // mentors skip the student welcome
+        if (await checkCohortGate()) return;       // a cohort member goes straight to their checklist
         renderOnboardingChips();
         document.getElementById('onboardingScreen').classList.remove('hidden');
       } else {
@@ -3280,6 +3311,7 @@
     } catch (e) {
       needsOnboarding = false; // can't check right now: don't lock anyone out
     }
+    if (await checkCohortGate()) return;
     if (needsOnboarding && !isPartnerRole(currentUser.role)) showOnboarding(); else showPortal();
   }
 
@@ -3314,6 +3346,10 @@
     if (response.status === 401 && token) {
       endSession();
       return new Promise(() => {});   // the page is reloading; nothing more to do for this request
+    }
+    if (response.status === 403 && data.onboardingRequired) {
+      if (typeof checkCohortGate === 'function') checkCohortGate();
+      throw new Error(data.error);
     }
     if (!response.ok) {
       throw new Error(data.error || `Request failed (${response.status})`);
@@ -5926,6 +5962,176 @@
     } catch (e) { showError('applyError', e.message || 'Could not send that.'); }
     finally { btn.disabled = false; }
   });
+
+  // COHORT CHECKLIST ------------------------------------------------------------------------
+  // Cohort members whose cohort asks for it see only this until all four parts are done.
+  const COB_COMMIT = [
+    'I will attend every session at Opolo Hub. Attendance is compulsory.',
+    'I will pitch for 3 minutes at every session.',
+    'I will join all 12 classes: 7 masterclasses and 5 webinars with investors and founders.',
+    'I have booked my weekly 20-minute strategy session.',
+    'I understand there is a cut-off at the end of week 4, and a leaderboard shows everyone\'s ranking.',
+    'I understand the assignments are practical. For problem validation, for example, I must survey people physically or online.',
+    'I will give back to the club as a volunteer.',
+    'I have joined the cohort WhatsApp group.',
+    'I agree that the club may show my photo and product details on the hub and at the summit.',
+  ];
+  const COB_QUESTIONS = [
+    'What do you expect to get from the 12 weeks?',
+    'What do you want to have achieved by the end of week 4, and by week 12?',
+    'What will you give back to the club as a volunteer? Name the skills, the hours per week and any resources you can offer.',
+    'What is the biggest challenge with your product right now?',
+    'When are you free each week for the masterclass and your strategy session? List any clashes, such as exams.',
+    'Can you commit to all 12 sessions? Answer yes or no.',
+    'Are you aiming for one of the 10 places to exhibit at next year\'s summit? Why should you get one?',
+    'Is there anything else you want us to know?',
+  ];
+  let cobState = null, cobTimer = null;
+  async function checkCohortGate() {
+    try {
+      const { data } = await apiFetch('/v1/cohortob?status=1');
+      if (data && data.required) { cobState = data; renderCohortOb(); return true; }
+    } catch (e) { /* if this fails, do not lock anyone out */ }
+    return false;
+  }
+  const cobEsc = (v) => escapeHtml(v == null ? '' : String(v));
+  function cobCountdown() {
+    const el = document.getElementById('cobDue'); if (!el || !cobState) return;
+    const ms = new Date(cobState.dueAt).getTime() - Date.now();
+    if (ms <= 0) { el.textContent = 'Past the 24 hours: please finish now'; el.className = 'cob-due late'; return; }
+    const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+    el.textContent = `${h}h ${m}m left of your 24 hours`; el.className = 'cob-due';
+  }
+  function renderCohortOb(openKey) {
+    const d = cobState, scr = document.getElementById('cohortObScreen');
+    ['loginScreen', 'portalScreen', 'onboardingScreen'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    scr.classList.remove('hidden');
+    const done = d.parts.filter(x => x.done).length;
+    const firstOpen = openKey || (d.parts.find(x => !x.done) || d.parts[0]).key;
+    const pr = d.profile, pd = d.product, cm = d.commitments, ex = d.expectations;
+    const partBadge = (k) => { const p = d.parts.find(x => x.key === k); return p.done ? '<span class="cob-badge ok">Done</span>' : '<span class="cob-badge">To do</span>'; };
+    const missing = (k) => { const p = d.parts.find(x => x.key === k); return p.done ? '' : `<p class="cob-missing">Still needed: ${cobEsc(p.missing.join(', '))}.</p>`; };
+    const inp = (id, label, val, extra = '') => `<label class="dir-field"><span>${label}</span><input type="text" id="${id}" value="${cobEsc(val)}" ${extra}></label>`;
+    const area = (id, label, val, max = 600) => `<label class="dir-field"><span>${label}</span><textarea id="${id}" rows="3" maxlength="${max}">${cobEsc(val)}</textarea></label>`;
+    scr.innerHTML = `<div class="cob-wrap">
+      <div class="cob-top"><div class="cover-brand" style="color:var(--text-primary);">Venture Built <span>Club</span></div>
+        <div><a href="#" id="cobFeedback">Need help?</a> &nbsp;&middot;&nbsp; <a href="#" id="cobLogout">Sign out</a></div></div>
+      <h1 class="cob-title">${cobEsc(d.cohort.name)}: onboarding checklist</h1>
+      <p class="cob-lead">Every cohort member must complete all four parts below within 24 hours of receiving the onboarding mail. The rest of the hub opens as soon as you finish.</p>
+      <ul class="cob-notes"><li>Sign up with the same email you used to apply, so we can match your account to your application.</li><li>Fill in each part and press Save. The expectation sheet in Part 4 is filled in here too.</li><li>Questions about any item go to the Venture Built Club team before the 24 hours run out.</li></ul>
+      <div class="cob-status"><span id="cobDue" class="cob-due"></span><span><b>${done} of 4</b> parts done</span></div>
+      <div class="cob-bar"><i style="width:${done * 25}%"></i></div>
+
+      <details class="cob-part" data-part="profile" ${firstOpen === 'profile' ? 'open' : ''}><summary><span class="cob-num">1</span> Account and profile ${partBadge('profile')}</summary>
+        <div class="cob-body">${missing('profile')}
+          <p class="cob-fixed">Your account name: <b>${cobEsc(pr.firstName)} ${cobEsc(pr.lastName)}</b> <small>(if this is wrong, tell the team)</small></p>
+          ${inp('cobPhone', 'Phone or WhatsApp number', pr.phone, 'inputmode="tel" maxlength="40"')}
+          ${inp('cobSchool', 'School', pr.school, 'maxlength="120"')}
+          ${inp('cobDept', 'Department', pr.department, 'maxlength="100"')}
+          ${inp('cobLevel', 'Level (for example 300L)', pr.level, 'maxlength="50"')}
+          <div class="dir-field"><span>A clear photo of your face</span>
+            <div class="cob-photo"><div class="avatar" id="cobPhotoPrev" style="width:72px; height:72px;">${pr.photo ? `<img class="av-img" src="${safeSrc(pr.photo)}" alt="">` : ''}</div>
+              <label class="btn-pill cob-file">Choose photo<input type="file" id="cobPhotoIn" accept="image/*" hidden></label><span id="cobPhotoNote" class="cob-note"></span></div></div>
+          ${inp('cobLinkedin', 'LinkedIn link', pr.linkedin, 'inputmode="url" autocapitalize="none" maxlength="300" placeholder="linkedin.com/in/your-name"')}
+          ${inp('cobOther', 'Any other social or website link (optional)', pr.other, 'inputmode="url" autocapitalize="none" maxlength="300"')}
+          <div id="cobErr-profile" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="profile">Save part 1</button></div></details>
+
+      <details class="cob-part" data-part="product" ${firstOpen === 'product' ? 'open' : ''}><summary><span class="cob-num">2</span> Your product ${partBadge('product')}</summary>
+        <div class="cob-body">${missing('product')}
+          ${inp('cobProdName', 'Product name', pd.product_name, 'maxlength="100"')}
+          ${inp('cobOneLiner', 'One-line description', pd.one_liner, 'maxlength="200"')}
+          ${area('cobProblem', 'The problem you are solving', pd.problem)}${area('cobSolution', 'Your solution', pd.solution)}
+          ${area('cobMarket', 'Your target market', pd.target_market, 400)}${area('cobComp', 'Your competitors and what makes your product different', pd.competitors)}
+          <div class="dir-field"><span>Your stage</span><div class="pf-chips" id="cobStage" data-single>${['idea', 'prototype', 'live'].map(x => `<button type="button" class="pf-chip${pd.stage === x ? ' on' : ''}" data-chip="${x}" aria-pressed="${pd.stage === x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join('')}</div></div>
+          ${area('cobRevenue', 'How the product makes money', pd.revenue_model, 400)}${area('cobTraction', 'Traction so far, such as users, surveys done or revenue', pd.traction)}
+          ${area('cobTeam', 'Your team members and their roles', pd.team)}
+          <div class="dir-field"><span>Your product deck (PDF)</span><p class="cob-note" style="margin:0 0 6px;">If you do not have a deck yet, upload a one-page summary and add the deck later.</p>
+            <div class="cob-photo"><label class="btn-pill cob-file">Choose PDF<input type="file" id="cobDeckIn" accept="application/pdf" hidden></label>
+              <span id="cobDeckNote" class="cob-note">${pd.deck_url ? `<a href="${safeHref(pd.deck_url)}" target="_blank" rel="noopener">Uploaded: view file</a>` : 'Nothing uploaded yet (PDF, under 4MB).'}</span></div></div>
+          <div id="cobErr-product" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="product">Save part 2</button></div></details>
+
+      <details class="cob-part" data-part="commitments" ${firstOpen === 'commitments' ? 'open' : ''}><summary><span class="cob-num">3</span> Commitments ${partBadge('commitments')}</summary>
+        <div class="cob-body">${missing('commitments')}
+          ${COB_COMMIT.map((t, i) => `<label class="consent-row"><input type="checkbox" class="cob-commit" data-k="c${i + 1}" ${cm['c' + (i + 1)] === true ? 'checked' : ''}><span>${cobEsc(t)}</span></label>`).join('')}
+          <div id="cobErr-commitments" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="commitments">Save part 3</button></div></details>
+
+      <details class="cob-part" data-part="expectations" ${firstOpen === 'expectations' ? 'open' : ''}><summary><span class="cob-num">4</span> Expectation sheet ${partBadge('expectations')}</summary>
+        <div class="cob-body">${missing('expectations')}<p class="cob-note">Short, honest answers are enough.</p>
+          ${COB_QUESTIONS.map((t, i) => i === 5
+            ? `<div class="dir-field"><span>${i + 1}. ${cobEsc(t)}</span><div class="pf-chips" id="cobQ6" data-single>${['yes', 'no'].map(x => `<button type="button" class="pf-chip${ex.q6 === x ? ' on' : ''}" data-chip="${x}" aria-pressed="${ex.q6 === x}">${x === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div></div>`
+            : area('cobQ' + (i + 1), `${i + 1}. ${cobEsc(t)}`, ex['q' + (i + 1)], 1500)).join('')}
+          <div id="cobErr-expectations" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="expectations">Save part 4</button></div></details>
+
+      <div class="cob-submit"><div id="cobErr-submit" class="auth-error hidden"></div>
+        <button type="button" class="btn-pill" id="cobSubmit" ${done === 4 ? '' : 'disabled'}>Finish and open the hub</button>
+        ${done === 4 ? '' : '<p class="cob-note">This unlocks when all four parts are done.</p>'}</div></div>`;
+    cobCountdown(); clearInterval(cobTimer); cobTimer = setInterval(cobCountdown, 30000);
+    scr.querySelectorAll('.cob-save').forEach(b => b.addEventListener('click', () => cobSave(b.dataset.save, b)));
+    document.getElementById('cobSubmit').addEventListener('click', cobSubmit);
+    document.getElementById('cobLogout').addEventListener('click', (e) => { e.preventDefault(); localStorage.removeItem('token'); localStorage.removeItem('user'); location.href = '/'; });
+    document.getElementById('cobFeedback').addEventListener('click', (e) => { e.preventDefault(); if (typeof openFeedback === 'function') openFeedback(); });
+    document.getElementById('cobPhotoIn').addEventListener('change', cobPhoto);
+    document.getElementById('cobDeckIn').addEventListener('change', cobDeck);
+  }
+  const cobVal = (id) => (document.getElementById(id) || {}).value || '';
+  async function cobRefresh(openKey) {
+    const { data } = await apiFetch('/v1/cohortob?status=1');
+    if (!data.required) { location.href = '/'; return; }   // an admin let them in
+    cobState = data; renderCohortOb(openKey);
+  }
+  async function cobSave(part, btn) {
+    const err = document.getElementById('cobErr-' + part); err.classList.add('hidden'); btn.disabled = true;
+    try {
+      if (part === 'profile') {
+        await apiFetch('/v1/profile', { method: 'PATCH', body: JSON.stringify({ phone: cobVal('cobPhone').trim(), school: cobVal('cobSchool').trim(), department: cobVal('cobDept').trim(),
+          yearLevel: cobVal('cobLevel').trim(), linkedinUrl: cobVal('cobLinkedin').trim() || null, websiteUrl: cobVal('cobOther').trim() || null }) });
+      } else if (part === 'product') {
+        await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'save', part, data: {
+          product_name: cobVal('cobProdName'), one_liner: cobVal('cobOneLiner'), problem: cobVal('cobProblem'), solution: cobVal('cobSolution'), target_market: cobVal('cobMarket'),
+          competitors: cobVal('cobComp'), stage: chipValues('cobStage')[0] || '', revenue_model: cobVal('cobRevenue'), traction: cobVal('cobTraction'), team: cobVal('cobTeam') } }) });
+      } else if (part === 'commitments') {
+        const data = {}; document.querySelectorAll('.cob-commit').forEach(c => { data[c.dataset.k] = c.checked; });
+        await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'save', part, data }) });
+      } else {
+        const data = {}; for (let i = 1; i <= 8; i++) data['q' + i] = i === 6 ? (chipValues('cobQ6')[0] || '') : cobVal('cobQ' + i);
+        await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'save', part, data }) });
+      }
+      const order = ['profile', 'product', 'commitments', 'expectations'];
+      await cobRefresh(order[Math.min(order.indexOf(part) + 1, 3)]);
+      if (cobState.parts.find(x => x.key === part).done) showToast('Saved', 'Part done', 'Nice. On to the next one.', () => {});
+    } catch (e) { err.textContent = e.message || 'Could not save that.'; err.classList.remove('hidden'); btn.disabled = false; }
+  }
+  async function cobPhoto(e) {
+    const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
+    const note = document.getElementById('cobPhotoNote'); note.textContent = 'Uploading...';
+    try {
+      const dataBase64 = await shrinkPhoto(file);
+      const { url } = await apiFetch('/upload', { method: 'POST', body: JSON.stringify({ kind: 'avatar', filename: 'avatar.jpg', dataBase64 }) });
+      await apiFetch('/v1/profile', { method: 'PATCH', body: JSON.stringify({ profileImageUrl: url }) });
+      document.getElementById('cobPhotoPrev').innerHTML = `<img class="av-img" src="${safeSrc(url)}" alt="">`;
+      note.textContent = 'Photo saved.';
+    } catch (err) { note.textContent = err.message || 'Could not upload that photo.'; }
+  }
+  async function cobDeck(e) {
+    const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
+    const note = document.getElementById('cobDeckNote');
+    if (file.size > 4 * 1024 * 1024) { note.textContent = 'That file is over 4MB. Please compress it or upload a one-page summary.'; return; }
+    note.textContent = 'Uploading...';
+    try {
+      const dataBase64 = await fileToBase64(file);
+      const { url } = await apiFetch('/upload', { method: 'POST', body: JSON.stringify({ filename: file.name, contentType: file.type, dataBase64 }) });
+      await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'save', part: 'product', data: { deck_url: url } }) });
+      note.innerHTML = `<a href="${safeHref(url)}" target="_blank" rel="noopener">Uploaded: view file</a>`;
+      cobState.product.deck_url = url;
+    } catch (err) { note.textContent = err.message || 'Could not upload that file.'; }
+  }
+  async function cobSubmit() {
+    const btn = document.getElementById('cobSubmit'), err = document.getElementById('cobErr-submit'); btn.disabled = true; err.classList.add('hidden');
+    try {
+      await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'submit' }) });
+      location.href = '/';
+    } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); btn.disabled = false; }
+  }
 
   // INVESTORS AND MENTORS --------------------------------------------------------------------
   const PARTNER_ROLES_UI = ['investor', 'mentor'];
