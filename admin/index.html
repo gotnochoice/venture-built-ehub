@@ -473,6 +473,13 @@
           <div id="overviewPathways" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:12px;"></div>
         </div>
 
+        <div class="card" style="margin-bottom:18px;">
+          <h2>Leaderboard ranking</h2>
+          <div class="sub">While ranking is off, the leaderboard lists everyone in the Cohort and the Club in name order, with no positions or points, so nobody feels behind before sessions start. Turn it on when you are ready.</div>
+          <div id="rankingMsg" style="margin-top:8px;"></div>
+          <button type="button" class="btn btn-outline btn-sm" id="rankingToggle" style="margin-top:10px;" disabled>Loading...</button>
+        </div>
+
         <div class="card" id="setupCheckCard" style="margin-bottom:18px;">
           <h2>Setup check</h2>
           <div class="sub">Checks that your database has everything the hub needs. If something is missing, it tells you which SQL file to run.</div>
@@ -1104,6 +1111,7 @@
   </div>
 </div>
 
+<script src="/admin/qrcode.js"></script>
 <script>
   const API_URL = '/api';
   let currentUser = null;
@@ -1206,6 +1214,26 @@
   });
 
   // VIEW SWITCHING (sidebar nav)
+  // LEADERBOARD RANKING SWITCH (Overview)
+  let rankingState = { on: false, ready: true };
+  async function loadRankingSwitch() {
+    const btn = document.getElementById('rankingToggle'), msg = document.getElementById('rankingMsg'); if (!btn) return;
+    try {
+      const { data } = await apiFetch('/v1/leaderboard?settings=1');
+      rankingState = data;
+      btn.disabled = currentUser.role !== 'super_admin';
+      btn.textContent = data.on ? 'Turn ranking off' : 'Turn ranking on';
+      msg.innerHTML = `<p class="sub" style="margin:0;">Ranking is <b>${data.on ? 'ON' : 'OFF'}</b>.${data.ready ? '' : ' To be able to change this, run backend/settings_v1.sql in Supabase first.'}${currentUser.role !== 'super_admin' ? ' Only a super admin can change it.' : ''}</p>`;
+    } catch (e) { btn.textContent = 'Unavailable'; msg.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
+  }
+  document.getElementById('rankingToggle').addEventListener('click', async () => {
+    const btn = document.getElementById('rankingToggle'); btn.disabled = true;
+    const turnOn = !rankingState.on;
+    if (turnOn && !confirm('Turn ranking on? Members will see positions and points on the leaderboard.')) { btn.disabled = false; return; }
+    try { await apiFetch('/v1/leaderboard', { method: 'POST', body: JSON.stringify({ action: 'set-ranking', on: turnOn }) }); } catch (e) { alert(e.message); }
+    loadRankingSwitch();
+  });
+
   // ATTENDANCE
   let attData = null, attTab = 'sessions';
   async function loadAttCohorts() {
@@ -1244,9 +1272,10 @@
     body.innerHTML = attData.sessions.length ? attData.sessions.map(x => `<div style="border:1px solid var(--border-subtle,#e6eae4); border-radius:12px; padding:12px 14px; margin-bottom:10px;">
         <div style="display:flex; gap:12px; justify-content:space-between; align-items:center; flex-wrap:wrap;">
           <div><b>${escapeHtml(x.title)}</b><div class="sub" style="margin:2px 0 0;">${attFmt(x.starts_at)}${x.week_number ? ' &middot; Week ' + (x.week_number === 99 ? 'Final' : x.week_number) : ''}${x.held ? '' : ' &middot; not held yet'}</div></div>
-          <div><b>${x.present}</b> of ${attData.members} there <button type="button" class="btn btn-outline btn-sm att-open" data-id="${escapeHtml(x.id)}" style="margin-left:8px;">Details</button></div>
+          <div><b>${x.present}</b> of ${attData.members} there <button type="button" class="btn btn-sm att-qr" data-id="${escapeHtml(x.id)}" data-title="${escapeHtml(x.title)}" style="margin-left:8px;">Check-in QR</button> <button type="button" class="btn btn-outline btn-sm att-open" data-id="${escapeHtml(x.id)}">Details</button></div>
         </div><div id="attd-${escapeHtml(x.id)}" class="hidden" style="margin-top:10px;"></div></div>`).join('') : '<p class="sub">No sessions in this cohort yet. Add them under Weeks &amp; Sessions.</p>';
     body.querySelectorAll('.att-open').forEach(b => b.addEventListener('click', () => toggleAttSession(b.dataset.id)));
+    body.querySelectorAll('.att-qr').forEach(b => b.addEventListener('click', () => showQrFull(b.dataset.id, b.dataset.title)));
   }
   async function toggleAttSession(id) {
     const el = document.getElementById('attd-' + id); if (!el) return;
@@ -1425,6 +1454,7 @@
     document.getElementById('overviewDateLabel').textContent =
       `${new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' })} — everything at a glance.`;
     switchView('overview');
+    loadRankingSwitch();
     loadReviewQueue();
     loadChapters();
   }
@@ -2038,6 +2068,31 @@
     }
   }
 
+  // QR codes are drawn here in the browser (no outside website), so they always show.
+  function qrSvg(text) {
+    if (typeof qrcode !== 'function') return '';
+    const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+    return qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+  }
+  const checkinLink = (sessionId) => `${location.origin}/?checkin=${encodeURIComponent(sessionId)}`;
+  // Full-screen QR to put on a projector: big, on white, with the link under it.
+  function showQrFull(sessionId, title) {
+    document.getElementById('qrFull')?.remove();
+    const link = checkinLink(sessionId), svg = qrSvg(link);
+    const o = document.createElement('div'); o.id = 'qrFull';
+    o.style.cssText = 'position:fixed; inset:0; z-index:9999; background:#fff; color:#0a0a0a; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center;';
+    o.innerHTML = `<button type="button" id="qrFullClose" style="position:absolute; top:16px; right:20px; font-size:32px; border:0; background:none; cursor:pointer;" aria-label="Close">&times;</button>
+      <div style="font-size:26px; font-weight:800; margin-bottom:6px;">${escapeHtml(title || 'Check in')}</div>
+      <div style="font-size:18px; margin-bottom:18px;">Scan to check in</div>
+      <div style="width:min(70vh, 86vw); height:min(70vh, 86vw);">${svg || '<p>The QR could not be drawn. Share the link below instead.</p>'}</div>
+      <div style="margin-top:16px; font-size:15px; word-break:break-all; max-width:90vw;">${escapeHtml(link)}</div>`;
+    document.body.appendChild(o);
+    const close = () => { o.remove(); document.removeEventListener('keydown', esc); };
+    const esc = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', esc);
+    document.getElementById('qrFullClose').addEventListener('click', close);
+  }
+
   async function toggleCheckinQr(sessionId) {
     const el = document.getElementById(`checkin-${sessionId}`);
     if (!el.classList.contains('hidden')) {
@@ -2046,17 +2101,19 @@
     }
     el.classList.remove('hidden');
     el.innerHTML = skeletonHTML();
-    const checkinUrl = `${location.origin}/?checkin=${encodeURIComponent(sessionId)}`;
-    const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(checkinUrl)}`;
+    const checkinUrl = checkinLink(sessionId);
     el.innerHTML = `
       <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
-        <img src="${qrImgUrl}" width="150" height="150" alt="Check-in QR code" style="border-radius:8px; border:1px solid var(--border-subtle);">
+        <div style="width:160px; height:160px; background:#fff; border-radius:8px; border:1px solid var(--border-subtle); padding:4px;" role="img" aria-label="Check-in QR code">${qrSvg(checkinUrl) || '<small>QR not available</small>'}</div>
         <div style="flex:1; min-width:200px;">
+          <div style="margin-bottom:8px;"><button type="button" class="btn btn-sm" data-qr-full="${sessionId}">Show full screen</button> <button type="button" class="btn btn-outline btn-sm" data-qr-copy="${sessionId}">Copy link</button></div>
           <div class="meta" style="margin-bottom:8px;">Students scan this (or open the link) to check themselves in. Open for 20 minutes before start through a bit after the session ends.</div>
           <div id="attendance-${sessionId}">Loading attendance…</div>
         </div>
       </div>
     `;
+    el.querySelector('[data-qr-full]').addEventListener('click', () => showQrFull(sessionId, ''));
+    el.querySelector('[data-qr-copy]').addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(checkinUrl); e.target.textContent = 'Copied'; } catch (err) { window.prompt('Copy this link', checkinUrl); } });
     try {
       const { data } = await apiFetch(`/v1/attendance?sessionId=${encodeURIComponent(sessionId)}`);
       document.getElementById(`attendance-${sessionId}`).innerHTML = data.length

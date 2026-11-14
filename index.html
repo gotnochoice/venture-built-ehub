@@ -2669,7 +2669,7 @@
           <div class="page-header">
             <div>
               <h1 id="leaderboardTitle">Leaderboard</h1>
-              <div class="sub">Effort over the last 90 days. Opt in from your profile.</div>
+              <div class="sub" id="leaderboardSub">Everyone in the programme.</div>
             </div>
           </div>
           <div class="surface" id="leaderboardMine" style="margin-bottom: var(--spacing-xl); display:none;"></div>
@@ -3883,7 +3883,8 @@
       rankTile.classList.remove('hidden');
       try {
         const { data } = await apiFetch('/v1/leaderboard');
-        document.getElementById('statRank').textContent = data.mine ? `#${data.mine.rank}` : '–';
+        if (data.ranking === false) rankTile.classList.add('hidden');   // no ranking yet: nothing to show
+        else document.getElementById('statRank').textContent = data.mine ? `#${data.mine.rank}` : '–';
       } catch (error) {
         document.getElementById('statRank').textContent = '–';
       }
@@ -4212,6 +4213,19 @@
     mineEl.style.display = 'none';
     try {
       const { data } = await apiFetch('/v1/leaderboard' + (asMentor ? `?board=${window.mentorBoard}` : ''));
+      const subEl = document.getElementById('leaderboardSub');
+      if (data.ranking === false) {
+        // Before ranking starts: everyone is listed, with no positions or points.
+        if (subEl) subEl.textContent = 'Everyone in the programme. Rankings start once sessions begin.';
+        mineEl.style.display = 'none';
+        listEl.innerHTML = data.top.length
+          ? `<div class="module-row"><div><h3>${data.count} ${data.count === 1 ? 'member' : 'members'}</h3><p>Points and positions will show here once the programme is under way.</p></div></div>` + data.top.map(r => `
+            <div class="module-row"><div class="avatar dir-avatar" style="flex:0 0 auto;">${escapeHtml(initials(r.firstName, r.lastName))}</div>
+              <div><h3>${escapeHtml(r.firstName)} ${escapeHtml(r.lastName)}</h3></div></div>`).join('')
+          : '<div class="module-row"><div><h3>No one on the board yet</h3></div></div>';
+        return;
+      }
+      if (subEl) subEl.textContent = 'Points over the last 90 days: Journey entries, approved assignments and sessions attended.';
       if (asMentor) mineEl.style.display = 'none';
       else if (data.mine) {
         mineEl.style.display = 'block';
