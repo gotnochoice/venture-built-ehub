@@ -406,6 +406,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         Weeks &amp; Sessions
       </button>
+      <button type="button" class="nav-item" data-view="attendance">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        Attendance
+      </button>
       <button type="button" class="nav-item" data-view="resources">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
         Resources
@@ -880,6 +884,26 @@
       </div>
 
       <!-- OPPORTUNITIES -->
+      <div id="view-attendance" class="view hidden">
+        <div class="view-head">
+          <h1>Attendance</h1>
+          <p class="view-sub">Who came to each session, and how often each member attends. Members check in by scanning the QR code; you can also mark someone present.</p>
+        </div>
+        <div class="card">
+          <div class="inline-form" style="margin-bottom:12px;">
+            <div class="field" style="max-width:260px;"><label>Chapter</label><select id="attChapterSelect"></select></div>
+            <div class="field" style="max-width:260px;"><label>Cohort</label><select id="attCohortSelect"></select></div>
+          </div>
+          <div id="attSummary" class="sub" style="margin-bottom:10px;"></div>
+          <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" id="attTabSessions">By session</button>
+            <button type="button" class="btn btn-outline btn-sm" id="attTabMembers">By member</button>
+            <button type="button" class="btn btn-outline btn-sm" id="attCsv" style="margin-left:auto;">Download CSV</button>
+          </div>
+          <div id="attBody"><p class="sub">Pick a cohort.</p></div>
+        </div>
+      </div>
+
       <div id="view-feedback" class="view hidden">
         <div class="view-head">
           <h1>Feedback</h1>
@@ -1182,6 +1206,75 @@
   });
 
   // VIEW SWITCHING (sidebar nav)
+  // ATTENDANCE
+  let attData = null, attTab = 'sessions';
+  async function loadAttCohorts() {
+    const chapterId = document.getElementById('attChapterSelect').value, sel = document.getElementById('attCohortSelect');
+    if (!chapterId) { sel.innerHTML = ''; return; }
+    try {
+      const { data } = await apiFetch(`/v1/cohorts?chapterId=${encodeURIComponent(chapterId)}`);
+      sel.innerHTML = data.map(c => `<option value="${c.id}">${escapeHtml(c.name)}${c.kind === 'club_track' ? ' (Club)' : ''}</option>`).join('') || '<option value="">No cohorts yet</option>';
+      if (document.getElementById('view-attendance') && !document.getElementById('view-attendance').classList.contains('hidden')) loadAttendanceView();
+    } catch (e) { sel.innerHTML = ''; }
+  }
+  const attFmt = (d) => new Date(d).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  async function loadAttendanceView() {
+    const cohortId = document.getElementById('attCohortSelect').value, body = document.getElementById('attBody');
+    if (!cohortId) { body.innerHTML = '<p class="sub">Create or pick a cohort first.</p>'; document.getElementById('attSummary').textContent = ''; return; }
+    body.innerHTML = '<p class="sub">Loading...</p>';
+    try {
+      const { data } = await apiFetch(`/v1/attendance?cohortId=${encodeURIComponent(cohortId)}&summary=1`);
+      attData = data;
+      document.getElementById('attSummary').textContent = `${data.members} member${data.members === 1 ? '' : 's'}, ${data.held} session${data.held === 1 ? '' : 's'} held so far.`;
+      renderAttendance();
+    } catch (e) { body.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
+  }
+  function renderAttendance() {
+    const body = document.getElementById('attBody'); if (!attData) return;
+    document.getElementById('attTabSessions').className = 'btn btn-sm' + (attTab === 'sessions' ? '' : ' btn-outline');
+    document.getElementById('attTabMembers').className = 'btn btn-sm' + (attTab === 'members' ? '' : ' btn-outline');
+    if (attTab === 'members') {
+      const rows = [...attData.people].sort((a, b) => (a.held ? a.attended / a.held : 0) - (b.held ? b.attended / b.held : 0));
+      body.innerHTML = rows.length ? `<div style="overflow-x:auto;"><table><thead><tr><th>Member</th><th>Attended</th><th>Rate</th></tr></thead><tbody>${rows.map(p => {
+        const pct = p.held ? Math.round(p.attended / p.held * 100) : null;
+        return `<tr><td><b>${escapeHtml(p.name)}</b><br><span class="sub">${escapeHtml(p.email)}</span></td><td>${p.attended} of ${p.held}</td><td style="font-weight:700; color:${pct === null ? 'inherit' : pct >= 75 ? '#1f8a52' : pct >= 40 ? '#b7791f' : '#b42318'};">${pct === null ? '' : pct + '%'}</td></tr>`;
+      }).join('')}</tbody></table></div><p class="sub" style="margin-top:8px;">Lowest attendance first, so you can see who needs a nudge.</p>` : '<p class="sub">No members in this cohort yet.</p>';
+      return;
+    }
+    body.innerHTML = attData.sessions.length ? attData.sessions.map(x => `<div style="border:1px solid var(--border-subtle,#e6eae4); border-radius:12px; padding:12px 14px; margin-bottom:10px;">
+        <div style="display:flex; gap:12px; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+          <div><b>${escapeHtml(x.title)}</b><div class="sub" style="margin:2px 0 0;">${attFmt(x.starts_at)}${x.week_number ? ' &middot; Week ' + (x.week_number === 99 ? 'Final' : x.week_number) : ''}${x.held ? '' : ' &middot; not held yet'}</div></div>
+          <div><b>${x.present}</b> of ${attData.members} there <button type="button" class="btn btn-outline btn-sm att-open" data-id="${escapeHtml(x.id)}" style="margin-left:8px;">Details</button></div>
+        </div><div id="attd-${escapeHtml(x.id)}" class="hidden" style="margin-top:10px;"></div></div>`).join('') : '<p class="sub">No sessions in this cohort yet. Add them under Weeks &amp; Sessions.</p>';
+    body.querySelectorAll('.att-open').forEach(b => b.addEventListener('click', () => toggleAttSession(b.dataset.id)));
+  }
+  async function toggleAttSession(id) {
+    const el = document.getElementById('attd-' + id); if (!el) return;
+    if (!el.classList.contains('hidden')) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden'); el.innerHTML = '<p class="sub">Loading...</p>';
+    try {
+      const { data: present, absent } = await apiFetch(`/v1/attendance?sessionId=${encodeURIComponent(id)}&roster=1`);
+      const person = (u, label, status) => `<span style="display:inline-flex; align-items:center; gap:6px; margin:3px 8px 3px 0; padding:4px 10px; border-radius:99px; border:1px solid var(--border-subtle,#e6eae4);">${escapeHtml(u.first_name + ' ' + u.last_name)} <button type="button" class="att-mark" data-session="${escapeHtml(id)}" data-user="${escapeHtml(u.id)}" data-present="${status}" style="border:0; background:none; color:${status ? '#1f8a52' : '#b42318'}; font-weight:700; cursor:pointer;">${label}</button></span>`;
+      el.innerHTML = `<div class="sub" style="margin-bottom:4px;"><b>Present (${present.length})</b></div>${present.length ? present.map(u => person(u, 'Undo', false)).join('') : '<span class="sub">Nobody yet.</span>'}
+        <div class="sub" style="margin:10px 0 4px;"><b>Not there (${absent.length})</b></div>${absent.length ? absent.map(u => person(u, 'Mark present', true)).join('') : '<span class="sub">Everyone was there.</span>'}`;
+      el.querySelectorAll('.att-mark').forEach(b => b.addEventListener('click', async () => {
+        b.disabled = true;
+        try { await apiFetch('/v1/attendance', { method: 'POST', body: JSON.stringify({ action: 'mark', sessionId: b.dataset.session, userId: b.dataset.user, present: b.dataset.present === 'true' }) });
+          await loadAttendanceView(); toggleAttSession(id); } catch (e) { alert(e.message); b.disabled = false; }
+      }));
+    } catch (e) { el.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
+  }
+  document.getElementById('attChapterSelect').addEventListener('change', loadAttCohorts);
+  document.getElementById('attCohortSelect').addEventListener('change', loadAttendanceView);
+  document.getElementById('attTabSessions').addEventListener('click', () => { attTab = 'sessions'; renderAttendance(); });
+  document.getElementById('attTabMembers').addEventListener('click', () => { attTab = 'members'; renderAttendance(); });
+  document.getElementById('attCsv').addEventListener('click', () => {
+    if (!attData) return;
+    const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const csv = [['Member', 'Email', 'Attended', 'Sessions held', 'Rate'].map(q).join(','), ...attData.people.map(p => [p.name, p.email, p.attended, p.held, p.held ? Math.round(p.attended / p.held * 100) + '%' : ''].map(q).join(','))].join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `attendance-${(attData.cohort || 'cohort').replace(/\W+/g, '-')}.csv`; a.click();
+  });
+
   // FEEDBACK
   const FB_LABEL = { broken: 'Broken', idea: 'Idea', complaint: 'Complaint', other: 'Other' };
   async function loadFeedback() {
@@ -1311,6 +1404,7 @@
     if (view === 'investors') loadInvestors();
     if (view === 'engagement') loadEngagement();
     if (view === 'feedback') loadFeedback();
+    if (view === 'attendance') loadAttendanceView();
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== `view-${view}`));
   }
@@ -1573,6 +1667,8 @@
     document.getElementById('membersChapterSelect').innerHTML = options;
     document.getElementById('engChapterSelect').innerHTML = options;
     document.getElementById('fbChapterSelect').innerHTML = options;
+    document.getElementById('attChapterSelect').innerHTML = options;
+    loadAttCohorts();
     document.getElementById('announcementsChapterSelect').innerHTML = options;
     document.getElementById('oppChapterSelect').innerHTML = options;
     document.getElementById('roomsChapterSelect').innerHTML = options;
