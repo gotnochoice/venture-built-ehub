@@ -1364,7 +1364,7 @@
   });
 
   // COHORT CHECKLIST (admin)
-  let obData = null;
+  let obData = null, obFilter = 'all';
   const OB_COMMIT = ['Attend every session at Opolo Hub', 'Pitch for 3 minutes at every session', 'Join all 12 classes', 'Agrees to book weekly 20-minute strategy session', 'Understands week-4 cut-off and leaderboard', 'Understands assignments are practical', 'Will volunteer for the club', 'Joined the cohort WhatsApp group', 'Agrees photo and product may be shown'];
   const OB_Q = ['Expects from the 12 weeks', 'Achieved by week 4 and week 12', 'Will give back as a volunteer', 'Biggest challenge now', 'Free times and clashes', 'Can commit to all 12 sessions?', 'Aiming for a summit exhibit place, and why', 'Anything else'];
   async function loadObCohorts() {
@@ -1408,15 +1408,42 @@
       try { await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'set-required', cohortId, on: !d.required }) }); loadObView(); } catch (e) { alert(e.message); }
     });
     document.getElementById('obTimes').innerHTML = renderObTimes(d.people);
-    document.getElementById('obSummary').textContent = `${d.people.length} member${d.people.length === 1 ? '' : 's'}, ${finished} finished or let in.`;
+    // Where everyone stands: finished, in progress, not started, overdue. Filter the list and reach the people who have not finished.
+    const catOf = (p) => (p.completed || p.waived) ? 'done' : now > new Date(p.dueAt).getTime() ? 'overdue' : p.parts.some(x => x.done) ? 'progress' : 'new';
+    const counts = { done: 0, progress: 0, new: 0, overdue: 0 }; d.people.forEach(p => { counts[catOf(p)]++; });
+    const shown = d.people.filter(p => obFilter === 'all' || (obFilter === 'unfinished' && catOf(p) !== 'done') || catOf(p) === obFilter);
+    const unfinishedList = d.people.filter(p => catOf(p) !== 'done');
+    const tile = (n, l, color) => `<div style="border:1px solid var(--border-subtle,#e6eae4); border-radius:12px; padding:12px 14px;"><div style="font-size:26px; font-weight:800; color:${color};">${n}</div><div class="sub" style="margin:0;">${l}</div></div>`;
+    const pct = d.people.length ? Math.round(counts.done / d.people.length * 100) : 0;
+    const chip = (key, label) => `<button type="button" class="btn btn-sm ${obFilter === key ? '' : 'btn-outline'} ob-filter" data-f="${key}">${label}</button>`;
+    document.getElementById('obSummary').innerHTML = `<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:10px;">
+        ${tile(counts.done, 'Finished or let in', '#1f8a52')}${tile(counts.progress, 'In progress', 'inherit')}${tile(counts.new, 'Not started', 'inherit')}${tile(counts.overdue, 'Overdue', counts.overdue ? '#b42318' : 'inherit')}</div>
+      <div style="height:8px; border-radius:99px; background:#e3e8e1; overflow:hidden; margin-bottom:6px;"><i style="display:block; height:100%; width:${pct}%; background:#3ebd79;"></i></div>
+      <div class="sub" style="margin:0 0 12px;">${counts.done} of ${d.people.length} finished (${pct}%).</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">${chip('all', 'Everyone')}${chip('unfinished', 'Not finished')}${chip('overdue', 'Overdue')}${chip('new', 'Not started')}${chip('done', 'Finished')}</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" id="obCopy"${unfinishedList.length ? '' : ' disabled'}>Copy emails of the ${unfinishedList.length} who have not finished</button>
+        <button type="button" class="btn btn-sm" id="obRemind"${unfinishedList.length ? '' : ' disabled'}>Email them a reminder</button></div><div id="obRemindMsg" style="margin-top:8px;"></div>`;
+    document.querySelectorAll('.ob-filter').forEach(b => b.addEventListener('click', () => { obFilter = b.dataset.f; renderOb(cohortId); }));
+    document.getElementById('obCopy').addEventListener('click', async (e) => {
+      const list = unfinishedList.map(p => p.email).join(', ');
+      try { await navigator.clipboard.writeText(list); e.target.textContent = 'Copied. Paste into the BCC line.'; } catch (err) { window.prompt('Copy these emails', list); }
+    });
+    document.getElementById('obRemind').addEventListener('click', async (e) => {
+      if (!confirm(`Email a reminder to the ${unfinishedList.length} people who have not finished? Each person gets at most one a day, and only if their email is confirmed.`)) return;
+      e.target.disabled = true; const msg = document.getElementById('obRemindMsg');
+      try { const { data: r } = await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'remind', cohortId }) });
+        msg.innerHTML = `<p class="sub" style="color:#1f8a52;">Sent ${r.sent} reminder${r.sent === 1 ? '' : 's'}.${r.skippedUnverified ? ` ${r.skippedUnverified} skipped because their email is not confirmed: use "Copy emails" for them.` : ''}${r.alreadyToday ? ` ${r.alreadyToday} already got one today.` : ''}${r.failed ? ` ${r.failed} failed.` : ''}</p>`; }
+      catch (err) { msg.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(err.message)}</p>`; }
+      e.target.disabled = false;
+    });
     const tick = (ok) => `<span style="display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; margin-right:4px; font-size:12px; font-weight:800; ${ok ? 'background:#3ebd79; color:#04140E;' : 'border:1.5px solid #c9d1c7; color:#8a948a;'}">${ok ? '&#10003;' : ''}</span>`;
-    body.innerHTML = d.people.length ? `<div style="overflow-x:auto;"><table><thead><tr><th>Member</th><th>Parts 1 to 4</th><th>Status</th><th></th></tr></thead><tbody>${d.people.map(p => {
+    body.innerHTML = shown.length ? `<div style="overflow-x:auto;"><table><thead><tr><th>Member</th><th>Parts 1 to 4</th><th>Status</th><th></th></tr></thead><tbody>${shown.map(p => {
       const late = now > new Date(p.dueAt).getTime();
       const status = p.completed ? '<b style="color:#1f8a52;">Done</b>' : p.waived ? '<b style="color:#1f8a52;">Let in by an admin</b>' : (late ? '<b style="color:#b42318;">Overdue</b>' : '<b>In progress</b>') + `<br><span class="sub">due ${new Date(p.dueAt).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>`;
       return `<tr><td><b>${escapeHtml(p.name)}</b><br><span class="sub">${escapeHtml(p.email)}</span></td><td>${p.parts.map(x => tick(x.done)).join('')}</td><td>${status}</td>
         <td><button class="btn btn-outline btn-sm ob-view" data-id="${escapeHtml(p.id)}">View</button> ${p.completed ? '' : `<button class="btn btn-outline btn-sm ob-waive" data-id="${escapeHtml(p.id)}" data-on="${p.waived ? 'false' : 'true'}">${p.waived ? 'Re-lock' : 'Let in'}</button>`} <button class="btn btn-outline btn-sm ob-remove" data-id="${escapeHtml(p.id)}" data-name="${escapeHtml(p.name)}" style="color:#b42318; border-color:#b42318;">Remove</button></td></tr>
         <tr class="hidden" id="obd-${escapeHtml(p.id)}"><td colspan="4" id="obdc-${escapeHtml(p.id)}"></td></tr>`;
-    }).join('')}</tbody></table></div>` : '<p class="sub">No members in this cohort yet.</p>';
+    }).join('')}</tbody></table></div>` : `<p class="sub">${d.people.length ? 'Nobody matches that filter.' : 'No members in this cohort yet.'}</p>`;
     body.querySelectorAll('.ob-view').forEach(b => b.addEventListener('click', () => toggleObDetail(b.dataset.id)));
     body.querySelectorAll('.ob-remove').forEach(b => b.addEventListener('click', async () => {
       if (!confirm(`Remove ${b.dataset.name} from ${d.cohort}?\n\nThey become a Community member. They keep their account and profile but lose access to the cohort pages. Their answers are kept, and you can add them back any time.`)) return;
