@@ -376,6 +376,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
         Opportunities
       </button>
+      <button type="button" class="nav-item" data-view="feedback">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        Feedback
+      </button>
       <button type="button" class="nav-item" data-view="engagement">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
         Engagement
@@ -876,6 +880,21 @@
       </div>
 
       <!-- OPPORTUNITIES -->
+      <div id="view-feedback" class="view hidden">
+        <div class="view-head">
+          <h1>Feedback</h1>
+          <p class="view-sub">What members tell you from the Share feedback button. Mark each one seen or done so you know what is handled.</p>
+        </div>
+        <div class="card">
+          <div class="inline-form" style="margin-bottom:12px;">
+            <div class="field" style="max-width:260px;"><label>Chapter</label><select id="fbChapterSelect"></select></div>
+            <div class="field" style="max-width:200px;"><label>Show</label><select id="fbStatusSelect"><option value="new">New</option><option value="seen">Seen</option><option value="done">Done</option><option value="all">Everything</option></select></div>
+          </div>
+          <div id="fbCounts" class="sub" style="margin-bottom:10px;"></div>
+          <div id="fbList"></div>
+        </div>
+      </div>
+
       <div id="view-engagement" class="view hidden">
         <div class="view-head">
           <h1>Engagement</h1>
@@ -1163,6 +1182,33 @@
   });
 
   // VIEW SWITCHING (sidebar nav)
+  // FEEDBACK
+  const FB_LABEL = { broken: 'Broken', idea: 'Idea', complaint: 'Complaint', other: 'Other' };
+  async function loadFeedback() {
+    const chapterId = document.getElementById('fbChapterSelect').value, status = document.getElementById('fbStatusSelect').value;
+    const list = document.getElementById('fbList');
+    if (!chapterId) { list.innerHTML = '<p class="sub">Pick a chapter.</p>'; return; }
+    try {
+      const { data, counts } = await apiFetch(`/v1/feedback?chapterId=${encodeURIComponent(chapterId)}&status=${status}`);
+      const c = Object.fromEntries((counts || []).map(x => [x.status, x.n]));
+      document.getElementById('fbCounts').textContent = `${c.new || 0} new, ${c.seen || 0} seen, ${c.done || 0} done`;
+      list.innerHTML = data.length ? data.map(f => `<div style="border:1px solid var(--border-subtle,#e6eae4); border-radius:12px; padding:14px; margin-bottom:10px;">
+        <div class="sub" style="margin:0 0 6px;"><b>${escapeHtml(FB_LABEL[f.kind] || f.kind)}</b> &middot; ${f.anonymous ? 'Anonymous' : escapeHtml(f.who || 'Member') + (f.whoEmail ? ' (' + escapeHtml(f.whoEmail) + ')' : '')}${f.page ? ' &middot; on ' + escapeHtml(f.page) : ''} &middot; ${new Date(f.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} &middot; <b>${escapeHtml(f.status)}</b></div>
+        <div style="white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:10px;">${escapeHtml(f.body)}</div>
+        ${f.admin_note ? `<div class="sub" style="margin-bottom:8px;">Your note: ${escapeHtml(f.admin_note)}</div>` : ''}
+        <div>${f.status !== 'seen' ? `<button class="btn btn-outline btn-sm fb-act" data-id="${escapeHtml(f.id)}" data-status="seen">Mark seen</button> ` : ''}${f.status !== 'done' ? `<button class="btn btn-sm fb-act" data-id="${escapeHtml(f.id)}" data-status="done">Mark done</button> ` : ''}${f.status !== 'new' ? `<button class="btn btn-outline btn-sm fb-act" data-id="${escapeHtml(f.id)}" data-status="new">Back to new</button>` : ''}</div>
+      </div>`).join('') : '<p class="sub">Nothing here.</p>';
+      list.querySelectorAll('.fb-act').forEach(b => b.addEventListener('click', async () => {
+        const note = b.dataset.status === 'done' ? prompt('Add a note about what you did (optional):', '') : '';
+        if (note === null) return;
+        b.disabled = true;
+        try { await apiFetch('/v1/feedback', { method: 'POST', body: JSON.stringify({ action: 'set-status', id: b.dataset.id, status: b.dataset.status, note }) }); loadFeedback(); } catch (e) { alert(e.message); b.disabled = false; }
+      }));
+    } catch (e) { list.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}${/not switched on/i.test(e.message) ? ' Run backend/feedback_v1.sql in Supabase.' : ''}</p>`; }
+  }
+  document.getElementById('fbChapterSelect').addEventListener('change', loadFeedback);
+  document.getElementById('fbStatusSelect').addEventListener('change', loadFeedback);
+
   // ENGAGEMENT
   const engAgo = (d) => { if (!d) return 'Never'; const days = Math.floor((Date.now() - new Date(d).getTime()) / 86400000); return days <= 0 ? 'Today' : days === 1 ? '1 day ago' : days + ' days ago'; };
   async function loadEngagement() {
@@ -1264,6 +1310,7 @@
   function switchView(view) {
     if (view === 'investors') loadInvestors();
     if (view === 'engagement') loadEngagement();
+    if (view === 'feedback') loadFeedback();
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== `view-${view}`));
   }
@@ -1525,6 +1572,7 @@
     document.getElementById('spotlightsChapterSelect').innerHTML = options;
     document.getElementById('membersChapterSelect').innerHTML = options;
     document.getElementById('engChapterSelect').innerHTML = options;
+    document.getElementById('fbChapterSelect').innerHTML = options;
     document.getElementById('announcementsChapterSelect').innerHTML = options;
     document.getElementById('oppChapterSelect').innerHTML = options;
     document.getElementById('roomsChapterSelect').innerHTML = options;

@@ -2144,6 +2144,10 @@
           <div class="sidebar-user-email" id="userEmail">user@example.com</div>
         </div>
       </div>
+      <button type="button" class="theme-toggle" id="openFeedback">
+        <svg class="icon" style="display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        <span class="notif-toggle-label">Share feedback</span>
+      </button>
       <button type="button" class="theme-toggle" id="openGuide">
         <svg class="icon" style="display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
         <span class="notif-toggle-label">Quick guide</span>
@@ -3008,6 +3012,20 @@
     </div>
   </div>
 </div>
+<div class="pv-overlay hidden" id="feedbackOverlay" aria-hidden="true">
+  <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
+    <button type="button" class="pv-close" data-close-overlay="feedbackOverlay" aria-label="Close">&times;</button>
+    <h2 class="pv-name" id="feedbackTitle">Help us improve the hub</h2>
+    <p class="lk-intro">Drop a complaint, report something broken, or tell us what would make the hub better for you. The team reads every one.</p>
+    <div class="pf-section">What is it about?</div>
+    <div class="pf-chips" id="fbKind" data-single></div>
+    <label class="dir-field" style="margin-top:12px;"><span>Tell us more</span>
+      <textarea id="fbBody" maxlength="1500" rows="5" placeholder="What happened, or what would you like to see?" style="width:100%; padding:12px 14px; border:1.5px solid var(--border-subtle); border-radius:10px; background:var(--bg-page); color:var(--text-primary); font-family:inherit; font-size:16px;"></textarea></label>
+    <label class="consent-row" style="margin-top:8px;"><input type="checkbox" id="fbAnon"><span>Send it anonymously<small>We will not save who sent it. We also can't reply to you.</small></span></label>
+    <div id="fbError" class="auth-error hidden" style="margin-top:10px;"></div>
+    <div class="gd-actions" style="margin-top:14px;"><button type="button" class="btn-pill" id="fbSend">Send</button></div>
+  </div>
+</div>
 <div class="pv-overlay hidden" id="listingOverlay" aria-hidden="true">
   <div class="pv-panel rp-panel" role="dialog" aria-modal="true" aria-labelledby="listingTitle">
     <button type="button" class="pv-close" data-close-overlay="listingOverlay" aria-label="Close">&times;</button>
@@ -3317,7 +3335,7 @@
         note.textContent = 'You are looking at the student hub in view-only mode. This is what students see.';
         document.querySelector('.main-content').prepend(note);
       }
-            ['openSearch', 'openSearchMobile', 'openGuide', 'openNotifSettings', 'openPrivacy'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.add('hidden'); });
+            ['openSearch', 'openSearchMobile', 'openGuide', 'openFeedback', 'openNotifSettings', 'openPrivacy'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.add('hidden'); });
       return;
     }
     const fo = document.querySelector('.sidebar-item[data-section="founders"]'); if (fo) fo.classList.add('hidden');
@@ -5806,6 +5824,27 @@
       try { await apiFetch('/v1/weekly', { method: 'POST', body: JSON.stringify({ action: 'cheer', userId: b.dataset.cheer }) }); b.classList.add('on'); b.textContent = 'Cheered'; } catch (e) { b.disabled = false; }
     }));
   }
+
+  // FEEDBACK: complaints, bugs and ideas straight to the team.
+  const FB_KINDS = [['Something is broken', 'broken'], ['I have an idea', 'idea'], ['A complaint', 'complaint'], ['Something else', 'other']];
+  function openFeedback() {
+    document.getElementById('fbKind').innerHTML = chipsHtml(FB_KINDS.map(x => x[0]), []);
+    document.getElementById('fbBody').value = ''; document.getElementById('fbAnon').checked = false; hideError('fbError');
+    openOverlay('feedbackOverlay');
+  }
+  document.getElementById('openFeedback').addEventListener('click', () => { if (typeof closeSidebar === 'function') closeSidebar(); openFeedback(); });
+  document.getElementById('fbSend').addEventListener('click', async () => {
+    const kindLabel = chipValues('fbKind')[0], text = document.getElementById('fbBody').value.trim();
+    if (!kindLabel) { showError('fbError', 'Pick what this is about.'); return; }
+    if (text.length < 10) { showError('fbError', 'Tell us a little more (at least 10 characters).'); return; }
+    const btn = document.getElementById('fbSend'); btn.disabled = true; hideError('fbError');
+    try {
+      await apiFetch('/v1/feedback', { method: 'POST', body: JSON.stringify({ kind: FB_KINDS.find(x => x[0] === kindLabel)[1], body: text, anonymous: document.getElementById('fbAnon').checked, page: (location.pathname.replace(/^\/+/, '').split('/')[0] || 'dashboard') }) });
+      closeOverlay('feedbackOverlay');
+      showToast('Thank you', 'Feedback sent', 'The team reads every one.', () => {});
+    } catch (e) { showError('fbError', e.message || 'Could not send that.'); }
+    finally { btn.disabled = false; }
+  });
 
   // INVESTORS AND MENTORS --------------------------------------------------------------------
   const PARTNER_ROLES_UI = ['investor', 'mentor'];
