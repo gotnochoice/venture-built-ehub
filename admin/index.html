@@ -393,6 +393,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
         Learn materials
       </button>
+      <button type="button" class="nav-item" data-view="tools">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z"/></svg>
+        Build tools <span class="nav-badge hidden" id="toolsNavBadge"></span>
+      </button>
       </div>
       <button type="button" class="nav-section-label nav-toggle" data-group="People" aria-expanded="true">People<span class="nav-caret" aria-hidden="true"></span></button>
       <div class="nav-group" data-group="People">
@@ -502,6 +506,7 @@
         <div class="quick-grid">
           <button type="button" class="quick" data-go="announcements"><b>Send an announcement</b><span>Post to the hub and email members. Can ask a question, like T-shirt size.</span></button>
           <button type="button" class="quick" data-go="onboarding"><b>See who has done the checklist</b><span>Track onboarding, remind people, copy emails.</span></button>
+          <button type="button" class="quick" data-go="tools"><b>Add a build tool</b><span>Share a free or paid tool that helps members build.</span></button>
           <button type="button" class="quick" data-go="jobs"><b>Approve job posts</b><span>Check roles posted by companies before students see them.</span></button>
           <button type="button" class="quick" data-go="applications"><b>Review applications</b><span>Accept or decline people who applied.</span></button>
           <button type="button" class="quick" data-go="review"><b>Check student work</b><span>Approve or send back submitted assignments.</span></button>
@@ -819,6 +824,38 @@
       </div>
 
       <!-- ANNOUNCEMENTS -->
+      <div id="view-tools" class="view hidden">
+        <div class="view-head">
+          <h1>Build tools</h1>
+          <p class="view-sub">Tools that help members build, free or paid. Members can suggest more; you approve them here.</p>
+        </div>
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:14px;"><label>Chapter</label><select id="toolsChapterSelect"></select></div>
+          <div id="toolsAlert"></div>
+          <details class="add-new" data-alert="toolsAlert" id="toolsAddBox"><summary id="toolsFormTitle">+ Add a tool</summary>
+            <form id="toolForm" class="inline-form" style="flex-direction:column; align-items:stretch;">
+              <div class="form-row">
+                <div class="field"><label>Name</label><input type="text" id="toolName" maxlength="120" required></div>
+                <div class="field"><label>Link</label><input type="text" id="toolLink" maxlength="500" placeholder="https://..." required></div>
+              </div>
+              <div class="field"><label>What it is good for (one line)</label><input type="text" id="toolSummary" maxlength="240" required></div>
+              <div class="form-row">
+                <div class="field"><label>Category</label><select id="toolCategory">
+                  <option value="design">Design</option><option value="no_code">No-code</option><option value="code">Code</option><option value="ai">AI</option><option value="marketing">Marketing</option><option value="payments">Payments</option><option value="hosting">Hosting</option><option value="data">Data</option><option value="productivity">Productivity</option><option value="other">Other</option></select></div>
+                <div class="field"><label>Price</label><select id="toolPrice"><option value="free">Free</option><option value="freemium">Free to start (paid for more)</option><option value="paid">Paid</option></select></div>
+              </div>
+              <div class="field"><label>Price note (optional)</label><input type="text" id="toolPriceNote" maxlength="160" placeholder="e.g. Free plan has 3 projects, or 50% off for students"></div>
+              <label style="display:flex; align-items:center; gap:8px; font-size:14px;"><input type="checkbox" id="toolDeal"> Has a student discount or free credits</label>
+              <div style="display:flex; gap:8px;"><button type="submit" class="btn btn-sm" id="toolSubmit">Add tool</button><button type="button" class="btn btn-sm btn-outline hidden" id="toolCancelEdit">Cancel edit</button></div>
+            </form>
+          </details>
+          <div class="field" style="max-width:260px; margin:6px 0 12px;"><label>Show</label>
+            <select id="toolsStatusSelect"><option value="published">Live</option><option value="pending">Suggested by members</option><option value="archived">Hidden</option><option value="declined">Declined</option></select></div>
+          <table><thead><tr><th>Tool</th><th>Category</th><th>Price</th><th></th></tr></thead>
+            <tbody id="toolsTableBody"><tr class="empty-row"><td colspan="4">Select a chapter above.</td></tr></tbody></table>
+        </div>
+      </div>
+
       <div id="view-jobs" class="view hidden">
         <div class="view-head">
           <h1>Job posts</h1>
@@ -1773,6 +1810,7 @@
   function switchView(view) {
     if (view === 'investors') loadInvestors();
     if (view === 'jobs') loadJobs();
+    if (view === 'tools') loadTools();
     if (view === 'engagement') loadEngagement();
     if (view === 'feedback') loadFeedback();
     if (view === 'attendance') loadAttendanceView();
@@ -2073,6 +2111,8 @@
     document.getElementById('announcementsChapterSelect').innerHTML = options;
     document.getElementById('jobsChapterSelect').innerHTML = options;
     refreshJobsBadge();
+    document.getElementById('toolsChapterSelect').innerHTML = options;
+    refreshToolsBadge();
     document.getElementById('oppChapterSelect').innerHTML = options;
     document.getElementById('roomsChapterSelect').innerHTML = options;
     document.getElementById('activityChapter').innerHTML = (currentUser.role === 'super_admin' && chapters.length > 1 ? '<option value="all">All chapters</option>' : '') + options;
@@ -3333,6 +3373,80 @@
     a.download = `members-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  });
+
+  // BUILD TOOLS
+  const TOOL_CAT_LABEL = { design: 'Design', no_code: 'No-code', code: 'Code', ai: 'AI', marketing: 'Marketing', payments: 'Payments', hosting: 'Hosting', data: 'Data', productivity: 'Productivity', other: 'Other' };
+  const TOOL_PRICE_LABEL = { free: 'Free', freemium: 'Free to start', paid: 'Paid' };
+  let toolsData = [], toolEditing = null;
+  function setToolsBadge(n) { const b = document.getElementById('toolsNavBadge'); if (b) { b.textContent = n; b.classList.toggle('hidden', !n); } }
+  async function refreshToolsBadge() {
+    const chapterId = document.getElementById('toolsChapterSelect').value; if (!chapterId) return;
+    try { const { data, setup } = await apiFetch(`/v1/tools?all=1&chapterId=${encodeURIComponent(chapterId)}&status=pending`); if (setup !== false) setToolsBadge((data || []).length); } catch (e) {}
+  }
+  async function loadTools() {
+    const chapterId = document.getElementById('toolsChapterSelect').value, status = document.getElementById('toolsStatusSelect').value;
+    const body = document.getElementById('toolsTableBody');
+    if (!chapterId) { body.innerHTML = '<tr class="empty-row"><td colspan="4">Select a chapter above.</td></tr>'; return; }
+    body.innerHTML = '<tr class="empty-row"><td colspan="4"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
+    try {
+      const { data, setup } = await apiFetch(`/v1/tools?all=1&chapterId=${encodeURIComponent(chapterId)}&status=${status}`);
+      if (setup === false) { body.innerHTML = '<tr class="empty-row"><td colspan="4">Run <b>backend/tools_v1.sql</b> in Supabase first (Home, Settings and health checks, Run setup check says how).</td></tr>'; return; }
+      toolsData = data;
+      if (status === 'pending') setToolsBadge(data.length);
+      if (!data.length) { body.innerHTML = `<tr class="empty-row"><td colspan="4">${status === 'pending' ? 'No suggestions waiting.' : status === 'published' ? 'No tools yet. Use "+ Add a tool" above.' : 'Nothing here.'}</td></tr>`; return; }
+      body.innerHTML = data.map(t => `<tr data-id="${t.id}">
+        <td><b>${escapeHtml(t.name)}</b>${t.student_deal ? ' <span class="badge">Student deal</span>' : ''}<div style="font-size:12.5px; color:var(--text-secondary);">${escapeHtml(t.summary)}</div>
+          <a href="${escapeHtml(t.link)}" target="_blank" rel="noopener noreferrer" style="font-size:12.5px;">${escapeHtml(t.link)}</a>${t.by_first ? `<div style="font-size:12.5px; color:var(--text-secondary);">Suggested by ${escapeHtml(t.by_first)} ${escapeHtml(t.by_last || '')}</div>` : ''}</td>
+        <td>${escapeHtml(TOOL_CAT_LABEL[t.category] || t.category)}</td>
+        <td>${escapeHtml(TOOL_PRICE_LABEL[t.price] || t.price)}${t.price_note ? `<div style="font-size:12.5px; color:var(--text-secondary);">${escapeHtml(t.price_note)}</div>` : ''}</td>
+        <td style="white-space:nowrap;">
+          ${t.status === 'pending' ? '<button type="button" class="btn btn-sm" data-t="approve">Approve</button> <button type="button" class="btn btn-sm btn-outline" data-t="decline">Decline</button>' : ''}
+          ${t.status !== 'pending' ? '<button type="button" class="btn btn-sm btn-outline" data-t="edit">Edit</button>' : ''}
+          ${t.status === 'published' ? '<button type="button" class="btn btn-sm btn-outline" data-t="hide">Hide</button>' : ''}
+          ${t.status === 'archived' || t.status === 'declined' ? '<button type="button" class="btn btn-sm btn-outline" data-t="show">Show again</button>' : ''}
+          ${t.status !== 'pending' ? '<button type="button" class="btn btn-sm btn-outline" data-t="delete">Delete</button>' : ''}
+        </td></tr>`).join('');
+      body.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => toolAction(b.closest('tr').dataset.id, b.dataset.t)));
+    } catch (e) { body.innerHTML = `<tr class="empty-row"><td colspan="4">${escapeHtml(e.message)}</td></tr>`; }
+  }
+  async function toolAction(id, act) {
+    const box = document.getElementById('toolsAlert'), t = toolsData.find(x => x.id === id);
+    try {
+      if (act === 'edit') {
+        toolEditing = id;
+        document.getElementById('toolName').value = t.name; document.getElementById('toolLink').value = t.link; document.getElementById('toolSummary').value = t.summary;
+        document.getElementById('toolCategory').value = t.category; document.getElementById('toolPrice').value = t.price; document.getElementById('toolPriceNote').value = t.price_note || ''; document.getElementById('toolDeal').checked = !!t.student_deal;
+        document.getElementById('toolSubmit').textContent = 'Save changes'; document.getElementById('toolCancelEdit').classList.remove('hidden'); document.getElementById('toolsFormTitle').textContent = 'Editing: ' + t.name;
+        document.getElementById('toolsAddBox').open = true; document.getElementById('toolsAddBox').scrollIntoView({ block: 'center' }); return;
+      }
+      if (act === 'delete') { if (!confirm('Delete this tool for good?')) return; await apiFetch('/v1/tools/' + id, { method: 'DELETE' }); }
+      else await apiFetch('/v1/tools/' + id, { method: 'PATCH', body: JSON.stringify({ status: { approve: 'published', show: 'published', decline: 'declined', hide: 'archived' }[act] }) });
+      box.innerHTML = alertHtml('success', { approve: 'Approved. Members can see it now.', decline: 'Declined.', hide: 'Hidden from members.', show: 'Showing to members again.', delete: 'Deleted.' }[act]);
+      loadTools(); refreshToolsBadge();
+    } catch (e) { box.innerHTML = alertHtml('error', e.message); }
+  }
+  function resetToolForm() {
+    toolEditing = null; document.getElementById('toolForm').reset();
+    document.getElementById('toolSubmit').textContent = 'Add tool'; document.getElementById('toolCancelEdit').classList.add('hidden'); document.getElementById('toolsFormTitle').textContent = '+ Add a tool';
+  }
+  document.getElementById('toolCancelEdit').addEventListener('click', () => { resetToolForm(); document.getElementById('toolsAddBox').open = false; });
+  document.getElementById('toolsChapterSelect').addEventListener('change', () => { loadTools(); refreshToolsBadge(); });
+  document.getElementById('toolsStatusSelect').addEventListener('change', loadTools);
+  document.getElementById('toolForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const box = document.getElementById('toolsAlert'), chapterId = document.getElementById('toolsChapterSelect').value;
+    box.innerHTML = '';
+    if (!chapterId) { box.innerHTML = alertHtml('error', 'Select a chapter first.'); return; }
+    const payload = { name: document.getElementById('toolName').value, link: document.getElementById('toolLink').value, summary: document.getElementById('toolSummary').value, category: document.getElementById('toolCategory').value,
+      price: document.getElementById('toolPrice').value, priceNote: document.getElementById('toolPriceNote').value, studentDeal: document.getElementById('toolDeal').checked };
+    try {
+      if (toolEditing) await apiFetch('/v1/tools/' + toolEditing, { method: 'PATCH', body: JSON.stringify(payload) });
+      else await apiFetch('/v1/tools', { method: 'POST', body: JSON.stringify({ chapterId, ...payload }) });
+      const edited = !!toolEditing; resetToolForm();
+      box.innerHTML = alertHtml('success', edited ? 'Saved.' : 'Tool added. Members can see it now.');
+      document.getElementById('toolsStatusSelect').value = 'published'; loadTools();
+    } catch (err) { box.innerHTML = alertHtml('error', err.message); }
   });
 
   // JOB POSTS (employers)

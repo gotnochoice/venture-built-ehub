@@ -2262,6 +2262,10 @@
           Opportunities
           <span class="nav-count hidden" data-badge="opportunities" aria-live="polite"></span>
         </a>
+        <a href="#" class="sidebar-item" data-section="tools">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z"/></svg>
+          Build tools
+        </a>
         <a href="#" class="sidebar-item" data-section="progress">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9"/></svg>
           Progress Track
@@ -2776,6 +2780,23 @@
         </div>
 
         <!-- OPPORTUNITIES -->
+        <!-- BUILD TOOLS -->
+        <div id="toolsSection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Build tools</h1>
+              <div class="sub page-sub">Free and paid tools that help you build. Tap one to open it.</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+            <input type="search" id="toolsSearch" class="rl-search-input" placeholder="Search tools" aria-label="Search tools" style="flex:1; min-width:180px; padding:12px 14px; border:1.5px solid var(--border-subtle); border-radius:12px; font:inherit; background:var(--bg-card); color:var(--text-primary);">
+            <button type="button" class="btn-pill" id="toolsSuggestBtn" style="white-space:nowrap;">+ Suggest a tool</button>
+          </div>
+          <div id="toolsSuggestBox"></div>
+          <div id="toolsFilters"></div>
+          <div id="toolsGrid"></div>
+        </div>
+
         <div id="opportunitiesSection" class="hidden">
           <div class="page-header">
             <div>
@@ -6610,6 +6631,66 @@
   });
 
   // Mentors get their own home: a status card, a few numbers, then the founders asking for mentorship.
+  // ===== Build tools: a page of tools that help you build =====
+  const TOOL_CATS = { design: 'Design', no_code: 'No-code', code: 'Code', ai: 'AI', marketing: 'Marketing', payments: 'Payments', hosting: 'Hosting', data: 'Data', productivity: 'Productivity', other: 'Other' };
+  const TOOL_PRICES = { free: 'Free', freemium: 'Free to start', paid: 'Paid' };
+  let allTools = [], toolCat = 'all', toolPrice = 'all', toolQuery = '';
+  async function loadTools() {
+    const grid = document.getElementById('toolsGrid');
+    grid.innerHTML = skeletonHTML();
+    try { const { data } = await apiFetch('/v1/tools'); allTools = data || []; renderTools(); }
+    catch (e) { grid.innerHTML = `<p class="rl-empty">${escapeHtml(e.message)}</p>`; }
+  }
+  const toolPill = (attr, val, label, on) => `<button type="button" class="job-pill${on ? ' on' : ''}" ${attr}="${val}">${label}</button>`;
+  function renderTools() {
+    const q = toolQuery.toLowerCase();
+    const inScope = (t) => (toolCat === 'all' || t.category === toolCat) && (toolPrice === 'all' || (toolPrice === 'deal' ? t.student_deal : t.price === toolPrice))
+      && (!q || [t.name, t.summary, TOOL_CATS[t.category], t.price_note].some(v => v && String(v).toLowerCase().includes(q)));
+    const cats = Object.keys(TOOL_CATS).filter(c => allTools.some(t => t.category === c));
+    document.getElementById('toolsFilters').innerHTML = allTools.length ? `
+      <div class="job-pills">${toolPill('data-tcat', 'all', 'All', toolCat === 'all')}${cats.map(c => toolPill('data-tcat', c, TOOL_CATS[c], toolCat === c)).join('')}</div>
+      <div class="job-pills" style="margin-top:-4px;">${[['all', 'Any price'], ['free', 'Free'], ['freemium', 'Free to start'], ['paid', 'Paid'], ['deal', 'Student deals']].map(([v, l]) => toolPill('data-tprice', v, l, toolPrice === v)).join('')}</div>` : '';
+    const list = allTools.filter(inScope);
+    const grid = document.getElementById('toolsGrid');
+    if (!list.length) { grid.innerHTML = `<p class="rl-empty">${allTools.length ? 'Nothing matches that. Try different filters.' : 'No tools yet. The team is adding them. You can suggest one with the button above.'}</p>`; return; }
+    grid.innerHTML = `<div class="inv-grid">${list.map(t => `
+      <article class="inv-card">
+        <div class="opp-top"><span class="inv-type">${escapeHtml(TOOL_CATS[t.category] || 'Tool')}</span><span class="dir-tag">${escapeHtml(TOOL_PRICES[t.price] || t.price)}</span></div>
+        <h3 class="inv-name">${escapeHtml(t.name)}</h3>
+        <p class="inv-desc">${escapeHtml(t.summary)}</p>
+        ${t.price_note || t.student_deal ? `<div class="opp-meta" style="display:flex; gap:6px; flex-wrap:wrap; margin:6px 0;">${t.price_note ? `<span class="dir-tag">${escapeHtml(t.price_note)}</span>` : ''}${t.student_deal ? '<span class="dir-tag">Student deal</span>' : ''}</div>` : ''}
+        <div class="opp-actions"><a href="${safeHref(t.link)}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(t.name)} &rarr;</a></div>
+      </article>`).join('')}</div>`;
+  }
+  document.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-tcat]'); if (c) { toolCat = c.dataset.tcat; renderTools(); return; }
+    const pr = e.target.closest('[data-tprice]'); if (pr) { toolPrice = pr.dataset.tprice; renderTools(); }
+  });
+  document.getElementById('toolsSearch').addEventListener('input', (e) => { toolQuery = e.target.value.trim(); renderTools(); });
+  document.getElementById('toolsSuggestBtn').addEventListener('click', () => {
+    const box = document.getElementById('toolsSuggestBox');
+    if (box.innerHTML) { box.innerHTML = ''; return; }
+    box.innerHTML = `<div class="gs-card" id="tsForm" style="margin-bottom:16px;">
+      <div class="gs-head"><div class="gs-title">Suggest a tool</div></div>
+      <div id="tsErr" class="auth-error hidden"></div>
+      <div class="form-group"><label>Tool name</label><input type="text" id="tsName" maxlength="120" placeholder="e.g. Figma"></div>
+      <div class="form-group"><label>Link</label><input type="text" id="tsLink" maxlength="500" inputmode="url" autocapitalize="none" placeholder="https://..."></div>
+      <div class="form-group"><label>What is it good for? (one line)</label><input type="text" id="tsSummary" maxlength="240" placeholder="e.g. Design screens and prototypes in the browser"></div>
+      <div class="form-group"><label>Category</label>${empChips('tsCat', Object.entries(TOOL_CATS), 'other')}</div>
+      <div class="form-group"><label>Price</label>${empChips('tsPrice', Object.entries(TOOL_PRICES), 'free')}</div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;"><button type="button" class="btn-pill" id="tsSend">Send to the team</button>
+        <button type="button" class="btn-pill" id="tsCancel" style="background:transparent; color:inherit; border:1.5px solid var(--border-subtle);">Cancel</button></div>
+    </div>`;
+    document.getElementById('tsCancel').addEventListener('click', () => { box.innerHTML = ''; });
+    document.getElementById('tsSend').addEventListener('click', async () => {
+      const err = document.getElementById('tsErr'), btn = document.getElementById('tsSend'); err.classList.add('hidden'); btn.disabled = true;
+      try {
+        await apiFetch('/v1/tools', { method: 'POST', body: JSON.stringify({ action: 'suggest', name: document.getElementById('tsName').value, link: document.getElementById('tsLink').value, summary: document.getElementById('tsSummary').value, category: chipValues('tsCat')[0], price: chipValues('tsPrice')[0] }) });
+        box.innerHTML = ''; showToast('Thanks', '', 'The team will check it and add it if it fits.');
+      } catch (e) { err.textContent = e.network ? 'Could not reach the server. Check your connection and try again.' : (e.message || 'Could not send.'); err.classList.remove('hidden'); btn.disabled = false; }
+    });
+  });
+
   // ===== Employer home: post roles for student builders, see what the team decided =====
   const JOB_KINDS_UI = [['paid_job', 'Paid job'], ['internship', 'Internship'], ['volunteer', 'Volunteer role'], ['freelance', 'Freelance gig']];
   const JOB_STATUS_UI = { pending: ['Waiting for the team', '#b45309'], published: ['Live', '#15803d'], declined: ['Needs changes', '#b91c1c'], archived: ['Closed', '#6b7280'] };
@@ -9040,6 +9121,7 @@
       if (section === 'investors') loadInvestors();
       if (section === 'problems') loadProblems();
       if (section === 'opportunities') loadOpportunities();
+      if (section === 'tools') loadTools();
       if (section === 'progress') loadProgress();
       if (section === 'journey') loadJourney();
       if (section === 'leaderboard') loadLeaderboard();
