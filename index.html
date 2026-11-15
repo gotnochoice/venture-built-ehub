@@ -359,6 +359,11 @@
     width: 100%; padding: 13px var(--spacing-lg); border: 1.5px solid var(--border-subtle); border-radius: 10px;
     font-size: 14.5px; background: var(--bg-page); color: var(--text-primary); transition: border-color 0.15s var(--ease-out), background 0.15s var(--ease-out);
   }
+  .form-group textarea { width: 100%; padding: 13px var(--spacing-lg); border: 1.5px solid var(--border-subtle); border-radius: 10px; font: inherit; font-size: 14.5px; background: var(--bg-page); color: var(--text-primary); resize: vertical; }
+  .form-group textarea:focus { outline: none; border-color: var(--color-bright); background: var(--color-white); }
+  .job-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  .job-pill { padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--border-subtle); background: var(--bg-card); color: var(--text-primary); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  .job-pill.on { background: var(--color-forest); border-color: var(--color-forest); color: #fff; }
   .form-group input::placeholder { color: #A8B0AB; }
   .form-group input:focus { outline: none; border-color: var(--color-bright); background: var(--color-white); }
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md); }
@@ -779,7 +784,7 @@
     #loginScreen #regType .pf-chip { background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.22); color: #E9F3EC; min-height: 44px; }
     #loginScreen #regType .pf-chip.on { background: var(--color-bright); border-color: var(--color-bright); color: #04140E; font-weight: 700; }
     #loginScreen #regType .pf-chip:disabled { opacity: .45; cursor: not-allowed; }
-    #loginScreen #regMentorFields .lk-intro { color: #B7C6BC; }
+    #loginScreen #regMentorFields .lk-intro, #loginScreen #regEmployerFields .lk-intro { color: #B7C6BC; }
   .wk-prompt { font-size: 18px; font-weight: 700; line-height: 1.35; margin: 4px 0 12px; }
   .wk-form { display: flex; gap: 10px; flex-wrap: wrap; }
   .wk-form input { flex: 1 1 220px; min-width: 0; padding: 12px 14px; border: 1.5px solid var(--border-subtle); border-radius: 10px; background: var(--bg-page); color: var(--text-primary); font-family: inherit; font-size: 16px; }
@@ -2050,6 +2055,7 @@
                 <div class="pf-chips" id="regType" data-single>
                   <button type="button" class="pf-chip on" data-chip="student" aria-pressed="true">Student or builder</button>
                   <button type="button" class="pf-chip" data-chip="mentor" aria-pressed="false">Mentor</button>
+                  <button type="button" class="pf-chip" data-chip="employer" aria-pressed="false">Employer or company</button>
                   <button type="button" class="pf-chip" disabled title="Investor access is coming soon">Investor (soon)</button>
                 </div>
               </div>
@@ -2078,6 +2084,12 @@
                 <div class="form-group"><label for="mWeb">LinkedIn or website</label><input type="text" id="mWeb" maxlength="300" inputmode="url" autocapitalize="none" placeholder="linkedin.com/in/your-name"></div>
                 <div class="form-group"><label for="mFocus">Sectors you can help with (optional)</label><input type="text" id="mFocus" maxlength="600" placeholder="e.g. Fintech, agritech, go-to-market"></div>
                 <div class="form-group"><label for="mWhy">Why do you want to mentor founders here?</label><input type="text" id="mWhy" maxlength="1500" placeholder="A couple of lines"></div>
+              </div>
+              <div id="regEmployerFields" class="hidden">
+                <p class="lk-intro" style="margin:0 0 10px;">Post paid jobs, internships, volunteer roles or gigs for student builders. The Venture Built team checks each post before students see it. Never ask students for money.</p>
+                <div class="form-group"><label for="eOrg">Company or organisation</label><input type="text" id="eOrg" maxlength="160" placeholder="e.g. Acme Logistics"></div>
+                <div class="form-group"><label for="eWeb">Website or LinkedIn page</label><input type="text" id="eWeb" maxlength="300" inputmode="url" autocapitalize="none" placeholder="acme.co or linkedin.com/company/acme"></div>
+                <div class="form-group"><label for="eAbout">What you do and who you want to hire</label><input type="text" id="eAbout" maxlength="1000" placeholder="A couple of lines"></div>
               </div>
               <label class="consent-row" for="regConsent">
                 <input type="checkbox" id="regConsent" required>
@@ -2263,6 +2275,10 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z"/><path d="M7 6H4a2 2 0 002 4M17 6h3a2 2 0 01-2 4"/></svg>
           Leaderboard
         </a>
+        <a href="#" class="sidebar-item hidden" data-section="jobs">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+          My job posts
+        </a>
         <a href="#" class="sidebar-item hidden" data-section="pod">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/><path d="M12 11v4M8.5 16.2L5 17.5M15.5 16.2L19 17.5"/></svg>
           My Pod
@@ -2343,6 +2359,12 @@
       </div>
 
       <div class="main-content">
+        <!-- EMPLOYER: my job posts -->
+        <div id="jobsSection" class="hidden">
+          <div class="page-header"><div><h1 class="page-title" id="jobsTitle">My job posts</h1><div class="sub page-sub" id="jobsSub">Roles for student builders.</div></div></div>
+          <div id="jobsBody"></div>
+        </div>
+
         <!-- DASHBOARD -->
         <div id="dashboardSection">
           <div class="page-header">
@@ -2758,7 +2780,7 @@
           <div class="page-header">
             <div>
               <h1 class="page-title">Opportunities</h1>
-              <div class="sub page-sub">Funding, credits, free tools and more.<span class="sub-extra"> Shared by the Venture Built team. Open to everyone.</span></div>
+              <div class="sub page-sub">Jobs, internships, funding, credits and more.<span class="sub-extra"> Shared by the Venture Built team. Open to everyone.</span></div>
             </div>
             <button type="button" class="btn-pill opp-share" data-share="/opportunities" data-share-title="Opportunities">Share this page</button>
           </div>
@@ -3288,6 +3310,7 @@
   document.getElementById('regType').addEventListener('click', () => setTimeout(() => {
     const m = chipValues('regType')[0] === 'mentor';
     document.getElementById('regMentorFields').classList.toggle('hidden', !m);
+    document.getElementById('regEmployerFields').classList.toggle('hidden', chipValues('regType')[0] !== 'employer');
   }, 0));
   document.getElementById('registerForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -3298,7 +3321,8 @@
     const email = document.getElementById('regEmail').value;
     const password = document.getElementById('regPassword').value;
     const isMentor = chipValues('regType')[0] === 'mentor';
-    const extra = isMentor ? { accountType: 'mentor', organisation: document.getElementById('mOrg').value, title: document.getElementById('mTitle').value, website: document.getElementById('mWeb').value, focus: document.getElementById('mFocus').value, why: document.getElementById('mWhy').value } : {};
+    const isEmployer = chipValues('regType')[0] === 'employer';
+    const extra = isEmployer ? { accountType: 'employer', organisation: document.getElementById('eOrg').value, website: document.getElementById('eWeb').value, why: document.getElementById('eAbout').value } : isMentor ? { accountType: 'mentor', organisation: document.getElementById('mOrg').value, title: document.getElementById('mTitle').value, website: document.getElementById('mWeb').value, focus: document.getElementById('mFocus').value, why: document.getElementById('mWhy').value } : {};
     try {
       const response = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
@@ -3311,7 +3335,7 @@
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
         document.getElementById('loginScreen').classList.add('hidden');
-        if (isMentor) { showPortal(); return; }   // mentors skip the student welcome
+        if (isMentor || isEmployer) { showPortal(); return; }   // mentors and employers skip the student welcome
         if (await checkCohortGate()) return;       // a cohort member goes straight to their checklist
         renderOnboardingChips();
         document.getElementById('onboardingScreen').classList.remove('hidden');
@@ -3505,6 +3529,12 @@
   const COHORT_TIER_ROLES = ['cohort_member', 'club_member', 'chapter_admin', 'super_admin'];
   let partnerApproved = false;
   function applyTierNavVisibility() {
+    if (currentUser.role === 'employer') {
+      document.body.classList.add('partner-view');
+      document.querySelectorAll('.sidebar-item[data-section]').forEach(i => i.classList.toggle('hidden', i.dataset.section !== 'jobs'));
+      ['openSearch', 'openSearchMobile', 'openGuide', 'openNotifSettings'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.add('hidden'); });
+      return;
+    }
     if (typeof isPartnerRole === 'function' && isPartnerRole(currentUser.role)) {
       document.body.classList.add('partner-view');
       const lookAt = !partnerApproved ? ['founders', 'learn', 'events', 'opportunities', 'announcements'] : ['founders', 'learn', 'events', 'opportunities', 'announcements', 'leaderboard', 'problems'];
@@ -3557,14 +3587,15 @@
       try { greetFirstVisit = !localStorage.getItem(key); localStorage.setItem(key, '1'); } catch (e) { greetFirstVisit = false; }
     }
     document.getElementById('greeting').textContent = `${greetFirstVisit ? 'Welcome' : 'Welcome back'}, ${currentUser.firstName || 'there'}`;
-    if (!isPartnerRole(currentUser.role)) setTimeout(() => { if (typeof maybeAskLooking === 'function') maybeAskLooking(); }, 3500);
+    if (!isPartnerRole(currentUser.role) && currentUser.role !== 'employer') setTimeout(() => { if (typeof maybeAskLooking === 'function') maybeAskLooking(); }, 3500);
     try {
-      if (!isPartnerRole(currentUser.role) && greetFirstVisit && !localStorage.getItem(`vb_guide_${currentUser.id}`)) setTimeout(() => { if (typeof openGuide === 'function' && !document.querySelector('.pv-overlay:not(.hidden)')) openGuide(); }, 900);
+      if (!isPartnerRole(currentUser.role) && currentUser.role !== 'employer' && greetFirstVisit && !localStorage.getItem(`vb_guide_${currentUser.id}`)) setTimeout(() => { if (typeof openGuide === 'function' && !document.querySelector('.pv-overlay:not(.hidden)')) openGuide(); }, 900);
     } catch (e) {}
     const initial = initials(currentUser.firstName, currentUser.lastName);
     document.getElementById('userAvatar').textContent = initial;
     document.getElementById('userAvatarMobile').textContent = initial;
     applyTierNavVisibility();
+    if (currentUser.role === 'employer') { enterEmployerHome(); renderVerifyBanner(); routeFromUrl(); return; }
     if (isPartnerRole(currentUser.role)) { enterPartnerHome(); routeFromUrl(); return; }
     loadDashboard();
     renderDashNotice();
@@ -6579,6 +6610,107 @@
   });
 
   // Mentors get their own home: a status card, a few numbers, then the founders asking for mentorship.
+  // ===== Employer home: post roles for student builders, see what the team decided =====
+  const JOB_KINDS_UI = [['paid_job', 'Paid job'], ['internship', 'Internship'], ['volunteer', 'Volunteer role'], ['freelance', 'Freelance gig']];
+  const JOB_STATUS_UI = { pending: ['Waiting for the team', '#b45309'], published: ['Live', '#15803d'], declined: ['Needs changes', '#b91c1c'], archived: ['Closed', '#6b7280'] };
+  let empState = { profile: null, posts: [], editing: null, open: false };
+  function enterEmployerHome() {
+    document.querySelectorAll('.main-content > div[id$="Section"]').forEach(x => x.classList.add('hidden'));
+    document.querySelectorAll('.sidebar-item').forEach(i => i.classList.toggle('active', i.dataset.section === 'jobs'));
+    document.getElementById('jobsSection').classList.remove('hidden');
+    loadEmployerHome();
+  }
+  async function loadEmployerHome() {
+    const body = document.getElementById('jobsBody');
+    body.innerHTML = skeletonHTML();
+    try {
+      const { data } = await apiFetch('/v1/opportunities?mine=1');
+      empState.profile = data.profile; empState.posts = data.posts || [];
+      renderEmployerHome();
+    } catch (e) { body.innerHTML = `<p class="rl-empty">${escapeHtml(e.message)}</p>`; }
+  }
+  const ymd = (d) => d ? String(d).slice(0, 10) : '';
+  function empChips(id, pairs, sel) { return `<div class="pf-chips" id="${id}" data-single>${pairs.map(([v, l]) => `<button type="button" class="pf-chip${sel === v ? ' on' : ''}" data-chip="${v}" aria-pressed="${sel === v}">${l}</button>`).join('')}</div>`; }
+  function empFormHtml(p) {
+    p = p || {};
+    const trusted = empState.profile && empState.profile.trusted;
+    return `<div class="gs-card" id="empForm">
+      <div class="gs-head"><div class="gs-title">${p.id ? 'Edit this role' : 'Post a role'}</div></div>
+      <div id="empErr" class="auth-error hidden"></div>
+      <div class="form-group"><label>Role title</label><input type="text" id="efTitle" maxlength="200" placeholder="e.g. Junior web developer intern" value="${escapeHtml(p.title || '')}"></div>
+      <div class="form-group"><label>What kind of role is it?</label>${empChips('efKind', JOB_KINDS_UI, p.kind)}</div>
+      <div class="form-group"><label>Pay</label>${empChips('efPay', [['paid', 'Paid'], ['stipend', 'Stipend'], ['unpaid', 'Unpaid']], p.pay_type)}
+        <input type="text" id="efPayDetail" maxlength="120" class="${p.pay_type === 'unpaid' ? 'hidden' : ''}" style="margin-top:8px;" placeholder="How much? e.g. NGN 50,000 a month" value="${escapeHtml(p.pay_detail || '')}"></div>
+      <div class="form-group"><label>Time needed (optional)</label><input type="text" id="efHours" maxlength="60" placeholder="e.g. 10 hours a week, 3 months" value="${escapeHtml(p.hours || '')}"></div>
+      <div class="form-group"><label>Where</label>${empChips('efMode', [['remote', 'Remote'], ['onsite', 'On-site'], ['hybrid', 'Hybrid']], p.work_mode)}
+        <input type="text" id="efLocation" maxlength="200" class="${(p.work_mode || 'remote') === 'remote' ? 'hidden' : ''}" style="margin-top:8px;" placeholder="City or address" value="${escapeHtml(p.location || '')}"></div>
+      <div class="form-group"><label>What will the student do, and what do you need?</label><textarea id="efDesc" rows="5" maxlength="4000" placeholder="A few lines: the work, skills, what they will learn.">${escapeHtml(p.description || '')}</textarea></div>
+      <div class="form-group"><label>How to apply: a link</label><input type="text" id="efLink" maxlength="500" inputmode="url" autocapitalize="none" placeholder="https://..." value="${escapeHtml(p.link || '')}"></div>
+      <div class="form-group"><label>...or an email</label><input type="email" id="efEmail" maxlength="200" placeholder="jobs@yourcompany.com" value="${escapeHtml(p.apply_email || '')}"></div>
+      <div class="form-group"><label>Apply by (optional)</label><input type="date" id="efDeadline" value="${ymd(p.deadline)}"></div>
+      <label class="consent-row"><input type="checkbox" id="efAdults"${p.adults_only ? ' checked' : ''}><span>Adults only (18 or over)<small>Some members are under 18. Tick this if the role is not suitable for them.</small></span></label>
+      <label class="consent-row"><input type="checkbox" id="efNoFees"><span>I will never ask applicants to pay anything or share bank details.<small>Posts that do are removed.</small></span></label>
+      <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+        <button type="button" class="btn-pill" id="efSubmit">${trusted ? 'Publish' : 'Send for approval'}</button>
+        <button type="button" class="btn-pill" id="efCancel" style="background:transparent; color:inherit; border:1.5px solid var(--border-subtle);">Cancel</button>
+      </div>
+    </div>`;
+  }
+  function renderEmployerHome() {
+    const body = document.getElementById('jobsBody'), pr = empState.profile || {};
+    document.getElementById('jobsTitle').textContent = pr.company ? pr.company : 'My job posts';
+    document.getElementById('jobsSub').textContent = pr.trusted ? 'Verified employer. Your posts go live straight away.' : 'The Venture Built team checks each post before students see it.';
+    const posts = empState.posts;
+    const postHtml = (o) => { const [lab, col] = JOB_STATUS_UI[o.status] || [o.status, '#6b7280'];
+      return `<div class="gs-card" style="margin-bottom:12px;" data-post="${escapeHtml(o.id)}">
+        <div class="gs-head"><div class="gs-title">${escapeHtml(o.title)}</div><div class="gs-count" style="color:${col}; font-weight:700;">${lab}</div></div>
+        <div class="gs-sub">${escapeHtml([OPP_KINDS[o.kind], o.pay_type === 'unpaid' ? 'Unpaid' : (o.pay_detail || o.pay_type), o.work_mode, o.hours].filter(Boolean).join(' · '))}</div>
+        ${o.status === 'declined' && o.reject_note ? `<div class="gs-sub" style="margin-top:8px; color:#b91c1c;"><b>What to change:</b> ${escapeHtml(o.reject_note)}</div>` : ''}
+        ${o.status === 'pending' ? '<div class="gs-sub" style="margin-top:8px;">We will email you as soon as it is decided.</div>' : ''}
+        <div style="display:flex; gap:12px; margin-top:10px;">
+          ${o.status !== 'archived' ? `<button type="button" class="dir-link" data-edit="${escapeHtml(o.id)}">Edit</button><button type="button" class="dir-link" data-close="${escapeHtml(o.id)}">Close this role</button>` : ''}
+        </div></div>`; };
+    body.innerHTML = (empState.open
+      ? empFormHtml(empState.editing)
+      : `<div style="margin-bottom:16px;"><button type="button" class="btn-pill" id="empNew">+ Post a role</button></div>`)
+      + (posts.length ? posts.map(postHtml).join('') : (empState.open ? '' : `<div class="gs-card"><div class="gs-title">No roles yet</div><div class="gs-sub">Post your first paid job, internship, volunteer role or gig. Students see it once the team approves it.</div></div>`));
+    const f = document.getElementById('empForm');
+    if (f) bindEmpForm();
+    const nw = document.getElementById('empNew'); if (nw) nw.addEventListener('click', () => { empState.open = true; empState.editing = null; renderEmployerHome(); });
+    body.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => { empState.open = true; empState.editing = posts.find(x => x.id === b.dataset.edit); renderEmployerHome(); window.scrollTo(0, 0); }));
+    body.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', async () => {
+      if (!confirm('Close this role? Students will no longer see it.')) return;
+      try { await apiFetch('/v1/opportunities', { method: 'POST', body: JSON.stringify({ action: 'close', id: b.dataset.close }) }); loadEmployerHome(); } catch (e) { showToast('Could not close it', '', e.message); }
+    }));
+  }
+  function bindEmpForm() {
+    const showIf = (id, on) => document.getElementById(id).classList.toggle('hidden', !on);
+    document.getElementById('efCancel').addEventListener('click', () => { empState.open = false; empState.editing = null; renderEmployerHome(); });
+    document.getElementById('empForm').addEventListener('click', () => setTimeout(() => {
+      const kind = chipValues('efKind')[0], pay = chipValues('efPay')[0], mode = chipValues('efMode')[0];
+      if (kind === 'volunteer' && pay !== 'unpaid') { document.querySelectorAll('#efPay .pf-chip').forEach(c => { c.classList.toggle('on', c.dataset.chip === 'unpaid'); c.setAttribute('aria-pressed', c.dataset.chip === 'unpaid'); }); }
+      if (kind === 'paid_job' && pay !== 'paid') { document.querySelectorAll('#efPay .pf-chip').forEach(c => { c.classList.toggle('on', c.dataset.chip === 'paid'); c.setAttribute('aria-pressed', c.dataset.chip === 'paid'); }); }
+      showIf('efPayDetail', chipValues('efPay')[0] !== 'unpaid');
+      showIf('efLocation', !!mode && mode !== 'remote');
+    }, 0));
+    document.getElementById('efSubmit').addEventListener('click', async () => {
+      const btn = document.getElementById('efSubmit'), err = document.getElementById('empErr');
+      err.classList.add('hidden');
+      const payload = { action: empState.editing ? 'update' : 'post', id: empState.editing && empState.editing.id,
+        title: document.getElementById('efTitle').value, kind: chipValues('efKind')[0], payType: chipValues('efPay')[0], payDetail: document.getElementById('efPayDetail').value,
+        hours: document.getElementById('efHours').value, workMode: chipValues('efMode')[0], location: document.getElementById('efLocation').value,
+        description: document.getElementById('efDesc').value, link: document.getElementById('efLink').value, applyEmail: document.getElementById('efEmail').value,
+        deadline: document.getElementById('efDeadline').value, adultsOnly: document.getElementById('efAdults').checked, noFees: document.getElementById('efNoFees').checked };
+      btn.disabled = true;
+      try {
+        const r = await apiFetch('/v1/opportunities', { method: 'POST', body: JSON.stringify(payload) });
+        empState.open = false; empState.editing = null;
+        showToast(r.status === 'published' ? 'Your role is live' : 'Sent for approval', '', r.status === 'published' ? 'Students can see it now.' : 'We will email you when the team has decided.');
+        loadEmployerHome();
+      } catch (e) { err.textContent = e.network ? 'Could not reach the server. Check your connection and try again.' : (e.message || 'Could not save.'); err.classList.remove('hidden'); err.scrollIntoView({ block: 'center' }); btn.disabled = false; }
+    });
+  }
+
   async function enterPartnerHome() {
     document.querySelectorAll('.main-content > div[id$="Section"]').forEach(x => x.classList.add('hidden'));
     document.querySelectorAll('.sidebar-item').forEach(i => i.classList.toggle('active', i.dataset.section === 'founders'));
@@ -8671,6 +8803,7 @@
 
   // OPPORTUNITIES
   const OPP_KINDS = {
+    paid_job: 'Paid job', volunteer: 'Volunteer role', freelance: 'Freelance gig',
     internship: 'Internship', fellowship: 'Fellowship', competition: 'Competition', hackathon: 'Hackathon',
     grant: 'Grant or programme', event: 'Event', workshop: 'Workshop', mentorship: 'Mentorship',
     collaboration: 'Looking for collaborators', credits: 'Cloud & hosting credits', perk: 'AI & software perks', other: 'Other',
@@ -8679,15 +8812,30 @@
   // carry a "Stage:" line (start | build | partner) so they group by who can apply.
   const oppStage = (o) => { const m = /^stage:\s*(\w+)/im.exec(o.description || ''); return m ? m[1].toLowerCase() : ''; };
   const OPP_SECTIONS = [
+    { jobs: true, short: 'Jobs', phone: 'Jobs & internships', title: 'Jobs, internships & volunteering', sub: 'Real roles from companies and people in the workspace. Never pay to apply.', test: o => !oppStage(o) && ['paid_job', 'internship', 'volunteer', 'freelance'].includes(o.kind) },
     { short: 'Funding', phone: 'Funding & competitions', title: 'Funding, competitions & fellowships', sub: 'Money, prizes, hackathons and programmes you apply to.', test: o => !oppStage(o) && ['competition', 'grant', 'fellowship', 'hackathon'].includes(o.kind) },
     { short: 'Start now', title: 'Start now', sub: 'No company or funding needed. Make an account and apply.', test: o => oppStage(o) === 'start' },
     { short: 'Have a product', phone: 'Have a product', title: 'When you have a first product or website', sub: 'Free credits and tools once you have something to show.', test: o => oppStage(o) === 'build' },
     { short: 'Needs a partner', phone: 'Needs a partner', title: 'Needs a partner, investor or company', sub: 'Good to know about. Ask the Venture Built team if you think you qualify.', test: o => oppStage(o) === 'partner' },
-    { short: 'More', title: 'Jobs, learning & community', sub: 'Internships, mentors, events and people to build with.', test: o => !oppStage(o) && ['internship', 'mentorship', 'workshop', 'event', 'collaboration', 'other', 'credits', 'perk'].includes(o.kind) },
+    { short: 'More', title: 'Jobs, learning & community', sub: 'Internships, mentors, events and people to build with.', test: o => !oppStage(o) && ['mentorship', 'workshop', 'event', 'collaboration', 'other', 'credits', 'perk'].includes(o.kind) },
   ];
   let allOpps = [];
   let oppSection = -1;   // -1 = all sections, else an index into OPP_SECTIONS
   let oppQuery = '';
+  let oppJobFilter = 'all';   // all | paid | volunteer | remote
+  const oppJobMatch = (o) => oppJobFilter === 'all' || (oppJobFilter === 'paid' && o.pay_type && o.pay_type !== 'unpaid') || (oppJobFilter === 'volunteer' && (o.pay_type === 'unpaid' || o.kind === 'volunteer')) || (oppJobFilter === 'remote' && o.work_mode === 'remote');
+  const oppJobFiltersHtml = () => `<div class="job-pills">${[['all', 'All'], ['paid', 'Paid'], ['volunteer', 'Unpaid or volunteer'], ['remote', 'Remote']].map(([v, l]) => `<button type="button" class="job-pill${oppJobFilter === v ? ' on' : ''}" data-jobf="${v}">${l}</button>`).join('')}</div>`;
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-jobf]'); if (b) { oppJobFilter = b.dataset.jobf; renderOppGrid(); } });
+  function oppJobMetaHtml(o) {
+    if (!o.pay_type && !o.work_mode) return '';
+    const pills = [];
+    if (o.pay_type) pills.push(`<span class="dir-tag">${o.pay_type === 'unpaid' ? 'Unpaid' : escapeHtml((o.pay_type === 'stipend' ? 'Stipend' : 'Paid') + (o.pay_detail ? ' · ' + o.pay_detail : ''))}</span>`);
+    if (o.work_mode) pills.push(`<span class="dir-tag">${o.work_mode === 'remote' ? 'Remote' : o.work_mode === 'hybrid' ? 'Hybrid' : 'On-site'}</span>`);
+    if (o.hours) pills.push(`<span class="dir-tag">${escapeHtml(o.hours)}</span>`);
+    if (o.adults_only) pills.push('<span class="dir-tag">18+ only</span>');
+    if (o.employer_verified) pills.push('<span class="dir-tag">Verified employer</span>');
+    return `<div class="opp-meta" style="display:flex; gap:6px; flex-wrap:wrap; margin:8px 0;">${pills.join('')}</div>`;
+  }
 
   async function loadOpportunities() {
     const grid = document.getElementById('oppGrid');
@@ -8760,10 +8908,11 @@
         <h3 class="inv-name">${escapeHtml(o.title)}</h3>
         ${o.organisation ? `<div class="opp-org">${escapeHtml(o.organisation)}</div>` : ''}
         ${fit ? `<div class="opp-fit ${oppFitClass(fit)}"><b>Fit for you</b> ${escapeHtml(fit)}</div>` : ''}
+        ${oppJobMetaHtml(o)}
         ${first ? oppRowHtml(first) : ''}
         ${hasMore ? `<details class="opp-more"><summary>More details</summary>${rest.map(oppRowHtml).join('')}${plain.map(l => `<p class="inv-desc opp-line">${escapeHtml(l)}</p>`).join('')}</details>` : ''}
         ${o.location ? `<div class="opp-meta"><span>${escapeHtml(o.location)}</span></div>` : ''}
-        <div class="opp-actions">${safeLink ? `<a href="${safeHref(safeLink)}" target="_blank" rel="noopener noreferrer">Apply or read more &rarr;</a>` : ''}<button type="button" class="dir-link opp-copy" data-share="/opportunities/${escapeHtml(o.id)}" data-share-title="${escapeHtml(o.title)}">Share</button></div>
+        <div class="opp-actions">${safeLink ? `<a href="${safeHref(safeLink)}" target="_blank" rel="noopener noreferrer">${o.pay_type ? 'Apply' : 'Apply or read more'} &rarr;</a>` : ''}${o.apply_email ? `<a href="mailto:${escapeHtml(o.apply_email)}?subject=${encodeURIComponent('Application: ' + o.title)}">Apply by email &rarr;</a>` : ''}<button type="button" class="dir-link opp-copy" data-share="/opportunities/${escapeHtml(o.id)}" data-share-title="${escapeHtml(o.title)}">Share</button></div>
       </article>
     `;
   }
@@ -8781,9 +8930,10 @@
     }
     const secs = oppSection >= 0 ? [OPP_SECTIONS[oppSection]] : OPP_SECTIONS;
     const html = secs.map(sec => {
-      const items = list.filter(sec.test);
-      if (!items.length) return '';
-      return `<section class="opp-section"><h2 class="opp-section-title"><span class="t-full">${escapeHtml(sec.title)}</span><span class="t-short">${escapeHtml(sec.phone || sec.title)}</span> <span class="opp-chip-n">${items.length}</span></h2><div class="opp-section-sub">${escapeHtml(sec.sub)}</div><div class="inv-grid">${items.map(oppCardHtml).join('')}</div></section>`;
+      const all = list.filter(sec.test);
+      if (!all.length) return '';
+      const items = sec.jobs ? all.filter(oppJobMatch) : all;
+      return `<section class="opp-section"><h2 class="opp-section-title"><span class="t-full">${escapeHtml(sec.title)}</span><span class="t-short">${escapeHtml(sec.phone || sec.title)}</span> <span class="opp-chip-n">${items.length}</span></h2><div class="opp-section-sub">${escapeHtml(sec.sub)}</div>${sec.jobs ? oppJobFiltersHtml() : ''}${items.length ? `<div class="inv-grid">${items.map(oppCardHtml).join('')}</div>` : '<p class="rl-empty">Nothing matches that filter right now.</p>'}</section>`;
     }).join('');
     grid.innerHTML = html || '<p class="rl-empty">Nothing here right now.</p>';
     focusPendingOpp(retry === true);
@@ -8885,6 +9035,7 @@
       if (section === 'learn') loadLearn();
       if (section === 'resources') loadResources();
       if (section === 'founders') loadMentorHome();
+      if (section === 'jobs') loadEmployerHome();
       { const n = document.getElementById('viewOnlyNote'); if (n) n.classList.toggle('hidden', section === 'founders'); }
       if (section === 'investors') loadInvestors();
       if (section === 'problems') loadProblems();

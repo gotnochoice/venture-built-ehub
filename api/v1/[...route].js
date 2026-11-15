@@ -56,7 +56,7 @@ const roster = require('../../lib/ehub/roster');
 const feedback = require('../../lib/ehub/feedback');
 const cohortob = require('../../lib/ehub/cohortob');
 const { ALLOWED_WHILE_GATED, isGated } = require('../../lib/ehub/onboardingGate');
-const { PARTNER_ROLES, ALLOWED_FOR_PARTNERS, READ_ONLY_FOR_PARTNERS, OPEN_BEFORE_APPROVAL, currentRole, isApproved } = require('../../lib/ehub/partnerGuard');
+const { EMPLOYER_ROLES, ALLOWED_FOR_EMPLOYERS, PARTNER_ROLES, ALLOWED_FOR_PARTNERS, READ_ONLY_FOR_PARTNERS, OPEN_BEFORE_APPROVAL, currentRole, isApproved } = require('../../lib/ehub/partnerGuard');
 const { verifyToken } = require('../../lib/auth');
 const { getPool } = require('../../lib/db');
 const { isSuspended, SUSPENDED_MESSAGE } = require('../../lib/ehub/suspension');
@@ -116,6 +116,10 @@ module.exports = async (req, res) => {
   // directory, messages or anything else. Checked against the database role, so an old saved login cannot get around it.
   if (tokenUser) {
     const dbRole = (await currentRole(getPool(), tokenUser.id)) || tokenUser.role;
+    if (EMPLOYER_ROLES.includes(dbRole)) {
+      const own = resource !== 'profile' || !req.query.userId || req.query.userId === tokenUser.id;
+      if (!ALLOWED_FOR_EMPLOYERS.includes(resource) || !own) return respondError(res, 403, 'Employer accounts can post and manage roles, but cannot use the rest of the hub.');
+    }
     if (PARTNER_ROLES.includes(dbRole)) {
       const ownProfileOnly = resource !== 'profile' || !req.query.userId || req.query.userId === tokenUser.id;
       const lookOnly = READ_ONLY_FOR_PARTNERS.includes(resource) && req.method === 'GET' && (OPEN_BEFORE_APPROVAL.includes(resource) || await isApproved(getPool(), tokenUser.id));

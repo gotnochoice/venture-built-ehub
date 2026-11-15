@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
     }
 
     // Mentors can sign up here (the team approves them); investor sign-up is not open yet.
-    const accountType = body.accountType === 'mentor' ? 'mentor' : body.accountType === 'investor' ? 'investor' : 'student';
+    const accountType = body.accountType === 'mentor' ? 'mentor' : body.accountType === 'employer' ? 'employer' : body.accountType === 'investor' ? 'investor' : 'student';
     if (accountType === 'investor') return respondError(res, 400, 'Investor sign-up is coming soon.');
     let mentor = null;
     if (accountType === 'mentor') {
@@ -56,7 +56,22 @@ module.exports = async (req, res) => {
       mentor = { organisation, why, website: link.value, title: clean(body.title, 200) || null, focus: clean(body.focus, 600) || null };
     }
 
+    // Employers (companies, workspace members, anyone hiring students) can post roles once the team approves each post.
+    let employer = null;
+    if (accountType === 'employer') {
+      const company = clean(body.organisation, 160);
+      const about = clean(body.why, 1000);
+      const link = cleanLink(body.website);
+      if (!company) return respondError(res, 400, 'Tell us your company or organisation name.');
+      if (about.length < 20) return respondError(res, 400, 'Tell us a little about what you do and who you hire (at least 20 characters).');
+      if (!link.ok) return respondError(res, 400, 'That website or LinkedIn link does not look right.');
+      employer = { company, about, website: link.value };
+    }
+
     const pool = getPool();
+    if (employer && !(await hasColumns(pool, 'employer_profiles', ['user_id', 'company', 'trusted']))) {
+      return respondError(res, 503, 'Employer sign-up is not open yet. Please check back soon.');
+    }
     if (mentor && !(await hasColumns(pool, 'partner_applications', ['kind', 'status']))) {
       return respondError(res, 503, 'Mentor sign-up is not open yet. Please check back soon.');
     }
@@ -104,7 +119,7 @@ module.exports = async (req, res) => {
     // marketing site (same database), admit them into a cohort right
     // now instead of making an admin look them up and admit manually.
     let role = 'community_member';
-    if (chapterId && !mentor) {
+    if (chapterId && !mentor && !employer) {
       const admitResult = await admitIfAcceptedOnMarketingSite(pool, { id: userId, email, chapterId });
       // admitResult.kind says which pathway they were admitted to: a Club applicant is a Club member.
       if (admitResult) role = admitResult.kind === 'club_track' ? 'club_member' : 'cohort_member';
@@ -116,6 +131,12 @@ module.exports = async (req, res) => {
       await pool.query(
         `INSERT INTO partner_applications (user_id, kind, organisation, title, website, focus, why) VALUES ($1, 'mentor', $2, $3, $4, $5, $6)`,
         [userId, mentor.organisation, mentor.title, mentor.website, mentor.focus, mentor.why]);
+    }
+
+    if (employer) {
+      role = 'employer';
+      await pool.query(`UPDATE users SET role = 'employer' WHERE id = $1`, [userId]);
+      await pool.query('INSERT INTO employer_profiles (user_id, company, website, about) VALUES ($1, $2, $3, $4)', [userId, employer.company, employer.website, employer.about]);
     }
 
     // Ask them to confirm their email. Never blocks sign-up: if email isn't set up or fails, they just carry on.

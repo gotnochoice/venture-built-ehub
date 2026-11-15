@@ -420,6 +420,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
         Mentors &amp; investors
       </button>
+      <button type="button" class="nav-item" data-view="jobs">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+        Job posts <span class="nav-badge hidden" id="jobsNavBadge"></span>
+      </button>
       </div>
       <button type="button" class="nav-section-label nav-toggle" data-group="Talk to members" aria-expanded="true">Talk to members<span class="nav-caret" aria-hidden="true"></span></button>
       <div class="nav-group" data-group="Talk to members">
@@ -498,6 +502,7 @@
         <div class="quick-grid">
           <button type="button" class="quick" data-go="announcements"><b>Send an announcement</b><span>Post to the hub and email members. Can ask a question, like T-shirt size.</span></button>
           <button type="button" class="quick" data-go="onboarding"><b>See who has done the checklist</b><span>Track onboarding, remind people, copy emails.</span></button>
+          <button type="button" class="quick" data-go="jobs"><b>Approve job posts</b><span>Check roles posted by companies before students see them.</span></button>
           <button type="button" class="quick" data-go="applications"><b>Review applications</b><span>Accept or decline people who applied.</span></button>
           <button type="button" class="quick" data-go="review"><b>Check student work</b><span>Approve or send back submitted assignments.</span></button>
           <button type="button" class="quick" data-go="attendance"><b>Take attendance</b><span>QR codes and who showed up.</span></button>
@@ -814,6 +819,22 @@
       </div>
 
       <!-- ANNOUNCEMENTS -->
+      <div id="view-jobs" class="view hidden">
+        <div class="view-head">
+          <h1>Job posts</h1>
+          <p class="view-sub">Companies and people in the workspace post jobs, internships, volunteer roles and gigs. Check each one before students see it.</p>
+        </div>
+        <div class="card">
+          <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+            <div class="field" style="max-width:260px; margin:0;"><label>Chapter</label><select id="jobsChapterSelect"></select></div>
+            <div class="field" style="max-width:220px; margin:0;"><label>Show</label>
+              <select id="jobsStatusSelect"><option value="pending">Waiting for approval</option><option value="published">Live</option><option value="declined">Sent back</option><option value="archived">Closed</option></select></div>
+          </div>
+          <div id="jobsAlert" style="margin-top:12px;"></div>
+          <div id="jobsList" style="margin-top:12px;"></div>
+        </div>
+      </div>
+
       <div id="view-announcements" class="view hidden">
         <div class="view-head">
           <h1>Announcements</h1>
@@ -1751,6 +1772,7 @@
 
   function switchView(view) {
     if (view === 'investors') loadInvestors();
+    if (view === 'jobs') loadJobs();
     if (view === 'engagement') loadEngagement();
     if (view === 'feedback') loadFeedback();
     if (view === 'attendance') loadAttendanceView();
@@ -2049,6 +2071,8 @@
     loadObCohorts();
     loadVolCohorts();
     document.getElementById('announcementsChapterSelect').innerHTML = options;
+    document.getElementById('jobsChapterSelect').innerHTML = options;
+    refreshJobsBadge();
     document.getElementById('oppChapterSelect').innerHTML = options;
     document.getElementById('roomsChapterSelect').innerHTML = options;
     document.getElementById('activityChapter').innerHTML = (currentUser.role === 'super_admin' && chapters.length > 1 ? '<option value="all">All chapters</option>' : '') + options;
@@ -3310,6 +3334,65 @@
     a.click();
     URL.revokeObjectURL(url);
   });
+
+  // JOB POSTS (employers)
+  const JOB_KIND_LABEL = { paid_job: 'Paid job', internship: 'Internship', volunteer: 'Volunteer role', freelance: 'Freelance gig' };
+  let jobsData = [];
+  function setJobsBadge(n) { const b = document.getElementById('jobsNavBadge'); if (b) { b.textContent = n; b.classList.toggle('hidden', !n); } }
+  async function refreshJobsBadge() {
+    const chapterId = document.getElementById('jobsChapterSelect').value;
+    if (!chapterId) return;
+    try { const { data, setup } = await apiFetch(`/v1/opportunities?jobs=1&chapterId=${encodeURIComponent(chapterId)}&status=pending`); if (setup !== false) setJobsBadge((data || []).length); } catch (e) {}
+  }
+  async function loadJobs() {
+    const chapterId = document.getElementById('jobsChapterSelect').value, status = document.getElementById('jobsStatusSelect').value;
+    const list = document.getElementById('jobsList');
+    if (!chapterId) { list.innerHTML = '<p class="sub">Select a chapter above.</p>'; return; }
+    list.innerHTML = '<div class="skel-row"><span class="skel-bar" style="width:70%"></span></div>';
+    try {
+      const { data, setup } = await apiFetch(`/v1/opportunities?jobs=1&chapterId=${encodeURIComponent(chapterId)}&status=${status}`);
+      if (setup === false) { list.innerHTML = '<p class="sub">Run <b>backend/employers_v1.sql</b> in Supabase first (Home, Settings and health checks, Run setup check says how).</p>'; return; }
+      jobsData = data;
+      if (status === 'pending') setJobsBadge(data.length);
+      if (!data.length) { list.innerHTML = `<p class="sub">${status === 'pending' ? 'Nothing is waiting for approval.' : 'Nothing here.'}</p>`; return; }
+      list.innerHTML = data.map(o => `
+        <div class="card" style="margin:0 0 12px; border:1px solid var(--border-subtle);" data-job="${o.id}">
+          <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <div><h3 style="margin:0 0 2px; font-size:16px;">${escapeHtml(o.title)}</h3>
+              <div class="sub" style="margin:0;">${escapeHtml(JOB_KIND_LABEL[o.kind] || o.kind)} · ${o.pay_type === 'unpaid' ? 'Unpaid' : escapeHtml((o.pay_type === 'stipend' ? 'Stipend' : 'Paid') + (o.pay_detail ? ': ' + o.pay_detail : ''))} · ${escapeHtml(o.work_mode || '')}${o.location ? ' (' + escapeHtml(o.location) + ')' : ''}${o.hours ? ' · ' + escapeHtml(o.hours) : ''}${o.adults_only ? ' · 18+ only' : ''}</div></div>
+            <div class="sub" style="margin:0;">${new Date(o.created_at).toLocaleDateString()}</div>
+          </div>
+          <p style="white-space:pre-wrap; font-size:14px; margin:10px 0;">${escapeHtml(o.description || '')}</p>
+          <div class="sub" style="margin:0 0 4px;"><b>${escapeHtml(o.company)}</b>${o.trusted ? ' <span class="badge">Verified</span>' : ''} · ${escapeHtml(o.first_name || '')} ${escapeHtml(o.last_name || '')} · ${escapeHtml(o.email || '')}${o.website ? ` · <a href="${escapeHtml(o.website)}" target="_blank" rel="noopener noreferrer">website</a>` : ''}</div>
+          ${o.about ? `<div class="sub" style="margin:0 0 4px;">About them: ${escapeHtml(o.about)}</div>` : ''}
+          <div class="sub" style="margin:0 0 10px;">Apply: ${o.link ? `<a href="${escapeHtml(o.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(o.link)}</a>` : ''} ${o.apply_email ? escapeHtml(o.apply_email) : ''}${o.deadline ? ' · by ' + escapeHtml(String(o.deadline).slice(0, 10)) : ''}</div>
+          ${o.status === 'declined' && o.reject_note ? `<div class="sub" style="color:#b91c1c;">Sent back: ${escapeHtml(o.reject_note)}</div>` : ''}
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            ${o.status === 'pending' || o.status === 'declined' ? `<button type="button" class="btn btn-sm" data-act="approve">Approve</button>` : ''}
+            ${(o.status === 'pending' || o.status === 'declined') && !o.trusted ? `<button type="button" class="btn btn-sm btn-outline" data-act="approve-trust" title="This employer's future posts go live without waiting">Approve and trust this employer</button>` : ''}
+            ${o.status === 'pending' || o.status === 'published' ? `<button type="button" class="btn btn-sm btn-outline" data-act="decline">${o.status === 'published' ? 'Take down' : 'Send back'}</button>` : ''}
+            ${o.trusted ? `<button type="button" class="btn btn-sm btn-outline" data-act="untrust">Remove verified</button>` : ''}
+          </div>
+        </div>`).join('');
+      list.querySelectorAll('[data-job] [data-act]').forEach(b => b.addEventListener('click', () => decideJob(b.closest('[data-job]').dataset.job, b.dataset.act)));
+    } catch (e) { list.innerHTML = `<p class="sub" style="color:var(--error-text);">${escapeHtml(e.message)}</p>`; }
+  }
+  async function decideJob(id, act) {
+    const job = jobsData.find(x => x.id === id), box = document.getElementById('jobsAlert');
+    try {
+      if (act === 'untrust') { await apiFetch('/v1/opportunities', { method: 'POST', body: JSON.stringify({ action: 'set-trusted', userId: job.posted_by, trusted: false }) }); }
+      else if (act === 'decline') {
+        const note = prompt('Why? The employer will see this and can fix it:');
+        if (note === null) return;
+        if (!note.trim()) { box.innerHTML = alertHtml('error', 'Add a short reason so they know what to change.'); return; }
+        await apiFetch('/v1/opportunities', { method: 'POST', body: JSON.stringify({ action: 'decide', id, status: 'declined', note }) });
+      } else await apiFetch('/v1/opportunities', { method: 'POST', body: JSON.stringify({ action: 'decide', id, status: 'published', trust: act === 'approve-trust' }) });
+      box.innerHTML = alertHtml('success', act === 'decline' ? 'Sent back. The employer has been emailed.' : act === 'untrust' ? 'Done.' : 'Approved. Students can see it now and the employer has been emailed.');
+      loadJobs();
+    } catch (e) { box.innerHTML = alertHtml('error', e.message); }
+  }
+  document.getElementById('jobsChapterSelect').addEventListener('change', loadJobs);
+  document.getElementById('jobsStatusSelect').addEventListener('change', loadJobs);
 
   // ANNOUNCEMENTS
   document.getElementById('announcementsChapterSelect').addEventListener('change', (e) => {
