@@ -172,6 +172,11 @@
   .quick:hover { border-color: var(--color-bright); }
   .quick b { display: block; font-size: 14.5px; margin-bottom: 3px; }
   .quick span { display: block; font-size: 12.5px; color: var(--text-secondary); line-height: 1.4; }
+  details.add-new { margin: 0 0 16px; border: 1px dashed var(--border-subtle); border-radius: 12px; padding: 0 14px; background: var(--bg-card); }
+  details.add-new > summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 12px 0; color: var(--color-forest); list-style: none; }
+  details.add-new > summary::-webkit-details-marker { display: none; }
+  details.add-new[open] { border-style: solid; padding-bottom: 14px; }
+  details.add-new[open] > summary { padding-bottom: 12px; }
   details.more-settings { margin-bottom: 18px; }
   details.more-settings > summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 10px 0; }
 
@@ -575,12 +580,14 @@
         </div>
         <div class="card">
           <div id="chapterFormAlert"></div>
-          <form id="chapterForm" class="inline-form">
+          <details class="add-new" data-alert="chapterFormAlert"><summary>+ Add a chapter</summary>
+<form id="chapterForm" class="inline-form">
             <div class="field"><label>University</label><input type="text" id="universityName" placeholder="e.g. Obafemi Awolowo University" required></div>
             <div class="field"><label>Chapter name</label><input type="text" id="chapterName" placeholder="e.g. OAU Chapter" required></div>
             <div class="field"><label>Slug</label><input type="text" id="chapterSlug" placeholder="e.g. oau" required></div>
             <button type="submit" class="btn btn-sm">Create Chapter</button>
           </form>
+</details>
           <div id="chapterDeletePanel"></div>
           <table>
             <thead><tr><th>Chapter</th><th>University</th><th></th></tr></thead>
@@ -601,11 +608,13 @@
             <select id="cohortChapterSelect"></select>
           </div>
           <div id="cohortFormAlert"></div>
-          <form id="cohortForm" class="inline-form">
+          <details class="add-new" data-alert="cohortFormAlert"><summary>+ Add a cohort</summary>
+<form id="cohortForm" class="inline-form">
             <div class="field"><label>Cohort name</label><input type="text" id="cohortName" placeholder="e.g. Cohort 1" required></div>
             <div class="field"><label>Capacity <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="number" id="cohortCapacity" min="1"></div>
             <button type="submit" class="btn btn-sm">Create Cohort</button>
           </form>
+</details>
           <table>
             <thead><tr><th>Cohort</th><th>Status</th><th>Capacity</th><th></th></tr></thead>
             <tbody id="cohortsTableBody"><tr class="empty-row"><td colspan="4">Select a chapter above.</td></tr></tbody>
@@ -700,7 +709,8 @@
             <select id="resourcesChapterSelect"></select>
           </div>
           <div id="resourceFormAlert"></div>
-          <form id="resourceForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
+          <details class="add-new" data-alert="resourceFormAlert"><summary>+ Add a resource</summary>
+<form id="resourceForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
             <div class="form-row">
               <div class="field"><label>Title</label><input type="text" id="resourceTitle" placeholder="e.g. Lean Canvas Template" required></div>
               <div class="field"><label>Type</label>
@@ -731,6 +741,7 @@
             </div>
             <button type="submit" class="btn btn-sm" style="align-self:flex-start;">Add Resource</button>
           </form>
+</details>
           <table>
             <thead><tr><th>Title</th><th>Type</th><th>Visibility</th></tr></thead>
             <tbody id="resourcesTableBody"><tr class="empty-row"><td colspan="3">Select a chapter above.</td></tr></tbody>
@@ -741,12 +752,14 @@
           <h2>Learn modules</h2>
           <p class="sub">The free, self-paced track (open to Community too) - shared across every chapter, not per-campus. Create a module here, then attach resources to it above (pick a chapter first so the resource itself has a home).</p>
           <div id="learnModuleFormAlert"></div>
-          <form id="learnModuleForm" class="inline-form">
+          <details class="add-new" data-alert="learnModuleFormAlert"><summary>+ Add a learn module</summary>
+<form id="learnModuleForm" class="inline-form">
             <div class="field" style="max-width:100px;"><label>#</label><input type="number" id="learnModuleNumber" min="1" placeholder="1" required></div>
             <div class="field"><label>Title</label><input type="text" id="learnModuleTitle" placeholder="e.g. Find a real problem" required></div>
             <div class="field"><label>Description <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" id="learnModuleDescription" placeholder="One line on what this module covers"></div>
             <button type="submit" class="btn btn-sm">Add Module</button>
           </form>
+</details>
           <table>
             <thead><tr><th>#</th><th>Title</th></tr></thead>
             <tbody id="learnModulesTableBody"><tr class="empty-row"><td colspan="2">Loading…</td></tr></tbody>
@@ -812,7 +825,8 @@
             <select id="announcementsChapterSelect"></select>
           </div>
           <div id="announcementFormAlert"></div>
-          <form id="announcementForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
+          <details class="add-new" data-alert="announcementFormAlert"><summary>+ Write an announcement</summary>
+<form id="announcementForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
             <div class="field" style="max-width:420px;"><label>Start from a template (optional)</label>
               <select id="announcementTemplate">
                 <option value="">Write my own</option>
@@ -845,6 +859,7 @@
             </div>
             <button type="submit" class="btn btn-sm" style="align-self:flex-start;">Post Announcement</button>
           </form>
+</details>
         </div>
         <div class="card">
           <table>
@@ -900,13 +915,15 @@
             <select id="roomsChapterSelect"></select>
           </div>
           <div id="roomsAlert"></div>
-          <form id="roomForm" class="inline-form">
+          <details class="add-new" data-alert="roomsAlert"><summary>+ Add a room</summary>
+<form id="roomForm" class="inline-form">
             <div class="field"><label>Room name</label><input type="text" id="roomName" maxlength="60" required placeholder="e.g. Fintech builders"></div>
             <div class="field"><label>Short description (optional)</label><input type="text" id="roomDescription" maxlength="200"></div>
             <div class="field" style="max-width:240px;"><label>Open to</label>
               <select id="roomScope"><option value="chapter">This chapter only</option><option value="network" id="roomScopeNetwork">Everyone (all chapters)</option></select></div>
             <button type="submit" class="btn btn-sm">Create room</button>
           </form>
+</details>
         </div>
         <div class="card">
           <table>
@@ -928,7 +945,8 @@
             <select id="problemsChapterSelect"></select>
           </div>
           <div id="problemsAlert"></div>
-          <form id="problemForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
+          <details class="add-new" data-alert="problemsAlert"><summary>+ Add a problem</summary>
+<form id="problemForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
             <div class="field"><label id="problemFormLabel">New problem</label><input type="text" id="problemTitle" maxlength="200" required placeholder="e.g. Students can't find safe, affordable housing near campus"></div>
             <div class="inline-form">
               <div class="field" style="min-width:180px;"><label>Sector</label>
@@ -948,6 +966,7 @@
               <button type="button" class="btn btn-sm btn-outline hidden" id="problemCancel">Cancel edit</button>
             </div>
           </form>
+</details>
         </div>
         <div class="card">
           <table>
@@ -1084,7 +1103,8 @@
             <select id="oppChapterSelect"></select>
           </div>
           <div id="oppFormAlert"></div>
-          <form id="oppForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
+          <details class="add-new" data-alert="oppFormAlert"><summary>+ Add an opportunity</summary>
+<form id="oppForm" class="inline-form" style="flex-direction: column; align-items: stretch;">
             <div class="field"><label>Title</label><input type="text" id="oppTitle" maxlength="200" required></div>
             <div class="inline-form">
               <div class="field" style="min-width:200px;"><label>Type</label>
@@ -1112,6 +1132,7 @@
             </div>
             <button type="submit" class="btn btn-sm" style="align-self:flex-start;">Post Opportunity</button>
           </form>
+</details>
         </div>
         <div class="card">
           <table>
@@ -1157,10 +1178,12 @@
             <select id="podsChapterSelect"></select>
           </div>
           <div id="podFormAlert"></div>
-          <form id="podForm" class="inline-form">
+          <details class="add-new" data-alert="podFormAlert"><summary>+ Add a pod</summary>
+<form id="podForm" class="inline-form">
             <div class="field"><label>Pod name</label><input type="text" id="podName" placeholder="e.g. Pod 1" required></div>
             <button type="submit" class="btn btn-sm">Create Pod</button>
           </form>
+</details>
           <table>
             <thead><tr><th>Pod</th><th>Members</th><th></th></tr></thead>
             <tbody id="podsTableBody"><tr class="empty-row"><td colspan="3">Select a chapter above.</td></tr></tbody>
@@ -1744,6 +1767,14 @@
   });
   document.getElementById('overviewReviewLink').addEventListener('click', () => switchView('review'));
   document.querySelectorAll('.quick').forEach(b => b.addEventListener('click', () => switchView(b.dataset.go)));
+  document.querySelectorAll('details.add-new').forEach(d => {
+    const box = document.getElementById(d.dataset.alert);
+    if (!box) return;
+    new MutationObserver(() => {
+      if (box.querySelector('.alert-success')) d.open = false;
+      else if (box.querySelector('.alert-error')) d.open = true;
+    }).observe(box, { childList: true });
+  });
   // Sidebar groups: tap a heading to open or fold it, and the group you are in always opens.
   function setGroup(name, open) {
     document.querySelectorAll(`.nav-group[data-group="${name}"]`).forEach(g => g.classList.toggle('collapsed', !open));
