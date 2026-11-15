@@ -24,3 +24,7 @@ The hub sends email through Resend (https://resend.com). Nothing sends until the
 ## Free plan limits (check resend.com/pricing, they change)
 100 emails per day and 3,000 per month. Plenty for password resets; a daily digest to every member
 would outgrow it, so the digest should only email people who have something new.
+
+## Announcements by email
+
+Every announcement can also be emailed (the "Also email this to members" box is ticked by default). It goes only to members in the right audience who have a confirmed email and have not turned off "Announcements" in Notifications. Each click sends to at most 40 people so the free Resend limit (100 a day) is not blown: if more are left, the Announcements list shows "Email the rest (N)". Nobody is emailed the same announcement twice. Needs `backend/announce_v2.sql` run in Supabase (Setup check says so). An announcement can also ask a multiple-choice question, such as T-shirt size, with answers shown in the list under "Answers" and downloadable as CSV.

@@ -444,6 +444,19 @@
   .up-date { flex: 0 0 auto; width: 58px; padding: 8px 0; border-radius: 14px; background: var(--color-forest); color: #fff; text-align: center; line-height: 1; }
   .up-date b { display: block; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
   .up-date small { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; margin-top: 4px; opacity: .8; }
+  .ann-q { margin-top: 12px; padding: 14px; border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--bg-card); }
+  .ann-q-t { font-weight: 700; font-size: 15px; margin-bottom: 10px; color: var(--text-primary); }
+  .ann-q-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ann-opt { min-width: 54px; padding: 10px 16px; border-radius: 999px; border: 1.5px solid var(--border-subtle); background: var(--bg-card); color: var(--text-primary); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .ann-opt:hover { border-color: var(--color-bright); }
+  .ann-opt.on { background: var(--color-forest); border-color: var(--color-forest); color: #fff; }
+  .ann-q-note { margin-top: 8px; font-size: 12.5px; color: var(--text-secondary); min-height: 16px; }
+  .ask-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-left: 3px solid var(--color-bright); border-radius: var(--radius-md); padding: 18px 20px; box-shadow: var(--shadow-card-rest); }
+  .ask-card .ask-label { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--color-forest); margin-bottom: 6px; }
+  .ask-card h3 { margin: 0 0 4px; font-size: 18px; }
+  .ask-card p { margin: 0 0 4px; font-size: 14px; color: var(--text-secondary); }
+  .ask-card .ann-q { border: 0; padding: 0; margin-top: 10px; background: transparent; }
+  .ask-card .ann-q-t { display: none; }
   .stat-tile-label { font-size: 12.5px; color: var(--text-secondary); font-weight: 500; }
 
   /* Two-column secondary panels */
@@ -2367,6 +2380,7 @@
               <div class="stat-tile-label">Your rank</div>
             </a>
           </div>
+          <div id="askCard"></div>
           <div id="weeklyCard"></div>
           <div id="joinCard"></div>
           <div id="getStarted"></div>
@@ -3917,6 +3931,7 @@
     loadVentureCard().then(has => { if (!has) { loadGetStarted(); loadInvestorCard(); } });
     loadCobuildCard();
     loadWeeklyCard();
+    loadAskCard();
     loadJoinCard();
     const sub = document.getElementById('dashboardSub');
     const nextStepCard = document.getElementById('nextStepCard');
@@ -4999,6 +5014,45 @@
     } catch (e) { box.hidden = true; }   // the board is a bonus: never block the announcements
   }
 
+  // A multiple-choice question inside an announcement (for example a T-shirt size).
+  function annQuestionHtml(a) {
+    if (!a.question || !Array.isArray(a.options) || !a.options.length) return '';
+    return `<div class="ann-q" data-ann="${escapeHtml(a.id)}">
+      ${String(a.question).trim().toLowerCase() === String(a.title).trim().toLowerCase() ? '' : `<div class="ann-q-t">${escapeHtml(a.question)}</div>`}
+      <div class="ann-q-opts">${a.options.map(o => `<button type="button" class="ann-opt${a.my_choice === o ? ' on' : ''}" data-choice="${escapeHtml(o)}">${escapeHtml(o)}</button>`).join('')}</div>
+      <div class="ann-q-note">${a.my_choice ? `You picked ${escapeHtml(a.my_choice)}. Tap another to change it.` : 'Tap one to answer.'}</div>
+    </div>`;
+  }
+  function bindAnnQuestions(root, onAnswered) {
+    root.querySelectorAll('.ann-q').forEach(box => {
+      box.querySelectorAll('.ann-opt').forEach(btn => btn.addEventListener('click', async () => {
+        const note = box.querySelector('.ann-q-note');
+        box.querySelectorAll('.ann-opt').forEach(b => { b.disabled = true; });
+        note.textContent = 'Saving...';
+        try {
+          await apiFetch('/v1/announcements', { method: 'POST', body: JSON.stringify({ action: 'answer', id: box.dataset.ann, choice: btn.dataset.choice }) });
+          box.querySelectorAll('.ann-opt').forEach(b => b.classList.toggle('on', b === btn));
+          note.textContent = `Saved. You picked ${btn.dataset.choice}. Tap another to change it.`;
+          if (onAnswered) onAnswered(box.dataset.ann, btn.dataset.choice);
+        } catch (e) {
+          note.textContent = e.network ? 'Could not reach the server. Check your connection and tap again.' : (e.message || 'Could not save. Please try again.');
+        } finally { box.querySelectorAll('.ann-opt').forEach(b => { b.disabled = false; }); }
+      }));
+    });
+  }
+  // On the dashboard: the first question you have not answered yet, so nobody misses it.
+  async function loadAskCard() {
+    const el = document.getElementById('askCard');
+    if (!el) return;
+    try {
+      const { data } = await apiFetch('/v1/announcements');
+      const a = (data || []).find(x => x.question && !x.my_choice);
+      if (!a) { el.innerHTML = ''; return; }
+      el.innerHTML = `<div class="ask-card"><div class="ask-label">Quick question</div><h3>${escapeHtml(a.question)}</h3><p>${String(a.title).trim().toLowerCase() === String(a.question).trim().toLowerCase() ? 'From the Venture Built team. ' : escapeHtml(a.title) + '. '}It takes one tap.</p>${annQuestionHtml(a)}</div>`;
+      bindAnnQuestions(el, () => { setTimeout(() => { el.innerHTML = '<div class="ask-card"><div class="ask-label">Thank you</div><h3>Got it, we have your answer.</h3><p>You can change it any time in Announcements.</p></div>'; setTimeout(() => { el.innerHTML = ''; }, 4000); }, 600); });
+    } catch (e) { el.innerHTML = ''; }
+  }
+
   async function loadAnnouncementsFeed() {
     loadWantedBoard();
     loadOfferBoard();
@@ -5016,9 +5070,11 @@
           <div>
             <h3>${escapeHtml(a.title)} <span style="font-weight:400; color:var(--text-secondary); font-size:12px;">· ${formatDay(a.created_at)}</span></h3>
             <p>${escapeHtml(a.body)}</p>
+            ${annQuestionHtml(a)}
           </div>
         </div>
       `).join('');
+      bindAnnQuestions(el);
     } catch (error) {
       el.innerHTML = `<div class="module-row"><div><p style="color:var(--error-text);">${escapeHtml(error.message)}</p></div></div>`;
     }
