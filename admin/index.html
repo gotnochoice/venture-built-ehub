@@ -161,6 +161,19 @@
   .nav-item.active svg { opacity: 1; }
   .nav-section-label { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-secondary); opacity: 0.6; padding: 18px 12px 6px; }
   .nav-section-label:first-child { padding-top: 10px; }
+  .nav-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: none; cursor: pointer; font-family: inherit; text-align: left; }
+  .nav-toggle:hover { opacity: 1; }
+  .nav-caret { width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; margin-right: 4px; }
+  .nav-toggle[aria-expanded="false"] .nav-caret { transform: rotate(-45deg); }
+  .nav-group { display: flex; flex-direction: column; gap: 2px; }
+  .nav-group.collapsed { display: none; }
+  .quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .quick { text-align: left; border: 1px solid var(--border-subtle); background: var(--bg-card); border-radius: 12px; padding: 14px 16px; cursor: pointer; font-family: inherit; color: var(--text-primary); }
+  .quick:hover { border-color: var(--color-bright); }
+  .quick b { display: block; font-size: 14.5px; margin-bottom: 3px; }
+  .quick span { display: block; font-size: 12.5px; color: var(--text-secondary); line-height: 1.4; }
+  details.more-settings { margin-bottom: 18px; }
+  details.more-settings > summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 10px 0; }
 
   .main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .main-topbar { display: flex; justify-content: flex-end; align-items: center; padding: 14px 28px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-card); }
@@ -249,7 +262,8 @@
     .sidebar { width: 100%; height: auto; position: relative; border-right: none; border-bottom: 1px solid var(--border-subtle); }
     .sidebar-nav { flex-direction: row; overflow-x: auto; padding: 0 12px 12px; }
     .nav-item { white-space: nowrap; }
-    .nav-section-label { display: none; }
+    .nav-section-label, .nav-toggle { display: none; }
+    .nav-group, .nav-group.collapsed { display: contents; }
     .stat-grid { grid-template-columns: 1fr 1fr; }
     .overview-panels { grid-template-columns: 1fr; }
     .an-grid { grid-template-columns: 1fr; }
@@ -338,45 +352,90 @@
   <aside class="sidebar">
     <div class="sidebar-brand">Venture Built <span>eHub</span></div>
     <nav class="sidebar-nav">
+      <div class="nav-group" data-group="home">
       <button type="button" class="nav-item active" data-view="overview">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        Overview
+        Home
       </button>
-      <button type="button" class="nav-item" data-view="analytics">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-        Analytics
+      <button type="button" class="nav-item" data-view="reports">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+        Reports <span class="nav-badge hidden" id="reportsNavBadge"></span>
       </button>
-      <button type="button" class="nav-item" data-view="activity">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-        Activity
+      </div>
+      <button type="button" class="nav-section-label nav-toggle" data-group="Run the cohort" aria-expanded="true">Run the cohort<span class="nav-caret" aria-hidden="true"></span></button>
+      <div class="nav-group" data-group="Run the cohort">
+      <button type="button" class="nav-item" data-view="onboarding">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M3 12l5 5"/></svg>
+        Onboarding checklist
       </button>
-
-      <div class="nav-section-label">Admissions</div>
+      <button type="button" class="nav-item" data-view="weeks">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Weekly plan &amp; sessions
+      </button>
+      <button type="button" class="nav-item" data-view="attendance">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        Attendance
+      </button>
+      <button type="button" class="nav-item" data-view="review">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        Check student work
+      </button>
+      <button type="button" class="nav-item" data-view="volunteers">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        Volunteers
+      </button>
+      <button type="button" class="nav-item" data-view="resources">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+        Learn materials
+      </button>
+      </div>
+      <button type="button" class="nav-section-label nav-toggle" data-group="People" aria-expanded="true">People<span class="nav-caret" aria-hidden="true"></span></button>
+      <div class="nav-group" data-group="People">
       <button type="button" class="nav-item" data-view="applications">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="9" y1="11" x2="12" y2="11"/></svg>
         Applications
       </button>
       <button type="button" class="nav-item" data-view="admit">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="17" y1="11" x2="23" y2="11"/></svg>
-        Admit a Student
+        Add a student
       </button>
-
-      <div class="nav-section-label">Community</div>
       <button type="button" class="nav-item" data-view="members">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-        Members
+        All members
       </button>
-      <button type="button" class="nav-item" data-view="reports">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
-        Reports <span class="nav-badge hidden" id="reportsNavBadge"></span>
+      <button type="button" class="nav-item" data-view="cohorts">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        Cohorts
       </button>
-      <button type="button" class="nav-item" data-view="rooms">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
-        Community rooms
+      <button type="button" class="nav-item" data-view="chapters">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+        Chapters
       </button>
+      <button type="button" class="nav-item" data-view="investors">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        Mentors &amp; investors
+      </button>
+      </div>
+      <button type="button" class="nav-section-label nav-toggle" data-group="Talk to members" aria-expanded="true">Talk to members<span class="nav-caret" aria-hidden="true"></span></button>
+      <div class="nav-group" data-group="Talk to members">
       <button type="button" class="nav-item" data-view="announcements">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a2 2 0 11-3.2 2.4"/></svg>
         Announcements
+      </button>
+      <button type="button" class="nav-item" data-view="engagement">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Nudge quiet members
+      </button>
+      <button type="button" class="nav-item" data-view="feedback">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        Member feedback
+      </button>
+      </div>
+      <button type="button" class="nav-section-label nav-toggle" data-group="Community content" aria-expanded="false">Community content<span class="nav-caret" aria-hidden="true"></span></button>
+      <div class="nav-group collapsed" data-group="Community content">
+      <button type="button" class="nav-item" data-view="rooms">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+        Community rooms
       </button>
       <button type="button" class="nav-item" data-view="problems">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
@@ -386,18 +445,6 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
         Opportunities
       </button>
-      <button type="button" class="nav-item" data-view="feedback">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-        Feedback
-      </button>
-      <button type="button" class="nav-item" data-view="engagement">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-        Engagement
-      </button>
-      <button type="button" class="nav-item" data-view="investors">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
-        Investor access
-      </button>
       <button type="button" class="nav-item" data-view="pods">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/><path d="M12 11v4M8.5 16.2L5 17.5M15.5 16.2L19 17.5"/></svg>
         Pods
@@ -406,42 +453,18 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
         Spotlights
       </button>
-
-      <div class="nav-section-label">Program</div>
-      <button type="button" class="nav-item" data-view="review">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-        Review Queue
+      </div>
+      <button type="button" class="nav-section-label nav-toggle" data-group="Insights" aria-expanded="false">Insights<span class="nav-caret" aria-hidden="true"></span></button>
+      <div class="nav-group collapsed" data-group="Insights">
+      <button type="button" class="nav-item" data-view="analytics">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+        Numbers
       </button>
-      <button type="button" class="nav-item" data-view="weeks">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        Weeks &amp; Sessions
+      <button type="button" class="nav-item" data-view="activity">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Live activity
       </button>
-      <button type="button" class="nav-item" data-view="onboarding">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M3 12l5 5"/></svg>
-        Cohort checklist
-      </button>
-      <button type="button" class="nav-item" data-view="volunteers">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
-        Volunteers
-      </button>
-      <button type="button" class="nav-item" data-view="attendance">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-        Attendance
-      </button>
-      <button type="button" class="nav-item" data-view="resources">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
-        Resources
-      </button>
-
-      <div class="nav-section-label">Structure</div>
-      <button type="button" class="nav-item" data-view="cohorts">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-        Cohorts
-      </button>
-      <button type="button" class="nav-item" data-view="chapters">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
-        Chapters
-      </button>
+      </div>
     </nav>
   </aside>
 
@@ -462,8 +485,18 @@
       <!-- OVERVIEW -->
       <div id="view-overview" class="view">
         <div class="view-head">
-          <h1>Admin Overview</h1>
+          <h1>Home</h1>
           <p class="view-sub" id="overviewDateLabel">Everything at a glance.</p>
+        </div>
+
+        <h2 style="font-size:15px; margin:0 0 10px;">What do you want to do?</h2>
+        <div class="quick-grid">
+          <button type="button" class="quick" data-go="announcements"><b>Send an announcement</b><span>Post to the hub and email members. Can ask a question, like T-shirt size.</span></button>
+          <button type="button" class="quick" data-go="onboarding"><b>See who has done the checklist</b><span>Track onboarding, remind people, copy emails.</span></button>
+          <button type="button" class="quick" data-go="applications"><b>Review applications</b><span>Accept or decline people who applied.</span></button>
+          <button type="button" class="quick" data-go="review"><b>Check student work</b><span>Approve or send back submitted assignments.</span></button>
+          <button type="button" class="quick" data-go="attendance"><b>Take attendance</b><span>QR codes and who showed up.</span></button>
+          <button type="button" class="quick" data-go="engagement"><b>Nudge quiet members</b><span>Find who has not been on the hub and email them.</span></button>
         </div>
 
         <div class="stat-grid">
@@ -491,6 +524,7 @@
           <div id="overviewPathways" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:12px;"></div>
         </div>
 
+        <details class="more-settings"><summary>Settings and health checks</summary>
         <div class="card" style="margin-bottom:18px;">
           <h2>Leaderboard ranking</h2>
           <div class="sub">While ranking is off, the leaderboard lists everyone in the Cohort and the Club in name order, with no positions or points, so nobody feels behind before sessions start. Turn it on when you are ready.</div>
@@ -505,6 +539,8 @@
           <button type="button" class="btn btn-outline btn-sm" id="setupCheckBtn" style="margin-top:10px;">Run setup check</button>
         </div>
 
+        </details>
+
         <div class="overview-panels">
           <div class="card">
             <h2>Chapters</h2>
@@ -515,7 +551,7 @@
             <h2>Review queue preview</h2>
             <div class="sub">Oldest pending submissions first.</div>
             <div id="overviewReviewPreview"><div class="skel-group"><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:86%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:62%"></span></div><div class="skel-row"><span class="skel-dot"></span><span class="skel-bar" style="width:74%"></span></div></div></div>
-            <button type="button" class="panel-link-btn" id="overviewReviewLink" style="margin-top:12px;">Go to Review Queue →</button>
+            <button type="button" class="panel-link-btn" id="overviewReviewLink" style="margin-top:12px;">Go to Check student work →</button>
           </div>
         </div>
       </div>
@@ -523,7 +559,7 @@
       <!-- REVIEW QUEUE -->
       <div id="view-review" class="view hidden">
         <div class="view-head">
-          <h1>Review Queue</h1>
+          <h1>Check student work</h1>
           <p class="view-sub">Pending submissions in your chapter, oldest first. Score it, leave feedback, and resolve it.</p>
         </div>
         <div class="card">
@@ -592,7 +628,7 @@
       <!-- WEEKS & SESSIONS -->
       <div id="view-weeks" class="view hidden">
         <div class="view-head">
-          <h1>Weeks &amp; Sessions</h1>
+          <h1>Weekly plan &amp; sessions</h1>
           <p class="view-sub">Pick a cohort to see its curriculum and add session details (date, location, meeting link).</p>
         </div>
         <div class="card">
@@ -622,7 +658,7 @@
       <!-- ADMIT STUDENT -->
       <div id="view-admit" class="view hidden">
         <div class="view-head">
-          <h1>Admit a Student</h1>
+          <h1>Add a student</h1>
           <p class="view-sub">Look up a registered user by email, then admit them into a cohort directly (skips the application step).</p>
         </div>
 
@@ -655,7 +691,7 @@
       <!-- RESOURCES -->
       <div id="view-resources" class="view hidden">
         <div class="view-head">
-          <h1>Resources</h1>
+          <h1>Learn materials</h1>
           <p class="view-sub">Add templates, recordings, and guides. Pick who can see each one.</p>
         </div>
         <div class="card">
@@ -721,7 +757,7 @@
       <!-- MEMBERS -->
       <div id="view-members" class="view hidden">
         <div class="view-head">
-          <h1>Members</h1>
+          <h1>All members</h1>
           <p class="view-sub">Everyone in this chapter. Tick people and move them between Community, Club and Cohort.</p>
         </div>
         <div class="card">
@@ -821,7 +857,7 @@
       <!-- ACTIVITY -->
       <div id="view-activity" class="view hidden">
         <div class="view-head">
-          <h1>Activity</h1>
+          <h1>Live activity</h1>
           <p class="view-sub">What&rsquo;s happening across the hub, newest first: sign-ups, learning, connections, projects, Community posts, reports and your own moderation. Private direct messages and the text of My Journey entries are never shown here.</p>
         </div>
         <div class="an-controls">
@@ -839,7 +875,7 @@
       <!-- ANALYTICS -->
       <div id="view-analytics" class="view hidden">
         <div class="view-head">
-          <h1>Analytics</h1>
+          <h1>Numbers</h1>
           <p class="view-sub">How members are using the hub. Counts only: no names, emails or message text. &ldquo;Active&rdquo; means a member did something (learned, posted, messaged, connected, logged, attended, started a project or picked a problem), not just opened the app.</p>
         </div>
         <div class="an-controls">
@@ -924,7 +960,7 @@
       <!-- OPPORTUNITIES -->
       <div id="view-onboarding" class="view hidden">
         <div class="view-head">
-          <h1>Cohort checklist</h1>
+          <h1>Onboarding checklist</h1>
           <p class="view-sub">The four-part onboarding checklist for cohort members: profile, product, commitments and the expectation sheet. When it is switched on for a cohort, members can use nothing else on the hub until they finish it.</p>
         </div>
         <div class="card">
@@ -983,7 +1019,7 @@
 
       <div id="view-feedback" class="view hidden">
         <div class="view-head">
-          <h1>Feedback</h1>
+          <h1>Member feedback</h1>
           <p class="view-sub">What members tell you from the Share feedback button. Mark each one seen or done so you know what is handled.</p>
         </div>
         <div class="card">
@@ -998,7 +1034,7 @@
 
       <div id="view-engagement" class="view hidden">
         <div class="view-head">
-          <h1>Engagement</h1>
+          <h1>Nudge quiet members</h1>
           <p class="view-sub">Bring members back. Each week a short email goes out with the weekly question and what is new. Here you can send it, and nudge people who have gone quiet.</p>
         </div>
         <div class="card">
@@ -1029,7 +1065,7 @@
 
       <div id="view-investors" class="view hidden">
         <div class="view-head">
-          <h1>Investor access</h1>
+          <h1>Mentors &amp; investors</h1>
           <p class="view-sub">Members who finished the checklist ask to be listed; investors and mentors apply for access. Nothing is shown until you approve. Investors cannot contact members: you introduce people by hand.</p>
         </div>
         <div class="card"><h2>Listing requests from members</h2><div id="invListings"></div></div>
@@ -1698,12 +1734,27 @@
     if (view === 'onboarding') loadObView();
     if (view === 'volunteers') loadVolunteers();
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    const activeBtn = document.querySelector(`.nav-item[data-view="${view}"]`);
+    const grp = activeBtn && activeBtn.closest('.nav-group');
+    if (grp && grp.classList.contains('collapsed')) { const t = document.querySelector(`.nav-toggle[data-group="${grp.dataset.group}"]`); if (t) { grp.classList.remove('collapsed'); t.setAttribute('aria-expanded', 'true'); } }
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== `view-${view}`));
   }
   document.querySelectorAll('.nav-item').forEach(btn => {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
   document.getElementById('overviewReviewLink').addEventListener('click', () => switchView('review'));
+  document.querySelectorAll('.quick').forEach(b => b.addEventListener('click', () => switchView(b.dataset.go)));
+  // Sidebar groups: tap a heading to open or fold it, and the group you are in always opens.
+  function setGroup(name, open) {
+    document.querySelectorAll(`.nav-group[data-group="${name}"]`).forEach(g => g.classList.toggle('collapsed', !open));
+    document.querySelectorAll(`.nav-toggle[data-group="${name}"]`).forEach(t => t.setAttribute('aria-expanded', open ? 'true' : 'false'));
+    try { localStorage.setItem('vb_admin_nav_' + name, open ? '1' : '0'); } catch (e) {}
+  }
+  document.querySelectorAll('.nav-toggle').forEach(t => {
+    let saved = null; try { saved = localStorage.getItem('vb_admin_nav_' + t.dataset.group); } catch (e) {}
+    if (saved === '1') setGroup(t.dataset.group, true); else if (saved === '0') setGroup(t.dataset.group, false);
+    t.addEventListener('click', () => setGroup(t.dataset.group, t.getAttribute('aria-expanded') !== 'true'));
+  });
 
   function enterApp() {
     document.getElementById('loginScreen').classList.add('hidden');
