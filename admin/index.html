@@ -1765,7 +1765,11 @@
       if (document.getElementById('view-attendance') && !document.getElementById('view-attendance').classList.contains('hidden')) loadAttendanceView();
     } catch (e) { sel.innerHTML = ''; }
   }
-  const attFmt = (d) => new Date(d).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  // Admin times are Lagos time too (WAT), whatever the computer's own time zone is.
+  const HUB_TZ = 'Africa/Lagos';
+  const lagosFmt = (d, o) => new Date(d).toLocaleString(undefined, { ...o, timeZone: HUB_TZ });
+  const lagosToIso = (v) => { const m = String(v || '').match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::(\d{2}))?$/); return m ? new Date(`${m[1]}T${m[2]}:${m[3] || '00'}+01:00`).toISOString() : new Date(v).toISOString(); };   // WAT is UTC+1, no daylight saving
+  const attFmt = (d) => lagosFmt(d, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   async function loadAttendanceView() {
     const cohortId = document.getElementById('attCohortSelect').value, body = document.getElementById('attBody');
     if (!cohortId) { body.innerHTML = '<p class="sub">Create or pick a cohort first.</p>'; document.getElementById('attSummary').textContent = ''; return; }
@@ -2538,7 +2542,7 @@
             <div id="sessions-${week.id}">Loading sessions…</div>
             <form class="inline-form add-session-form" data-week-id="${week.id}" style="margin-top:14px;">
               <div class="field"><label>Title</label><input type="text" class="s-title" placeholder="${escapeHtml(week.title)}" required></div>
-              <div class="field"><label>Starts</label><input type="datetime-local" class="s-starts" required></div>
+              <div class="field"><label>Starts (Lagos time)</label><input type="datetime-local" class="s-starts" required></div>
               <div class="field"><label>Location <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" class="s-location" placeholder="In person / Online"></div>
               <div class="field"><label>Meeting link <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="url" class="s-link" placeholder="https://meet.vbc.com/..."></div>
               <button type="submit" class="btn btn-sm">Add Session</button>
@@ -2591,7 +2595,7 @@
         <div class="session-row">
           <div>
             <div>${escapeHtml(s.title)}</div>
-            <div class="meta">${new Date(s.starts_at).toLocaleString()}${s.location ? ' · ' + escapeHtml(s.location) : ''}</div>
+            <div class="meta">${lagosFmt(s.starts_at, { dateStyle: 'medium', timeStyle: 'short' })}${s.location ? ' · ' + escapeHtml(s.location) : ''}</div>
           </div>
           <div style="display:flex; align-items:center; gap:12px;">
             ${s.meeting_link ? `<a href="${safeHref(s.meeting_link)}" target="_blank" rel="noopener">Join link</a>` : ''}
@@ -2774,7 +2778,7 @@
         body: JSON.stringify({
           weekId,
           title: form.querySelector('.s-title').value,
-          startsAt: new Date(form.querySelector('.s-starts').value).toISOString(),
+          startsAt: lagosToIso(form.querySelector('.s-starts').value),
           location: form.querySelector('.s-location').value || null,
           meetingLink: form.querySelector('.s-link').value || null,
         }),
@@ -3381,7 +3385,9 @@
     box.innerHTML = '<span style="color:var(--text-secondary);">Checking...</span>';
     try {
       const { data: d } = await apiFetch('/v1/analytics?health=1');
-      if (d.ok) { box.innerHTML = alertHtml('success', `All good. ${d.checkedTables} tables checked and nothing is missing.`); return; }
+      const tzOk = !d.dbTimezone || /^(Etc\/)?UTC$/i.test(d.dbTimezone);
+      const tzLine = `<div style="margin-top:8px;font-size:13px;">Time check: database time zone <b>${escapeHtml(d.dbTimezone || '?')}</b>, server <b>${escapeHtml(d.serverTimezone || '?')}</b>. ${tzOk ? 'The hub stores times in UTC and shows them in Lagos time (WAT).' : '<span style="color:#b42318;">The database is not on UTC, which can shift times. Tell the developer.</span>'}</div>`;
+      if (d.ok) { box.innerHTML = alertHtml('success', `All good. ${d.checkedTables} tables checked and nothing is missing.${tzLine}`); return; }
       const list = (arr) => arr.length ? `<ul style="margin:6px 0 0 18px;">${arr.map(x => `<li><code>${escapeHtml(x)}</code></li>`).join('')}</ul>` : '';
       box.innerHTML = alertHtml('error', `<strong>Something is missing.</strong> ${currentUser.role === 'super_admin' ? 'Click the button and I will switch it on for you. No SQL needed.' : 'Ask a super admin to click the button on this page.'}`
         + `<div style="margin-top:10px;"><button type="button" class="btn btn-sm" id="setupFixBtn"${currentUser.role === 'super_admin' ? '' : ' disabled'}>Fix it for me</button></div><div id="setupFixOut" style="margin-top:10px;"></div>`
@@ -3860,7 +3866,7 @@
     if (mins < 1) return 'just now';
     if (mins < 60) return `${mins}m ago`;
     if (mins < 1440) return `${Math.floor(mins / 60)}h ago`;
-    return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    return lagosFmt(iso, { day: 'numeric', month: 'short' }) + ' ' + lagosFmt(iso, { hour: 'numeric', minute: '2-digit' });
   }
   function actSentence(a) {
     const who = a.actor ? `<b>${escapeHtml(a.actor.name)}</b>` : '<b>Someone</b>';

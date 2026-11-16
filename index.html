@@ -3921,7 +3921,7 @@
       ...(hasFeedback ? [['feedback', 'Assignment feedback', 'When the team reviews something you submitted']] : []),
     ];
     const paused = notifPaused();
-    const until = paused ? new Date(notifPausedUntil).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+    const until = paused ? new Date(notifPausedUntil).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }) : '';
     document.getElementById('notifBody').innerHTML = `
       <h2 class="pv-name" id="notifTitle">Notifications</h2>
       <p class="pv-meta" style="margin-top:6px;">Choose which pop-ups you see while the hub is open. Everything still shows up in its own page, so you never miss anything by switching these off.</p>
@@ -4563,7 +4563,7 @@
   }
 
   const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-  const clock = d => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const clock = d => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' });
   function dayLabel(d) {
     const now = new Date(); const y = new Date(now); y.setDate(now.getDate() - 1);
     if (sameDay(d, now)) return 'Today';
@@ -5488,18 +5488,23 @@
   }
 
   // Friendly dates: "Mon, 2 Nov · 12:08 PM" (year only when it isn't this year).
+  // Every time on the hub is shown in Lagos time (WAT), whatever time zone the person's phone or computer is set to.
+  // (A device left on UTC would otherwise show 5pm as 4pm.)
+  const HUB_TZ = 'Africa/Lagos';
   function formatWhen(iso) {
     const d = new Date(iso);
     if (isNaN(d)) return '';
-    const sameYear = d.getFullYear() === new Date().getFullYear();
-    const day = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric' });
-    return `${day} · ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+    const yr = (x) => Number(x.toLocaleDateString('en-GB', { year: 'numeric', timeZone: HUB_TZ }));
+    const sameYear = yr(d) === yr(new Date());
+    const day = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric', timeZone: HUB_TZ });
+    return `${day} · ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: HUB_TZ })}`;
   }
   function formatDay(iso) {
     const d = new Date(iso);
     if (isNaN(d)) return '';
-    const sameYear = d.getFullYear() === new Date().getFullYear();
-    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric' });
+    const yr = (x) => Number(x.toLocaleDateString('en-GB', { year: 'numeric', timeZone: HUB_TZ }));
+    const sameYear = yr(d) === yr(new Date());
+    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric', timeZone: HUB_TZ });
   }
 
   // Turns an address into a safe link target: only http(s) web addresses, never "javascript:" and friends.
