@@ -177,6 +177,39 @@
   details.add-new > summary::-webkit-details-marker { display: none; }
   details.add-new[open] { border-style: solid; padding-bottom: 14px; }
   details.add-new[open] > summary { padding-bottom: 12px; }
+  .obp { padding: 6px 0 14px; }
+  .obp-head { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 18px; border: 1px solid var(--border-subtle); border-radius: 16px; background: var(--bg-card); margin-bottom: 14px; }
+  .obp-photo { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+  .obp-initial { background: var(--color-forest); color: #fff; font-size: 30px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .obp-who { flex: 1 1 260px; min-width: 0; }
+  .obp-name { font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+  .obp-sub { color: var(--text-secondary); font-size: 14px; margin: 2px 0 10px; }
+  .obp-actions, .obp-chips, .obp-state { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .obp-btn { display: inline-flex; align-items: center; padding: 7px 13px; border: 1.5px solid var(--border-subtle); border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; color: var(--color-forest); background: transparent; text-decoration: none; cursor: pointer; }
+  [data-theme="dark"] .obp-btn { color: var(--color-bright); }
+  .obp-btn:hover { border-color: var(--color-bright); }
+  .obp-primary { background: var(--color-bright); border-color: var(--color-bright); color: #04140e; }
+  .obp-chip { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(120,130,125,.14); color: var(--text-primary); }
+  .obp-chip.green { background: rgba(62,189,121,.18); color: #1f8a52; } .obp-chip.red { background: rgba(180,35,24,.12); color: #b42318; }
+  .obp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .obp-card { border: 1px solid var(--border-subtle); border-radius: 16px; padding: 18px; background: var(--bg-card); }
+  .obp-wide { grid-column: 1 / -1; }
+  .obp-kicker { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 10px; }
+  .obp-title { font-size: 21px; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .obp-lead { font-size: 16px; line-height: 1.55; margin: 0 0 14px; max-width: 70ch; }
+  .obp-blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 24px; }
+  .obp-label { font-size: 12.5px; color: var(--text-secondary); font-weight: 700; margin-bottom: 4px; }
+  .obp-text, .obp-answer { font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; max-width: 70ch; }
+  .obp-qa { padding: 12px 0; border-top: 1px solid var(--border-subtle); } .obp-qa:first-of-type { border-top: 0; padding-top: 0; }
+  .obp-muted { color: var(--text-secondary); font-size: 13.5px; }
+  .obp-ok { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #1f8a52; } .obp-ok span { width: 24px; height: 24px; border-radius: 50%; background: #3ebd79; color: #04140e; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+  .obp-warn { font-weight: 800; color: #b45309; }
+  .obp-list { margin: 6px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.7; } .obp-list li.yes { color: #1f8a52; list-style: none; margin-left: -18px; } .obp-list li.no { color: #b42318; list-style: none; margin-left: -18px; }
+  .obp-more { margin-top: 10px; font-size: 13.5px; } .obp-more summary { cursor: pointer; font-weight: 700; color: var(--color-forest); }
+  .obp-state { margin-left: auto; }
+  @media (max-width: 900px) { .obp-state { margin-left: 0; } .obp-head { padding: 14px; } }
+  .obp-sheet { position: fixed; inset: 0; z-index: 9999; background: var(--bg-page); overflow-y: auto; padding: 14px 14px 40px; }
+  .obp-sheet-bar { position: sticky; top: 0; display: flex; justify-content: flex-end; padding: 4px 0 10px; background: var(--bg-page); z-index: 1; }
   details.more-settings { margin-bottom: 18px; }
   details.more-settings > summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 10px 0; }
 
@@ -1587,17 +1620,118 @@
       try { await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'waive', cohortId, userId: b.dataset.id, on }) }); loadObView(); } catch (e) { alert(e.message); b.disabled = false; }
     }));
   }
+  // One member's checklist as a profile card: who they are, their product, what they offered, what they agreed to, their own words.
+  function obUrl(u) {
+    u = String(u || '').trim(); if (!u) return '';
+    if (/^https?:\/\//i.test(u)) return u;
+    return /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(u) ? 'https://' + u : '';
+  }
+  function obWhatsapp(phone) {
+    let d = String(phone || '').replace(/\D/g, ''); if (d.length < 10) return '';
+    if (d.startsWith('234')) return d; if (d.startsWith('0')) return '234' + d.slice(1); return d;
+  }
+  function obProfileHtml(p, status) {
+    const pr = p.profile || {}, pd = p.product || {}, ex = p.expectations || {}, cm = p.commitments || {};
+    const e = escapeHtml, chip = (t, cls) => `<span class="obp-chip${cls ? ' ' + cls : ''}">${e(t)}</span>`;
+    const link = (href, label, cls) => href ? `<a class="obp-btn${cls ? ' ' + cls : ''}" href="${e(href)}" target="_blank" rel="noopener noreferrer">${label}</a>` : '';
+    const initial = (p.name || '?').trim().charAt(0).toUpperCase();
+    const wa = obWhatsapp(pr.phone);
+    const school = [pr.school, [pr.department, pr.level].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+    const stage = pd.stage ? String(pd.stage).charAt(0).toUpperCase() + String(pd.stage).slice(1) : '';
+    const block = (label, text) => text ? `<div class="obp-block"><div class="obp-label">${e(label)}</div><div class="obp-text">${e(text)}</div></div>` : '';
+    const blocks = [['Problem', pd.problem], ['Solution', pd.solution], ['Target market', pd.target_market], ['Competitors', pd.competitors], ['How it makes money', pd.revenue_model], ['Traction so far', pd.traction], ['Team', pd.team]];
+    const blank = blocks.filter(b => !b[1]).length;
+    const agreed = OB_COMMIT.filter((t, i) => cm['c' + (i + 1)]), missing = OB_COMMIT.filter((t, i) => !cm['c' + (i + 1)]);
+    const follows = [cm.f_linkedin && 'LinkedIn', cm.f_instagram && 'Instagram', cm.f_x && 'X'].filter(Boolean);
+    const skills = (ex.vol_skills || []).map(k => V_SKILLS[k] || k), res = (ex.vol_resources || []).map(k => V_RES[k] || k), hours = V_HOURS[ex.vol_hours] || '';
+    const times = (ex.times || []).map(obTimeLabel);
+    const answered = OB_Q.map((t, i) => [t, ex['q' + (i + 1)]]).filter(x => x[1] && String(x[1]).trim());
+    return `<div class="obp">
+      <div class="obp-head">
+        ${pr.photo ? `<img class="obp-photo" src="${e(pr.photo)}" alt="">` : `<div class="obp-photo obp-initial">${e(initial)}</div>`}
+        <div class="obp-who">
+          <div class="obp-name">${e(p.name)}</div>
+          <div class="obp-sub">${e(school) || '<span class="obp-muted">School not filled in</span>'}</div>
+          <div class="obp-actions">
+            ${pr.phone ? link('tel:' + pr.phone.replace(/[^\d+]/g, ''), 'Call ' + e(pr.phone)) : ''}
+            ${wa ? link('https://wa.me/' + wa, 'WhatsApp') : ''}
+            ${p.email ? link('mailto:' + p.email, 'Email') : ''}
+            ${link(obUrl(pr.linkedin), 'LinkedIn')}${link(obUrl(pr.other), 'Other link')}
+          </div>
+        </div>
+        <div class="obp-state">${status}<button type="button" class="obp-btn obp-print">Print or save as PDF</button></div>
+      </div>
+      <div class="obp-grid">
+        <section class="obp-card obp-wide">
+          <div class="obp-kicker">Their product</div>
+          <div class="obp-title">${e(pd.product_name || 'Not named yet')} ${stage ? chip(stage, 'green') : ''}</div>
+          ${pd.one_liner ? `<p class="obp-lead">${e(pd.one_liner)}</p>` : '<p class="obp-muted">No one-line description yet.</p>'}
+          <div class="obp-blocks">${blocks.map(b => block(b[0], b[1])).join('')}</div>
+          ${blank ? `<div class="obp-muted" style="margin-top:8px;">${blank} detail${blank === 1 ? '' : 's'} not filled in.</div>` : ''}
+          ${pd.deck_url ? `<div style="margin-top:12px;">${link(obUrl(pd.deck_url), 'Open pitch deck (PDF)', 'obp-primary')}</div>` : '<div class="obp-muted" style="margin-top:10px;">No pitch deck uploaded.</div>'}
+        </section>
+        <section class="obp-card">
+          <div class="obp-kicker">Volunteering</div>
+          ${skills.length ? `<div class="obp-label">Can help with</div><div class="obp-chips">${skills.map(x => chip(x)).join('')}</div>` : '<div class="obp-muted">No skills picked.</div>'}
+          ${hours ? `<div class="obp-label" style="margin-top:12px;">Time they can give</div><div class="obp-chips">${chip(hours)}</div>` : ''}
+          ${res.length ? `<div class="obp-label" style="margin-top:12px;">Can bring</div><div class="obp-chips">${res.map(x => chip(x)).join('')}</div>` : ''}
+        </section>
+        <section class="obp-card">
+          <div class="obp-kicker">Classes</div>
+          <div class="obp-label">Fridays that work</div>
+          <div class="obp-chips">${times.length ? times.map(x => chip(x)).join('') : '<span class="obp-muted">None picked.</span>'}</div>
+          <div class="obp-label" style="margin-top:12px;">Follows Venture Built on</div>
+          <div class="obp-chips">${follows.length ? follows.map(x => chip(x, 'green')).join('') : '<span class="obp-muted">Has not said they follow us.</span>'}</div>
+        </section>
+        <section class="obp-card">
+          <div class="obp-kicker">Commitments</div>
+          ${missing.length === 0
+            ? `<div class="obp-ok"><span>&#10003;</span> Agreed to all ${OB_COMMIT.length} commitments</div>`
+            : `<div class="obp-warn">${agreed.length} of ${OB_COMMIT.length} agreed</div><div class="obp-label" style="margin-top:8px;">Has not agreed to</div><ul class="obp-list">${missing.map(x => `<li>${e(x)}</li>`).join('')}</ul>`}
+          <details class="obp-more"><summary>See all ${OB_COMMIT.length}</summary><ul class="obp-list">${OB_COMMIT.map((t, i) => `<li class="${cm['c' + (i + 1)] ? 'yes' : 'no'}">${cm['c' + (i + 1)] ? '&#10003;' : '&#10007;'} ${e(t)}</li>`).join('')}</ul></details>
+        </section>
+        <section class="obp-card obp-wide">
+          <div class="obp-kicker">In their own words</div>
+          ${answered.length ? answered.map(([q, a]) => `<div class="obp-qa"><div class="obp-label">${e(q)}</div><div class="obp-answer">${e(a)}</div></div>`).join('') : '<div class="obp-muted">No written answers yet.</div>'}
+        </section>
+      </div></div>`;
+  }
   function toggleObDetail(id) {
     const row = document.getElementById('obd-' + id), cell = document.getElementById('obdc-' + id); if (!row) return;
     if (!row.classList.contains('hidden')) { row.classList.add('hidden'); return; }
-    const p = obData.people.find(x => x.id === id), pr = p.profile, pd = p.product;
-    const kv = (k, v) => `<div style="margin-bottom:6px;"><span class="sub">${escapeHtml(k)}</span><br>${v ? escapeHtml(v) : '<span class="sub">(blank)</span>'}</div>`;
-    cell.innerHTML = `<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; padding:8px 0;">
-      <div><b>Profile</b>${kv('Phone', pr.phone)}${kv('School', pr.school)}${kv('Department and level', [pr.department, pr.level].filter(Boolean).join(', '))}${kv('LinkedIn', pr.linkedin)}${kv('Other link', pr.other)}${kv('Says they follow us on', [p.commitments.f_linkedin && 'LinkedIn', p.commitments.f_instagram && 'Instagram', p.commitments.f_x && 'X'].filter(Boolean).join(', '))}${pr.photo ? `<img src="${escapeHtml(pr.photo)}" alt="" width="64" height="64" style="border-radius:50%; object-fit:cover;">` : kv('Photo', '')}</div>
-      <div><b>Product</b>${kv('Name', pd.product_name)}${kv('One line', pd.one_liner)}${kv('Problem', pd.problem)}${kv('Solution', pd.solution)}${kv('Target market', pd.target_market)}${kv('Competitors', pd.competitors)}${kv('Stage', pd.stage)}${kv('Revenue', pd.revenue_model)}${kv('Traction', pd.traction)}${kv('Team', pd.team)}${pd.deck_url ? `<a href="${escapeHtml(pd.deck_url)}" target="_blank" rel="noopener">Open deck (PDF)</a>` : kv('Deck', '')}</div>
-      <div><b>Commitments</b>${OB_COMMIT.map((t, i) => `<div>${p.commitments['c' + (i + 1)] ? '&#10003;' : '&#9744;'} ${escapeHtml(t)}</div>`).join('')}</div>
-      <div><b>Expectation sheet</b>${kv('Volunteer: can do', (p.expectations.vol_skills || []).map(k => V_SKILLS[k] || k).join(', '))}${kv('Volunteer: hours and can bring', [(V_HOURS[p.expectations.vol_hours] || ''), ...(p.expectations.vol_resources || []).map(k => V_RES[k] || k)].filter(Boolean).join(', '))}${kv('Times that work for physical classes', (p.expectations.times || []).map(obTimeLabel).join(', '))}${OB_Q.map((t, i) => kv((i + 1) + '. ' + t, p.expectations['q' + (i + 1)])).join('')}</div></div>`;
+    const p = obData.people.find(x => x.id === id);
+    const late = Date.now() > new Date(p.dueAt).getTime();
+    const status = p.completed ? '<span class="obp-chip green">Done</span>' : p.waived ? '<span class="obp-chip green">Let in by an admin</span>' : late ? '<span class="obp-chip red">Overdue</span>' : '<span class="obp-chip">In progress</span>';
+    const html = obProfileHtml(p, status);
+    if (window.innerWidth <= 900) {
+      // On a phone the table scrolls sideways, so the profile opens as its own full-screen sheet.
+      document.getElementById('obSheet')?.remove();
+      const o = document.createElement('div'); o.id = 'obSheet'; o.className = 'obp-sheet';
+      o.innerHTML = `<div class="obp-sheet-bar"><button type="button" class="obp-btn" id="obSheetClose">Close</button></div>${html}`;
+      document.body.appendChild(o);
+      const close = () => { o.remove(); document.removeEventListener('keydown', onKey); };
+      const onKey = (e) => { if (e.key === 'Escape') close(); };
+      document.addEventListener('keydown', onKey);
+      o.querySelector('#obSheetClose').addEventListener('click', close);
+      o.querySelector('.obp-print').addEventListener('click', () => printObProfile(p, o.querySelector('.obp')));
+      return;
+    }
+    cell.innerHTML = html;
+    cell.querySelector('.obp-print').addEventListener('click', () => printObProfile(p, cell.querySelector('.obp')));
     row.classList.remove('hidden');
+  }
+  // Opens just this profile in its own window, ready to print or save as a PDF.
+  function printObProfile(p, node) {
+    const css = [...document.styleSheets].flatMap(ss => { try { return [...ss.cssRules]; } catch (e) { return []; } }).filter(r => r.cssText && /\.obp/.test(r.cssText)).map(r => r.cssText).join('\n');
+    const cs = getComputedStyle(document.documentElement), v = (n, f) => (cs.getPropertyValue(n).trim() || f);
+    const w = window.open('', '_blank'); if (!w) { alert('Allow pop-ups for this page to print.'); return; }
+    const printCard = node.cloneNode(true); printCard.querySelectorAll('.obp-print, .obp-more summary').forEach(x => x.remove()); printCard.querySelectorAll('details').forEach(d => { d.open = true; });
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(p.name)} - Cohort checklist</title><style>
+      :root { --text-primary:#0a0a0a; --text-secondary:#5b655e; --border-subtle:#d9dfd7; --bg-card:#ffffff; --bg-page:#f4f6f3; --color-forest:#0f3d2b; --color-bright:#3ebd79; }
+      body { font-family: Arial, Helvetica, sans-serif; margin: 24px; color:#0a0a0a; background:#fff; } ${css}
+      .obp-grid { grid-template-columns: 1fr 1fr !important; } .obp-card { break-inside: avoid; } .obp-btn { border-color:#ccc; } @media print { body { margin: 0; } }
+    </style></head><body>${printCard.outerHTML}</body></html>`);
+    w.document.close(); w.focus(); setTimeout(() => w.print(), 400);
   }
   document.getElementById('obChapterSelect').addEventListener('change', loadObCohorts);
   document.getElementById('obCohortSelect').addEventListener('change', loadObView);
