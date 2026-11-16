@@ -2402,6 +2402,11 @@
               <div class="stat-tile-value" id="statSessions">–</div>
               <div class="stat-tile-label">Sessions this month</div>
             </a>
+            <a href="#" class="stat-tile hidden" id="statGroupTile" data-section="directory">
+              <svg class="stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+              <div class="stat-tile-value" id="statGroup">–</div>
+              <div class="stat-tile-label" id="statGroupLabel">In your group</div>
+            </a>
             <a href="#" class="stat-tile hidden" id="statRankTile" data-section="leaderboard">
               <svg class="stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z"/></svg>
               <div class="stat-tile-value" id="statRank">–</div>
@@ -3980,6 +3985,19 @@
   // percent of this cohort's assignments that are currently 'approved'.
   // Attendance isn't factored in yet because there's no check-in
   // mechanism to source it from.
+  // How many people are in my own group: my cohort, the Club or the Community.
+  async function loadGroupCount() {
+    const tile = document.getElementById('statGroupTile');
+    try {
+      const { data } = await apiFetch('/v1/memberships?counts=1');
+      if (!data) { tile.classList.add('hidden'); return; }
+      document.getElementById('statGroup').textContent = data.count;
+      document.getElementById('statGroupLabel').textContent = data.kind === 'cohort' ? `In ${data.name || 'your cohort'}` : data.kind === 'club' ? 'In the Club' : 'In the Community';
+      tile.classList.remove('hidden');
+      const t = [...document.querySelectorAll('.stat-strip .stat-tile')]; t.forEach(x => x.classList.remove('odd-last'));
+      const v = t.filter(x => !x.classList.contains('hidden')); if (v.length % 2) v[v.length - 1].classList.add('odd-last');
+    } catch (e) { tile.classList.add('hidden'); }
+  }
   async function loadDashboard() {
     // Cohort members get their venture card instead of the Get started and mentors cards.
     loadVentureCard().then(has => { if (!has) { loadGetStarted(); loadInvestorCard(); } });
@@ -3987,6 +4005,7 @@
     loadWeeklyCard();
     loadAskCard();
     loadJoinCard();
+    loadGroupCount();
     const sub = document.getElementById('dashboardSub');
     const nextStepCard = document.getElementById('nextStepCard');
     const nextStepLabel = document.getElementById('nextStepLabel');

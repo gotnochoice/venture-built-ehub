@@ -671,8 +671,8 @@
           <button type="button" class="btn btn-sm" id="rosterAdd">Add to this cohort</button>
           <div id="rosterMsg" style="margin-top:10px;"></div>
           <div style="overflow-x:auto; margin-top:12px;"><table>
-            <thead><tr><th>Email</th><th>Status</th><th></th></tr></thead>
-            <tbody id="rosterBody"><tr class="empty-row"><td colspan="3">Pick a cohort.</td></tr></tbody>
+            <thead><tr><th>#</th><th>Email</th><th>Status</th><th></th></tr></thead>
+            <tbody id="rosterBody"><tr class="empty-row"><td colspan="4">Pick a cohort.</td></tr></tbody>
           </table></div>
         </div>
       </div>
@@ -850,7 +850,7 @@
             <button type="button" class="btn btn-sm" id="moveBtn">Move</button>
           </div>
           <table>
-            <thead><tr><th style="width:34px;"><input type="checkbox" id="membersSelectAll" aria-label="Select everyone shown"></th><th>Name</th><th>Email</th><th>Department</th><th>Level</th><th>Pathway</th><th>Joined</th></tr></thead>
+            <thead><tr><th style="width:34px;"><input type="checkbox" id="membersSelectAll" aria-label="Select everyone shown"></th><th>#</th><th>Name</th><th>Email</th><th>Department</th><th>Level</th><th>Pathway</th><th>Joined</th></tr></thead>
             <tbody id="membersTableBody"><tr class="empty-row"><td colspan="7">Select a chapter above.</td></tr></tbody>
           </table>
         </div>
@@ -1607,18 +1607,19 @@
       e.target.disabled = false;
     });
     const tick = (ok) => `<span style="display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; margin-right:4px; font-size:12px; font-weight:800; ${ok ? 'background:#3ebd79; color:#04140E;' : 'border:1.5px solid #c9d1c7; color:#8a948a;'}">${ok ? '&#10003;' : ''}</span>`;
-    body.innerHTML = shown.length ? `<div style="overflow-x:auto;"><table><thead><tr><th>Member</th><th>Parts 1 to 4</th><th>Status</th><th></th></tr></thead><tbody>${shown.map(p => {
+    body.innerHTML = shown.length ? `<p class="sub" style="margin:0 0 8px;"><b>${d.people.length}</b> in ${escapeHtml(d.cohort)}${shown.length !== d.people.length ? ` &middot; showing ${shown.length}` : ''}</p><div style="overflow-x:auto;"><table><thead><tr><th>#</th><th>Member</th><th>Parts 1 to 4</th><th>Status</th><th></th></tr></thead><tbody>${shown.map((p, i) => {
       const late = now > new Date(p.dueAt).getTime();
       const status = p.completed ? '<b style="color:#1f8a52;">Done</b>' : p.waived ? '<b style="color:#1f8a52;">Let in by an admin</b>' : (late ? '<b style="color:#b42318;">Overdue</b>' : '<b>In progress</b>') + `<br><span class="sub">due ${new Date(p.dueAt).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>`;
-      return `<tr><td><b>${escapeHtml(p.name)}</b><br><span class="sub">${escapeHtml(p.email)}</span></td><td>${p.parts.map(x => tick(x.done)).join('')}</td><td>${status}</td>
+      return `<tr><td class="sub">${i + 1}</td><td><b>${escapeHtml(p.name)}</b><br><span class="sub">${escapeHtml(p.email)}</span></td><td>${p.parts.map(x => tick(x.done)).join('')}</td><td>${status}</td>
         <td><button class="btn btn-outline btn-sm ob-view" data-id="${escapeHtml(p.id)}">View</button> ${p.completed ? '' : `<button class="btn btn-outline btn-sm ob-waive" data-id="${escapeHtml(p.id)}" data-on="${p.waived ? 'false' : 'true'}">${p.waived ? 'Re-lock' : 'Let in'}</button>`} <button class="btn btn-outline btn-sm ob-remove" data-id="${escapeHtml(p.id)}" data-name="${escapeHtml(p.name)}" style="color:#b42318; border-color:#b42318;">Remove</button></td></tr>
-        <tr class="hidden" id="obd-${escapeHtml(p.id)}"><td colspan="4" id="obdc-${escapeHtml(p.id)}"></td></tr>`;
+        <tr class="hidden" id="obd-${escapeHtml(p.id)}"><td colspan="5" id="obdc-${escapeHtml(p.id)}"></td></tr>`;
     }).join('')}</tbody></table></div>` : `<p class="sub">${d.people.length ? 'Nobody matches that filter.' : 'No members in this cohort yet.'}</p>`;
     body.querySelectorAll('.ob-view').forEach(b => b.addEventListener('click', () => toggleObDetail(b.dataset.id)));
     body.querySelectorAll('.ob-remove').forEach(b => b.addEventListener('click', async () => {
-      if (!confirm(`Remove ${b.dataset.name} from ${d.cohort}?\n\nThey become a Community member. They keep their account and profile but lose access to the cohort pages. Their answers are kept, and you can add them back any time.`)) return;
+      if (!confirm(`Remove ${b.dataset.name} from ${d.cohort}?\n\nThey become a Community member. They keep their account and profile but lose access to the cohort pages. They disappear from this checklist, the volunteers, attendance and the cohort email list. You can add them back any time.`)) return;
+      const purgeAnswers = confirm(`Also delete ${b.dataset.name}'s saved checklist answers for this cohort?\n\nOK = delete them for good.\nCancel = keep them (hidden), in case you add them back.`);
       b.disabled = true;
-      try { await apiFetch('/v1/members', { method: 'POST', body: JSON.stringify({ action: 'move', userIds: [b.dataset.id], to: 'community' }) }); loadObView(); } catch (e) { alert(e.message); b.disabled = false; }
+      try { await apiFetch('/v1/members', { method: 'POST', body: JSON.stringify({ action: 'move', userIds: [b.dataset.id], to: 'community', purgeAnswers }) }); loadObView(); } catch (e) { alert(e.message); b.disabled = false; }
     }));
     body.querySelectorAll('.ob-waive').forEach(b => b.addEventListener('click', async () => {
       const on = b.dataset.on === 'true';
@@ -1782,9 +1783,9 @@
     document.getElementById('attTabMembers').className = 'btn btn-sm' + (attTab === 'members' ? '' : ' btn-outline');
     if (attTab === 'members') {
       const rows = [...attData.people].sort((a, b) => (a.held ? a.attended / a.held : 0) - (b.held ? b.attended / b.held : 0));
-      body.innerHTML = rows.length ? `<div style="overflow-x:auto;"><table><thead><tr><th>Member</th><th>Attended</th><th>Rate</th></tr></thead><tbody>${rows.map(p => {
+      body.innerHTML = rows.length ? `<div style="overflow-x:auto;"><p class="sub" style="margin:0 0 8px;"><b>${rows.length}</b> member${rows.length === 1 ? '' : 's'} in this cohort</p><table><thead><tr><th>#</th><th>Member</th><th>Attended</th><th>Rate</th></tr></thead><tbody>${rows.map((p, i) => {
         const pct = p.held ? Math.round(p.attended / p.held * 100) : null;
-        return `<tr><td><b>${escapeHtml(p.name)}</b><br><span class="sub">${escapeHtml(p.email)}</span></td><td>${p.attended} of ${p.held}</td><td style="font-weight:700; color:${pct === null ? 'inherit' : pct >= 75 ? '#1f8a52' : pct >= 40 ? '#b7791f' : '#b42318'};">${pct === null ? '' : pct + '%'}</td></tr>`;
+        return `<tr><td class="sub">${i + 1}</td><td><b>${escapeHtml(p.name)}</b><br><span class="sub">${escapeHtml(p.email)}</span></td><td>${p.attended} of ${p.held}</td><td style="font-weight:700; color:${pct === null ? 'inherit' : pct >= 75 ? '#1f8a52' : pct >= 40 ? '#b7791f' : '#b42318'};">${pct === null ? '' : pct + '%'}</td></tr>`;
       }).join('')}</tbody></table></div><p class="sub" style="margin-top:8px;">Lowest attendance first, so you can see who needs a nudge.</p>` : '<p class="sub">No members in this cohort yet.</p>';
       return;
     }
@@ -2318,18 +2319,22 @@
   }
   async function loadRoster() {
     const id = document.getElementById('rosterCohortSelect').value, body = document.getElementById('rosterBody');
-    if (!id) { body.innerHTML = '<tr class="empty-row"><td colspan="3">Create a cohort first.</td></tr>'; return; }
+    if (!id) { body.innerHTML = '<tr class="empty-row"><td colspan="4">Create a cohort first.</td></tr>'; return; }
     try {
       const { data } = await apiFetch(`/v1/roster?cohortId=${encodeURIComponent(id)}`);
-      body.innerHTML = data.length ? data.map(r => `<tr><td>${escapeHtml(r.email)}</td>
+      const tbl = body.closest('table');
+      if (!document.getElementById('rosterCount')) tbl.insertAdjacentHTML('beforebegin', '<div id="rosterCount" class="sub" style="margin:0 0 8px;"></div>');
+      const joined = data.filter(r => r.claimed_at).length;
+      document.getElementById('rosterCount').innerHTML = `<b>${data.length}</b> email${data.length === 1 ? '' : 's'} on the list &middot; <b>${joined}</b> joined &middot; <b>${data.length - joined}</b> waiting to sign up`;
+      body.innerHTML = data.length ? data.map((r, i) => `<tr><td class="sub">${i + 1}</td><td>${escapeHtml(r.email)}</td>
         <td>${r.claimed_at ? 'Joined' + (r.first_name ? ': ' + escapeHtml(r.first_name + ' ' + (r.last_name || '')) : '') : 'Waiting to sign up'}</td>
         <td>${r.claimed_at ? '' : `<button class="btn btn-outline btn-sm" data-roster-remove="${escapeHtml(r.id)}">Remove</button>`}</td></tr>`).join('')
-        : '<tr class="empty-row"><td colspan="3">No emails yet.</td></tr>';
+        : '<tr class="empty-row"><td colspan="4">No emails yet.</td></tr>';
       body.querySelectorAll('[data-roster-remove]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
         try { await apiFetch('/v1/roster', { method: 'POST', body: JSON.stringify({ action: 'remove', id: b.dataset.rosterRemove }) }); loadRoster(); } catch (e) { alert(e.message); b.disabled = false; }
       }));
-    } catch (e) { body.innerHTML = `<tr class="empty-row"><td colspan="3">${escapeHtml(e.message)}${/not switched on/i.test(e.message) ? '' : ''}</td></tr>`; }
+    } catch (e) { body.innerHTML = `<tr class="empty-row"><td colspan="4">${escapeHtml(e.message)}${/not switched on/i.test(e.message) ? '' : ''}</td></tr>`; }
   }
   document.getElementById('rosterCohortSelect').addEventListener('change', loadRoster);
   document.getElementById('rosterAdd').addEventListener('click', async () => {
@@ -3487,13 +3492,19 @@
 
   function renderMembersTable(members) {
     const body = document.getElementById('membersTableBody');
+    // The count above the list: how many are shown, and how many are in each pathway.
+    const tbl = body.closest('table');
+    if (!document.getElementById('membersCount')) tbl.insertAdjacentHTML('beforebegin', '<div id="membersCount" class="sub" style="margin:0 0 10px;"></div>');
+    const by = (r) => members.filter(m => m.role === r).length;
+    document.getElementById('membersCount').innerHTML = `<b>${members.length}</b> member${members.length === 1 ? '' : 's'} shown &middot; Cohort <b>${by('cohort_member')}</b> &middot; Club <b>${by('club_member')}</b> &middot; Community <b>${members.filter(m => ['community_member', 'member'].includes(m.role)).length}</b>`;
     if (members.length === 0) {
-      body.innerHTML = '<tr class="empty-row"><td colspan="7">No members found.</td></tr>';
+      body.innerHTML = '<tr class="empty-row"><td colspan="8">No members found.</td></tr>';
       return;
     }
-    body.innerHTML = members.map(m => `
+    body.innerHTML = members.map((m, i) => `
       <tr>
         <td>${isAdminRole(m.role) ? '' : `<input type="checkbox" data-pick="${m.id}" ${selectedMembers.has(m.id) ? 'checked' : ''} aria-label="Select ${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}">`}</td>
+        <td class="sub">${i + 1}</td>
         <td>${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}</td>
         <td>${escapeHtml(m.email)}</td>
         <td>${escapeHtml(m.department || '—')}</td>
