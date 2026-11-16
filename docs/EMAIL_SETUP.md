@@ -28,3 +28,12 @@ would outgrow it, so the digest should only email people who have something new.
 ## Announcements by email
 
 Every announcement can also be emailed (the "Also email this to members" box is ticked by default). It goes only to members in the right audience who have a confirmed email and have not turned off "Announcements" in Notifications. Each click sends to at most 40 people so the free Resend limit (100 a day) is not blown: if more are left, the Announcements list shows "Email the rest (N)". Nobody is emailed the same announcement twice. Needs `backend/announce_v2.sql` run in Supabase (Setup check says so). An announcement can also ask a multiple-choice question, such as T-shirt size, with answers shown in the list under "Answers" and downloadable as CSV.
+
+## Automatic update emails
+
+When a new session, assignment, job, opportunity or tool is added, the hub posts a catchy update in Announcements and emails the right members (a cohort's session or assignment goes to that cohort only; everything else goes to the whole chapter). Switch each kind on or off in Admin > Announcements > Automatic updates. Needs `announce_v2.sql` and `announce_v3.sql` (Home > Settings and health checks > Run setup check > Fix it for me).
+
+- **Daily limit:** at most 90 emails a day (set `EMAIL_DAILY_CAP` in Vercel to change it; the free Resend plan allows 100). Anything over the limit is sent the next morning by the daily job.
+- **Daily job:** `vercel.json` now has ONE daily cron (08:00 UTC) calling `/api/cron/digest`. It sends any waiting update emails, and on Monday and Tuesday it also sends the weekly digest. It still needs `CRON_SECRET` set in Vercel.
+- **No spam:** if three of the same kind are posted within an hour (for example a whole cloned curriculum), the rest are not announced one by one. Each thing is announced once only. Someone who joins later is not sent old news.
+- Members can stop these emails by turning off "Announcements" in Notifications.

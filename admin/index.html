@@ -910,6 +910,13 @@
           <h1>Announcements</h1>
           <p class="view-sub">Post an update to everyone in the chapter, or just Cohort members.</p>
         </div>
+        <div class="card" style="margin-bottom:18px;">
+          <h2 style="margin:0 0 4px;">Automatic updates</h2>
+          <p class="sub" style="margin:0 0 12px;">When any of these happen, the hub posts a catchy update in Announcements and emails the right members, with a button to the right page. Nothing to write.</p>
+          <div id="updSettings" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:8px 18px;"></div>
+          <div id="updNote" class="sub" style="margin:10px 0 0;"></div>
+          <div id="updAlert" style="margin-top:8px;"></div>
+        </div>
         <div class="card">
           <div class="field" style="max-width:320px; margin-bottom:18px;">
             <label>Chapter</label>
@@ -3673,7 +3680,24 @@
     if (e.target.value) loadAnnouncements(e.target.value);
   });
 
+  const UPD_LABELS = { session: '📅 A new session is scheduled', assignment: '📝 A new assignment is posted', job: '💼 A job or internship goes live', opportunity: '✨ A new opportunity is added', tool: '🛠️ A new tool is added' };
+  async function loadUpdSettings() {
+    const box = document.getElementById('updSettings'), note = document.getElementById('updNote');
+    try {
+      const { data: d } = await apiFetch('/v1/announcements?settings=1');
+      box.innerHTML = Object.entries(UPD_LABELS).map(([k, l]) => `<label style="display:flex; align-items:center; gap:8px; font-size:14px;"><input type="checkbox" data-upd="${k}"${d.settings[k] !== false ? ' checked' : ''}${d.ready ? '' : ' disabled'}> ${l}</label>`).join('');
+      note.innerHTML = !d.ready ? 'Not switched on yet. Go to Home, Settings and health checks, run the setup check and click <b>Fix it for me</b>.'
+        : !d.emailReady ? 'Updates will show in Announcements, but email is not set up yet (see docs/EMAIL_SETUP.md).'
+        : `To stay inside the free email allowance, at most ${d.dailyCap} emails go out a day. If an update has more people than that, the rest are sent the next morning. Members can turn announcement emails off in Notifications.`;
+      box.querySelectorAll('[data-upd]').forEach(c => c.addEventListener('change', async () => {
+        const settings = {}; box.querySelectorAll('[data-upd]').forEach(x => { settings[x.dataset.upd] = x.checked; });
+        try { await apiFetch('/v1/announcements', { method: 'POST', body: JSON.stringify({ action: 'update-settings', settings }) }); document.getElementById('updAlert').innerHTML = alertHtml('success', 'Saved.'); setTimeout(() => { document.getElementById('updAlert').innerHTML = ''; }, 1800); }
+        catch (e) { document.getElementById('updAlert').innerHTML = alertHtml('error', e.message); c.checked = !c.checked; }
+      }));
+    } catch (e) { box.innerHTML = ''; note.textContent = e.message; }
+  }
   async function loadAnnouncements(chapterId) {
+    loadUpdSettings();
     const body = document.getElementById('announcementsTableBody');
     body.innerHTML = '<tr class="empty-row"><td colspan="5"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
     try {

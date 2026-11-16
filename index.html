@@ -449,6 +449,8 @@
   .up-date { flex: 0 0 auto; width: 58px; padding: 8px 0; border-radius: 14px; background: var(--color-forest); color: #fff; text-align: center; line-height: 1; }
   .up-date b { display: block; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
   .up-date small { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; margin-top: 4px; opacity: .8; }
+  .upd-tag { display: inline-block; margin-bottom: 6px; padding: 4px 11px; border-radius: 999px; background: rgba(62,189,121,.16); color: #1f8a52; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .upd-open { margin-top: 10px; }
   .ann-q { margin-top: 12px; padding: 14px; border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--bg-card); }
   .ann-q-t { font-weight: 700; font-size: 15px; margin-bottom: 10px; color: var(--text-primary); }
   .ann-q-opts { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -5066,6 +5068,22 @@
     } catch (e) { box.hidden = true; }   // the board is a bonus: never block the announcements
   }
 
+  // "What's new" updates (new session, assignment, role, opportunity, tool) get a bold tag and a button to the right page.
+  const UPDATE_KINDS = { session: ['📅', 'New session'], assignment: ['📝', 'New assignment'], job: ['💼', 'New role'], opportunity: ['✨', 'New opportunity'], tool: ['🛠️', 'New tool'] };
+  function updateTagHtml(a) {
+    const k = UPDATE_KINDS[a.kind]; if (!k) return '';
+    return `<span class="upd-tag">${k[0]} ${escapeHtml(k[1])}</span>`;
+  }
+  function updateOpenHtml(a) {
+    if (!UPDATE_KINDS[a.kind] || !/^\/[a-z]+/.test(a.link || '')) return '';
+    return `<button type="button" class="btn-pill upd-open" data-open-update="${escapeHtml(a.link)}">${{ session: 'Save my seat', assignment: 'Start now', job: 'See the role', opportunity: 'Take a look', tool: 'Check it out' }[a.kind]} &rarr;</button>`;
+  }
+  function openUpdateLink(link) {
+    const parts = String(link || '').replace(/^\/+/, '').split('/'), seg = (parts[0] || '').toLowerCase();
+    if (seg === 'opportunities' && parts[1] && /^[0-9a-f-]{8,40}$/i.test(parts[1])) pendingOppId = parts[1];
+    const item = document.querySelector(`.sidebar-item[data-section="${seg}"]`);
+    if (item && !item.classList.contains('hidden')) item.click();
+  }
   // A multiple-choice question inside an announcement (for example a T-shirt size).
   function annQuestionHtml(a) {
     if (!a.question || !Array.isArray(a.options) || !a.options.length) return '';
@@ -5120,13 +5138,16 @@
         <div class="module-row">
           <div class="module-icon locked"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/></svg></div>
           <div>
+            ${updateTagHtml(a)}
             <h3>${escapeHtml(a.title)} <span style="font-weight:400; color:var(--text-secondary); font-size:12px;">· ${formatDay(a.created_at)}</span></h3>
-            <p>${escapeHtml(a.body)}</p>
+            <p style="white-space:pre-line;">${escapeHtml(a.body)}</p>
             ${annQuestionHtml(a)}
+            ${updateOpenHtml(a)}
           </div>
         </div>
       `).join('');
       bindAnnQuestions(el);
+      el.querySelectorAll('[data-open-update]').forEach(b => b.addEventListener('click', () => openUpdateLink(b.dataset.openUpdate)));
     } catch (error) {
       el.innerHTML = `<div class="module-row"><div><p style="color:var(--error-text);">${escapeHtml(error.message)}</p></div></div>`;
     }
