@@ -3525,10 +3525,14 @@
     body.innerHTML = '<tr class="empty-row"><td colspan="4"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
     try {
       const { data, setup } = await apiFetch(`/v1/tools?all=1&chapterId=${encodeURIComponent(chapterId)}&status=${status}`);
-      if (setup === false) { body.innerHTML = '<tr class="empty-row"><td colspan="4">Run <b>backend/tools_v1.sql</b> in Supabase first (Home, Settings and health checks, Run setup check says how).</td></tr>'; return; }
+      if (setup === false) { body.innerHTML = '<tr class="empty-row"><td colspan="4"><p style="margin:0 0 10px;">This page has not been switched on yet.</p><button type="button" class="btn btn-sm" id="toolsSetupBtn">Switch on Build tools</button></td></tr>'; document.getElementById('toolsSetupBtn').addEventListener('click', setupTools); return; }
       toolsData = data;
       if (status === 'pending') setToolsBadge(data.length);
-      if (!data.length) { body.innerHTML = `<tr class="empty-row"><td colspan="4">${status === 'pending' ? 'No suggestions waiting.' : status === 'published' ? 'No tools yet. Use "+ Add a tool" above.' : 'Nothing here.'}</td></tr>`; return; }
+      if (!data.length) {
+        body.innerHTML = `<tr class="empty-row"><td colspan="4">${status === 'pending' ? 'No suggestions waiting.' : status === 'published' ? '<p style="margin:0 0 10px;">No tools yet. Add your own with "+ Add a tool" above, or start with a ready-made list of 46 popular tools (design, no-code, code, AI, hosting, payments, marketing). You can edit or hide any of them afterwards.</p><button type="button" class="btn btn-sm" id="toolsSeedBtn">Add the starter list (46 tools)</button>' : 'Nothing here.'}</td></tr>`;
+        const sb = document.getElementById('toolsSeedBtn'); if (sb) sb.addEventListener('click', seedTools);
+        return;
+      }
       body.innerHTML = data.map(t => `<tr data-id="${t.id}">
         <td><b>${escapeHtml(t.name)}</b>${t.student_deal ? ' <span class="badge">Student deal</span>' : ''}<div style="font-size:12.5px; color:var(--text-secondary);">${escapeHtml(t.summary)}</div>
           <a href="${escapeHtml(t.link)}" target="_blank" rel="noopener noreferrer" style="font-size:12.5px;">${escapeHtml(t.link)}</a>${t.by_first ? `<div style="font-size:12.5px; color:var(--text-secondary);">Suggested by ${escapeHtml(t.by_first)} ${escapeHtml(t.by_last || '')}</div>` : ''}</td>
@@ -3543,6 +3547,16 @@
         </td></tr>`).join('');
       body.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => toolAction(b.closest('tr').dataset.id, b.dataset.t)));
     } catch (e) { body.innerHTML = `<tr class="empty-row"><td colspan="4">${escapeHtml(e.message)}</td></tr>`; }
+  }
+  async function setupTools() {
+    const box = document.getElementById('toolsAlert'), b = document.getElementById('toolsSetupBtn'); b.disabled = true; b.textContent = 'Switching on...';
+    try { await apiFetch('/v1/tools', { method: 'POST', body: JSON.stringify({ action: 'setup' }) }); box.innerHTML = alertHtml('success', 'Build tools is on.'); loadTools(); }
+    catch (e) { box.innerHTML = alertHtml('error', e.message); b.disabled = false; b.textContent = 'Switch on Build tools'; }
+  }
+  async function seedTools() {
+    const box = document.getElementById('toolsAlert'), b = document.getElementById('toolsSeedBtn'), chapterId = document.getElementById('toolsChapterSelect').value; b.disabled = true; b.textContent = 'Adding...';
+    try { const r = await apiFetch('/v1/tools', { method: 'POST', body: JSON.stringify({ action: 'seed', chapterId }) }); box.innerHTML = alertHtml('success', `Added ${r.added} tools. Members can see them now.`); loadTools(); }
+    catch (e) { box.innerHTML = alertHtml('error', e.message); b.disabled = false; b.textContent = 'Add the starter list (46 tools)'; }
   }
   async function toolAction(id, act) {
     const box = document.getElementById('toolsAlert'), t = toolsData.find(x => x.id === id);
