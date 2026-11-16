@@ -54,5 +54,10 @@
       "source": "/opportunities/:id",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/v1/[...route].js": {
+      "includeFiles": "backend/*.sql"
+    }
+  }
 }
