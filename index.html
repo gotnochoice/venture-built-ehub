@@ -1681,7 +1681,7 @@
     .pf-section { font-size: 16px; margin-top: 22px; }
     .pf-note { font-size: 14px; }
     .dir-me-actions { margin-left: 58px; }
-    .pv-overlay { padding: 0; align-items: stretch; }
+    .pv-overlay { padding: 0; align-items: flex-start; }
     .pv-panel { border-radius: 0; min-height: 100%; padding: 22px 18px 32px; }
     .pv-avatar { width: 68px; height: 68px; font-size: 22px; }
     .pv-name { font-size: 21px; }
@@ -2444,7 +2444,9 @@
           <div id="askCard"></div>
           <div id="weeklyCard"></div>
           <div id="joinCard"></div>
+          <div id="appCard"></div>
           <div id="questCard"></div>
+          <div id="inviteCard"></div>
           <div id="getStarted"></div>
           <div id="cobuildCard"></div>
           <div id="investorCard"></div>
@@ -3303,6 +3305,10 @@
 </div>
 <script>
   const API_URL = '/api';
+  // A friend's invite link (?ref=<code>) is remembered until this person signs up.
+  try { const r = new URLSearchParams(location.search).get('ref'); if (/^[0-9a-f]{12}$/i.test(r || '')) localStorage.setItem('vb_ref', r.toLowerCase()); } catch (e) {}
+  // The service worker only handles phone alerts; it does not cache anything.
+  try { if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {})); } catch (e) {}
 
   // OUR PAGES: fill in the two URLs below and the "Follow us" step appears on
   // the sign-up welcome screen and in the Get started checklist. Leave one
@@ -3384,7 +3390,7 @@
       const response = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ firstName, lastName, email, password, privacyAccepted: true, ...extra })
+        body: JSON.stringify({ firstName, lastName, email, password, privacyAccepted: true, ref: (() => { try { return localStorage.getItem('vb_ref') || undefined; } catch (e) { return undefined; } })(), ...extra })
       });
       const data = await response.json();
       if (response.ok) {
@@ -3965,7 +3971,9 @@
                <button type="button" class="opp-chip" data-notif-pause="8">8 hours</button>
                <button type="button" class="opp-chip" data-notif-pause="24">24 hours</button></div>`}
       </div>
-      <p class="rp-foot">Pop-ups appear while the hub is open in your browser. Email and phone notifications aren&rsquo;t available yet.${notifServerOk ? '' : ' Your choices are saved on this device for now.'}</p>`;
+      <div class="notif-pause" id="pushBox"></div>
+      <p class="rp-foot">Pop-ups appear while the hub is open. Phone alerts reach you even when it is closed. The switches above decide which kinds you get.${notifServerOk ? '' : ' Your choices are saved on this device for now.'}</p>`;
+    renderPushBox();
     document.querySelectorAll('#notifBody [data-notif]').forEach(cb => cb.addEventListener('change', () => {
       notifPrefs[cb.dataset.notif] = cb.checked;
       saveNotifPrefs({ prefs: notifPrefs });
@@ -3978,6 +3986,114 @@
     }));
   }
   document.getElementById('openNotifSettings').addEventListener('click', openNotifSettings);
+
+  // PHONE ALERTS, "ADD TO HOME SCREEN" AND INVITES -----------------------------------------------------
+  const isStandalone = () => { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isPhone = () => { try { return window.matchMedia('(max-width: 760px)').matches || window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
+  let deferredInstall = null, growthInfo = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; if (currentUser && document.getElementById('appCard')) loadAppCard(); });
+  window.addEventListener('appinstalled', () => { deferredInstall = null; try { localStorage.setItem('vb_app_installed', '1'); } catch (e) {} if (currentUser) loadAppCard(); });
+  const snoozed = (key, days) => { try { const t = Number(localStorage.getItem(key)) || 0; return t && Date.now() - t < days * 86400000; } catch (e) { return false; } };
+  const snooze = (key) => { try { localStorage.setItem(key, String(Date.now())); } catch (e) {} };
+  async function loadGrowth() { try { ({ data: growthInfo } = await apiFetch('/v1/growth')); } catch (e) { growthInfo = null; } return growthInfo; }
+  const b64ToBytes = (b64) => { const pad = '='.repeat((4 - b64.length % 4) % 4); const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...raw].map(c => c.charCodeAt(0))); };
+
+  // 'unsupported' | 'needs-install' (iPhone, not added yet) | 'unavailable' (not switched on by the team) | 'blocked' | 'on' | 'off'
+  async function pushState() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return isIOS() && !isStandalone() ? 'needs-install' : 'unsupported';
+    if (isIOS() && !isStandalone()) return 'needs-install';
+    if (!growthInfo) await loadGrowth();
+    if (!growthInfo || !growthInfo.push || !growthInfo.push.configured) return 'unavailable';
+    if (Notification.permission === 'denied') return 'blocked';
+    try {
+      const reg = await navigator.serviceWorker.getRegistration('/'); const sub = reg && await reg.pushManager.getSubscription();
+      if (sub && Notification.permission === 'granted' && growthInfo.push.subscribed) return 'on';
+    } catch (e) {}
+    return 'off';
+  }
+  async function enablePush() {
+    if (!growthInfo) await loadGrowth();
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return false;
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(growthInfo.push.publicKey) });
+    await apiFetch('/v1/growth', { method: 'POST', body: JSON.stringify({ action: 'subscribe', subscription: sub.toJSON() }) });
+    growthInfo.push.subscribed = true;
+    return true;
+  }
+  async function disablePush() {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration('/'); const sub = reg && await reg.pushManager.getSubscription();
+      const endpoint = sub && sub.endpoint; if (sub) await sub.unsubscribe();
+      await apiFetch('/v1/growth', { method: 'POST', body: JSON.stringify({ action: 'unsubscribe', endpoint }) });
+    } catch (e) {}
+    if (growthInfo) growthInfo.push.subscribed = false;
+  }
+
+  // The "Phone alerts" box inside Notifications.
+  async function renderPushBox() {
+    const box = document.getElementById('pushBox'); if (!box) return;
+    const st = await pushState();
+    const msg = {
+      unsupported: ['Phone alerts are not available in this browser.', null],
+      'needs-install': ['On iPhone, first add the hub to your home screen: tap the Share button, then <b>Add to Home Screen</b>. Then open it from there and come back here.', null],
+      unavailable: ['Phone alerts are not switched on yet. The team is setting them up.', null],
+      blocked: ['Alerts are blocked for this site. Allow notifications for it in your phone or browser settings, then come back.', null],
+      on: ['Phone alerts are <b>on</b> for this device. You will get replies, connections and new opportunities even when the hub is closed.', 'Turn off'],
+      off: ['Get a phone alert for replies, connections and new opportunities, even when the hub is closed.', 'Turn on phone alerts'],
+    }[st];
+    box.innerHTML = `<div style="font-weight:700; margin-bottom:4px;">Phone alerts</div><div>${msg[0]}</div>${msg[1] ? `<div class="dir-actions" style="margin-top:10px; flex-wrap:wrap;"><button type="button" class="btn-pill" style="width:auto; padding:10px 22px;" id="pushToggle">${msg[1]}</button>${st === 'on' ? '<button type="button" class="opp-chip" id="pushTest">Send me a test</button>' : ''}</div>` : ''}`;
+    const t = document.getElementById('pushToggle');
+    if (t) t.addEventListener('click', async () => {
+      t.disabled = true;
+      try { if (st === 'on') await disablePush(); else if (!(await enablePush())) showToast('Phone alerts', 'Not turned on', 'You can turn them on any time in Notifications.', () => {}); } catch (e) { showToast('Phone alerts', 'Could not turn on', (e && e.message) || 'Please try again.', () => {}); }
+      renderPushBox(); loadAppCard();
+    });
+    const test = document.getElementById('pushTest');
+    if (test) test.addEventListener('click', async () => { test.disabled = true; try { await apiFetch('/v1/growth', { method: 'POST', body: JSON.stringify({ action: 'test' }) }); } catch (e) {} test.disabled = false; });
+  }
+
+  // Dashboard card for phones: add to home screen, then turn on alerts.
+  async function loadAppCard() {
+    const el = document.getElementById('appCard'); if (!el) return;
+    el.innerHTML = '';
+    if (!isPhone() || (typeof isPartnerRole === 'function' && isPartnerRole(currentUser.role))) return;
+    const standalone = isStandalone();
+    let card = null;
+    if (!standalone && !snoozed('vb_app_snooze', 14)) {
+      if (deferredInstall) card = { t: 'Get the app', s: 'Add Venture Built to your home screen so it opens like an app, full screen and one tap away.', b: 'Add to home screen', go: async () => { deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch (e) {} deferredInstall = null; loadAppCard(); }, later: 'vb_app_snooze' };
+      else if (isIOS()) card = { t: 'Get the app', s: 'Tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>. It opens like an app, and you can turn on phone alerts.', b: 'Got it', go: () => { snooze('vb_app_snooze'); loadAppCard(); }, later: 'vb_app_snooze' };
+    } else if (standalone && !snoozed('vb_push_snooze', 7)) {
+      if ((await pushState()) === 'off') card = { t: 'Turn on phone alerts', s: 'Get a buzz for replies, connections and new opportunities, even when the hub is closed.', b: 'Turn on', go: async () => { try { await enablePush(); } catch (e) {} loadAppCard(); }, later: 'vb_push_snooze' };
+    }
+    if (!card) return;
+    el.innerHTML = `<div class="gs-card" style="margin-bottom:16px;"><div class="gs-head"><div class="gs-title">${card.t}</div></div><div class="gs-sub">${card.s}</div>
+      <div class="gs-foot"><button type="button" class="btn-pill" style="width:auto; padding:11px 24px;" id="appGo">${card.b}</button><button type="button" class="dir-link" style="color:var(--text-secondary);" id="appLater">Not now</button></div></div>`;
+    document.getElementById('appGo').addEventListener('click', card.go);
+    document.getElementById('appLater').addEventListener('click', () => { snooze(card.later); el.innerHTML = ''; });
+  }
+
+  // Invite a friend (WhatsApp, copy, or the phone's share sheet) and join the WhatsApp community if there is one.
+  async function loadInviteCard() {
+    const el = document.getElementById('inviteCard'); if (!el) return;
+    el.innerHTML = '';
+    if (typeof isPartnerRole === 'function' && isPartnerRole(currentUser.role)) return;
+    const g = await loadGrowth(); if (!g || !g.invite) return;
+    const text = `Join me on Venture Built Club, the community for student founders and builders: ${g.invite.link}`;
+    el.innerHTML = `<div class="gs-card" style="margin-bottom:16px;"><div class="gs-head"><div class="gs-title">Invite a friend</div>${g.invite.invited ? `<div class="gs-count">${g.invite.invited} joined</div>` : ''}</div>
+      <div class="gs-sub">Builders do better together. Share your link and earn the <b>Inviter</b> badge when a friend joins.</div>
+      <div class="gs-foot" style="flex-wrap:wrap; gap:10px;">
+        <a class="btn-pill" style="width:auto; padding:11px 22px; text-decoration:none; text-align:center;" id="invWa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text)}">Share on WhatsApp</a>
+        <button type="button" class="opp-chip" id="invCopy">Copy link</button>
+        ${g.whatsappUrl ? `<a class="opp-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="${escapeHtml(g.whatsappUrl)}">Join our WhatsApp community</a>` : ''}
+      </div></div>`;
+    document.getElementById('invCopy').addEventListener('click', async () => {
+      try { if (navigator.share && isPhone()) { await navigator.share({ title: 'Venture Built Club', text: 'Join me on Venture Built Club', url: g.invite.link }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      try { await navigator.clipboard.writeText(g.invite.link); showToast('Link copied', 'Your invite link', 'Paste it anywhere to invite a friend.', () => {}); } catch (e) { window.prompt('Copy your invite link', g.invite.link); }
+    });
+  }
 
   // QR CHECK-IN: the admin's session QR points here with ?checkin=<sessionId>.
   // If you're not logged in yet, the login/register flow runs as normal and
@@ -4033,6 +4149,8 @@
     loadCobuildCard();
     loadQuestCard();
     loadPulse();
+    loadAppCard();
+    loadInviteCard();
     loadWeeklyCard();
     loadAskCard();
     loadJoinCard();

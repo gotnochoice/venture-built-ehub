@@ -54,6 +54,7 @@ const partners = require('../../lib/ehub/partners');
 const weekly = require('../../lib/ehub/weekly');
 const engagement = require('../../lib/ehub/engagement');
 const pulse = require('../../lib/ehub/pulse');
+const growth = require('../../lib/ehub/growth');
 const roster = require('../../lib/ehub/roster');
 const feedback = require('../../lib/ehub/feedback');
 const cohortob = require('../../lib/ehub/cohortob');
@@ -81,7 +82,7 @@ const resourceHandlers = {
   assignments, submissions, profile, directory, connections, reviews,
   ventures, attendance, resources: resourceLibrary,
   'builder-log': builderLog, leaderboard, spotlights, pods,
-  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, tools, forum, notifications, analytics, search, badges, privacy: privacyApi, activity, partners, weekly, engagement, pulse, roster, feedback, cohortob,
+  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, tools, forum, notifications, analytics, search, badges, privacy: privacyApi, activity, partners, weekly, engagement, pulse, growth, roster, feedback, cohortob,
 };
 
 module.exports = async (req, res) => {

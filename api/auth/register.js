@@ -99,6 +99,15 @@ module.exports = async (req, res) => {
       await pool.query('UPDATE users SET privacy_accepted_at = NOW(), privacy_version = $1 WHERE id = $2', [PRIVACY_VERSION, userId]);
     }
 
+    // Who invited them (from a friend's invite link, ?ref=<code>). Best-effort; needs backend/growth_v1.sql.
+    try {
+      const ref = String(body.ref || '').toLowerCase();
+      if (/^[0-9a-f]{12}$/.test(ref) && await hasColumns(pool, 'users', ['referred_by'])) {
+        const inviter = await pool.query(`SELECT id FROM users WHERE replace(id::text, '-', '') LIKE $1 AND id <> $2 LIMIT 2`, [ref + '%', userId]);
+        if (inviter.rows.length === 1) await pool.query('UPDATE users SET referred_by = $1 WHERE id = $2', [inviter.rows[0].id, userId]);
+      }
+    } catch (e) { /* an invite link problem never stops sign-up */ }
+
     await pool.query(
       'INSERT INTO profiles (id, user_id) VALUES ($1, $2)',
       [uuidv4(), userId]

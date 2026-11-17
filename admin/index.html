@@ -587,6 +587,13 @@
           <button type="button" class="btn btn-outline btn-sm" id="setupCheckBtn" style="margin-top:10px;">Run setup check</button>
         </div>
 
+        <div class="card" id="pushSetupCard" style="margin-bottom:18px;">
+          <h2>Phone alerts setup</h2>
+          <div class="sub">Phone alerts need a pair of keys saved once in Vercel. Click the button, copy the three values into Vercel &rarr; Settings &rarr; Environment Variables, then redeploy. Keep the private key secret: it is shown only here and is not stored anywhere.</div>
+          <div id="pushSetupBody" style="margin-top:10px;"></div>
+          <button type="button" class="btn btn-outline btn-sm" id="pushSetupBtn" style="margin-top:10px;">Make my keys</button>
+        </div>
+
         </details>
 
         <div class="overview-panels">
@@ -3377,6 +3384,21 @@
     }
   }
 
+
+  // PHONE ALERTS SETUP (Overview): make a fresh key pair for the team to paste into Vercel.
+  document.getElementById('pushSetupBtn').addEventListener('click', async () => {
+    const box = document.getElementById('pushSetupBody'), btn = document.getElementById('pushSetupBtn');
+    if (currentUser.role !== 'super_admin') { box.innerHTML = '<p class="sub">Only a super admin can make the keys.</p>'; return; }
+    if (!confirm('This makes a NEW key pair. If phone alerts are already on, replacing the keys in Vercel switches everyone\'s alerts off until they turn them on again. Continue?')) return;
+    btn.disabled = true;
+    try {
+      const { data } = await apiFetch('/v1/growth', { method: 'POST', body: JSON.stringify({ action: 'vapid-keys' }) });
+      box.innerHTML = (data.alreadySet ? '<p class="sub" style="color:var(--danger,#b42318);"><b>Alerts already have keys.</b> Only use these if you want to replace them.</p>' : '') +
+        ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'].map(k => `<label style="display:block;font-weight:600;margin:10px 0 4px;">${k}</label><input readonly style="width:100%;font-family:monospace;" value="${escapeHtml(data[k])}" onfocus="this.select()">`).join('') +
+        '<p class="sub" style="margin-top:10px;">Copy each value into Vercel as an environment variable with that exact name, then redeploy. Then run <b>growth_v1.sql</b> (or the all-in-one file) in Supabase if you have not.</p>';
+    } catch (e) { box.innerHTML = `<p class="sub" style="color:var(--danger,#b42318);">${escapeHtml(e.message || 'Could not make keys.')}</p>`; }
+    btn.disabled = false;
+  });
 
   // SETUP CHECK (Overview)
   document.getElementById('setupCheckBtn').addEventListener('click', async () => {
