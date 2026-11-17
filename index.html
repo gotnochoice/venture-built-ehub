@@ -1041,6 +1041,32 @@
   .gs-count { font-size: 14.5px; color: var(--text-secondary); }
   .gs-sub { font-size: 15px; color: var(--text-secondary); margin-top: 4px; }
   .gs-bar { margin: 14px 0 6px; }
+  /* what is happening strip, badges, conversation starters */
+  .pulse { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 18px; }
+  .pulse:empty { display: none; }
+  .pulse button { font: inherit; font-size: 13.5px; color: var(--text-secondary); background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 7px 13px; cursor: pointer; }
+  .pulse button b { color: var(--text-primary); }
+  .pulse button:hover { border-color: var(--color-bright); }
+  .pulse .live { width: 8px; height: 8px; border-radius: 50%; background: var(--color-bright); display: inline-block; margin-right: 7px; }
+  .bd-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .bd-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: rgba(62,189,121,0.14); color: var(--color-forest); border: 1px solid rgba(62,189,121,0.35); }
+  [data-theme="dark"] .bd-chip { color: var(--color-bright); }
+  .bd-chip svg { flex-shrink: 0; }
+  .bd-next { font-size: 13.5px; color: var(--text-secondary); margin-top: 10px; }
+  .fr-starter { background: var(--bg-card); border: 1px solid var(--border-subtle); border-left: 3px solid var(--color-bright); border-radius: 10px; padding: 11px 13px; margin: 0 0 8px; font-size: 14.5px; }
+  .fr-starter small { display: block; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--color-bright-dark); margin-bottom: 3px; font-weight: 700; }
+  .fr-starter .q { font-weight: 700; color: var(--text-primary); }
+  .fr-starter button, .fr-chip { font: inherit; font-size: 13.5px; font-weight: 600; color: var(--color-forest); background: none; border: none; padding: 4px 0 0; cursor: pointer; text-decoration: underline; }
+  @media (max-width: 760px) {
+    .pulse { flex-wrap: nowrap; overflow-x: auto; margin: -2px -14px 14px; padding: 2px 14px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .pulse::-webkit-scrollbar { display: none; }
+    .pulse button { flex: 0 0 auto; white-space: nowrap; min-height: 40px; }
+    .fr-starter button { min-height: 40px; padding-top: 8px; }
+    .bd-chip { padding: 8px 12px; }
+  }
+  .fr-chips { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; align-items: stretch; }
+  .fr-chip { text-decoration: none; text-align: left; padding: 11px 14px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; color: var(--text-primary); font-weight: 600; }
+  .fr-chip:hover { border-color: var(--color-bright); }
   .gs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin-top: 12px; }
   .gs-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-page); text-align: left; font-family: inherit; color: var(--text-primary); cursor: pointer; width: 100%; }
   .gs-item:hover { border-color: var(--color-bright); }
@@ -2379,6 +2405,7 @@
               <div class="sub" id="dashboardSub">Here's where things stand today.</div>
             </div>
           </div>
+          <div id="pulseStrip" class="pulse" aria-label="What is happening in your chapter"></div>
           <div id="verifyBanner"></div>
           <div id="ventureCard"></div>
           <div class="stat-strip">
@@ -2416,6 +2443,7 @@
           <div id="askCard"></div>
           <div id="weeklyCard"></div>
           <div id="joinCard"></div>
+          <div id="questCard"></div>
           <div id="getStarted"></div>
           <div id="cobuildCard"></div>
           <div id="investorCard"></div>
@@ -4002,6 +4030,8 @@
     // Cohort members get their venture card instead of the Get started and mentors cards.
     loadVentureCard().then(has => { if (!has) { loadGetStarted(); loadInvestorCard(); } });
     loadCobuildCard();
+    loadQuestCard();
+    loadPulse();
     loadWeeklyCard();
     loadAskCard();
     loadJoinCard();
@@ -4944,16 +4974,47 @@
     }
   }
 
+  // CONVERSATION STARTERS: one question a day (the same for everyone), and a few to pick from in an empty room.
+  const FORUM_PROMPTS = [
+    'What are you building, or thinking about building, this month?', 'What is one problem around you that someone should fix?',
+    'What is the best advice you have ever been given about starting something?', 'What skill do you most want to learn this year?',
+    'Which African startup do you admire, and why?', 'What is one small win you had this week?',
+    'If you had a free weekend and no limits, what would you build?', 'What is a product you use daily that could be much better?',
+    'What would you like help with right now?', 'What did you learn this week that surprised you?',
+    'Who is a founder or builder you look up to?', 'What is something you could teach others in 5 minutes?',
+    'What problem did you notice on your way to school or work today?', 'What is your biggest fear about starting up, and what would help?',
+    'Share a tool or app that saves you time.', 'What would make you proud in 6 months?',
+    'What is a skill you have that you think is under-rated?', 'Which idea have you been putting off, and why?',
+    'What does a great team look like to you?', 'What is one thing you want to ask a founder?',
+    'What are you reading, watching or listening to right now?', 'What is a business you would love to see in your town?',
+    'How do you stay focused when things get hard?', 'What is the first thing you would do with ₦100,000 to test an idea?',
+    'Who do you wish you could meet here, and what would you ask?', 'What did you try this week that did not work, and what did you learn?',
+    'What is a local problem only people from your area would notice?', 'What is one habit that helps you get things done?',
+    'What would you want to see more of in this community?', 'Tell us one fun fact about you.',
+  ];
+  const promptsFor = (i) => FORUM_PROMPTS[(Math.floor(Date.now() / 86400000) + i) % FORUM_PROMPTS.length];
+  const starterBlock = (empty) => empty
+    ? `<div class="fr-chips" role="group" aria-label="Ways to start">${[0, 1, 2].map(i => `<button type="button" class="fr-chip" data-fr-starter="${i}">${escapeHtml(promptsFor(i))}</button>`).join('')}</div>`
+    : `<div class="fr-starter"><small>Today&rsquo;s question</small><div class="q">${escapeHtml(promptsFor(0))}</div><button type="button" data-fr-starter="0">Answer it</button></div>`;
+  document.getElementById('forumMessages').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-fr-starter]'); if (!b) return;
+    const q = promptsFor(Number(b.dataset.frStarter));
+    const input = document.getElementById('forumBody');
+    if (input.disabled) return;
+    input.value = `${q}\n`; autoGrow(input); updateForumSend(); input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  });
+
   function renderForumMessages(forceScroll) {
     const listEl = document.getElementById('forumMessages');
     const notice = '<div class="fr-notice">This room is open to lots of members. Keep it kind, and don&rsquo;t share phone numbers, addresses or other private details. Use Report if something feels wrong.</div>';
     if (!forumMsgs.length) {
-      listEl.innerHTML = `${notice}<div class="chat-empty-state"><div style="font-size:18px; font-weight:700; color:var(--text-primary);">Start the conversation in #${escapeHtml(forumCurrent.name)}</div><div>Nobody has posted yet. Say hello.</div></div>`;
+      listEl.innerHTML = `${notice}<div class="chat-empty-state"><div style="font-size:18px; font-weight:700; color:var(--text-primary);">Start the conversation in #${escapeHtml(forumCurrent.name)}</div><div>Nobody has posted yet. Say hello, or tap a question to start.</div>${starterBlock(true)}</div>`;
       return;
     }
     const nearBottom = listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 80;
     const msgs = forumMsgs;
-    let html = notice;
+    let html = notice + starterBlock(false);
     msgs.forEach((m, i) => {
       const d = new Date(m.created_at);
       const prev = msgs[i - 1], next = msgs[i + 1];
@@ -7024,6 +7085,61 @@
       document.getElementById('dirMe').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
+  // WHAT IS HAPPENING: a strip of small counts (nobody is named).
+  async function loadPulse() {
+    const el = document.getElementById('pulseStrip'); if (!el) return;
+    try {
+      const { data: d } = await apiFetch('/v1/pulse');
+      const plural = (n, one, many) => `<b>${n}</b> ${n === 1 ? one : many}`;
+      const items = [
+        d.activeToday > 1 && ['', plural(d.activeToday, 'member here today', 'members here today'), null],
+        d.joinedWeek > 0 && ['', plural(d.joinedWeek, 'new member this week', 'new members this week'), 'directory'],
+        d.postsToday > 0 && ['', plural(d.postsToday, 'post in Community today', 'posts in Community today'), 'community'],
+        d.connectionsWeek > 0 && ['', plural(d.connectionsWeek, 'new connection this week', 'new connections this week'), 'directory'],
+        d.opportunitiesWeek > 0 && ['', plural(d.opportunitiesWeek, 'new opportunity this week', 'new opportunities this week'), 'opportunities'],
+      ].filter(Boolean);
+      el.innerHTML = items.map((it, i) => `<button type="button" data-pulse="${it[2] || ''}">${i === 0 ? '<span class="live" aria-hidden="true"></span>' : ''}${it[1]}</button>`).join('');
+      el.querySelectorAll('[data-pulse]').forEach(b => b.addEventListener('click', () => { if (b.dataset.pulse) goSection(b.dataset.pulse); }));
+    } catch (e) { el.innerHTML = ''; }
+  }
+
+  // FIRST-WEEK QUEST + BADGES. Worked out by the hub from what you have actually done.
+  const QUEST_GO = { first_post: () => goSection('community'), learner: () => goSection('learn'), connector: () => goSection('directory'), journey: () => goSection('journey'), problem: () => goSection('problems') };
+  const BADGE_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.5L7 22l5-3 5 3-1.5-7.5"/></svg>';
+  const badgeChips = (list) => list.map(b => `<span class="bd-chip" title="${escapeHtml(b.desc || '')}">${BADGE_ICON}${escapeHtml(b.title)}</span>`).join('');
+  async function loadQuestCard() {
+    const el = document.getElementById('questCard'); if (!el) return;
+    if (typeof isPartnerRole === 'function' && isPartnerRole(currentUser.role)) { el.innerHTML = ''; return; }
+    let a;
+    try { ({ data: a } = await apiFetch('/v1/profile?achievements=1')); } catch (e) { el.innerHTML = ''; return; }
+    if (!a || !a.quest) { el.innerHTML = ''; return; }
+    // Tell people when a badge is new. The first look on a device is silent so nobody gets a pile of old ones.
+    try {
+      const key = `vb_badges_${currentUser.id}`;
+      const had = JSON.parse(localStorage.getItem(key) || 'null');
+      const now = a.badges.filter(b => b.done).map(b => b.key);
+      if (had) a.badges.filter(b => b.done && !had.includes(b.key)).slice(0, 2).forEach(b => showToast('Badge earned', b.title, b.desc, () => {}));
+      localStorage.setItem(key, JSON.stringify(now));
+    } catch (e) {}
+    const earned = a.badges.filter(b => b.done);
+    const next = a.badges.find(b => !b.done && b.key !== 'quest' && !a.quest.steps.some(s => s.key === b.key));
+    const q = a.quest;
+    if (!q.complete) {
+      el.innerHTML = `<div class="gs-card">
+        <div class="gs-head"><div class="gs-title">Your first week</div><div class="gs-count">${q.done} of ${q.total} done</div></div>
+        <div class="gs-sub">Five small things that make the hub work for you. Finish all five to earn the <b>First week done</b> badge.</div>
+        <div class="progress-bar-bg gs-bar"><div class="progress-bar-fill" style="width:${Math.round(q.done / q.total * 100)}%"></div></div>
+        <div class="gs-list">${q.steps.map((s, i) => `<button type="button" class="gs-item${s.done ? ' done' : ''}" data-quest="${i}"><span class="tick">${s.done ? '&#10003;' : ''}</span><span class="t">${escapeHtml(s.title)}</span></button>`).join('')}</div>
+        ${earned.length ? `<div class="bd-row">${badgeChips(earned)}</div>` : ''}</div>`;
+      el.querySelectorAll('[data-quest]').forEach(b => b.addEventListener('click', () => { const s = q.steps[Number(b.dataset.quest)]; if (QUEST_GO[s.key]) QUEST_GO[s.key](); }));
+    } else {
+      el.innerHTML = `<div class="gs-card">
+        <div class="gs-head"><div class="gs-title">Your badges</div><div class="gs-count">${earned.length} of ${a.badges.length}</div></div>
+        <div class="bd-row" style="margin-top:4px;">${badgeChips(earned)}</div>
+        ${next ? `<div class="bd-next">Next up: <b>${escapeHtml(next.title)}</b> &middot; ${escapeHtml(next.desc)}</div>` : ''}</div>`;
+    }
+  }
+
   const gsHideKey = () => `vb_gs_hidden_${currentUser.id || currentUser.email}`;
   async function loadGetStarted() {
     const el = document.getElementById('getStarted');
@@ -7353,6 +7469,7 @@
         ${(p.linkedin_url || p.website_url) ? `<div class="pv-links">
           ${p.linkedin_url ? `<a href="${safeHref(p.linkedin_url)}" target="_blank" rel="noopener nofollow">LinkedIn &rarr;</a>` : ''}
           ${p.website_url ? `<a href="${safeHref(p.website_url)}" target="_blank" rel="noopener nofollow">Website &rarr;</a>` : ''}</div>` : ''}
+        ${(data.badges || []).length ? `<div class="pv-block"><div class="pv-label">Badges</div><div class="bd-row" style="margin-top:6px;">${badgeChips(data.badges)}</div></div>` : ''}
         ${looking.length ? `<div class="pv-block"><div class="pv-label">Looking for</div><div class="dir-tags">${tags(looking, ' open')}</div>${p.looking_for ? `<p class="pv-text" style="margin-top:8px;">${escapeHtml(p.looking_for)}</p>` : ''}</div>` : ''}
         ${building ? `<div class="pv-block"><div class="pv-label">Building</div><div class="pv-text">${building}</div></div>` : ''}
         ${(p.interests || []).length ? `<div class="pv-block"><div class="pv-label">Interests</div><div class="dir-tags">${tags(p.interests)}</div></div>` : ''}
