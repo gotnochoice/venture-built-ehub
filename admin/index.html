@@ -854,11 +854,27 @@
               </select>
             </div>
             <div class="field" id="moveCohortField" style="margin:0; display:none;"><label>Which Cohort</label><select id="moveCohort"></select></div>
+            <div class="field" style="margin:0; min-width:220px;"><label>Reason (optional)</label><input type="text" id="moveNote" maxlength="300" placeholder="Only admins see this"></div>
             <button type="button" class="btn btn-sm" id="moveBtn">Move</button>
           </div>
           <table>
             <thead><tr><th style="width:34px;"><input type="checkbox" id="membersSelectAll" aria-label="Select everyone shown"></th><th>#</th><th>Name</th><th>Email</th><th>Department</th><th>Level</th><th>Pathway</th><th>Joined</th></tr></thead>
             <tbody id="membersTableBody"><tr class="empty-row"><td colspan="7">Select a chapter above.</td></tr></tbody>
+          </table>
+        </div>
+
+        <div class="card" id="withdrawnCard" style="margin-top:18px;">
+          <h2>Withdrawn members</h2>
+          <div class="sub">Everyone who left the Club or a Cohort, when, and who did it: <b>themselves</b> or an <b>admin</b>. Their history is kept, and you can add them back.</div>
+          <div id="withdrawnAlert"></div>
+          <div class="inline-form" style="margin:12px 0;">
+            <div class="field"><label>Show</label>
+              <select id="withdrawnFilter"><option value="">Everyone</option><option value="self">Left by themselves</option><option value="admin">Moved by an admin</option><option value="unknown">Not recorded</option></select></div>
+            <div class="field"><label>Search</label><input type="text" id="withdrawnSearch" placeholder="Name or email"></div>
+          </div>
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Left</th><th>When</th><th>By</th><th>Reason</th><th></th></tr></thead>
+            <tbody id="withdrawnBody"><tr class="empty-row"><td colspan="7">Select a chapter above.</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -3456,10 +3472,47 @@
       currentMembers = data;
       selectedMembers.clear();
       renderMembersTable(visibleMembers());
+      loadWithdrawn(chapterId);
     } catch (error) {
       body.innerHTML = `<tr class="empty-row"><td colspan="7">${escapeHtml(error.message)}</td></tr>`;
     }
   }
+
+  // WITHDRAWN MEMBERS: who left the Club/Cohort, when, and by whom.
+  let withdrawnRows = [];
+  async function loadWithdrawn(chapterId) {
+    const body = document.getElementById('withdrawnBody');
+    try {
+      const res = await apiFetch(`/v1/members?chapterId=${encodeURIComponent(chapterId)}&withdrawn=1`);
+      withdrawnRows = res.data || [];
+      document.getElementById('withdrawnAlert').innerHTML = res.tracked === false ? '<p class="sub"><b>Who withdrew is not being recorded yet.</b> Run withdrawn_v1.sql in Supabase (the all-in-one file has it).</p>' : '';
+      renderWithdrawn();
+    } catch (e) { body.innerHTML = `<tr class="empty-row"><td colspan="7">${escapeHtml(e.message)}</td></tr>`; }
+  }
+  function renderWithdrawn() {
+    const f = document.getElementById('withdrawnFilter').value, q = document.getElementById('withdrawnSearch').value.trim().toLowerCase();
+    const rows = withdrawnRows.filter(r => (!f || r.by === f) && (!q || `${r.firstName} ${r.lastName} ${r.email}`.toLowerCase().includes(q)));
+    const body = document.getElementById('withdrawnBody');
+    if (!rows.length) { body.innerHTML = '<tr class="empty-row"><td colspan="7">Nobody has withdrawn.</td></tr>'; return; }
+    const by = (r) => r.by === 'self' ? '<span class="badge">Themselves</span>' : r.by === 'admin' ? `<span class="badge">Admin${r.byName ? ': ' + escapeHtml(r.byName) : ''}</span>` : '<span style="color:var(--text-secondary);">Not recorded</span>';
+    body.innerHTML = rows.map(r => `<tr>
+      <td>${escapeHtml(r.firstName)} ${escapeHtml(r.lastName)}</td><td>${escapeHtml(r.email)}</td>
+      <td>${escapeHtml(r.cohortName)}</td><td>${r.withdrawnAt ? escapeHtml(new Date(r.withdrawnAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' })) : ''}</td>
+      <td>${by(r)}</td><td>${r.note ? escapeHtml(r.note) : '<span style="color:var(--text-secondary);">&ndash;</span>'}</td>
+      <td>${r.canAddBack ? `<button type="button" class="btn btn-outline btn-sm" data-addback="${escapeHtml(r.membershipId)}">Add back</button>` : '<span style="color:var(--text-secondary);">In a cohort</span>'}</td></tr>`).join('');
+    body.querySelectorAll('[data-addback]').forEach(b => b.addEventListener('click', async () => {
+      const r = withdrawnRows.find(x => x.membershipId === b.dataset.addback); if (!r) return;
+      if (!confirm(`Add ${r.firstName} ${r.lastName} back to ${r.cohortName}?`)) return;
+      b.disabled = true;
+      try {
+        await apiFetch('/v1/memberships', { method: 'POST', body: JSON.stringify({ cohortId: r.cohortId, userId: r.userId }) });
+        document.getElementById('withdrawnAlert').innerHTML = alertHtml('success', `${escapeHtml(r.firstName)} is back in ${escapeHtml(r.cohortName)}.`);
+        const ch = document.getElementById('membersChapterSelect').value; loadMembers(ch);
+      } catch (e) { document.getElementById('withdrawnAlert').innerHTML = alertHtml('error', escapeHtml(e.message)); b.disabled = false; }
+    }));
+  }
+  document.getElementById('withdrawnFilter').addEventListener('change', renderWithdrawn);
+  document.getElementById('withdrawnSearch').addEventListener('input', renderWithdrawn);
 
   const PATHWAY_NAME = { investor: 'Investor', mentor: 'Mentor', community_member: 'Community', club_member: 'Club', cohort_member: 'Cohort', chapter_admin: 'Admin', super_admin: 'Super admin', member: 'Community' };
   const isAdminRole = (r) => r === 'chapter_admin' || r === 'super_admin';
@@ -3509,9 +3562,9 @@
     if (!confirm(`Move ${selectedMembers.size} member${selectedMembers.size === 1 ? '' : 's'} to ${label}?\n\nThey will see the new pathway the next time they open the hub.${to === 'community' ? '\nThey will lose access to Club and Cohort content.' : ''}`)) return;
     const btn = document.getElementById('moveBtn'); btn.disabled = true;
     try {
-      const { moved, skipped } = await apiFetch('/v1/members', { method: 'POST', body: JSON.stringify({ action: 'move', userIds: [...selectedMembers], to, cohortId: to === 'cohort' ? cohortId : undefined }) });
+      const { moved, skipped } = await apiFetch('/v1/members', { method: 'POST', body: JSON.stringify({ action: 'move', userIds: [...selectedMembers], to, cohortId: to === 'cohort' ? cohortId : undefined, note: document.getElementById('moveNote').value.trim() || undefined }) });
       alertBox.innerHTML = alertHtml('success', `Moved ${moved.length} to ${label}.` + (skipped && skipped.length ? ` Skipped ${skipped.length}: ${[...new Set(skipped.map(s => s.reason))].join(', ')}.` : ''));
-      selectedMembers.clear(); updateMoveBar();
+      selectedMembers.clear(); updateMoveBar(); document.getElementById('moveNote').value = '';
       await loadMembers(document.getElementById('membersChapterSelect').value);
     } catch (error) {
       alertBox.innerHTML = alertHtml('error', error.message);
@@ -3593,7 +3646,7 @@
       }
       body.innerHTML = data.map(t => `<tr data-id="${t.id}">
         <td><b>${escapeHtml(t.name)}</b>${t.student_deal ? ' <span class="badge">Student deal</span>' : ''}<div style="font-size:12.5px; color:var(--text-secondary);">${escapeHtml(t.summary)}</div>
-          <a href="${escapeHtml(t.link)}" target="_blank" rel="noopener noreferrer" style="font-size:12.5px;">${escapeHtml(t.link)}</a>${t.by_first ? `<div style="font-size:12.5px; color:var(--text-secondary);">Suggested by ${escapeHtml(t.by_first)} ${escapeHtml(t.by_last || '')}</div>` : ''}</td>
+          <a href="${safeHref(t.link)}" target="_blank" rel="noopener noreferrer" style="font-size:12.5px;">${escapeHtml(t.link)}</a>${t.by_first ? `<div style="font-size:12.5px; color:var(--text-secondary);">Suggested by ${escapeHtml(t.by_first)} ${escapeHtml(t.by_last || '')}</div>` : ''}</td>
         <td>${escapeHtml(TOOL_CAT_LABEL[t.category] || t.category)}</td>
         <td>${escapeHtml(TOOL_PRICE_LABEL[t.price] || t.price)}${t.price_note ? `<div style="font-size:12.5px; color:var(--text-secondary);">${escapeHtml(t.price_note)}</div>` : ''}</td>
         <td style="white-space:nowrap;">
@@ -3683,9 +3736,9 @@
             <div class="sub" style="margin:0;">${new Date(o.created_at).toLocaleDateString()}</div>
           </div>
           <p style="white-space:pre-wrap; font-size:14px; margin:10px 0;">${escapeHtml(o.description || '')}</p>
-          <div class="sub" style="margin:0 0 4px;"><b>${escapeHtml(o.company)}</b>${o.trusted ? ' <span class="badge">Verified</span>' : ''} · ${escapeHtml(o.first_name || '')} ${escapeHtml(o.last_name || '')} · ${escapeHtml(o.email || '')}${o.website ? ` · <a href="${escapeHtml(o.website)}" target="_blank" rel="noopener noreferrer">website</a>` : ''}</div>
+          <div class="sub" style="margin:0 0 4px;"><b>${escapeHtml(o.company)}</b>${o.trusted ? ' <span class="badge">Verified</span>' : ''} · ${escapeHtml(o.first_name || '')} ${escapeHtml(o.last_name || '')} · ${escapeHtml(o.email || '')}${o.website ? ` · <a href="${safeHref(o.website)}" target="_blank" rel="noopener noreferrer">website</a>` : ''}</div>
           ${o.about ? `<div class="sub" style="margin:0 0 4px;">About them: ${escapeHtml(o.about)}</div>` : ''}
-          <div class="sub" style="margin:0 0 10px;">Apply: ${o.link ? `<a href="${escapeHtml(o.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(o.link)}</a>` : ''} ${o.apply_email ? escapeHtml(o.apply_email) : ''}${o.deadline ? ' · by ' + escapeHtml(String(o.deadline).slice(0, 10)) : ''}</div>
+          <div class="sub" style="margin:0 0 10px;">Apply: ${o.link ? `<a href="${safeHref(o.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(o.link)}</a>` : ''} ${o.apply_email ? escapeHtml(o.apply_email) : ''}${o.deadline ? ' · by ' + escapeHtml(String(o.deadline).slice(0, 10)) : ''}</div>
           ${o.status === 'declined' && o.reject_note ? `<div class="sub" style="color:#b91c1c;">Sent back: ${escapeHtml(o.reject_note)}</div>` : ''}
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             ${o.status === 'pending' || o.status === 'declined' ? `<button type="button" class="btn btn-sm" data-act="approve">Approve</button>` : ''}

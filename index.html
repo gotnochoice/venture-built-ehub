@@ -4087,7 +4087,7 @@
       <div class="gs-foot" style="flex-wrap:wrap; gap:10px;">
         <a class="btn-pill" style="width:auto; padding:11px 22px; text-decoration:none; text-align:center;" id="invWa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text)}">Share on WhatsApp</a>
         <button type="button" class="opp-chip" id="invCopy">Copy link</button>
-        ${g.whatsappUrl ? `<a class="opp-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="${escapeHtml(g.whatsappUrl)}">Join our WhatsApp community</a>` : ''}
+        ${g.whatsappUrl ? `<a class="opp-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="${safeHref(g.whatsappUrl)}">Join our WhatsApp community</a>` : ''}
       </div></div>`;
     document.getElementById('invCopy').addEventListener('click', async () => {
       try { if (navigator.share && isPhone()) { await navigator.share({ title: 'Venture Built Club', text: 'Join me on Venture Built Club', url: g.invite.link }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -6166,7 +6166,24 @@
       <h2 class="pv-name" id="includedTitle">What&rsquo;s included in ${pw.name}</h2>
       <p class="pv-meta" style="margin-top:6px;">${escapeHtml(pw.blurb)}</p>
       <div class="inc-list">${pw.items.map(([t, d]) => `<div class="inc-row"><span class="ic">&#10003;</span><span><b>${escapeHtml(t)}</b><small>${escapeHtml(d)}</small></span></div>`).join('')}</div>
-      <p class="rp-foot" style="margin-top:18px;">Pathways are different ways to take part. You don&rsquo;t have to move from one to the next.</p>`;
+      <p class="rp-foot" style="margin-top:18px;">Pathways are different ways to take part. You don&rsquo;t have to move from one to the next.</p>
+      ${['club_member', 'cohort_member'].includes(currentUser.role) ? `<div style="margin-top:14px;"><button type="button" class="dir-link" style="color:var(--text-secondary); font-size:13.5px;" id="leaveOpen">Leave the ${pw.name}</button>
+        <div id="leaveBox" class="hidden" style="margin-top:10px;"><p class="pv-meta" style="margin:0 0 8px;">You will go back to Community. Your profile, connections and messages stay. The team can see that you left and why, and can add you back.</p>
+          <textarea id="leaveNote" maxlength="300" rows="2" placeholder="Why are you leaving? (optional)" style="width:100%; padding:10px 12px; border:1px solid var(--border-subtle); border-radius:10px; font:inherit; font-size:15px; background:var(--bg-page); color:var(--text-primary);"></textarea>
+          <div class="auth-error hidden" id="leaveError" role="alert"></div>
+          <div class="dir-actions" style="margin-top:10px;"><button type="button" class="btn-pill" style="width:auto; padding:10px 22px; background:#b42318; color:#fff;" id="leaveGo">Leave the ${pw.name}</button><button type="button" class="dir-link" id="leaveCancel">Stay</button></div></div></div>` : ''}`;
+    const lo = document.getElementById('leaveOpen');
+    if (lo) {
+      lo.addEventListener('click', () => { document.getElementById('leaveBox').classList.remove('hidden'); lo.classList.add('hidden'); });
+      document.getElementById('leaveCancel').addEventListener('click', () => { document.getElementById('leaveBox').classList.add('hidden'); lo.classList.remove('hidden'); });
+      document.getElementById('leaveGo').addEventListener('click', async (e) => {
+        const b = e.currentTarget; b.disabled = true; hideError('leaveError');
+        try {
+          await apiFetch('/v1/memberships', { method: 'POST', body: JSON.stringify({ action: 'leave', note: document.getElementById('leaveNote').value.trim() }) });
+          location.href = '/';   // reload: the hub picks up the new pathway on the way in
+        } catch (err) { showError('leaveError', err.message || 'Could not do that. Please try again.'); b.disabled = false; }
+      });
+    }
     openOverlay('includedOverlay');
   }
   document.addEventListener('click', (e) => { if (e.target.closest('[data-open-included]')) openIncluded(); });
