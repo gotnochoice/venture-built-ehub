@@ -3933,7 +3933,7 @@
   let actGroup = 'all', actTimer = null, actItems = [], actNext = null;
   const ROLE_NAME = { community_member: 'Community', club_member: 'Club', cohort_member: 'Cohort', chapter_admin: 'Admin', super_admin: 'Super admin' };
   const MILESTONES = { validated_problem: 'validated a problem', talked_to_users: 'talked to users', first_prototype: 'built a first prototype', first_user: 'got a first user', shipped: 'shipped something', completed_resource: 'learned something', other: 'a milestone' };
-  const ACT_ICON = { signup: '+', application: 'A', connection: '↔', learn: 'L', journey: 'J', checkin: '✓', project: 'P', problem_interest: '?', room_post: '#', opportunity: '★', problem_post: '?', announcement: '!', report: '⚑', moderation: '⚖' };
+  const ACT_ICON = { signup: '+', application: 'A', connection: '↔', learn: 'L', journey: 'J', checkin: '✓', project: 'P', problem_interest: '?', room_post: '#', opportunity: '★', problem_post: '?', announcement: '!', report: '⚑', moderation: '⚖', withdrawal: '↩' };
   const REASONS = { harassment: 'harassment', inappropriate: 'inappropriate', spam: 'spam', impersonation: 'impersonation', safety: 'safety', other: 'other' };
 
   function timeAgo(iso) {
@@ -3962,6 +3962,7 @@
       case 'announcement': return `${who} posted an announcement: <q>${d}</q>`;
       case 'report': { const [reason, kind, status] = (a.detail || '').split(' · '); return `${who} reported <b>${x}</b> (${escapeHtml(REASONS[reason] || reason)}, ${escapeHtml(kind === 'room_message' ? 'Community message' : kind)}), <i>${escapeHtml(status)}</i>`; }
       case 'moderation': return `${who} did <q>${d}</q> on <b>${x}</b>`;
+      case 'withdrawal': { const by = a.detail || ''; return by === 'self' ? `${who}${tier} left <b>${x}</b> on their own` : by.startsWith('admin:') ? `${who}${tier} was moved out of <b>${x}</b> by ${escapeHtml(by.slice(6))}` : `${who}${tier} left <b>${x}</b>`; }
       default: return `${who} ${escapeHtml(a.kind)}`;
     }
   }
@@ -3970,8 +3971,8 @@
     if (!actItems.length) { list.innerHTML = '<div class="an-off">Nothing here yet.</div>'; return; }
     list.innerHTML = actItems.map(a => `
       <div class="act-row">
-        <div class="act-ic${a.kind === 'report' || a.kind === 'moderation' ? ' warn' : ''}">${escapeHtml(ACT_ICON[a.kind] || '·')}</div>
-        <div class="act-text">${actSentence(a)}${a.kind === 'report' ? ' <button type="button" class="btn btn-sm btn-outline" style="padding:2px 10px; margin-left:6px;" data-act-go="reports">Open reports</button>' : ''}</div>
+        <div class="act-ic${a.kind === 'report' || a.kind === 'moderation' || a.kind === 'withdrawal' ? ' warn' : ''}">${escapeHtml(ACT_ICON[a.kind] || '·')}</div>
+        <div class="act-text">${actSentence(a)}${a.kind === 'report' ? ' <button type="button" class="btn btn-sm btn-outline" style="padding:2px 10px; margin-left:6px;" data-act-go="reports">Open reports</button>' : ''}${a.kind === 'withdrawal' ? ' <button type="button" class="btn btn-sm btn-outline" style="padding:2px 10px; margin-left:6px;" data-act-go="members">Open members</button>' : ''}</div>
         <div class="act-time" title="${new Date(a.at).toLocaleString()}">${timeAgo(a.at)}</div>
       </div>`).join('');
     list.querySelectorAll('[data-act-go]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.actGo)));
