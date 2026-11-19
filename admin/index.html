@@ -210,6 +210,20 @@
   @media (max-width: 900px) { .obp-state { margin-left: 0; } .obp-head { padding: 14px; } }
   .obp-sheet { position: fixed; inset: 0; z-index: 9999; background: var(--bg-page); overflow-y: auto; padding: 14px 14px 40px; }
   .obp-sheet-bar { position: sticky; top: 0; display: flex; justify-content: flex-end; padding: 4px 0 10px; background: var(--bg-page); z-index: 1; }
+  .gb-wrap { overflow-x: auto; }
+  .gb-table th, .gb-table td { white-space: nowrap; padding: 8px 10px; }
+  .gb-table th.gb-lesson { max-width: 120px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+  .gb-cell { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 28px; padding: 0 8px; border-radius: 8px; border: 0; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+  .gb-ok { background: rgba(62,189,121,.2); color: #1f8a52; } .gb-late { background: rgba(183,121,31,.2); color: #8a5a10; } .gb-wait { background: rgba(120,130,125,.2); color: #4b564f; }
+  .gb-back { background: rgba(180,35,24,.14); color: #b42318; } .gb-none { background: transparent; color: var(--text-secondary); cursor: default; font-weight: 600; } .gb-miss { background: rgba(180,35,24,.1); color: #b42318; cursor: default; }
+  .gb-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0; }
+  .gb-tile { border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px 14px; } .gb-tile b { display: block; font-size: 22px; } .gb-tile span { font-size: 12.5px; color: var(--text-secondary); }
+  .gb-legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-secondary); margin: 8px 0 12px; align-items: center; }
+  .gb-sheet { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .gb-sheet > div { background: var(--bg-card, #fff); color: var(--text-primary, #0a0a0a); border-radius: 16px; width: min(720px, 100%); max-height: 90vh; overflow: auto; padding: 22px; }
+  .gb-q { border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; } .gb-q .yes { color: #1f8a52; font-weight: 700; } .gb-q .no { color: #b42318; font-weight: 700; }
+  .lb-q { border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px; background: var(--bg-page); display: flex; flex-direction: column; gap: 8px; }
+  .lb-q textarea { width: 100%; padding: 9px 12px; border: 1.5px solid var(--border-subtle); border-radius: 9px; font: inherit; font-size: 13.5px; background: var(--bg-card); color: var(--text-primary); box-sizing: border-box; }
   details.more-settings { margin-bottom: 18px; }
   details.more-settings > summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 10px 0; }
 
@@ -414,6 +428,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
         Attendance
       </button>
+      <button type="button" class="nav-item" data-view="gradebook">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+        Class progress
+      </button>
       <button type="button" class="nav-item" data-view="review">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
         Check student work
@@ -539,6 +557,7 @@
         <div class="quick-grid">
           <button type="button" class="quick" data-go="announcements"><b>Send an announcement</b><span>Post to the hub and email members. Can ask a question, like T-shirt size.</span></button>
           <button type="button" class="quick" data-go="onboarding"><b>See who has done the checklist</b><span>Track onboarding, remind people, copy emails.</span></button>
+          <button type="button" class="quick" data-go="gradebook"><b>See class progress</b><span>Who has finished which lesson, who is behind, and the work to read.</span></button>
           <button type="button" class="quick" data-go="tools"><b>Add a build tool</b><span>Share a free or paid tool that helps members build.</span></button>
           <button type="button" class="quick" data-go="jobs"><b>Approve job posts</b><span>Check roles posted by companies before students see them.</span></button>
           <button type="button" class="quick" data-go="applications"><b>Review applications</b><span>Accept or decline people who applied.</span></button>
@@ -880,6 +899,21 @@
       </div>
 
       <!-- ANNOUNCEMENTS -->
+      <div id="view-gradebook" class="view hidden">
+        <div class="view-head">
+          <h1>Class progress</h1>
+          <p class="view-sub">Who has done which lesson and assignment. Tap a box to read what they handed in and send it back with feedback.</p>
+        </div>
+        <div class="card">
+          <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+            <div class="field" style="max-width:260px; margin:0;"><label>Chapter</label><select id="gbChapterSelect"></select></div>
+            <div class="field" style="max-width:260px; margin:0;"><label>Class</label><select id="gbCohortSelect"></select></div>
+          </div>
+          <div id="gbAlert" style="margin-top:12px;"></div>
+          <div id="gbBody" style="margin-top:12px;"></div>
+        </div>
+      </div>
+
       <div id="view-tools" class="view hidden">
         <div class="view-head">
           <h1>Build tools</h1>
@@ -1980,6 +2014,7 @@
     if (view === 'investors') loadInvestors();
     if (view === 'jobs') loadJobs();
     if (view === 'tools') loadTools();
+    if (view === 'gradebook') loadGradebook();
     if (view === 'engagement') loadEngagement();
     if (view === 'feedback') loadFeedback();
     if (view === 'attendance') loadAttendanceView();
@@ -2279,6 +2314,8 @@
     loadVolCohorts();
     document.getElementById('announcementsChapterSelect').innerHTML = options;
     document.getElementById('jobsChapterSelect').innerHTML = options;
+    document.getElementById('gbChapterSelect').innerHTML = options;
+    loadGbCohorts();
     refreshJobsBadge();
     document.getElementById('toolsChapterSelect').innerHTML = options;
     refreshToolsBadge();
@@ -2578,6 +2615,30 @@
               <div class="field"><label>Brief <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" class="a-brief" placeholder="What students should turn in"></div>
               <button type="submit" class="btn btn-sm">Add Assignment</button>
             </form>
+            <details class="add-new" style="margin-top:14px;"><summary>+ Add a video lesson</summary>
+              <form class="add-lesson-form" data-week-id="${week.id}" style="display:flex; flex-direction:column; gap:12px; align-items:stretch;">
+                <div class="field"><label>Lesson title</label><input type="text" class="l-title" placeholder="e.g. Validating your idea" required></div>
+                <div class="field"><label>Video link (YouTube, Vimeo or Google Drive)</label><input type="url" class="l-video" placeholder="https://www.youtube.com/watch?v=..." required></div>
+                <div class="field"><label>What the lesson is about <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" class="l-brief" placeholder="One line students see under the title"></div>
+                <div class="form-row">
+                  <div class="field"><label>Opens (Lagos time) <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="datetime-local" class="l-opens"></div>
+                  <div class="field"><label>Due (Lagos time) <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="datetime-local" class="l-due"></div>
+                </div>
+                <div class="form-row">
+                  <div class="field"><label>Video length, minutes</label><input type="number" class="l-watch" min="0" max="600" placeholder="e.g. 12"></div>
+                  <div class="field"><label>Summary: at least this many words</label><input type="number" class="l-words" min="20" max="400" value="60"></div>
+                  <div class="field"><label>Pass mark on the multiple choice, %</label><input type="number" class="l-pass" min="0" max="100" value="60"></div>
+                </div>
+                <label style="display:flex; align-items:center; gap:8px; font-size:14px;"><input type="checkbox" class="l-auto" checked> Mark it complete automatically when they finish (you can still send any back)</label>
+                <div class="l-questions" style="display:flex; flex-direction:column; gap:10px;"></div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm btn-outline l-add-choice">+ Multiple choice question</button>
+                  <button type="button" class="btn btn-sm btn-outline l-add-written">+ Written question</button>
+                </div>
+                <p style="font-size:12.5px; color:var(--text-secondary); margin:0;">The video length matters: students cannot hand in until about 70 percent of it has had time to play. Multiple choice questions are marked by the hub. Written answers and the summary are checked for a real answer in their own words.</p>
+                <div><button type="submit" class="btn btn-sm">Add lesson</button></div>
+              </form>
+            </details>
           </div>
         </div>
       `).join('');
@@ -2595,6 +2656,7 @@
         });
       });
 
+      container.querySelectorAll('.add-lesson-form').forEach(bindLessonBuilder);
       container.querySelectorAll('.add-session-form').forEach(form => {
         form.addEventListener('submit', (e) => { e.preventDefault(); addSession(form); });
       });
@@ -2726,7 +2788,8 @@
       el.innerHTML = data.map(a => `
         <div class="session-row">
           <div>
-            <div>${escapeHtml(a.title)}</div>
+            <div>${escapeHtml(a.title)}${a.kind === 'lesson' ? ' <span class="badge">Video lesson</span>' : ''}</div>
+            ${a.kind === 'lesson' ? `<div class="meta">${(a.questions || []).length} question${(a.questions || []).length === 1 ? '' : 's'}${a.watch_minutes ? ' · ' + a.watch_minutes + ' min video' : ''}${a.opens_at ? ' · opens ' + escapeHtml(lagosFmt(a.opens_at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}${a.due_at ? ' · due ' + escapeHtml(lagosFmt(a.due_at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}${a.auto_mark === false ? ' · you mark it' : ' · marked automatically'}</div>` : ''}
             ${a.brief ? `<div class="meta">${escapeHtml(a.brief)}</div>` : ''}
           </div>
           <a href="#" class="rsvp-roster-toggle" data-assignment-id="${a.id}">Submissions</a>
@@ -3619,6 +3682,128 @@
     a.click();
     URL.revokeObjectURL(url);
   });
+
+
+  // ===== Video lessons: the builder on each week =====
+  function lbQuestionHtml(type) {
+    const del = '<button type="button" class="btn btn-sm btn-outline lb-del" style="align-self:flex-start;">Remove question</button>';
+    if (type === 'choice') return `<div class="lb-q" data-type="choice"><div class="field" style="margin:0;"><label>Multiple choice question</label><input type="text" class="lb-text" placeholder="e.g. What is the first step in validating an idea?"></div>
+      <div class="field" style="margin:0;"><label>Choices, one per line (2 to 6)</label><textarea class="lb-opts" rows="3" placeholder="Build it&#10;Talk to customers&#10;Buy a domain"></textarea></div>
+      <div class="field" style="margin:0;"><label>The right answer</label><select class="lb-correct"><option value="">Add the choices first</option></select></div>${del}</div>`;
+    return `<div class="lb-q" data-type="written"><div class="field" style="margin:0;"><label>Written question</label><input type="text" class="lb-text" placeholder="e.g. Why do founders interview customers early?"></div>
+      <div class="field" style="margin:0; max-width:220px;"><label>At least this many words</label><input type="number" class="lb-min" min="3" max="200" value="8"></div>${del}</div>`;
+  }
+  function bindLessonBuilder(form) {
+    const box = form.querySelector('.l-questions');
+    const add = (type) => { box.insertAdjacentHTML('beforeend', lbQuestionHtml(type)); const q = box.lastElementChild;
+      q.querySelector('.lb-del').addEventListener('click', () => q.remove());
+      const opts = q.querySelector('.lb-opts');
+      if (opts) opts.addEventListener('input', () => { const sel = q.querySelector('.lb-correct'), keep = sel.value; const list = opts.value.split('\n').map(x => x.trim()).filter(Boolean);
+        sel.innerHTML = list.length ? list.map((o, i) => `<option value="${i}">${escapeHtml(o)}</option>`).join('') : '<option value="">Add the choices first</option>'; if (keep && list[keep]) sel.value = keep; }); };
+    form.querySelector('.l-add-choice').addEventListener('click', () => add('choice'));
+    form.querySelector('.l-add-written').addEventListener('click', () => add('written'));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('button[type="submit"]'); btn.disabled = true;
+      const questions = [...box.querySelectorAll('.lb-q')].map(q => q.dataset.type === 'choice'
+        ? { type: 'choice', text: q.querySelector('.lb-text').value, options: q.querySelector('.lb-opts').value.split('\n').map(x => x.trim()).filter(Boolean), correct: Number(q.querySelector('.lb-correct').value) }
+        : { type: 'written', text: q.querySelector('.lb-text').value, minWords: Number(q.querySelector('.lb-min').value) || 8 });
+      const v = (c) => form.querySelector(c).value;
+      try {
+        await apiFetch('/v1/assignments', { method: 'POST', body: JSON.stringify({ weekId: form.dataset.weekId, kind: 'lesson', title: v('.l-title'), brief: v('.l-brief') || null, videoUrl: v('.l-video'),
+          opensAt: v('.l-opens') ? lagosToIso(v('.l-opens')) : null, dueAt: v('.l-due') ? lagosToIso(v('.l-due')) : null, watchMinutes: v('.l-watch') || null, minWords: v('.l-words'), passMark: v('.l-pass'),
+          autoMark: form.querySelector('.l-auto').checked, questions }) });
+        form.reset(); box.innerHTML = ''; form.closest('details').open = false; loadAssignments(form.dataset.weekId);
+      } catch (err) { alert(err.message); } finally { btn.disabled = false; }
+    });
+  }
+
+  // ===== Class progress: the gradebook =====
+  let gbData = null;
+  async function loadGbCohorts() {
+    const chapterId = document.getElementById('gbChapterSelect').value, sel = document.getElementById('gbCohortSelect');
+    if (!chapterId) { sel.innerHTML = ''; return; }
+    try {
+      const { data } = await apiFetch(`/v1/cohorts?chapterId=${encodeURIComponent(chapterId)}`);
+      sel.innerHTML = data.map(c => `<option value="${c.id}">${escapeHtml(c.name)}${c.kind === 'club_track' ? ' (Club)' : ''}</option>`).join('') || '<option value="">No classes yet</option>';
+      if (!document.getElementById('view-gradebook').classList.contains('hidden')) loadGradebook();
+    } catch (e) { sel.innerHTML = ''; }
+  }
+  const GB_NOW = () => Date.now();
+  function gbCell(c, it) {
+    if (!c) return (it.due_at && new Date(it.due_at).getTime() < GB_NOW()) ? '<span class="gb-cell gb-miss" title="Missing, past the due date">!</span>' : '<span class="gb-cell gb-none">–</span>';
+    const cls = c.status === 'approved' ? (c.late ? 'gb-late' : 'gb-ok') : c.status === 'needs_revision' ? 'gb-back' : 'gb-wait';
+    const txt = c.status === 'approved' ? (c.late ? 'Late' : (c.score !== null && c.score !== undefined && it.kind === 'lesson' ? c.score + '%' : '✓')) : c.status === 'needs_revision' ? 'Back' : 'Wait';
+    return `<button type="button" class="gb-cell ${cls}" data-sub="${c.id}">${txt}</button>`;
+  }
+  async function loadGradebook() {
+    const cohortId = document.getElementById('gbCohortSelect').value, body = document.getElementById('gbBody');
+    if (!cohortId) { body.innerHTML = '<p class="sub">Pick a class above.</p>'; return; }
+    body.innerHTML = '<div class="skel-row"><span class="skel-bar" style="width:70%"></span></div>';
+    try {
+      const { data, setup } = await apiFetch(`/v1/submissions?gradebook=1&cohortId=${encodeURIComponent(cohortId)}`);
+      if (setup === false) { body.innerHTML = '<p class="sub">Video lessons are not switched on yet. Go to Home, Settings and health checks, run the setup check and click <b>Fix it for me</b>.</p>'; return; }
+      gbData = data;
+      const n = data.items.length, st = data.students;
+      if (!st.length) { body.innerHTML = '<p class="sub">Nobody is in this class yet.</p>'; return; }
+      if (!n) { body.innerHTML = `<p class="sub"><b>${st.length}</b> in ${escapeHtml(data.cohort)}. No lessons or assignments yet: add them in Weekly plan &amp; sessions.</p>`; return; }
+      const behind = st.filter(s => s.overdue > 0), avg = Math.round(st.reduce((t, s) => t + s.done / n, 0) / st.length * 100);
+      const waiting = st.reduce((t, s) => t + s.cells.filter(c => c && c.status === 'submitted').length, 0);
+      body.innerHTML = `<div class="gb-tiles">
+          <div class="gb-tile"><b>${st.length}</b><span>students in ${escapeHtml(data.cohort)}</span></div>
+          <div class="gb-tile"><b>${n}</b><span>lessons and assignments</span></div>
+          <div class="gb-tile"><b>${avg}%</b><span>average completed</span></div>
+          <div class="gb-tile"><b style="color:${behind.length ? '#b42318' : '#1f8a52'};">${behind.length}</b><span>behind (something overdue)</span></div>
+          ${waiting ? `<div class="gb-tile"><b>${waiting}</b><span>waiting for you to mark</span></div>` : ''}</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;"><button type="button" class="btn btn-sm btn-outline" id="gbCopy">Copy emails of the ${behind.length} who are behind</button><button type="button" class="btn btn-sm btn-outline" id="gbCsv">Download CSV</button></div>
+        <div class="gb-legend"><span class="gb-cell gb-ok">100%</span> done on time <span class="gb-cell gb-late">Late</span> done late <span class="gb-cell gb-wait">Wait</span> waiting for you <span class="gb-cell gb-back">Back</span> sent back <span class="gb-cell gb-miss">!</span> overdue <span class="gb-cell gb-none">–</span> not yet</div>
+        <div class="gb-wrap"><table class="gb-table"><thead><tr><th>#</th><th>Student</th><th>Done</th>${data.items.map(it => `<th class="gb-lesson" title="${escapeHtml(it.title)}${it.due_at ? ' (due ' + escapeHtml(lagosFmt(it.due_at, { day: 'numeric', month: 'short' })) + ')' : ''}">W${it.week_number === 99 ? 'F' : it.week_number}: ${escapeHtml(it.title)}</th>`).join('')}</tr></thead>
+        <tbody>${st.map((s, i) => `<tr><td class="sub">${i + 1}</td><td><b>${escapeHtml(s.name)}</b><br><span class="sub">${escapeHtml(s.email)}</span></td>
+          <td><b style="color:${s.overdue ? '#b42318' : 'inherit'};">${s.done}/${n}</b>${s.overdue ? `<br><span class="sub" style="color:#b42318;">${s.overdue} overdue</span>` : ''}</td>${s.cells.map((c, k) => `<td style="text-align:center;">${gbCell(c, data.items[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      body.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => openGbDetail(b.dataset.sub)));
+      document.getElementById('gbCopy').addEventListener('click', async (e) => { const list = behind.map(s => s.email).join(', '); try { await navigator.clipboard.writeText(list); e.target.textContent = 'Copied. Paste into the BCC line.'; } catch (err) { window.prompt('Copy these emails', list); } });
+      document.getElementById('gbCsv').addEventListener('click', () => {
+        const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        const head = ['Student', 'Email', 'Done', 'Overdue', ...data.items.map(it => `W${it.week_number}: ${it.title}`)];
+        const rows = st.map(s => [s.name, s.email, `${s.done}/${n}`, s.overdue, ...s.cells.map(c => !c ? '' : c.status === 'approved' ? (c.late ? 'Late' : 'Done') + (c.score != null ? ' ' + c.score + '%' : '') : c.status)]);
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([[head, ...rows].map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = `class-progress-${(data.cohort || 'class').replace(/\W+/g, '-')}.csv`; a.click();
+      });
+    } catch (e) { body.innerHTML = `<p class="sub" style="color:var(--error-text);">${escapeHtml(e.message)}</p>`; }
+  }
+  async function openGbDetail(subId) {
+    document.getElementById('gbSheet')?.remove();
+    const o = document.createElement('div'); o.id = 'gbSheet'; o.className = 'gb-sheet'; o.innerHTML = '<div><p>Loading...</p></div>'; document.body.appendChild(o);
+    const close = () => { o.remove(); document.removeEventListener('keydown', onKey); }; const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey); o.addEventListener('click', (e) => { if (e.target === o) close(); });
+    const card = o.firstElementChild;
+    try {
+      const { data: d } = await apiFetch(`/v1/submissions?detail=${encodeURIComponent(subId)}`);
+      const qs = Array.isArray(d.questions) ? d.questions : [], ans = (d.answers && d.answers.answers) || {}, summary = (d.answers && d.answers.summary) || '';
+      const chip = (t, c) => `<span class="badge" style="${c ? 'background:' + c + ';' : ''}">${t}</span>`;
+      card.innerHTML = `<div style="display:flex; justify-content:space-between; gap:12px;"><div><h2 style="margin:0 0 4px; font-size:19px;">${escapeHtml(d.first_name)} ${escapeHtml(d.last_name)}</h2><p style="margin:0 0 10px; color:var(--text-secondary); font-size:13.5px;">${escapeHtml(d.title)} &middot; ${escapeHtml(d.email)}</p></div><button type="button" id="gbClose" style="border:0; background:none; font-size:28px; cursor:pointer; color:inherit;" aria-label="Close">&times;</button></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">${chip(d.status === 'approved' ? 'Complete' : d.status === 'needs_revision' ? 'Sent back' : 'Waiting for you')}${d.is_late ? chip('Handed in late') : ''}${d.score != null ? chip(d.score + '% on the questions') : ''}${d.auto_marked ? chip('Marked by the hub') : ''}${d.attempts > 1 ? chip(d.attempts + ' attempts') : ''}</div>
+        <h3 style="font-size:14px; margin:0 0 6px;">Summary <span class="sub" style="font-weight:400;">(${(summary.match(/\S+/g) || []).length} words)</span></h3>
+        <div class="gb-q" style="white-space:pre-wrap; line-height:1.6;">${escapeHtml(summary) || '<span class="sub">No summary saved (this was not a video lesson).</span>'}</div>
+        ${qs.map((q, i) => `<div class="gb-q"><div><b>${i + 1}. ${escapeHtml(q.text)}</b></div>${q.type === 'choice'
+          ? `<div style="margin-top:6px;">Their answer: <b>${escapeHtml(q.options[ans[q.id]] || '(none)')}</b> <span class="${ans[q.id] === q.correct ? 'yes' : 'no'}">${ans[q.id] === q.correct ? '&#10003; correct' : '&#10007; the right answer is ' + escapeHtml(q.options[q.correct])}</span></div>`
+          : `<div style="margin-top:6px; white-space:pre-wrap;">${escapeHtml(ans[q.id] || '(none)')}</div>`}</div>`).join('')}
+        ${d.reviews && d.reviews.length ? `<h3 style="font-size:14px; margin:14px 0 6px;">Feedback so far</h3>${d.reviews.map(r => `<div class="gb-q"><b>${escapeHtml(r.first_name)}:</b> ${escapeHtml(r.comment || '')}</div>`).join('')}` : ''}
+        <h3 style="font-size:14px; margin:14px 0 6px;">Your feedback</h3>
+        <textarea id="gbComment" rows="3" style="width:100%; padding:10px 12px; border:1.5px solid var(--border-subtle); border-radius:10px; font:inherit; box-sizing:border-box; background:var(--bg-page); color:inherit;" placeholder="What should they fix or add? They will see this."></textarea>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"><button type="button" class="btn btn-sm" id="gbApprove">${d.status === 'approved' ? 'Keep it approved' : 'Approve'}</button><button type="button" class="btn btn-sm btn-outline" id="gbSendBack">Send back with feedback</button></div><div id="gbSheetMsg" style="margin-top:8px;"></div>`;
+      card.querySelector('#gbClose').addEventListener('click', close);
+      const decide = async (status) => {
+        const comment = card.querySelector('#gbComment').value.trim(), msg = card.querySelector('#gbSheetMsg');
+        if (status === 'needs_revision' && !comment) { msg.innerHTML = alertHtml('error', 'Write what they should fix, so they know what to change.'); return; }
+        try { await apiFetch('/v1/reviews', { method: 'POST', body: JSON.stringify({ submissionId: subId, status, comment: comment || null }) }); close(); loadGradebook(); }
+        catch (e) { msg.innerHTML = alertHtml('error', e.message); }
+      };
+      card.querySelector('#gbApprove').addEventListener('click', () => decide('approved'));
+      card.querySelector('#gbSendBack').addEventListener('click', () => decide('needs_revision'));
+    } catch (e) { card.innerHTML = `<p style="color:var(--error-text);">${escapeHtml(e.message)}</p><button type="button" class="btn btn-sm" id="gbClose">Close</button>`; card.querySelector('#gbClose').addEventListener('click', close); }
+  }
+  document.getElementById('gbChapterSelect').addEventListener('change', loadGbCohorts);
+  document.getElementById('gbCohortSelect').addEventListener('change', loadGradebook);
 
   // BUILD TOOLS
   const TOOL_CAT_LABEL = { design: 'Design', no_code: 'No-code', code: 'Code', ai: 'AI', marketing: 'Marketing', payments: 'Payments', hosting: 'Hosting', data: 'Data', productivity: 'Productivity', other: 'Other' };
