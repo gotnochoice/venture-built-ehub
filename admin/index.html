@@ -1010,6 +1010,8 @@
               </div>
               <div class="field"><label>Question</label><input type="text" id="announcementQuestion" maxlength="200" placeholder="What is your T-shirt size?"></div>
               <div class="field"><label>Choices (separate with commas, 2 to 8)</label><input type="text" id="announcementOptions" placeholder="S, M, L, XL, XXL"></div>
+              <label style="display:flex; align-items:center; gap:8px; font-size:14px; margin:6px 0 2px;"><input type="checkbox" id="announcementPopup" checked> Show it as a pop-up when members open the hub (until they answer)</label>
+              <label style="display:flex; align-items:center; gap:8px; font-size:14px; margin:2px 0 8px;"><input type="checkbox" id="announcementPopupReq"> They must answer before they can continue (no "Not now" button)</label>
               <p style="font-size:12.5px; color:var(--text-secondary); margin:0;">Members tap one choice. It shows in their Announcements and as a card on their dashboard until they answer. You can see who picked what, and download it, from the list below.</p>
             </div>
             <button type="submit" class="btn btn-sm" style="align-self:flex-start;">Post Announcement</button>
@@ -4014,7 +4016,7 @@
           else mail = `<button type="button" class="btn btn-sm btn-outline ann-more" data-id="${a.id}">Email it</button>`;
         }
         const ans = a.question
-          ? `${a.answered || 0} answered <button type="button" class="btn btn-sm btn-outline ann-ans" data-id="${a.id}" style="margin-left:6px;">View</button>`
+          ? `${a.popup ? (a.popup_required ? '<span class="badge">Pop-up, must answer</span> ' : '<span class="badge">Pop-up</span> ') : ''}${a.answered || 0} answered <button type="button" class="btn btn-sm btn-outline ann-ans" data-id="${a.id}" style="margin-left:6px;">View</button>`
           : '<span style="color:var(--text-secondary);">No question</span>';
         return `<tr>
           <td>${escapeHtml(a.title)}${a.question ? `<div style="font-size:12.5px; color:var(--text-secondary);">Asks: ${escapeHtml(a.question)}</div>` : ''}</td>
@@ -4121,6 +4123,7 @@
           body: document.getElementById('announcementBody').value,
           audience: document.getElementById('announcementAudience').value,
           email: document.getElementById('announcementEmail').checked,
+          popup: document.getElementById('announcementPopup').checked, popupRequired: document.getElementById('announcementPopupReq').checked,
           question: document.getElementById('announcementQuestion').value,
           options: document.getElementById('announcementOptions').value.split(',').map(x => x.trim()).filter(Boolean),
         }),
