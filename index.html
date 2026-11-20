@@ -362,6 +362,17 @@
   .form-group textarea { width: 100%; padding: 13px var(--spacing-lg); border: 1.5px solid var(--border-subtle); border-radius: 10px; font: inherit; font-size: 14.5px; background: var(--bg-page); color: var(--text-primary); resize: vertical; }
   .form-group textarea:focus { outline: none; border-color: var(--color-bright); background: var(--color-white); }
   .job-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  .cf-by { font-size: 13.5px; color: var(--text-secondary); margin: -2px 0 8px; }
+  .cf-by a, .cf-int a { color: var(--color-forest); font-weight: 700; text-decoration: none; }
+  .cf-int { font-size: 14px; margin: 4px 0; }
+  .cf-mine { border-top: 1px dashed var(--border-subtle); margin-top: 10px; padding-top: 10px; }
+  .cf-hand { border-top: 1px dashed var(--border-subtle); margin-top: 10px; padding-top: 10px; }
+  .cf-note, .cf-input { width: 100%; padding: 11px 13px; border: 1.5px solid var(--border-subtle); border-radius: 12px; font: inherit; background: var(--bg-card); color: var(--text-primary); box-sizing: border-box; }
+  .cf-lab { display: block; font-weight: 700; font-size: 14px; margin: 14px 0 6px; }
+  .cf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cf-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border: 1.5px solid var(--border-subtle); border-radius: 999px; font-size: 14px; cursor: pointer; }
+  .cf-chip:has(input:checked) { background: var(--color-forest); border-color: var(--color-forest); color: #fff; }
+  .cf-link { border: 0; background: none; color: var(--text-secondary); text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; padding: 0; }
   .job-pill { padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--border-subtle); background: var(--bg-card); color: var(--text-primary); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
   .job-pill.on { background: var(--color-forest); border-color: var(--color-forest); color: #fff; }
   .form-group input::placeholder { color: #A8B0AB; }
@@ -2330,6 +2341,10 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z"/></svg>
           Build tools
         </a>
+        <a href="#" class="sidebar-item hidden" data-section="cofounders">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15.5 14.3c.5-.2 1-.3 1.5-.3 2.2 0 4 1.8 4 4"/></svg>
+          Co-founders
+        </a>
         <a href="#" class="sidebar-item" data-section="progress">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9"/></svg>
           Progress Track
@@ -2853,6 +2868,20 @@
         </div>
 
         <!-- OPPORTUNITIES -->
+        <!-- CO-FOUNDERS -->
+        <div id="cofoundersSection" class="hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Co-founders</h1>
+              <div class="sub page-sub">Building something and need a partner? Or want to join someone? Post here or raise your hand.</div>
+            </div>
+            <button type="button" class="btn-pill" id="cfNewBtn">+ Post what you are building</button>
+          </div>
+          <div id="cfForm"></div>
+          <div id="cfFilters"></div>
+          <div id="cfList"></div>
+        </div>
+
         <!-- BUILD TOOLS -->
         <div id="toolsSection" class="hidden">
           <div class="page-header">
@@ -3659,7 +3688,7 @@
     // curriculum through Learn, so Resources would just duplicate it), and
     // Attendance (check-in is for in-person cohort sessions).
     // (My Venture is retired: program ventures are now Projects, see the project editor.)
-    ['curriculum', 'leaderboard', 'progress', 'resources', 'attendance'].forEach(section => {
+    ['curriculum', 'leaderboard', 'progress', 'resources', 'attendance', 'cofounders'].forEach(section => {
       const item = document.querySelector(`.sidebar-item[data-section="${section}"]`);
       if (item) item.classList.toggle('hidden', !hasCohortAccess);
     });
@@ -7041,6 +7070,92 @@
   });
 
   // Mentors get their own home: a status card, a few numbers, then the founders asking for mentorship.
+  // ===== Co-founders: a board where Cohort and Club members find each other =====
+  const CF_ROLES = { technical: 'Technical', sales: 'Sales', design: 'Design', product: 'Product', operations: 'Operations', marketing: 'Marketing', finance: 'Finance', other: 'Other' };
+  const CF_STAGES = { idea: 'Just an idea', building: 'Building it', launched: 'Launched' };
+  const CF_COMMIT = { side: 'Side project', part_time: 'Part time', full_time: 'Full time' };
+  let cfPosts = [], cfRole = 'all', cfSetup = true;
+  async function loadCofounders() {
+    const list = document.getElementById('cfList');
+    list.innerHTML = skeletonHTML();
+    try { const r = await apiFetch('/v1/cofounders'); cfPosts = r.data || []; cfSetup = r.setup !== false; renderCofounders(); }
+    catch (e) { list.innerHTML = `<p class="rl-empty">${escapeHtml(e.message)}</p>`; }
+  }
+  function cfCard(p) {
+    const closed = p.status !== 'open';
+    const interested = p.interested || [];
+    return `<article class="inv-card cf-card" data-id="${escapeHtml(p.id)}" style="margin-bottom:14px;">
+      <div class="opp-top"><span class="inv-type">${escapeHtml(CF_STAGES[p.stage] || p.stage)}</span><span class="dir-tag">${escapeHtml(CF_COMMIT[p.commitment] || '')}</span>${closed ? `<span class="dir-tag">${p.status === 'filled' ? 'Found a co-founder' : 'Closed'}</span>` : ''}</div>
+      <h3 class="inv-name">${escapeHtml(p.headline)}</h3>
+      <div class="cf-by"><a href="#" class="cf-person" data-uid="${escapeHtml(p.user_id)}">${escapeHtml(p.first_name)} ${escapeHtml(p.last_name || '')}</a> · ${p.poster_role === 'club_member' ? 'Club' : 'Cohort'}</div>
+      <p class="inv-desc" style="white-space:pre-line;">${escapeHtml(p.idea)}</p>
+      <div style="margin:6px 0 4px;"><strong style="font-size:13px;">Looking for:</strong> ${(p.looking_for || []).map(r => `<span class="dir-tag">${escapeHtml(CF_ROLES[r] || r)}</span>`).join(' ')}</div>
+      ${p.i_bring ? `<div style="font-size:13.5px; color:var(--text-secondary); margin-bottom:8px;"><strong>Brings:</strong> ${escapeHtml(p.i_bring)}</div>` : ''}
+      ${p.mine ? `<div class="cf-mine">
+          <div style="font-weight:700; margin-bottom:6px;">${interested.length ? `${interested.length} ${interested.length === 1 ? 'person is' : 'people are'} interested` : 'No one has raised a hand yet'}</div>
+          ${interested.map(i => `<div class="cf-int"><a href="#" class="cf-person" data-uid="${escapeHtml(i.user_id)}"><strong>${escapeHtml(i.first_name)} ${escapeHtml(i.last_name || '')}</strong></a>${i.message ? `: ${escapeHtml(i.message)}` : ''}</div>`).join('')}
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+            ${closed ? `<button type="button" class="btn-pill cf-act" data-act="open">Reopen</button>` : `<button type="button" class="btn-pill cf-act" data-act="filled">I found a co-founder</button><button type="button" class="btn-pill cf-act" data-act="closed">Close this post</button>`}
+            <button type="button" class="btn-pill cf-act" data-act="delete">Delete</button>
+          </div></div>`
+        : (closed ? '' : `<div class="cf-hand">${p.i_am_interested ? `<span style="font-weight:700; color:var(--color-forest);">You raised your hand. They can see your note.</span> <button type="button" class="btn-pill cf-withdraw">Take it back</button>`
+            : `<textarea class="cf-note" rows="2" maxlength="500" placeholder="Optional: say hi and what you could bring" aria-label="Your note"></textarea><button type="button" class="btn-pill cf-raise" style="margin-top:8px;">I'm interested</button>`}</div>`)}
+      ${!p.mine && p.interested ? `<div class="cf-int" style="margin-top:8px;">${p.interested.length} interested. <button type="button" class="cf-act cf-link" data-act="delete">Remove post</button></div>` : ''}
+    </article>`;
+  }
+  function renderCofounders() {
+    const list = document.getElementById('cfList');
+    const roles = Object.keys(CF_ROLES).filter(r => cfPosts.some(p => (p.looking_for || []).includes(r)));
+    document.getElementById('cfFilters').innerHTML = cfPosts.length > 3 ? `<div class="job-pills">${toolPill('data-cfrole', 'all', 'All', cfRole === 'all')}${roles.map(r => toolPill('data-cfrole', r, 'Needs ' + CF_ROLES[r].toLowerCase(), cfRole === r)).join('')}</div>` : '';
+    const shown = cfPosts.filter(p => cfRole === 'all' || (p.looking_for || []).includes(cfRole));
+    if (!cfSetup) { list.innerHTML = '<p class="rl-empty">This page is being switched on. Please check back soon.</p>'; return; }
+    list.innerHTML = shown.length ? shown.map(cfCard).join('') : '<p class="rl-empty">No posts yet. Be the first: tell people what you are building and who you need.</p>';
+  }
+  function cfFormHtml() {
+    const chips = (name, map, multi) => Object.entries(map).map(([v, l]) => `<label class="cf-chip"><input type="${multi ? 'checkbox' : 'radio'}" name="${name}" value="${v}"${!multi && (v === 'idea' || v === 'part_time') ? ' checked' : ''}> <span>${l}</span></label>`).join('');
+    return `<div class="inv-card" style="margin-bottom:16px;">
+      <h3 class="inv-name">Post what you are building</h3>
+      <label class="cf-lab">Headline</label><input id="cfHeadline" maxlength="140" placeholder="e.g. Building a delivery app for farmers" class="cf-input">
+      <label class="cf-lab">What is it? Why does it matter?</label><textarea id="cfIdea" rows="4" maxlength="2000" class="cf-input" placeholder="A few lines is enough"></textarea>
+      <label class="cf-lab">Where is it now?</label><div class="cf-chips">${chips('cfStage', CF_STAGES, false)}</div>
+      <label class="cf-lab">Who are you looking for? (pick all that fit)</label><div class="cf-chips">${chips('cfRole', CF_ROLES, true)}</div>
+      <label class="cf-lab">How much time can a co-founder give?</label><div class="cf-chips">${chips('cfCommit', CF_COMMIT, false)}</div>
+      <label class="cf-lab">What do you bring? (optional)</label><input id="cfBring" maxlength="240" class="cf-input" placeholder="e.g. I can code and design, 15 hours a week">
+      <div id="cfAlert" role="alert" style="color:#b3261e; font-size:14px; min-height:18px; margin-top:6px;"></div>
+      <div style="display:flex; gap:8px;"><button type="button" class="btn-pill" id="cfSubmit">Post it</button><button type="button" class="btn-pill" id="cfCancel">Cancel</button></div>
+    </div>`;
+  }
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest ? e.target : null; if (!t) return;
+    const box = document.getElementById('cofoundersSection'); if (!box || !box.contains(t)) return;
+    const post = (el) => { const c = el.closest('.cf-card'); return c ? c.dataset.id : null; };
+    if (t.closest('#cfNewBtn')) { document.getElementById('cfForm').innerHTML = cfFormHtml(); document.getElementById('cfHeadline').focus(); return; }
+    if (t.closest('#cfCancel')) { document.getElementById('cfForm').innerHTML = ''; return; }
+    const pill = t.closest('[data-cfrole]'); if (pill) { cfRole = pill.dataset.cfrole; renderCofounders(); return; }
+    const person = t.closest('.cf-person'); if (person) { e.preventDefault(); openProfile(person.dataset.uid); return; }
+    if (t.closest('#cfSubmit')) {
+      const q = (n) => [...document.querySelectorAll(`#cfForm input[name="${n}"]:checked`)].map(i => i.value);
+      const alertEl = document.getElementById('cfAlert'); const btn = t.closest('#cfSubmit'); btn.disabled = true; alertEl.textContent = '';
+      try {
+        await apiFetch('/v1/cofounders', { method: 'POST', body: JSON.stringify({ headline: document.getElementById('cfHeadline').value, idea: document.getElementById('cfIdea').value, stage: q('cfStage')[0], lookingFor: q('cfRole'), commitment: q('cfCommit')[0], iBring: document.getElementById('cfBring').value }) });
+        document.getElementById('cfForm').innerHTML = ''; loadCofounders();
+      } catch (err) { alertEl.textContent = err.message; btn.disabled = false; }
+      return;
+    }
+    const raise = t.closest('.cf-raise');
+    if (raise) { const c = raise.closest('.cf-card'); raise.disabled = true;
+      try { await apiFetch('/v1/cofounders', { method: 'POST', body: JSON.stringify({ action: 'interest', id: c.dataset.id, message: c.querySelector('.cf-note').value }) }); } catch (err) { alert(err.message); }
+      loadCofounders(); return; }
+    if (t.closest('.cf-withdraw')) { try { await apiFetch('/v1/cofounders', { method: 'POST', body: JSON.stringify({ action: 'withdraw', id: post(t) }) }); } catch (err) { alert(err.message); } loadCofounders(); return; }
+    const act = t.closest('.cf-act');
+    if (act) {
+      const id = post(act), a = act.dataset.act;
+      if (a === 'delete') { if (!confirm('Delete this post?')) return; try { await apiFetch(`/v1/cofounders/${id}`, { method: 'DELETE' }); } catch (err) { alert(err.message); } }
+      else { try { await apiFetch(`/v1/cofounders/${id}`, { method: 'PATCH', body: JSON.stringify({ status: a }) }); } catch (err) { alert(err.message); } }
+      loadCofounders();
+    }
+  });
+
   // ===== Build tools: a page of tools that help you build =====
   const TOOL_CATS = { design: 'Design', no_code: 'No-code', code: 'Code', ai: 'AI', marketing: 'Marketing', payments: 'Payments', hosting: 'Hosting', data: 'Data', productivity: 'Productivity', other: 'Other' };
   const TOOL_PRICES = { free: 'Free', freemium: 'Free to start', paid: 'Paid' };
@@ -9588,6 +9703,7 @@
       if (section === 'problems') loadProblems();
       if (section === 'opportunities') loadOpportunities();
       if (section === 'tools') loadTools();
+      if (section === 'cofounders') loadCofounders();
       if (section === 'progress') loadProgress();
       if (section === 'journey') loadJourney();
       if (section === 'leaderboard') loadLeaderboard();

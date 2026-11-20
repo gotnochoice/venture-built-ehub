@@ -43,6 +43,7 @@ const reports = require('../../lib/ehub/reports');
 const projects = require('../../lib/ehub/projects');
 const opportunities = require('../../lib/ehub/opportunities');
 const tools = require('../../lib/ehub/tools');
+const cofounders = require('../../lib/ehub/cofounders');
 const forum = require('../../lib/ehub/forum');
 const notifications = require('../../lib/ehub/notifications');
 const analytics = require('../../lib/ehub/analytics');
@@ -82,7 +83,7 @@ const resourceHandlers = {
   assignments, submissions, profile, directory, connections, reviews,
   ventures, attendance, resources: resourceLibrary,
   'builder-log': builderLog, leaderboard, spotlights, pods,
-  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, tools, forum, notifications, analytics, search, badges, privacy: privacyApi, activity, partners, weekly, engagement, pulse, growth, roster, feedback, cohortob,
+  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, tools, cofounders, forum, notifications, analytics, search, badges, privacy: privacyApi, activity, partners, weekly, engagement, pulse, growth, roster, feedback, cohortob,
 };
 
 module.exports = async (req, res) => {

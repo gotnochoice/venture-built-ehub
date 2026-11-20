@@ -3981,7 +3981,7 @@
     if (e.target.value) loadAnnouncements(e.target.value);
   });
 
-  const UPD_LABELS = { session: '📅 A new session is scheduled', assignment: '📝 A new assignment is posted', job: '💼 A job or internship goes live', opportunity: '✨ A new opportunity is added', tool: '🛠️ A new tool is added' };
+  const UPD_LABELS = { session: '📅 A new session is scheduled', assignment: '📝 A new assignment is posted', job: '💼 A job or internship goes live', opportunity: '✨ A new opportunity is added', tool: '🛠️ A new tool is added', cofounder: '🤝 A member posts on the co-founder board' };
   async function loadUpdSettings() {
     const box = document.getElementById('updSettings'), note = document.getElementById('updNote');
     try {
@@ -4086,8 +4086,13 @@
         <button type="button" id="annAnsClose" style="border:0; background:none; font-size:28px; cursor:pointer; color:inherit;" aria-label="Close">&times;</button></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">${tiles}</div>
         <div style="display:flex; gap:8px; margin-bottom:12px;"><button type="button" class="btn btn-sm" id="annAnsCsv">Download CSV</button></div>
-        <table><thead><tr><th>Name</th><th>Answer</th></tr></thead><tbody>${d.answers.length ? d.answers.map(x => `<tr><td>${escapeHtml(`${x.first_name || ''} ${x.last_name || ''}`.trim())}</td><td><b>${escapeHtml(x.choice)}</b></td></tr>`).join('') : '<tr class="empty-row"><td colspan="2">No answers yet.</td></tr>'}</tbody></table>`;
+        <div style="display:flex; gap:8px; margin-bottom:10px;"><button type="button" class="btn btn-sm" id="annTabDone">Answered (${d.answered})</button><button type="button" class="btn btn-sm btn-outline" id="annTabPending">Not yet (${(d.pending || []).length})</button></div>
+        <table id="annPendTable" class="hidden"><thead><tr><th>Name</th><th>Pathway</th><th>Email</th></tr></thead><tbody>${(d.pending || []).length ? d.pending.map(x => `<tr><td>${escapeHtml(`${x.first_name || ''} ${x.last_name || ''}`.trim())}</td><td>${x.role === 'cohort_member' ? 'Cohort' : x.role === 'club_member' ? 'Club' : 'Community'}</td><td>${escapeHtml(x.email || '')}</td></tr>`).join('') : '<tr class="empty-row"><td colspan="3">Everyone has answered.</td></tr>'}</tbody></table>
+        <table id="annDoneTable"><thead><tr><th>Name</th><th>Answer</th></tr></thead><tbody>${d.answers.length ? d.answers.map(x => `<tr><td>${escapeHtml(`${x.first_name || ''} ${x.last_name || ''}`.trim())}</td><td><b>${escapeHtml(x.choice)}</b></td></tr>`).join('') : '<tr class="empty-row"><td colspan="2">No answers yet.</td></tr>'}</tbody></table>`;
       card.querySelector('#annAnsClose').addEventListener('click', close);
+      const tab = (pend) => { card.querySelector('#annPendTable').classList.toggle('hidden', !pend); card.querySelector('#annDoneTable').classList.toggle('hidden', pend); card.querySelector('#annTabPending').classList.toggle('btn-outline', !pend); card.querySelector('#annTabDone').classList.toggle('btn-outline', pend); };
+      card.querySelector('#annTabDone').addEventListener('click', () => tab(false));
+      card.querySelector('#annTabPending').addEventListener('click', () => tab(true));
       card.querySelector('#annAnsCsv').addEventListener('click', () => {
         const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
         const csv = [['Name', 'Email', 'Pathway', 'Answer'].map(q).join(',')].concat(d.answers.map(x => [`${x.first_name || ''} ${x.last_name || ''}`.trim(), x.email, x.role, x.choice].map(q).join(','))).join('\n');
