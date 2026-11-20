@@ -56,7 +56,7 @@
   ],
   "rewrites": [
     {
-      "source": "/(dashboard|founders|learn|curriculum|venture|directory|events|attendance|resources|investors|problems|opportunities|progress|journey|leaderboard|pod|community|messages|announcements|jobs|tools|cofounders)",
+      "source": "/(dashboard|founders|learn|curriculum|venture|directory|events|attendance|resources|investors|problems|opportunities|progress|journey|leaderboard|pod|community|messages|announcements|jobs|tools|cofounders|team)",
       "destination": "/index.html"
     },
     {

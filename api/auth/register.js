@@ -75,6 +75,16 @@ module.exports = async (req, res) => {
     if (mentor && !(await hasColumns(pool, 'partner_applications', ['kind', 'status']))) {
       return respondError(res, 503, 'Mentor sign-up is not open yet. Please check back soon.');
     }
+    // An invited co-founder: the invite link decides the account type, and the email must be the one that was invited.
+    let invite = null;
+    if (typeof body.inviteToken === 'string' && body.inviteToken) {
+      const found = await pool.query(
+        `SELECT i.id, i.project_id, i.invited_by, lower(i.email) AS email, p.chapter_id FROM cofounder_invites i JOIN users p ON p.id = i.invited_by
+          WHERE i.token = $1 AND i.status = 'pending'`, [body.inviteToken.slice(0, 64)]).catch(() => ({ rows: [] }));
+      invite = found.rows[0] || null;
+      if (!invite) return respondError(res, 400, 'This invite link is no longer valid. Ask your co-founder to send a new one.');
+      if (invite.email !== email) return respondError(res, 400, 'Please sign up with the email address the invite was sent to.');
+    }
     const who = { emailKey: email, ip: rl.clientIp(req) };
     if (await rl.isLimited(pool, 'register', who, SIGNUP_LIMITS)) {
       return respondError(res, 429, 'Too many accounts were created from your connection just now. Please try again in an hour.');
@@ -128,7 +138,7 @@ module.exports = async (req, res) => {
     // marketing site (same database), admit them into a cohort right
     // now instead of making an admin look them up and admit manually.
     let role = 'community_member';
-    if (chapterId && !mentor && !employer) {
+    if (chapterId && !mentor && !employer && !invite) {
       const admitResult = await admitIfAcceptedOnMarketingSite(pool, { id: userId, email, chapterId });
       // admitResult.kind says which pathway they were admitted to: a Club applicant is a Club member.
       if (admitResult) role = admitResult.kind === 'club_track' ? 'club_member' : 'cohort_member';
@@ -146,6 +156,15 @@ module.exports = async (req, res) => {
       role = 'employer';
       await pool.query(`UPDATE users SET role = 'employer' WHERE id = $1`, [userId]);
       await pool.query('INSERT INTO employer_profiles (user_id, company, website, about) VALUES ($1, $2, $3, $4)', [userId, employer.company, employer.website, employer.about]);
+    }
+
+    if (invite) {
+      role = 'cofounder';
+      await pool.query(`UPDATE users SET role = 'cofounder' WHERE id = $1`, [userId]);
+      await pool.query(`INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, 'Co-founder') ON CONFLICT DO NOTHING`, [invite.project_id, userId]);
+      await pool.query(`UPDATE cofounder_invites SET status = 'accepted', accepted_user_id = $2, accepted_at = NOW() WHERE id = $1`, [invite.id, userId]);
+      // They are already connected with whoever invited them, so they can message each other straight away.
+      await pool.query(`INSERT INTO connections (requester_id, recipient_id, status) VALUES ($1, $2, 'accepted') ON CONFLICT DO NOTHING`, [invite.invited_by, userId]);
     }
 
     // Ask them to confirm their email. Never blocks sign-up: if email isn't set up or fails, they just carry on.

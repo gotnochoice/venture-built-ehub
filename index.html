@@ -362,6 +362,10 @@
   .form-group textarea { width: 100%; padding: 13px var(--spacing-lg); border: 1.5px solid var(--border-subtle); border-radius: 10px; font: inherit; font-size: 14.5px; background: var(--bg-page); color: var(--text-primary); resize: vertical; }
   .form-group textarea:focus { outline: none; border-color: var(--color-bright); background: var(--color-white); }
   .job-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  .cf-chip a { color: var(--color-forest); font-weight: 700; }
+  .tm-steps { list-style: none; margin: 8px 0 12px; padding: 0; font-size: 14.5px; }
+  .tm-steps li { padding: 3px 0; color: var(--text-secondary); }
+  .tm-steps li.ok { color: var(--color-forest); font-weight: 700; }
   .cf-by { font-size: 13.5px; color: var(--text-secondary); margin: -2px 0 8px; }
   .cf-by a, .cf-int a { color: var(--color-forest); font-weight: 700; text-decoration: none; }
   .cf-int { font-size: 14px; margin: 4px 0; }
@@ -2290,6 +2294,10 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
           Dashboard
         </a>
+        <a href="#" class="sidebar-item hidden" data-section="team">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+          My team
+        </a>
         <a href="#" class="sidebar-item hidden" data-section="founders">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
           Mentor home
@@ -2868,6 +2876,12 @@
         </div>
 
         <!-- OPPORTUNITIES -->
+        <!-- MY TEAM (invited co-founders) -->
+        <div id="teamSection" class="hidden">
+          <div class="page-header"><div><h1 class="page-title">My team</h1><div class="sub page-sub">Your project, your co-founder, and a quick set-up.</div></div></div>
+          <div id="teamBody"></div>
+        </div>
+
         <!-- CO-FOUNDERS -->
         <div id="cofoundersSection" class="hidden">
           <div class="page-header">
@@ -3431,6 +3445,25 @@
     }
   });
 
+  // An invite link (?cofounder=<token>): the person lands on a sign-up page for that project, with their email filled in.
+  let cofounderInvite = null;
+  async function startCofounderInvite() {
+    let t = null; try { t = new URLSearchParams(location.search).get('cofounder'); } catch (e) {}
+    if (!t || !/^[0-9a-f]{20,64}$/i.test(t)) return false;
+    try {
+      const r = await fetch(`${API_URL}/v1/cofounder-team?token=${encodeURIComponent(t)}`); const j = await r.json();
+      if (!r.ok) { showError('loginError', j.error || 'This invite link is no longer valid.'); return false; }
+      cofounderInvite = { token: t, ...j.data };
+    } catch (e) { return false; }
+    document.getElementById('signInView').classList.add('hidden');
+    document.getElementById('signUpView').classList.remove('hidden');
+    const type = document.getElementById('regType'); if (type) type.closest('.form-group').classList.add('hidden');
+    const em = document.getElementById('regEmail'); em.value = cofounderInvite.email; em.readOnly = true;
+    if (cofounderInvite.firstName) document.getElementById('firstName').value = cofounderInvite.firstName;
+    const intro = document.querySelector('#signUpView p'); if (intro) intro.textContent = `${cofounderInvite.inviter} invited you to build ${cofounderInvite.project} together. Create your account to join the team.`;
+    return true;
+  }
+
   // REGISTER
   // Create Account stays off until the tick box is ticked.
   document.getElementById('regConsent').addEventListener('change', (e) => { document.getElementById('regSubmit').disabled = !e.target.checked; });
@@ -3449,7 +3482,7 @@
     const password = document.getElementById('regPassword').value;
     const isMentor = chipValues('regType')[0] === 'mentor';
     const isEmployer = chipValues('regType')[0] === 'employer';
-    const extra = isEmployer ? { accountType: 'employer', organisation: document.getElementById('eOrg').value, website: document.getElementById('eWeb').value, why: document.getElementById('eAbout').value } : isMentor ? { accountType: 'mentor', organisation: document.getElementById('mOrg').value, title: document.getElementById('mTitle').value, website: document.getElementById('mWeb').value, focus: document.getElementById('mFocus').value, why: document.getElementById('mWhy').value } : {};
+    const extra = cofounderInvite ? { inviteToken: cofounderInvite.token } : isEmployer ? { accountType: 'employer', organisation: document.getElementById('eOrg').value, website: document.getElementById('eWeb').value, why: document.getElementById('eAbout').value } : isMentor ? { accountType: 'mentor', organisation: document.getElementById('mOrg').value, title: document.getElementById('mTitle').value, website: document.getElementById('mWeb').value, focus: document.getElementById('mFocus').value, why: document.getElementById('mWhy').value } : {};
     try {
       const response = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
@@ -3462,7 +3495,7 @@
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
         document.getElementById('loginScreen').classList.add('hidden');
-        if (isMentor || isEmployer) { showPortal(); return; }   // mentors and employers skip the student welcome
+        if (isMentor || isEmployer || data.user.role === 'cofounder') { showPortal(); return; }   // mentors, employers and co-founders skip the student welcome
         if (await checkCohortGate()) return;       // a cohort member goes straight to their checklist
         renderOnboardingChips();
         document.getElementById('onboardingScreen').classList.remove('hidden');
@@ -3662,6 +3695,13 @@
       ['openSearch', 'openSearchMobile', 'openGuide', 'openNotifSettings'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.add('hidden'); });
       return;
     }
+    if (currentUser.role === 'cofounder') {
+      document.body.classList.add('partner-view');
+      const keep = ['team', 'messages', 'tools', 'opportunities', 'announcements'];
+      document.querySelectorAll('.sidebar-item[data-section]').forEach(i => i.classList.toggle('hidden', !keep.includes(i.dataset.section)));
+      ['openSearch', 'openSearchMobile', 'openGuide'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.add('hidden'); });
+      return;
+    }
     if (typeof isPartnerRole === 'function' && isPartnerRole(currentUser.role)) {
       document.body.classList.add('partner-view');
       const lookAt = !partnerApproved ? ['founders', 'learn', 'events', 'opportunities', 'announcements'] : ['founders', 'learn', 'events', 'opportunities', 'announcements', 'leaderboard', 'problems'];
@@ -3714,15 +3754,16 @@
       try { greetFirstVisit = !localStorage.getItem(key); localStorage.setItem(key, '1'); } catch (e) { greetFirstVisit = false; }
     }
     document.getElementById('greeting').textContent = `${greetFirstVisit ? 'Welcome' : 'Welcome back'}, ${currentUser.firstName || 'there'}`;
-    if (!isPartnerRole(currentUser.role) && currentUser.role !== 'employer') setTimeout(() => { if (typeof maybeAskLooking === 'function') maybeAskLooking(); }, 3500);
+    if (!isPartnerRole(currentUser.role) && currentUser.role !== 'employer' && currentUser.role !== 'cofounder') setTimeout(() => { if (typeof maybeAskLooking === 'function') maybeAskLooking(); }, 3500);
     try {
-      if (!isPartnerRole(currentUser.role) && currentUser.role !== 'employer' && greetFirstVisit && !localStorage.getItem(`vb_guide_${currentUser.id}`)) setTimeout(() => { if (typeof openGuide === 'function' && !document.querySelector('.pv-overlay:not(.hidden)')) openGuide(); }, 900);
+      if (!isPartnerRole(currentUser.role) && currentUser.role !== 'employer' && currentUser.role !== 'cofounder' && greetFirstVisit && !localStorage.getItem(`vb_guide_${currentUser.id}`)) setTimeout(() => { if (typeof openGuide === 'function' && !document.querySelector('.pv-overlay:not(.hidden)')) openGuide(); }, 900);
     } catch (e) {}
     const initial = initials(currentUser.firstName, currentUser.lastName);
     document.getElementById('userAvatar').textContent = initial;
     document.getElementById('userAvatarMobile').textContent = initial;
     applyTierNavVisibility();
     if (currentUser.role === 'employer') { enterEmployerHome(); renderVerifyBanner(); routeFromUrl(); return; }
+    if (currentUser.role === 'cofounder') { enterCofounderHome(); renderVerifyBanner(); routeFromUrl(); return; }
     if (isPartnerRole(currentUser.role)) { enterPartnerHome(); routeFromUrl(); return; }
     loadDashboard();
     renderDashNotice();
@@ -7070,6 +7111,96 @@
   });
 
   // Mentors get their own home: a status card, a few numbers, then the founders asking for mentorship.
+  // ===== My team: the home for an invited co-founder (their project + a short set-up) =====
+  function enterCofounderHome() {
+    document.querySelectorAll('.main-content > div[id$="Section"]').forEach(x => x.classList.add('hidden'));
+    document.querySelectorAll('.sidebar-item').forEach(i => i.classList.toggle('active', i.dataset.section === 'team'));
+    document.getElementById('teamSection').classList.remove('hidden');
+    loadTeam();
+  }
+  async function loadTeam() {
+    const body = document.getElementById('teamBody');
+    body.innerHTML = skeletonHTML();
+    try { const { data } = await apiFetch('/v1/cofounder-team?ob=1'); renderTeam(data || { ob: null, projects: [] }); }
+    catch (e) { body.innerHTML = `<p class="rl-empty">${escapeHtml(e.message)}</p>`; }
+  }
+  function renderTeam(d) {
+    const ob = d.ob || {}, done = !!ob.completed_at;
+    const steps = [
+      ['Your role on the team', !!ob.role_title], ['What you bring and your hours', !!(ob.bring && ob.hours_per_week)],
+      ['You and your co-founder agreed equity and responsibilities', !!ob.equity_agreed], ['You read the programme rules', !!ob.rules_agreed_at]];
+    const obHtml = done ? `<div class="inv-card" style="margin-bottom:16px; border-left:5px solid var(--color-bright);"><strong>You are all set.</strong> <span style="color:var(--text-secondary);">Your team knows who you are and what you do.</span> <button type="button" class="cf-link" id="tmEditOb">Change my answers</button></div><div id="tmObForm" class="hidden"></div>`
+      : `<div class="inv-card" style="margin-bottom:16px; border-left:5px solid var(--color-bright);">
+          <h3 class="inv-name">Get set up (2 minutes)</h3>
+          <ul class="tm-steps">${steps.map(([l, ok]) => `<li class="${ok ? 'ok' : ''}">${ok ? '&#10003;' : '&#9675;'} ${l}</li>`).join('')}</ul>
+          <div id="tmObForm"></div></div>`;
+    document.getElementById('teamBody').innerHTML = obHtml + (d.projects || []).map(p => `<article class="inv-card" style="margin-bottom:14px;">
+        <div class="opp-top"><span class="inv-type">Your project</span></div>
+        <h3 class="inv-name">${escapeHtml(p.name)}</h3>${p.summary ? `<p class="inv-desc">${escapeHtml(p.summary)}</p>` : ''}
+        <div style="margin:8px 0;">${(p.team || []).map(m => `<div class="cf-int"><a href="#" class="cf-person" data-uid="${escapeHtml(m.id)}"><strong>${escapeHtml(m.first_name)} ${escapeHtml(m.last_name || '')}</strong></a> · ${escapeHtml(m.role || 'Teammate')}</div>`).join('')}</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="btn-pill tm-open" data-id="${escapeHtml(p.id)}">Open project</button><button type="button" class="btn-pill tm-msg">Message your team</button></div>
+      </article>`).join('') || '<p class="rl-empty">Your project will show here.</p>';
+    const form = document.getElementById('tmObForm');
+    const fillForm = () => { form.classList.remove('hidden'); form.innerHTML = `
+      <label class="cf-lab">Your role on the team</label><input id="tmRole" class="cf-input" maxlength="80" placeholder="e.g. CTO, Head of Sales" value="${escapeHtml(ob.role_title || '')}">
+      <label class="cf-lab">What do you bring?</label><input id="tmBring" class="cf-input" maxlength="300" placeholder="e.g. Backend and data, 5 years of experience" value="${escapeHtml(ob.bring || '')}">
+      <label class="cf-lab">Hours a week you can give</label><input id="tmHours" type="number" min="1" max="100" class="cf-input" style="max-width:140px;" value="${ob.hours_per_week || ''}">
+      <label class="cf-chip" style="display:flex; margin-top:14px; border-radius:12px;"><input type="checkbox" id="tmEquity"${ob.equity_agreed ? ' checked' : ''}> <span>My co-founder and I have agreed how we split equity and who owns what.</span></label>
+      <label class="cf-chip" style="display:flex; margin-top:8px; border-radius:12px;"><input type="checkbox" id="tmRules"${ob.rules_agreed_at ? ' checked' : ''}> <span>I will follow the Venture Built <a href="#" data-open-guidelines>Community Guidelines</a> and respect other members' privacy.</span></label>
+      <div id="tmAlert" role="alert" style="color:#b3261e; font-size:14px; min-height:18px; margin-top:8px;"></div>
+      <button type="button" class="btn-pill" id="tmSave">Save</button>`;
+      document.getElementById('tmSave').addEventListener('click', async (e) => {
+        const btn = e.currentTarget; btn.disabled = true; document.getElementById('tmAlert').textContent = '';
+        try {
+          const r = await apiFetch('/v1/cofounder-team', { method: 'POST', body: JSON.stringify({ action: 'ob', roleTitle: document.getElementById('tmRole').value, bring: document.getElementById('tmBring').value, hoursPerWeek: document.getElementById('tmHours').value, equityAgreed: document.getElementById('tmEquity').checked, rulesAgreed: document.getElementById('tmRules').checked }) });
+          if (!r.completed) { document.getElementById('tmAlert').textContent = 'Saved. Fill in every part and tick both boxes to finish.'; btn.disabled = false; setTimeout(loadTeam, 1200); return; }
+          loadTeam();
+        } catch (err) { document.getElementById('tmAlert').textContent = err.message; btn.disabled = false; }
+      });
+    };
+    if (!done) fillForm();
+    const eb = document.getElementById('tmEditOb'); if (eb) eb.addEventListener('click', fillForm);
+    document.querySelectorAll('#teamBody .tm-open').forEach(b => b.addEventListener('click', () => openProject(b.dataset.id)));
+    document.querySelectorAll('#teamBody .tm-msg').forEach(b => b.addEventListener('click', () => document.querySelector('.sidebar-item[data-section="messages"]').click()));
+    document.querySelectorAll('#teamBody .cf-person').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); openProfile(a.dataset.uid); }));
+  }
+
+  // ===== Invite a co-founder (from a project you are on) =====
+  function inviteCofounderHtml(p) {
+    return `<div class="pv-block" id="cfInviteBox"><div class="pv-label">Invite your co-founder</div>
+      <p class="pv-text" style="margin-bottom:8px;">Already building with someone? Invite them by email. They get their own limited account for this project, with messages and the shared tools.</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;"><input id="cfInvName" class="cf-input" style="flex:1 1 130px;" maxlength="100" placeholder="Their first name"><input id="cfInvEmail" type="email" class="cf-input" style="flex:2 1 200px;" maxlength="254" placeholder="Their email"></div>
+      <div id="cfInvMsg" role="status" style="font-size:14px; min-height:18px; margin:8px 0;"></div>
+      <button type="button" class="btn-pill" id="cfInvBtn" style="width:auto;">Send invite</button>
+      <div id="cfInvList"></div></div>`;
+  }
+  async function bindInviteCofounder(p, body) {
+    const btn = body.querySelector('#cfInvBtn'); if (!btn) return;
+    const msg = body.querySelector('#cfInvMsg'), list = body.querySelector('#cfInvList');
+    const refresh = async () => {
+      try {
+        const { data } = await apiFetch('/v1/cofounder-team');
+        const mine = (data || []).filter(x => x.project_id === p.id && x.status === 'pending');
+        list.innerHTML = mine.map(x => `<div class="cf-int">Waiting: ${escapeHtml(x.first_name || x.email)} (${escapeHtml(x.email)}) · <button type="button" class="cf-link" data-resend="${escapeHtml(x.id)}">Resend</button> · <button type="button" class="cf-link" data-copy="${escapeHtml(x.link || '')}">Copy link</button> · <button type="button" class="cf-link" data-revoke="${escapeHtml(x.id)}">Cancel</button></div>`).join('');
+        list.querySelectorAll('[data-revoke]').forEach(b => b.addEventListener('click', async () => { try { await apiFetch('/v1/cofounder-team', { method: 'POST', body: JSON.stringify({ action: 'revoke', id: b.dataset.revoke }) }); } catch (e) { msg.textContent = e.message; } refresh(); }));
+        list.querySelectorAll('[data-resend]').forEach(b => b.addEventListener('click', async () => { try { const r = await apiFetch('/v1/cofounder-team', { method: 'POST', body: JSON.stringify({ action: 'resend', id: b.dataset.resend }) }); msg.textContent = r.email && r.email.ok ? 'Sent again.' : (r.email && r.email.reason) || 'Could not send.'; } catch (e) { msg.textContent = e.message; } }));
+        list.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.dataset.copy); msg.textContent = 'Link copied. Send it to them.'; } catch (e) { msg.textContent = b.dataset.copy; } }));
+      } catch (e) { /* the list is a nicety */ }
+    };
+    btn.addEventListener('click', async () => {
+      btn.disabled = true; msg.style.color = ''; msg.textContent = '';
+      try {
+        const r = await apiFetch('/v1/cofounder-team', { method: 'POST', body: JSON.stringify({ action: 'invite', projectId: p.id, email: body.querySelector('#cfInvEmail').value, firstName: body.querySelector('#cfInvName').value }) });
+        msg.style.color = 'var(--color-forest)';
+        msg.textContent = r.email && r.email.ok ? 'Invite sent. They will get an email with a link to join.' : `Invite created. ${(r.email && r.email.reason) || ''} Link: ${r.link}`;
+        body.querySelector('#cfInvEmail').value = ''; body.querySelector('#cfInvName').value = '';
+        refresh();
+      } catch (e) { msg.style.color = '#b3261e'; msg.textContent = e.message; }
+      btn.disabled = false;
+    });
+    refresh();
+  }
+
   // ===== Co-founders: a board where Cohort and Club members find each other =====
   const CF_ROLES = { technical: 'Technical', sales: 'Sales', design: 'Design', product: 'Product', operations: 'Operations', marketing: 'Marketing', finance: 'Finance', other: 'Other' };
   const CF_STAGES = { idea: 'Just an idea', building: 'Building it', launched: 'Launched' };
@@ -7832,12 +7963,14 @@
             <div class="avatar">${avatarInner(m.profile_image_url, m.first_name, m.last_name)}</div>
             <div class="who">${escapeHtml(m.first_name)} ${escapeHtml(m.last_name)}<small>${escapeHtml(m.role || 'Teammate')}</small></div></div>`).join('')}
         </div>
+        ${p.onTeam && currentUser.role !== 'cofounder' && ['cohort_member', 'club_member', 'chapter_admin', 'super_admin'].includes(currentUser.role) ? inviteCofounderHtml(p) : ''}
         ${(p.links || []).length ? `<div class="pv-links" style="margin-top:18px;">${p.links.map(l => `<a href="${safeHref(l)}" target="_blank" rel="noopener nofollow">${escapeHtml(resourceHost(l) || 'Link')} &rarr;</a>`).join('')}</div>` : ''}
         <div class="pv-actions">
           ${p.isOwner ? '<button type="button" class="btn-pill" style="width:auto; padding:11px 22px;" id="pjEditBtn">Edit project</button>' : ''}
           ${!p.isOwner && p.onTeam ? '<button type="button" class="dir-link" id="pjLeaveBtn" style="color:var(--text-secondary);">Leave project</button>' : ''}
           ${!p.onTeam ? '<button type="button" class="pv-report" id="pjReportBtn">Report project</button>' : ''}
         </div>`;
+      bindInviteCofounder(p, body);
       body.querySelectorAll('[data-open-member]').forEach(r => r.addEventListener('click', () => { closeOverlay('projectOverlay'); openProfile(r.dataset.openMember); }));
       body.querySelectorAll('[data-open-problem]').forEach(r => r.addEventListener('click', () => { closeOverlay('projectOverlay'); openProblem(r.dataset.openProblem); }));
       const eb = document.getElementById('pjEditBtn'); if (eb) eb.addEventListener('click', () => openProjectEditor(p));
@@ -7870,7 +8003,7 @@
     try {
       const { data } = await apiFetch(`/v1/profile?userId=${encodeURIComponent(userId)}&view=1`);
       const u = data.user || {}, p = data.profile || {}, a = data.activity || {};
-      const tier = ['cohort_member', 'chapter_admin', 'super_admin'].includes(u.role) ? 'Cohort member' : u.role === 'club_member' ? 'Club member' : 'Community';
+      const tier = ['cohort_member', 'chapter_admin', 'super_admin'].includes(u.role) ? 'Cohort member' : u.role === 'club_member' ? 'Club member' : u.role === 'cofounder' ? 'Co-founder' : 'Community';
       const meta = [tier, u.university_name || u.chapter_name, p.department, p.year_level].filter(Boolean).join(' · ');
       const tags = (list, cls) => (list || []).map(x => `<span class="dir-tag${cls || ''}">${escapeHtml(x)}</span>`).join('');
       const building = p.what_building ? `${escapeHtml(p.what_building)}${p.stage ? ` <span class="dir-tag" style="margin-left:6px;">${escapeHtml(STAGE_LABEL[p.stage] || p.stage)}</span>` : ''}` : '';
@@ -9703,6 +9836,7 @@
       if (section === 'problems') loadProblems();
       if (section === 'opportunities') loadOpportunities();
       if (section === 'tools') loadTools();
+      if (section === 'team') loadTeam();
       if (section === 'cofounders') loadCofounders();
       if (section === 'progress') loadProgress();
       if (section === 'journey') loadJourney();
@@ -9859,6 +9993,7 @@
   window.addEventListener('load', async () => {
     if (startResetFromLink()) return;   // someone arrived from a password-reset email
     await handleVerifyLink();           // ...or from an email-confirmation link
+    if (!localStorage.getItem('user') && await startCofounderInvite()) return;   // ...or from a co-founder invite
     const user = localStorage.getItem('user');
     if (user) {
       currentUser = JSON.parse(user);

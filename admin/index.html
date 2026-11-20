@@ -475,6 +475,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
         Mentors &amp; investors
       </button>
+      <button type="button" class="nav-item" data-view="cofounders">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+        Co-founders
+      </button>
       <button type="button" class="nav-item" data-view="jobs">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
         Job posts <span class="nav-badge hidden" id="jobsNavBadge"></span>
@@ -943,6 +947,19 @@
             <select id="toolsStatusSelect"><option value="published">Live</option><option value="pending">Suggested by members</option><option value="archived">Hidden</option><option value="declined">Declined</option></select></div>
           <table><thead><tr><th>Tool</th><th>Category</th><th>Price</th><th></th></tr></thead>
             <tbody id="toolsTableBody"><tr class="empty-row"><td colspan="4">Select a chapter above.</td></tr></tbody></table>
+        </div>
+      </div>
+
+      <div id="view-cofounders" class="view hidden">
+        <div class="view-head">
+          <h1>Co-founders</h1>
+          <p class="view-sub">Cohort and Club members can invite their co-founder from their project. Here is who was invited, who has joined, and who has finished the short set-up.</p>
+        </div>
+        <div class="card">
+          <div class="field" style="max-width:320px; margin-bottom:14px;"><label>Chapter</label><select id="cofChapterSelect"></select></div>
+          <div id="cofSummary" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;"></div>
+          <div id="cofAlert"></div>
+          <div class="table-wrap"><table><thead><tr><th>Project</th><th>Invited by</th><th>Co-founder</th><th>Status</th><th>Invited</th></tr></thead><tbody id="cofBody"><tr class="empty-row"><td colspan="5">Loading...</td></tr></tbody></table></div>
         </div>
       </div>
 
@@ -2037,6 +2054,7 @@
   function switchView(view) {
     if (view === 'investors') loadInvestors();
     if (view === 'jobs') loadJobs();
+    if (view === 'cofounders') loadCofounderInvites();
     if (view === 'tools') loadTools();
     if (view === 'gradebook') loadGradebook();
     if (view === 'engagement') loadEngagement();
@@ -2338,6 +2356,7 @@
     loadVolCohorts();
     document.getElementById('announcementsChapterSelect').innerHTML = options;
     document.getElementById('jobsChapterSelect').innerHTML = options;
+    document.getElementById('cofChapterSelect').innerHTML = options;
     document.getElementById('gbChapterSelect').innerHTML = options;
     loadGbCohorts();
     refreshJobsBadge();
@@ -3926,6 +3945,25 @@
     if (!chapterId) return;
     try { const { data, setup } = await apiFetch(`/v1/opportunities?jobs=1&chapterId=${encodeURIComponent(chapterId)}&status=pending`); if (setup !== false) setJobsBadge((data || []).length); } catch (e) {}
   }
+  async function loadCofounderInvites() {
+    const chapterId = document.getElementById('cofChapterSelect').value;
+    const body = document.getElementById('cofBody'), sum = document.getElementById('cofSummary');
+    if (!chapterId) { body.innerHTML = '<tr class="empty-row"><td colspan="5">Pick a chapter.</td></tr>'; sum.innerHTML = ''; return; }
+    try {
+      const { data, setup } = await apiFetch(`/v1/cofounder-team?all=1&chapterId=${encodeURIComponent(chapterId)}`);
+      if (setup === false) { body.innerHTML = '<tr class="empty-row"><td colspan="5">Not switched on yet. Go to Home, run the setup check, then click Fix it for me.</td></tr>'; sum.innerHTML = ''; return; }
+      const joined = data.filter(x => x.status === 'accepted'), onboarded = joined.filter(x => x.onboarded_at);
+      const tile = (n, l) => `<div style="border:1px solid var(--border-subtle); border-radius:12px; padding:10px 16px; text-align:center; min-width:90px;"><div style="font-size:24px; font-weight:800;">${n}</div><div style="font-size:12.5px; color:var(--text-secondary);">${l}</div></div>`;
+      sum.innerHTML = tile(data.length, 'Invited') + tile(joined.length, 'Joined') + tile(onboarded.length, 'Set up') + tile(data.filter(x => x.status === 'pending').length, 'Waiting');
+      body.innerHTML = data.length ? data.map(x => {
+        const st = x.status === 'accepted' ? (x.onboarded_at ? 'Joined, set up' : 'Joined, not set up yet') : x.status === 'pending' ? 'Invited, not joined' : 'Cancelled';
+        const who = x.status === 'accepted' && x.joined_first ? `${escapeHtml(x.joined_first)} ${escapeHtml(x.joined_last || '')}` : escapeHtml(x.first_name || '');
+        return `<tr><td>${escapeHtml(x.project)}</td><td>${escapeHtml(x.inviter_first || '')} ${escapeHtml(x.inviter_last || '')}</td><td>${who}<div style="font-size:12.5px; color:var(--text-secondary);">${escapeHtml(x.email)}</div></td><td>${st}</td><td>${new Date(x.created_at).toLocaleDateString()}</td></tr>`;
+      }).join('') : '<tr class="empty-row"><td colspan="5">No one has been invited yet.</td></tr>';
+    } catch (e) { body.innerHTML = `<tr class="empty-row"><td colspan="5">${escapeHtml(e.message)}</td></tr>`; }
+  }
+  document.getElementById('cofChapterSelect').addEventListener('change', loadCofounderInvites);
+
   async function loadJobs() {
     const chapterId = document.getElementById('jobsChapterSelect').value, status = document.getElementById('jobsStatusSelect').value;
     const list = document.getElementById('jobsList');
