@@ -1593,13 +1593,16 @@
   // COHORT CHECKLIST (admin)
   let obData = null, obFilter = 'all';
   const OB_COMMIT = ['Attend every session at Opolo Hub', 'Pitch for 3 minutes at every session', 'Join all 12 classes', 'Agrees to book weekly 20-minute strategy session', 'Understands week-4 cut-off and leaderboard', 'Understands assignments are practical', 'Will volunteer for the club', 'Joined the cohort WhatsApp group', 'Agrees photo and product may be shown'];
+  const OB_COMMIT_CLUB = ['Finish every weekly lesson by its due date', 'Write answers and summaries in their own words', 'Understands late work is marked late and progress is visible', 'Joined the Club WhatsApp group', 'Agrees photo and idea may be shown'];
+  const OB_Q_CLUB = ['Wants from the Club class', 'Wants to have learned or built by the end', 'What could stop them finishing on time, and the plan'];
+  const OB_STUDY = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Late night' }, OB_NET = { yes: 'Yes', sometimes: 'Sometimes', no: 'Not really' };
   const OB_Q = ['Expects from the 12 weeks', 'Achieved by week 4 and week 12', 'Will give back as a volunteer', 'Biggest challenge now', 'Free times and clashes', 'Can commit to all 12 sessions?', 'Aiming for a summit exhibit place, and why', 'Anything else'];
   async function loadObCohorts() {
     const chapterId = document.getElementById('obChapterSelect').value, sel = document.getElementById('obCohortSelect');
     if (!chapterId) { sel.innerHTML = ''; return; }
     try {
       const { data } = await apiFetch(`/v1/cohorts?chapterId=${encodeURIComponent(chapterId)}`);
-      sel.innerHTML = data.filter(c => c.kind !== 'club_track').map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('') || '<option value="">No cohorts yet</option>';
+      sel.innerHTML = data.map(c => `<option value="${c.id}">${escapeHtml(c.name)}${c.kind === 'club_track' ? ' (Club)' : ''}</option>`).join('') || '<option value="">No cohorts yet</option>';
       if (!document.getElementById('view-onboarding').classList.contains('hidden')) loadObView();
     } catch (e) { sel.innerHTML = ''; }
   }
@@ -1634,7 +1637,7 @@
       if (!d.required && !confirm(`Turn the checklist on for ${d.cohort}? Members who have not finished it will only see the checklist until they do.`)) return;
       try { await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'set-required', cohortId, on: !d.required }) }); loadObView(); } catch (e) { alert(e.message); }
     });
-    document.getElementById('obTimes').innerHTML = renderObTimes(d.people);
+    document.getElementById('obTimes').innerHTML = d.variant === 'club' ? '' : renderObTimes(d.people);
     // Where everyone stands: finished, in progress, not started, overdue. Filter the list and reach the people who have not finished.
     const catOf = (p) => (p.completed || p.waived) ? 'done' : now > new Date(p.dueAt).getTime() ? 'overdue' : p.parts.some(x => x.done) ? 'progress' : 'new';
     const counts = { done: 0, progress: 0, new: 0, overdue: 0 }; d.people.forEach(p => { counts[catOf(p)]++; });
@@ -1696,7 +1699,8 @@
     if (d.startsWith('234')) return d; if (d.startsWith('0')) return '234' + d.slice(1); return d;
   }
   function obProfileHtml(p, status) {
-    const pr = p.profile || {}, pd = p.product || {}, ex = p.expectations || {}, cm = p.commitments || {};
+    const pr = p.profile || {}, pd = p.product || {}, ex = p.expectations || {}, cm = p.commitments || {}, club = obData && obData.variant === 'club';
+    const COMMITS = club ? OB_COMMIT_CLUB : OB_COMMIT, QS = club ? OB_Q_CLUB : OB_Q;
     const e = escapeHtml, chip = (t, cls) => `<span class="obp-chip${cls ? ' ' + cls : ''}">${e(t)}</span>`;
     const link = (href, label, cls) => href ? `<a class="obp-btn${cls ? ' ' + cls : ''}" href="${e(href)}" target="_blank" rel="noopener noreferrer">${label}</a>` : '';
     const initial = (p.name || '?').trim().charAt(0).toUpperCase();
@@ -1705,12 +1709,12 @@
     const stage = pd.stage ? String(pd.stage).charAt(0).toUpperCase() + String(pd.stage).slice(1) : '';
     const block = (label, text) => text ? `<div class="obp-block"><div class="obp-label">${e(label)}</div><div class="obp-text">${e(text)}</div></div>` : '';
     const blocks = [['Problem', pd.problem], ['Solution', pd.solution], ['Target market', pd.target_market], ['Competitors', pd.competitors], ['How it makes money', pd.revenue_model], ['Traction so far', pd.traction], ['Team', pd.team]];
-    const blank = blocks.filter(b => !b[1]).length;
-    const agreed = OB_COMMIT.filter((t, i) => cm['c' + (i + 1)]), missing = OB_COMMIT.filter((t, i) => !cm['c' + (i + 1)]);
+    const blank = club ? 0 : blocks.filter(b => !b[1]).length;   // for the Club the extra details are optional, so nothing is "missing"
+    const agreed = COMMITS.filter((t, i) => cm['c' + (i + 1)]), missing = COMMITS.filter((t, i) => !cm['c' + (i + 1)]);
     const follows = [cm.f_linkedin && 'LinkedIn', cm.f_instagram && 'Instagram', cm.f_x && 'X'].filter(Boolean);
     const skills = (ex.vol_skills || []).map(k => V_SKILLS[k] || k), res = (ex.vol_resources || []).map(k => V_RES[k] || k), hours = V_HOURS[ex.vol_hours] || '';
     const times = (ex.times || []).map(obTimeLabel);
-    const answered = OB_Q.map((t, i) => [t, ex['q' + (i + 1)]]).filter(x => x[1] && String(x[1]).trim());
+    const answered = QS.map((t, i) => [t, ex['q' + (i + 1)]]).filter(x => x[1] && String(x[1]).trim());
     return `<div class="obp">
       <div class="obp-head">
         ${pr.photo ? `<img class="obp-photo" src="${e(pr.photo)}" alt="">` : `<div class="obp-photo obp-initial">${e(initial)}</div>`}
@@ -1733,9 +1737,18 @@
           ${pd.one_liner ? `<p class="obp-lead">${e(pd.one_liner)}</p>` : '<p class="obp-muted">No one-line description yet.</p>'}
           <div class="obp-blocks">${blocks.map(b => block(b[0], b[1])).join('')}</div>
           ${blank ? `<div class="obp-muted" style="margin-top:8px;">${blank} detail${blank === 1 ? '' : 's'} not filled in.</div>` : ''}
-          ${pd.deck_url ? `<div style="margin-top:12px;">${link(obUrl(pd.deck_url), 'Open pitch deck (PDF)', 'obp-primary')}</div>` : '<div class="obp-muted" style="margin-top:10px;">No pitch deck uploaded.</div>'}
+          ${pd.deck_url ? `<div style="margin-top:12px;">${link(obUrl(pd.deck_url), 'Open pitch deck (PDF)', 'obp-primary')}</div>` : (club ? '' : '<div class="obp-muted" style="margin-top:10px;">No pitch deck uploaded.</div>')}
         </section>
-        <section class="obp-card">
+        ${club ? `        <section class="obp-card">
+          <div class="obp-kicker">Studying</div>
+          <div class="obp-label">When they usually study</div>
+          <div class="obp-chips">${(ex.study || []).length ? (ex.study || []).map(x => chip(OB_STUDY[x] || x)).join('') : '<span class="obp-muted">Not picked.</span>'}</div>
+          <div class="obp-label" style="margin-top:12px;">Can watch videos online</div>
+          <div class="obp-chips">${ex.net ? chip(OB_NET[ex.net] || ex.net, ex.net === 'no' ? 'red' : (ex.net === 'yes' ? 'green' : '')) : '<span class="obp-muted">Not answered.</span>'}</div>
+          <div class="obp-label" style="margin-top:12px;">Follows Venture Built on</div>
+          <div class="obp-chips">${follows.length ? follows.map(x => chip(x, 'green')).join('') : '<span class="obp-muted">Has not said they follow us.</span>'}</div>
+        </section>
+` : `        <section class="obp-card">
           <div class="obp-kicker">Volunteering</div>
           ${skills.length ? `<div class="obp-label">Can help with</div><div class="obp-chips">${skills.map(x => chip(x)).join('')}</div>` : '<div class="obp-muted">No skills picked.</div>'}
           ${hours ? `<div class="obp-label" style="margin-top:12px;">Time they can give</div><div class="obp-chips">${chip(hours)}</div>` : ''}
@@ -1748,12 +1761,13 @@
           <div class="obp-label" style="margin-top:12px;">Follows Venture Built on</div>
           <div class="obp-chips">${follows.length ? follows.map(x => chip(x, 'green')).join('') : '<span class="obp-muted">Has not said they follow us.</span>'}</div>
         </section>
+`}
         <section class="obp-card">
           <div class="obp-kicker">Commitments</div>
           ${missing.length === 0
-            ? `<div class="obp-ok"><span>&#10003;</span> Agreed to all ${OB_COMMIT.length} commitments</div>`
-            : `<div class="obp-warn">${agreed.length} of ${OB_COMMIT.length} agreed</div><div class="obp-label" style="margin-top:8px;">Has not agreed to</div><ul class="obp-list">${missing.map(x => `<li>${e(x)}</li>`).join('')}</ul>`}
-          <details class="obp-more"><summary>See all ${OB_COMMIT.length}</summary><ul class="obp-list">${OB_COMMIT.map((t, i) => `<li class="${cm['c' + (i + 1)] ? 'yes' : 'no'}">${cm['c' + (i + 1)] ? '&#10003;' : '&#10007;'} ${e(t)}</li>`).join('')}</ul></details>
+            ? `<div class="obp-ok"><span>&#10003;</span> Agreed to all ${COMMITS.length} commitments</div>`
+            : `<div class="obp-warn">${agreed.length} of ${COMMITS.length} agreed</div><div class="obp-label" style="margin-top:8px;">Has not agreed to</div><ul class="obp-list">${missing.map(x => `<li>${e(x)}</li>`).join('')}</ul>`}
+          <details class="obp-more"><summary>See all ${COMMITS.length}</summary><ul class="obp-list">${COMMITS.map((t, i) => `<li class="${cm['c' + (i + 1)] ? 'yes' : 'no'}">${cm['c' + (i + 1)] ? '&#10003;' : '&#10007;'} ${e(t)}</li>`).join('')}</ul></details>
         </section>
         <section class="obp-card obp-wide">
           <div class="obp-kicker">In their own words</div>
@@ -1803,6 +1817,14 @@
   document.getElementById('obCsv').addEventListener('click', () => {
     if (!obData) return;
     const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    if (obData.variant === 'club') {
+      const qc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const headC = ['Name', 'Email', 'Status', 'Phone', 'School', 'Department', 'Level', 'LinkedIn', 'Idea', 'One line', 'Problem', 'Who it is for', 'Stage', 'Follows LinkedIn', 'Follows Instagram', 'Follows X', 'Studies', 'Can watch videos online', ...OB_Q_CLUB];
+      const rowsC = obData.people.map(p => [p.name, p.email, p.completed ? 'Done' : p.waived ? 'Let in' : 'Not finished', p.profile.phone, p.profile.school, p.profile.department, p.profile.level, p.profile.linkedin, p.product.product_name, p.product.one_liner, p.product.problem, p.product.target_market, p.product.stage,
+        p.commitments.f_linkedin ? 'yes' : 'no', p.commitments.f_instagram ? 'yes' : 'no', p.commitments.f_x ? 'yes' : 'no', (p.expectations.study || []).map(x => OB_STUDY[x] || x).join('; '), OB_NET[p.expectations.net] || '', p.expectations.q1, p.expectations.q2, p.expectations.q3]);
+      const aC = document.createElement('a'); aC.href = URL.createObjectURL(new Blob([[headC, ...rowsC].map(r => r.map(qc).join(',')).join('\n')], { type: 'text/csv' })); aC.download = `club-checklist-${(obData.cohort || 'club').replace(/\W+/g, '-')}.csv`; aC.click();
+      return;
+    }
     const head = ['Name', 'Email', 'Status', 'Phone', 'School', 'Department', 'Level', 'LinkedIn', 'Product', 'One line', 'Problem', 'Solution', 'Target market', 'Competitors', 'Stage', 'Revenue', 'Traction', 'Team', 'Deck', 'Follows LinkedIn', 'Follows Instagram', 'Follows X', 'Times for physical classes', 'Volunteer skills', 'Volunteer hours', 'Volunteer can bring', ...OB_Q];
     const rows = obData.people.map(p => [p.name, p.email, p.completed ? 'Done' : p.waived ? 'Let in' : 'Not finished', p.profile.phone, p.profile.school, p.profile.department, p.profile.level, p.profile.linkedin,
       p.product.product_name, p.product.one_liner, p.product.problem, p.product.solution, p.product.target_market, p.product.competitors, p.product.stage, p.product.revenue_model, p.product.traction, p.product.team, p.product.deck_url, p.commitments.f_linkedin ? 'yes' : 'no', p.commitments.f_instagram ? 'yes' : 'no', p.commitments.f_x ? 'yes' : 'no', ((p.expectations.times || []).map(obTimeLabel).join('; ')), (p.expectations.vol_skills || []).map(k => V_SKILLS[k] || k).join('; '), V_HOURS[p.expectations.vol_hours] || '', (p.expectations.vol_resources || []).map(k => V_RES[k] || k).join('; '),
