@@ -3560,7 +3560,7 @@
       needsOnboarding = false; // can't check right now: don't lock anyone out
     }
     if (await checkCohortGate()) return;
-    if (needsOnboarding && !isPartnerRole(currentUser.role)) showOnboarding(); else showPortal();
+    if (needsOnboarding && !isPartnerRole(currentUser.role)) showOnboarding(); else { showPortal(); loadAskCard(); }   // a pop-up question shows first, whatever page they land on
   }
 
   function initials(first, last) {
