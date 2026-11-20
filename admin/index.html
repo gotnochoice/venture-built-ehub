@@ -1020,7 +1020,7 @@
         </div>
         <div class="card">
           <table>
-            <thead><tr><th>Title</th><th>Audience</th><th>Posted</th><th>Email</th><th>Answers</th></tr></thead>
+            <thead><tr><th>Title</th><th>Audience</th><th>Posted</th><th>Email</th><th>Answers</th><th></th></tr></thead>
             <tbody id="announcementsTableBody"><tr class="empty-row"><td colspan="5">Select a chapter above.</td></tr></tbody>
           </table>
         </div>
@@ -4000,7 +4000,7 @@
   async function loadAnnouncements(chapterId) {
     loadUpdSettings();
     const body = document.getElementById('announcementsTableBody');
-    body.innerHTML = '<tr class="empty-row"><td colspan="5"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
+    body.innerHTML = '<tr class="empty-row"><td colspan="6"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
     try {
       const { data, setup } = await apiFetch(`/v1/announcements?all=1&chapterId=${encodeURIComponent(chapterId)}`);
       if (data.length === 0) {
@@ -4024,6 +4024,7 @@
           <td>${new Date(a.created_at).toLocaleDateString()}</td>
           <td>${mail}</td>
           <td>${ans}</td>
+          <td style="white-space:nowrap;"><button type="button" class="btn btn-sm btn-outline ann-edit" data-id="${a.id}" data-t="${escapeHtml(a.title)}" data-b="${escapeHtml(a.body || '')}" data-q="${escapeHtml(a.question || '')}" style="margin-right:4px;">Edit</button><button type="button" class="btn btn-sm btn-outline ann-del" data-id="${a.id}" data-t="${escapeHtml(a.title)}">Delete</button></td>
         </tr>`;
       }).join('');
       body.querySelectorAll('.ann-more').forEach(b => b.addEventListener('click', async () => {
@@ -4034,6 +4035,22 @@
           const r = await apiFetch('/v1/announcements', { method: 'POST', body: JSON.stringify({ action: 'email-more', id: b.dataset.id }) });
           alertBox.innerHTML = r.ok === false ? alertHtml('error', r.reason) : alertHtml('success', `Emailed ${r.sent} member${r.sent === 1 ? '' : 's'}${r.failed ? `, ${r.failed} failed` : ''}${r.remaining ? `. ${r.remaining} still to go: click again.` : '. That is everyone.'}`);
         } catch (err) { alertBox.innerHTML = alertHtml('error', err.message); }
+        loadAnnouncements(chapterId);
+      }));
+      body.querySelectorAll('.ann-edit').forEach(b => b.addEventListener('click', async () => {
+        const title = prompt('Title:', b.dataset.t); if (title === null) return;
+        const text = prompt('Message:', b.dataset.b); if (text === null) return;
+        const question = b.dataset.q ? prompt('Question (the choices stay the same):', b.dataset.q) : '';
+        if (question === null) return;
+        try { await apiFetch('/v1/announcements', { method: 'POST', body: JSON.stringify({ action: 'edit', id: b.dataset.id, title, body: text, question }) }); }
+        catch (err) { document.getElementById('announcementFormAlert').innerHTML = alertHtml('error', err.message); }
+        loadAnnouncements(chapterId);
+      }));
+      body.querySelectorAll('.ann-del').forEach(b => b.addEventListener('click', async () => {
+        if (!confirm('Delete "' + b.dataset.t + '"? Members will stop seeing it and any answers to it are removed. Emails already sent cannot be taken back.')) return;
+        b.disabled = true;
+        try { await apiFetch('/v1/announcements', { method: 'POST', body: JSON.stringify({ action: 'delete', id: b.dataset.id }) }); }
+        catch (err) { document.getElementById('announcementFormAlert').innerHTML = alertHtml('error', err.message); }
         loadAnnouncements(chapterId);
       }));
       body.querySelectorAll('.ann-ans').forEach(b => b.addEventListener('click', () => showAnnouncementAnswers(b.dataset.id)));
