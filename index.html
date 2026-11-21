@@ -6971,12 +6971,14 @@
         <div class="vp-actions">
           <button type="button" class="vp-primary" id="vcEdit">Edit my details</button>
           ${d.variant === 'club' ? (COB_CLUB_WHATSAPP ? `<a class="vp-wa" href="${COB_CLUB_WHATSAPP}" target="_blank" rel="noopener noreferrer">${wa}<span>Club WhatsApp group</span></a>` : '') : `<a class="vp-wa" href="${COB_WHATSAPP}" target="_blank" rel="noopener noreferrer">${wa}<span>Cohort WhatsApp group</span></a>`}
+          <button type="button" class="vp-text" id="vcInvite">Invite my co-founder</button>
           <button type="button" class="vp-text" id="vcMentors">Be seen by mentors</button>
         </div></section>`
       : `<section class="vp"><div class="vp-cover"><div class="vp-top"><div class="vp-id"><span class="vp-kicker">Your venture<b>${escapeHtml(d.cohort)}</b></span></div><div class="vp-who"><div class="vp-photo">${photo}</div><span>${escapeHtml(d.name)}</span></div></div>
           <h2 class="vp-name">What are you building?</h2><p class="vp-line">Add your product so it shows here and the team knows what you are working on.</p></div>
-        <div class="vp-actions"><button type="button" class="vp-primary" id="vcEdit">Add my details</button></div></section>`;
+        <div class="vp-actions"><button type="button" class="vp-primary" id="vcEdit">Add my details</button><button type="button" class="vp-text" id="vcInvite">Invite my co-founder</button></div></section>`;
     document.getElementById('vcEdit').addEventListener('click', openCohortEdit);
+    const ib = document.getElementById('vcInvite'); if (ib) ib.addEventListener('click', () => openCofounderInvite((d.hasDetails && pr && pr.name) || '', (d.hasDetails && pr && pr.oneLiner) || ''));
     const m = document.getElementById('vcMentors'); if (m) m.addEventListener('click', () => { if (typeof openListing === 'function') openListing(); });
     return true;
   }
@@ -7163,6 +7165,21 @@
     document.querySelectorAll('#teamBody .tm-open').forEach(b => b.addEventListener('click', () => openProject(b.dataset.id)));
     document.querySelectorAll('#teamBody .tm-msg').forEach(b => b.addEventListener('click', () => document.querySelector('.sidebar-item[data-section="messages"]').click()));
     document.querySelectorAll('#teamBody .cf-person').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); openProfile(a.dataset.uid); }));
+  }
+
+  // From the dashboard: open (or quietly create) the member's project, then show the invite box.
+  async function openCofounderInvite(name, summary) {
+    try {
+      const { data } = await apiFetch('/v1/projects?mine=1');
+      let id = ((data || []).find(x => x.owner_id === currentUser.id) || (data || [])[0] || {}).id;
+      if (!id) {
+        const r = await apiFetch('/v1/projects', { method: 'POST', body: JSON.stringify({ action: 'create', name: (name || 'My venture').slice(0, 120), summary: String(summary || '').slice(0, 200), myRole: 'Founder' }) });
+        id = r.id;
+      }
+      await openProject(id);
+      const box = document.getElementById('cfInviteBox');
+      if (box) { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); const e = document.getElementById('cfInvEmail'); if (e) e.focus({ preventScroll: true }); }
+    } catch (e) { showToast('Co-founder', 'Could not open that', e.message || 'Please try again.', () => {}); }
   }
 
   // ===== Invite a co-founder (from a project you are on) =====
