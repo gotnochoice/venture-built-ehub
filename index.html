@@ -6706,6 +6706,7 @@
     'What do you want to have learned or built by the end of it?',
     'What could stop you finishing the lessons on time, and how will you deal with it?',
   ];
+  const COB_CLUB_FIT = [['curious', 'Curious about startups and venture capital'], ['idea', 'I have an idea I want to test'], ['prototype', 'I am already building something'], ['team', 'I want to join a team and help build']];
   const COB_STUDY = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Late night']];
   const COB_NET = [['yes', 'Yes'], ['sometimes', 'Sometimes'], ['no', 'Not really']];
   const COB_CLUB_WHATSAPP = '';   // the Club group link (add it here when the group exists); until then no link is shown
@@ -6769,7 +6770,20 @@
             ${COB_SOCIALS.map(([k, name, url]) => `<label class="consent-row cob-follow"><input type="checkbox" class="cob-follow-box" data-k="${k}" ${cm[k] === true ? 'checked' : ''}><span>I follow Venture Built on ${name} &nbsp;<a href="${url}" target="_blank" rel="noopener noreferrer">Open ${name} &#8599;</a></span></label>`).join('')}</div>
           <div id="cobErr-profile" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="profile">Save part 1</button></div></details>
 
-      <details class="cob-part" data-part="product" ${firstOpen === 'product' ? 'open' : ''}><summary><span class="cob-num">2</span> ${club ? 'What you are building' : 'Your product'} ${partBadge('product')}</summary>
+${club ? `      <details class="cob-part" data-part="product" ${firstOpen === 'product' ? 'open' : ''}><summary><span class="cob-num">2</span> About you and the Club ${partBadge('product')}</summary>
+        <div class="cob-body">${missing('product')}<p class="cob-note">Most people here are still exploring, and that is completely fine. A few honest sentences in your own words is all we need.</p>
+          <div class="dir-field"><span>Which fits you best?</span><div class="pf-chips" id="cobStage" data-single>${COB_CLUB_FIT.map(([k, l]) => `<button type="button" class="pf-chip${pd.stage === k ? ' on' : ''}" data-chip="${k}" aria-pressed="${pd.stage === k}">${l}</button>`).join('')}</div></div>
+          ${area('cobProblem', 'A problem you care about, or something you would like to build one day', pd.problem)}
+          ${area('cobOneLiner', 'Why do you want to be in the Club?', pd.one_liner, 200)}
+          <details class="cob-opt"><summary>Already building something? Add it here (optional)</summary>
+            ${inp('cobProdName', 'What is it called?', pd.product_name, 'maxlength="100"')}
+            ${area('cobSolution', 'Your solution', pd.solution)}${area('cobMarket', 'Who is it for?', pd.target_market, 400)}${area('cobComp', 'Competitors and what is different', pd.competitors)}
+            ${area('cobRevenue', 'How it makes money', pd.revenue_model, 400)}${area('cobTraction', 'Traction so far', pd.traction)}${area('cobTeam', 'Your team members and their roles', pd.team)}
+            <div class="dir-field"><span>Deck (PDF, optional)</span>
+              <div class="cob-photo"><label class="btn-pill cob-file">Choose PDF<input type="file" id="cobDeckIn" accept="application/pdf" hidden></label>
+                <span id="cobDeckNote" class="cob-note">${pd.deck_url ? `<a href="${safeHref(pd.deck_url)}" target="_blank" rel="noopener">Uploaded: view file</a>` : 'Nothing uploaded yet (PDF, under 4MB).'}</span></div></div>
+          </details>
+          <div id="cobErr-product" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="product">Save part 2</button></div></details>` : `      <details class="cob-part" data-part="product" ${firstOpen === 'product' ? 'open' : ''}><summary><span class="cob-num">2</span> ${club ? 'What you are building' : 'Your product'} ${partBadge('product')}</summary>
         <div class="cob-body">${missing('product')}<p class="cob-note">${club ? 'Keep it short and honest: a sentence or two in your own words is enough. You can add more detail later.' : 'Write real answers, a sentence or two in your own words. One-word or placeholder answers will not count.'}</p>
           ${inp('cobProdName', club ? 'What are you building? (a name)' : 'Product name', pd.product_name, 'maxlength="100"')}
           ${inp('cobOneLiner', 'One-line description', pd.one_liner, 'maxlength="200"')}
@@ -6783,7 +6797,7 @@
             <div class="cob-photo"><label class="btn-pill cob-file">Choose PDF<input type="file" id="cobDeckIn" accept="application/pdf" hidden></label>
               <span id="cobDeckNote" class="cob-note">${pd.deck_url ? `<a href="${safeHref(pd.deck_url)}" target="_blank" rel="noopener">Uploaded: view file</a>` : 'Nothing uploaded yet (PDF, under 4MB).'}</span></div></div>
           ${club ? '</details>' : ''}
-          <div id="cobErr-product" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="product">Save part 2</button></div></details>
+          <div id="cobErr-product" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="product">Save part 2</button></div></details>`}
 
       <details class="cob-part" data-part="commitments" ${firstOpen === 'commitments' ? 'open' : ''}><summary><span class="cob-num">3</span> ${club ? 'Class commitments' : 'Commitments'} ${partBadge('commitments')}</summary>
         <div class="cob-body">${missing('commitments')}
@@ -6934,6 +6948,7 @@
   // YOUR VENTURE: the cohort member's own card on the dashboard (photo, product, stage, classes), with Edit.
   const VC_STAGE = { idea: 'Idea', prototype: 'Prototype', live: 'Live' };
   // "Enny (CEO), Tolu - tech; Ada" -> one neat pill per person, with the role in lighter text.
+  const clubFitLabel = (k) => ((COB_CLUB_FIT.find(x => x[0] === k) || [])[1]) || '';
   function teamHtml(raw) {
     const parts = String(raw || '').split(/[\n,;]+|\s+&\s+|\s+and\s+/i).map(x => x.trim()).filter(Boolean).slice(0, 8);
     if (parts.length < 2 && !/[()\-–:]/.test(String(raw))) return `<p>${escapeHtml(raw)}</p>`;
@@ -6973,8 +6988,8 @@
             <div class="vp-id"><span class="vp-kicker">Your venture<b>${escapeHtml(d.cohort)}</b></span></div>
             <div class="vp-who"><div class="vp-photo">${photo}</div><span>${escapeHtml(d.name)}</span></div>
           </div>
-          <h2 class="vp-name">${escapeHtml(pr.name)}</h2>
-          ${pr.oneLiner ? `<p class="vp-line">${escapeHtml(pr.oneLiner)}</p>` : ''}
+          <h2 class="vp-name">${escapeHtml(pr.name || clubFitLabel(pr.stage) || 'Your Club journey')}</h2>
+          ${pr.name ? (pr.oneLiner ? `<p class="vp-line">${escapeHtml(pr.oneLiner)}</p>` : '') : (pr.problem ? `<p class="vp-line">${escapeHtml(pr.problem.length > 220 ? pr.problem.slice(0, 217) + '...' : pr.problem)}</p>` : '')}
           ${path}
         </div>
         ${cols.length ? `<div class="vp-body vp-cols-${cols.length}">${cols.join('')}</div>` : ''}
