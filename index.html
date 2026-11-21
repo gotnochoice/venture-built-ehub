@@ -363,6 +363,16 @@
   .form-group textarea:focus { outline: none; border-color: var(--color-bright); background: var(--color-white); }
   .job-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
   .cf-chip a { color: var(--color-forest); font-weight: 700; }
+  #cofoundersSection .btn-pill, #teamBody .btn-pill, #cfInviteBox .btn-pill { width: auto; padding: 11px 22px; }
+  #cofoundersSection .page-header .btn-pill { align-self: flex-start; white-space: nowrap; }
+  .btn-pill.cf-sub { background: transparent; color: var(--text-primary); border: 1.5px solid var(--border-subtle); box-shadow: none; }
+  #cfList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 14px; align-items: start; }
+  #cfList .cf-card { margin: 0; }
+  #cfList .rl-empty { grid-column: 1 / -1; }
+  #teamBody { max-width: 640px; }
+  #teamBody .inv-card { margin-bottom: 14px; }
+  .cf-card .cf-note { margin-top: 4px; }
+  @media (max-width: 700px) { #cofoundersSection .page-header { flex-direction: column; gap: 12px; } #cofoundersSection .page-header .btn-pill { width: 100%; } .cf-mine .btn-pill { flex: 1 1 auto; } }
   .tm-steps { list-style: none; margin: 8px 0 12px; padding: 0; font-size: 14.5px; }
   .tm-steps li { padding: 3px 0; color: var(--text-secondary); }
   .tm-steps li.ok { color: var(--color-forest); font-weight: 700; }
@@ -372,7 +382,7 @@
   .cf-mine { border-top: 1px dashed var(--border-subtle); margin-top: 10px; padding-top: 10px; }
   .cf-hand { border-top: 1px dashed var(--border-subtle); margin-top: 10px; padding-top: 10px; }
   .cf-note, .cf-input { width: 100%; padding: 11px 13px; border: 1.5px solid var(--border-subtle); border-radius: 12px; font: inherit; background: var(--bg-card); color: var(--text-primary); box-sizing: border-box; }
-  .cf-lab { display: block; font-weight: 700; font-size: 14px; margin: 14px 0 6px; }
+  .cf-lab { display: block; font-weight: 700; font-size: 14px; margin: 16px 0 8px; line-height: 1.35; }
   .cf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .cf-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border: 1.5px solid var(--border-subtle); border-radius: 999px; font-size: 14px; cursor: pointer; }
   .cf-chip:has(input:checked) { background: var(--color-forest); border-color: var(--color-forest); color: #fff; }
@@ -4250,7 +4260,7 @@
   }
   async function loadDashboard() {
     // Cohort members get their venture card instead of the Get started and mentors cards.
-    loadVentureCard().then(has => { if (!has) { loadGetStarted(); loadInvestorCard(); } });
+    loadVentureCard().then(has => { if (!has) { loadGetStarted(); loadInvestorCard(); renderInviteCofounderCard(); } });
     loadCobuildCard();
     loadQuestCard();
     loadPulse();
@@ -7140,7 +7150,7 @@
         <div class="opp-top"><span class="inv-type">Your project</span></div>
         <h3 class="inv-name">${escapeHtml(p.name)}</h3>${p.summary ? `<p class="inv-desc">${escapeHtml(p.summary)}</p>` : ''}
         <div style="margin:8px 0;">${(p.team || []).map(m => `<div class="cf-int"><a href="#" class="cf-person" data-uid="${escapeHtml(m.id)}"><strong>${escapeHtml(m.first_name)} ${escapeHtml(m.last_name || '')}</strong></a> · ${escapeHtml(m.role || 'Teammate')}</div>`).join('')}</div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="btn-pill tm-open" data-id="${escapeHtml(p.id)}">Open project</button><button type="button" class="btn-pill tm-msg">Message your team</button></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="btn-pill tm-open" data-id="${escapeHtml(p.id)}">Open project</button><button type="button" class="btn-pill cf-sub tm-msg">Message your team</button></div>
       </article>`).join('') || '<p class="rl-empty">Your project will show here.</p>';
     const form = document.getElementById('tmObForm');
     const fillForm = () => { form.classList.remove('hidden'); form.innerHTML = `
@@ -7169,6 +7179,16 @@
     document.querySelectorAll('#teamBody .cf-person').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); openProfile(a.dataset.uid); }));
   }
 
+  // Club or Cohort members with no venture card yet (for example the Club checklist is not switched on) still get a way in.
+  function renderInviteCofounderCard() {
+    if (!['cohort_member', 'club_member'].includes(currentUser.role)) return;
+    const el = document.getElementById('ventureCard'); if (!el || el.innerHTML.trim()) return;
+    el.innerHTML = `<div class="inv-card" style="margin-bottom:18px; flex-direction:row; align-items:center; gap:14px; flex-wrap:wrap;">
+      <div style="flex:1 1 240px;"><h3 class="inv-name" style="margin:0 0 4px;">Building with a co-founder?</h3><div style="color:var(--text-secondary); font-size:14.5px;">Invite them by email. They get their own limited account for your project.</div></div>
+      <button type="button" class="btn-pill" id="vcInvite2" style="width:auto; padding:11px 22px;">Invite my co-founder</button></div>`;
+    document.getElementById('vcInvite2').addEventListener('click', () => openCofounderInvite('', ''));
+  }
+
   // From the dashboard: open (or quietly create) the member's project, then show the invite box.
   async function openCofounderInvite(name, summary) {
     try {
@@ -7187,7 +7207,7 @@
   // ===== Invite a co-founder (from a project you are on) =====
   function inviteCofounderHtml(p) {
     return `<div class="pv-block" id="cfInviteBox"><div class="pv-label">Invite your co-founder</div>
-      <p class="pv-text" style="margin-bottom:8px;">Already building with someone? Invite them by email. They get their own limited account for this project, with messages and the shared tools.</p>
+      <p class="pv-text" style="margin-bottom:10px; font-size:14.5px; line-height:1.5;">Already building with someone? Invite them by email. They get their own limited account for this project, with messages and the shared tools.</p>
       <div style="display:flex; gap:8px; flex-wrap:wrap;"><input id="cfInvName" class="cf-input" style="flex:1 1 130px;" maxlength="100" placeholder="Their first name"><input id="cfInvEmail" type="email" class="cf-input" style="flex:2 1 200px;" maxlength="254" placeholder="Their email"></div>
       <div id="cfInvMsg" role="status" style="font-size:14px; min-height:18px; margin:8px 0;"></div>
       <button type="button" class="btn-pill" id="cfInvBtn" style="width:auto;">Send invite</button>
@@ -7234,7 +7254,7 @@
   function cfCard(p) {
     const closed = p.status !== 'open';
     const interested = p.interested || [];
-    return `<article class="inv-card cf-card" data-id="${escapeHtml(p.id)}" style="margin-bottom:14px;">
+    return `<article class="inv-card cf-card" data-id="${escapeHtml(p.id)}">
       <div class="opp-top"><span class="inv-type">${escapeHtml(CF_STAGES[p.stage] || p.stage)}</span><span class="dir-tag">${escapeHtml(CF_COMMIT[p.commitment] || '')}</span>${closed ? `<span class="dir-tag">${p.status === 'filled' ? 'Found a co-founder' : 'Closed'}</span>` : ''}</div>
       <h3 class="inv-name">${escapeHtml(p.headline)}</h3>
       <div class="cf-by"><a href="#" class="cf-person" data-uid="${escapeHtml(p.user_id)}">${escapeHtml(p.first_name)} ${escapeHtml(p.last_name || '')}</a> · ${p.poster_role === 'club_member' ? 'Club' : 'Cohort'}</div>
@@ -7245,10 +7265,10 @@
           <div style="font-weight:700; margin-bottom:6px;">${interested.length ? `${interested.length} ${interested.length === 1 ? 'person is' : 'people are'} interested` : 'No one has raised a hand yet'}</div>
           ${interested.map(i => `<div class="cf-int"><a href="#" class="cf-person" data-uid="${escapeHtml(i.user_id)}"><strong>${escapeHtml(i.first_name)} ${escapeHtml(i.last_name || '')}</strong></a>${i.message ? `: ${escapeHtml(i.message)}` : ''}</div>`).join('')}
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-            ${closed ? `<button type="button" class="btn-pill cf-act" data-act="open">Reopen</button>` : `<button type="button" class="btn-pill cf-act" data-act="filled">I found a co-founder</button><button type="button" class="btn-pill cf-act" data-act="closed">Close this post</button>`}
-            <button type="button" class="btn-pill cf-act" data-act="delete">Delete</button>
+            ${closed ? `<button type="button" class="btn-pill cf-sub cf-act" data-act="open">Reopen</button>` : `<button type="button" class="btn-pill cf-act" data-act="filled">I found a co-founder</button><button type="button" class="btn-pill cf-sub cf-act" data-act="closed">Close this post</button>`}
+            <button type="button" class="btn-pill cf-sub cf-act" data-act="delete">Delete</button>
           </div></div>`
-        : (closed ? '' : `<div class="cf-hand">${p.i_am_interested ? `<span style="font-weight:700; color:var(--color-forest);">You raised your hand. They can see your note.</span> <button type="button" class="btn-pill cf-withdraw">Take it back</button>`
+        : (closed ? '' : `<div class="cf-hand">${p.i_am_interested ? `<span style="font-weight:700; color:var(--color-forest);">You raised your hand. They can see your note.</span> <button type="button" class="btn-pill cf-sub cf-withdraw">Take it back</button>`
             : `<textarea class="cf-note" rows="2" maxlength="500" placeholder="Optional: say hi and what you could bring" aria-label="Your note"></textarea><button type="button" class="btn-pill cf-raise" style="margin-top:8px;">I'm interested</button>`}</div>`)}
       ${!p.mine && p.interested ? `<div class="cf-int" style="margin-top:8px;">${p.interested.length} interested. <button type="button" class="cf-act cf-link" data-act="delete">Remove post</button></div>` : ''}
     </article>`;
@@ -7272,7 +7292,7 @@
       <label class="cf-lab">How much time can a co-founder give?</label><div class="cf-chips">${chips('cfCommit', CF_COMMIT, false)}</div>
       <label class="cf-lab">What do you bring? (optional)</label><input id="cfBring" maxlength="240" class="cf-input" placeholder="e.g. I can code and design, 15 hours a week">
       <div id="cfAlert" role="alert" style="color:#b3261e; font-size:14px; min-height:18px; margin-top:6px;"></div>
-      <div style="display:flex; gap:8px;"><button type="button" class="btn-pill" id="cfSubmit">Post it</button><button type="button" class="btn-pill" id="cfCancel">Cancel</button></div>
+      <div style="display:flex; gap:8px;"><button type="button" class="btn-pill" id="cfSubmit">Post it</button><button type="button" class="btn-pill cf-sub" id="cfCancel">Cancel</button></div>
     </div>`;
   }
   document.addEventListener('click', async (e) => {
