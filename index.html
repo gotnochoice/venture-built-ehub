@@ -7130,7 +7130,7 @@
     const ob = d.ob || {}, done = !!ob.completed_at;
     const steps = [
       ['Your role on the team', !!ob.role_title], ['What you bring and your hours', !!(ob.bring && ob.hours_per_week)],
-      ['You and your co-founder agreed equity and responsibilities', !!ob.equity_agreed], ['You read the programme rules', !!ob.rules_agreed_at]];
+      ['You answered the equity question', !!(ob.equity_talked || ob.equity_agreed)], ['You read the programme rules', !!ob.rules_agreed_at]];
     const obHtml = done ? `<div class="inv-card" style="margin-bottom:16px; border-left:5px solid var(--color-bright);"><strong>You are all set.</strong> <span style="color:var(--text-secondary);">Your team knows who you are and what you do.</span> <button type="button" class="cf-link" id="tmEditOb">Change my answers</button></div><div id="tmObForm" class="hidden"></div>`
       : `<div class="inv-card" style="margin-bottom:16px; border-left:5px solid var(--color-bright);">
           <h3 class="inv-name">Get set up (2 minutes)</h3>
@@ -7147,14 +7147,16 @@
       <label class="cf-lab">Your role on the team</label><input id="tmRole" class="cf-input" maxlength="80" placeholder="e.g. CTO, Head of Sales" value="${escapeHtml(ob.role_title || '')}">
       <label class="cf-lab">What do you bring?</label><input id="tmBring" class="cf-input" maxlength="300" placeholder="e.g. Backend and data, 5 years of experience" value="${escapeHtml(ob.bring || '')}">
       <label class="cf-lab">Hours a week you can give</label><input id="tmHours" type="number" min="1" max="100" class="cf-input" style="max-width:140px;" value="${ob.hours_per_week || ''}">
-      <label class="cf-chip" style="display:flex; margin-top:14px; border-radius:12px;"><input type="checkbox" id="tmEquity"${ob.equity_agreed ? ' checked' : ''}> <span>My co-founder and I have agreed how we split equity and who owns what.</span></label>
+      <label class="cf-lab" style="margin-top:16px;">Have you and your co-founder talked about how you will split equity and who owns what?</label>
+      <div class="cf-chips" id="tmEquity">${[['agreed', 'Yes, we have agreed'], ['discussed', 'We have talked, not agreed yet'], ['not_yet', 'Not yet']].map(([v, l]) => `<label class="cf-chip"><input type="radio" name="tmEq" value="${v}"${(ob.equity_talked || (ob.equity_agreed ? 'agreed' : '')) === v ? ' checked' : ''}> <span>${l}</span></label>`).join('')}</div>
+      <p style="font-size:13px; color:var(--text-secondary); margin:6px 0 0;">Any answer is fine. If it is not sorted yet, it is worth doing early, and the team can help.</p>
       <label class="cf-chip" style="display:flex; margin-top:8px; border-radius:12px;"><input type="checkbox" id="tmRules"${ob.rules_agreed_at ? ' checked' : ''}> <span>I will follow the Venture Built <a href="#" data-open-guidelines>Community Guidelines</a> and respect other members' privacy.</span></label>
       <div id="tmAlert" role="alert" style="color:#b3261e; font-size:14px; min-height:18px; margin-top:8px;"></div>
       <button type="button" class="btn-pill" id="tmSave">Save</button>`;
       document.getElementById('tmSave').addEventListener('click', async (e) => {
         const btn = e.currentTarget; btn.disabled = true; document.getElementById('tmAlert').textContent = '';
         try {
-          const r = await apiFetch('/v1/cofounder-team', { method: 'POST', body: JSON.stringify({ action: 'ob', roleTitle: document.getElementById('tmRole').value, bring: document.getElementById('tmBring').value, hoursPerWeek: document.getElementById('tmHours').value, equityAgreed: document.getElementById('tmEquity').checked, rulesAgreed: document.getElementById('tmRules').checked }) });
+          const r = await apiFetch('/v1/cofounder-team', { method: 'POST', body: JSON.stringify({ action: 'ob', roleTitle: document.getElementById('tmRole').value, bring: document.getElementById('tmBring').value, hoursPerWeek: document.getElementById('tmHours').value, equityTalked: (document.querySelector('input[name=tmEq]:checked') || {}).value || '', rulesAgreed: document.getElementById('tmRules').checked }) });
           if (!r.completed) { document.getElementById('tmAlert').textContent = 'Saved. Fill in every part and tick both boxes to finish.'; btn.disabled = false; setTimeout(loadTeam, 1200); return; }
           loadTeam();
         } catch (err) { document.getElementById('tmAlert').textContent = err.message; btn.disabled = false; }
