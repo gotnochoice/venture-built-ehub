@@ -719,6 +719,12 @@
             <label>Cohort</label>
             <select id="weeksCohortSelect"><option value="">Select a cohort above first</option></select>
           </div>
+          <div id="clubSeedBox" class="hidden" style="border:1px dashed var(--border-subtle,#d9dfd7); border-radius:12px; padding:14px; margin-bottom:18px;">
+            <b>Starter Club lessons</b>
+            <p class="sub" style="margin:6px 0 10px;">Adds 15 ready-made video lessons across the six stages (Ideation, Problem, Solution, Validation, Market and basics, Pitching), built from the library videos, each with multiple-choice questions, a written question and a summary. They have no opening or due dates yet. The questions are drafts: skim them before you open the class. Safe to click again; lessons already there are skipped.</p>
+            <button type="button" class="btn btn-sm" id="clubSeedBtn">Add the starter lessons</button>
+            <div id="clubSeedMsg" style="margin-top:8px;"></div>
+          </div>
           <div id="weeksListContainer"></div>
         </div>
       </div>
@@ -2636,7 +2642,24 @@
     return week.week_number === 99 ? 'Final' : `Week ${String(week.week_number).padStart(2, '0')}`;
   }
 
+  // Club cohorts get a button that adds the starter lessons.
+  function updateClubSeedBox(cohortId) {
+    const all = Object.values(allCohortsByChapter || {}).flat();
+    const isClub = (all.find(c => c.id === cohortId) || {}).kind === 'club_track';
+    const box = document.getElementById('clubSeedBox'); box.classList.toggle('hidden', !isClub); box.dataset.cohort = cohortId;
+  }
+  document.getElementById('clubSeedBtn').addEventListener('click', async (e) => {
+    const box = document.getElementById('clubSeedBox'), msg = document.getElementById('clubSeedMsg'), btn = e.currentTarget;
+    btn.disabled = true; msg.innerHTML = '';
+    try {
+      const r = await apiFetch('/v1/assignments', { method: 'POST', body: JSON.stringify({ action: 'seed-club-class', cohortId: box.dataset.cohort }) });
+      msg.innerHTML = `<p class="sub" style="color:#1f8a52;">Added ${r.added} lesson${r.added === 1 ? '' : 's'}${r.skipped ? ` (${r.skipped} were already there)` : ''}. Open a week below to check the questions and set dates.</p>`;
+      loadWeeks(box.dataset.cohort);
+    } catch (err) { msg.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(err.message)}</p>`; }
+    btn.disabled = false;
+  });
   async function loadWeeks(cohortId) {
+    updateClubSeedBox(cohortId);
     const container = document.getElementById('weeksListContainer');
     container.innerHTML = skeletonHTML();
     try {
