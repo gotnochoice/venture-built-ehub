@@ -403,6 +403,10 @@
   .lq-opt.wrong { border-color: #e7b5b0 !important; background: rgba(179, 38, 30, .08); }
   .lq-res { font-size: 14px; line-height: 1.5; margin-top: 8px; padding: 10px 12px; border-radius: 10px; } .lq-res.good { background: rgba(62, 189, 121, .12); color: var(--color-forest); } .lq-res.miss { background: rgba(179, 38, 30, .07); color: var(--text-primary); }
   .lq-why { margin-top: 4px; color: var(--text-secondary); }
+  .cl-intro { margin: 0 0 14px; font-size: 14.5px; line-height: 1.6; color: var(--text-secondary); max-width: 760px; }
+  .cl-howto { margin: 4px 0 10px; font-size: 13.5px; color: var(--text-secondary); }
+  .cl-materials { margin-top: 2px; }
+  .cl-start { text-decoration: none; text-align: center; }
   .cl-hero { display: flex; gap: 20px; flex-wrap: wrap; align-items: stretch; background: var(--color-forest, #0d2b1e); color: #fff; border-radius: 18px; padding: 24px; margin-bottom: 18px; }
   .cl-hero > div:first-child { flex: 1 1 280px; }
   .cl-kicker { font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
@@ -2960,7 +2964,7 @@
         <!-- OPPORTUNITIES -->
         <!-- CLUB CLASS -->
         <div id="classSection" class="hidden">
-          <div class="page-header"><div><h1 class="page-title">Club class</h1><div class="sub page-sub">From knowing nothing to ready to pitch. Finish the lessons in each stage to earn its badge.</div></div></div>
+          <div class="page-header"><div><h1 class="page-title">Club class</h1><div class="sub page-sub">From knowing nothing to ready to pitch, one stage at a time.</div></div></div>
           <div id="classBody"></div>
           <div class="ip-note"><strong>About these materials</strong>Videos, articles and tools here belong to their original creators and are shared through their own links, with credit to them. Venture Built does not claim ownership or copy them. They are for learning only. If you are an owner and want something changed or removed, email <a href="mailto:venturebuiltclub@gmail.com">venturebuiltclub@gmail.com</a>.</div>
         </div>
@@ -3830,7 +3834,8 @@
     // content reaches them through Resources instead (see resources.js),
     // not as a second, redundant nav destination.
     const isClub = currentUser.role === 'club_member';
-    ['curriculum', 'resources'].forEach(sec => { const it = document.querySelector(`.sidebar-item[data-section="${sec}"]`); if (it && isClub) it.classList.add('hidden'); });
+    // The Club keeps Curriculum (the weekly schedule, sessions and due dates). Resources is folded into Club class, so it is hidden.
+    { const it = document.querySelector('.sidebar-item[data-section="resources"]'); if (it && isClub) it.classList.add('hidden'); }
     { const it = document.querySelector('.sidebar-item[data-section="class"]'); if (it) it.classList.toggle('hidden', !isClub); }
     const learnItem = document.querySelector('.sidebar-item[data-section="learn"]');
     if (learnItem) learnItem.classList.toggle('hidden', hasCohortAccess);
@@ -6002,12 +6007,7 @@
   async function setResourceDone(rid, done) {
     await apiFetch('/v1/resources', { method: 'POST', body: JSON.stringify({ action: 'progress', id: rid, done }) });
     const r = (typeof classLibrary !== 'undefined' ? classLibrary : []).find(x => x.id === rid); if (r) r.my_done = done;
-    document.querySelectorAll(`a.cl-item[data-rid="${rid}"]`).forEach(a => {
-      a.classList.toggle('done', done); a.querySelector('.cl-tick').innerHTML = done ? '&#10003;' : '';
-      a.querySelector('.cl-state').textContent = done ? (a.hasAttribute('data-play') ? 'Watched' : 'Read') : '';
-    });
-    document.querySelectorAll('.cl-deeper > summary').forEach(sm => { const box = sm.parentElement; const n = box.querySelectorAll('a.cl-item.done').length, t = box.querySelectorAll('a.cl-item').length;
-      sm.innerHTML = sm.innerHTML.replace(/ &middot; \d+ done/, '').replace(/(videos? and reads?|video or read)/, `$1${n ? ` &middot; ${n} done` : ''}`); });
+    rerenderClass();
   }
   function markButtonHtml(rid, done, word) { return rid ? `<button type="button" class="btn-pill vid-mark${done ? ' on' : ''}" data-rid="${escapeHtml(rid)}" data-word="${word}">${done ? '&#10003; ' + (word === 'watched' ? 'Watched' : 'Read') + ' (tap to undo)' : 'Mark as ' + word}</button>` : ''; }
   function bindMarkButton(root, onClose) {
@@ -7114,7 +7114,7 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
     return `<ol class="vp-path vp-ladder" aria-label="Your Club learning path">${path.map((x, i) => {
       const earned = x.total > 0 && x.done >= x.total;
       const cls = earned ? 'past' : i === current ? 'now' : '';
-      return `<li class="${cls}${x.total ? '' : ' empty'}" title="${earned ? 'Badge earned' : x.total ? x.done + ' of ' + x.total + ' lessons done' : 'Lessons coming soon'}"><i>${earned ? '&#10003;' : i + 1}</i><span>${escapeHtml(x.label)}${x.total ? `<small>${x.done}/${x.total}</small>` : ''}</span></li>`;
+      return `<li class="${cls}${x.total ? '' : ' empty'}" title="${earned ? 'Badge earned' : x.total ? x.done + ' of ' + x.total + (x.kind === 'materials' ? ' videos and readings done' : ' lessons done') : 'Nothing here yet'}"><i>${earned ? '&#10003;' : i + 1}</i><span>${escapeHtml(x.label)}${x.total ? `<small>${x.done}/${x.total}</small>` : ''}</span></li>`;
     }).join('')}</ol>`;
   }
   const clubFitLabel = (k) => ((COB_CLUB_FIT.find(x => x[0] === k) || [])[1]) || '';
@@ -7357,34 +7357,63 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
     const norm = (t) => String(t || '').trim().toLowerCase().replace(/\s+/g, ' ');
     const byModule = {};
     library.filter(r => r.module_title).forEach(r => { const k = norm(r.module_title); (byModule[k] = byModule[k] || { number: r.module_number, title: r.module_title, items: [] }).items.push(r); });
-    const earned = d.stages.filter(x => x.total > 0 && x.done >= x.total).length;
-    const st = d.stats, pct = st.total ? Math.round(st.done / st.total * 100) : 0;
-    const current = d.stages.findIndex(x => x.total > 0 && x.done < x.total);
+    const isVid = (r) => /youtu|vimeo|drive\.google/i.test(r.file_url || '') || r.resource_type === 'recording';
+    // For each stage: the graded lessons (when the team has added some) and the learning materials from the library.
+    const stages = d.stages.map(x => {
+      const mods = (CLUB_STAGE_MODULES[x.key] || []).map(k => byModule[k]).filter(Boolean);
+      const items = mods.flatMap(m => m.items), matDone = items.filter(r => r.my_done).length;
+      const graded = x.total > 0;
+      return { ...x, mods, items, matTotal: items.length, matDone, graded, total2: graded ? x.total : items.length, done2: graded ? x.done : matDone };
+    });
+    const anyGraded = stages.some(x => x.graded);
+    const earned = stages.filter(x => x.total2 > 0 && x.done2 >= x.total2).length;
+    const sumDone = anyGraded ? d.stats.done : stages.reduce((n, x) => n + x.matDone, 0), sumTotal = anyGraded ? d.stats.total : stages.reduce((n, x) => n + x.matTotal, 0);
+    const pct = sumTotal ? Math.round(sumDone / sumTotal * 100) : 0;
+    const current = stages.findIndex(x => x.total2 > 0 && x.done2 < x.total2);
+    const itemLink = (r, cls) => { const vid = isVid(r);
+      return `<a class="cl-item${r.my_done ? ' done' : ''}${cls || ''}" href="${safeHref(r.file_url)}" target="_blank" rel="noopener noreferrer" data-rid="${escapeHtml(r.id)}" data-title="${escapeHtml(r.title)}" ${vid ? 'data-play="1"' : 'data-read="1"'}><span class="cl-tick" aria-hidden="true">${r.my_done ? '&#10003;' : ''}</span><span class="cl-kind${vid ? ' vid' : ''}">${vid ? '&#9654; Video' : 'Read'}</span>${escapeHtml(r.title)}<em class="cl-state">${r.my_done ? (vid ? 'Watched' : 'Read') : ''}</em></a>`; };
+    const modules = (x) => x.mods.map(m => `<div class="cl-mod"><b>${escapeHtml(m.title)}</b>${m.items.map(r => itemLink(r)).join('')}</div>`).join('');
     const lessonRow = (l) => { const [label, cls] = CL_STATUS[l.status] || ['', '']; return `<div class="cl-lesson">
         <div class="cl-lt"><b>${escapeHtml(l.title)}</b><small>Week ${escapeHtml(l.weekNumber)}${l.dueAt && l.status !== 'done' ? ' &middot; due ' + escapeHtml(formatWhen(l.dueAt)) : ''}${l.status === 'locked' && l.opensAt ? ' &middot; opens ' + escapeHtml(formatWhen(l.opensAt)) : ''}${l.late ? ' &middot; handed in late' : ''}</small></div>
         <span class="cl-chip ${cls}">${label}${l.status === 'done' && l.score != null ? ' &middot; ' + l.score + '%' : ''}</span>
         ${l.status === 'locked' ? '' : `<button type="button" class="btn-pill cl-open" data-week="${escapeHtml(l.weekId)}" data-id="${escapeHtml(l.id)}">${l.status === 'done' ? 'Review' : l.status === 'sent_back' ? 'Fix it' : 'Open'}</button>`}</div>`; };
-    const isVid = (r) => /youtu|vimeo|drive\.google/i.test(r.file_url || '') || r.resource_type === 'recording';
-    const deeper = (key) => { const mods = (CLUB_STAGE_MODULES[key] || []).map(k => byModule[k]).filter(Boolean); if (!mods.length) return '';
-      const all = mods.flatMap(m => m.items), nDone = all.filter(r => r.my_done).length;
-      return `<details class="cl-deeper"><summary>Go deeper (optional, not graded): ${all.length} ${all.length === 1 ? 'video or read' : 'videos and reads'}${nDone ? ` &middot; ${nDone} done` : ''}</summary>${mods.map(m => `<div class="cl-mod"><b>${escapeHtml(m.title)}</b>${m.items.map(r => { const vid = isVid(r);
-        return `<a class="cl-item${r.my_done ? ' done' : ''}" href="${safeHref(r.file_url)}" target="_blank" rel="noopener noreferrer" data-rid="${escapeHtml(r.id)}" data-title="${escapeHtml(r.title)}" ${vid ? 'data-play="1"' : 'data-read="1"'}><span class="cl-tick" aria-hidden="true">${r.my_done ? '&#10003;' : ''}</span><span class="cl-kind${vid ? ' vid' : ''}">${vid ? '&#9654; Video' : 'Read'}</span>${escapeHtml(r.title)}<em class="cl-state">${r.my_done ? (vid ? 'Watched' : 'Read') : ''}</em></a>`; }).join('')}</div>`).join('')}</details>`; };
-    const stageCard = (x, i) => { const done = x.total > 0 && x.done >= x.total;
-      const chip = done ? '<span class="cl-chip ok">&#9733; Badge earned</span>' : x.total ? `<span class="cl-chip">${x.done}/${x.total} lessons</span>` : '<span class="cl-chip muted">Lessons coming soon</span>';
+    const stageCard = (x, i) => {
+      const done = x.total2 > 0 && x.done2 >= x.total2;
+      const chip = done ? '<span class="cl-chip ok">&#9733; Badge earned</span>' : x.total2 ? `<span class="cl-chip">${x.done2}/${x.total2} ${x.graded ? 'lessons' : 'done'}</span>` : '<span class="cl-chip muted">Nothing here yet</span>';
+      const nDone = x.matDone;
+      const materials = !x.items.length ? '' : x.graded
+        ? `<details class="cl-deeper"><summary>Go deeper (optional): ${x.matTotal} ${x.matTotal === 1 ? 'video or read' : 'videos and reads'}${nDone ? ` &middot; ${nDone} done` : ''}</summary>${modules(x)}</details>`
+        : `<div class="cl-materials"><p class="cl-howto">Watch or read each one, then tap <b>Mark as watched</b> or <b>Mark as read</b> so it shows as done. Finish them all to earn this stage's badge.</p>${modules(x)}</div>`;
       return `<details class="cl-stage${done ? ' earned' : ''}"${i === current || (current < 0 && i === 0) ? ' open' : ''}>
         <summary><i class="cl-num">${done ? '&#10003;' : i + 1}</i><span class="cl-st"><b>${escapeHtml(x.label)}</b><small>${escapeHtml(CLUB_STAGE_BLURB[x.key] || '')}</small></span>${chip}</summary>
-        <div class="cl-body">${x.lessons.length ? x.lessons.map(lessonRow).join('') : `<p class="cl-empty">The graded lessons for this stage are being prepared.${CLUB_STAGE_MODULES[x.key] && CLUB_STAGE_MODULES[x.key].length ? ' In the meantime, the videos and reads below are worth your time. They are optional and are not graded.' : ''}</p>`}${deeper(x.key)}</div></details>`; };
+        <div class="cl-body">${x.lessons.length ? x.lessons.map(lessonRow).join('') : ''}${!x.items.length && !x.lessons.length ? '<p class="cl-empty">Nothing has been added to this stage yet.</p>' : ''}${materials}</div></details>`; };
+    // "Next up": the next graded lesson, or the next video or reading in the current stage.
+    const nextMat = anyGraded ? null : ((stages[current >= 0 ? current : 0] || {}).items || []).find(r => !r.my_done);
+    const next = d.stats.next
+      ? `<div class="cl-next"><small>Next up</small><b>${escapeHtml(d.stats.next.title)}</b>${d.stats.next.dueAt ? `<span>Due ${escapeHtml(formatWhen(d.stats.next.dueAt))}</span>` : ''}<button type="button" class="btn-pill cl-open" data-week="${escapeHtml(d.stats.next.weekId)}" data-id="${escapeHtml(d.stats.next.id)}">Start now</button></div>`
+      : nextMat ? `<div class="cl-next"><small>Next up</small><b>${escapeHtml(nextMat.title)}</b><span>${isVid(nextMat) ? 'A video' : 'A reading'} &middot; ${escapeHtml(stages[current >= 0 ? current : 0].label)}</span><a class="btn-pill cl-start" href="${safeHref(nextMat.file_url)}" data-rid="${escapeHtml(nextMat.id)}" data-title="${escapeHtml(nextMat.title)}" ${isVid(nextMat) ? 'data-play="1"' : 'data-read="1"'} target="_blank" rel="noopener noreferrer">${isVid(nextMat) ? 'Watch now' : 'Read now'}</a></div>`
+      : (sumTotal && sumDone >= sumTotal ? '<div class="cl-next"><b>&#127881; You have finished everything so far.</b><span>New material appears here as it is added.</span></div>' : '');
     body.innerHTML = `
+      <p class="cl-intro">Your learning path, in order. These videos and readings come from other creators and teachers. Work through each stage, mark each one when you finish it, and earn the stage badge. Looking for the week-by-week schedule, sessions and due dates? Open <a href="#" class="cl-to-curriculum">Curriculum</a>.</p>
       <div class="cl-hero">
-        <div><div class="cl-kicker">${escapeHtml(d.cohort.name)}</div><h2>${st.total ? `${st.done} of ${st.total} lessons done` : 'Your lessons are on the way'}</h2>
+        <div><div class="cl-kicker">${escapeHtml(d.cohort.name)}</div><h2>${sumTotal ? `${sumDone} of ${sumTotal} ${anyGraded ? 'lessons' : 'videos and readings'} done` : 'Your learning path is on the way'}</h2>
           <div class="cl-bar"><i style="width:${pct}%"></i></div>
-          <div class="cl-sub">${earned} of ${d.stages.length} stage badges earned${st.late ? ` &middot; ${st.late} handed in late` : ''}</div></div>
-        ${st.next ? `<div class="cl-next"><small>Next up</small><b>${escapeHtml(st.next.title)}</b>${st.next.dueAt ? `<span>Due ${escapeHtml(formatWhen(st.next.dueAt))}</span>` : ''}<button type="button" class="btn-pill cl-open" data-week="${escapeHtml(st.next.weekId)}" data-id="${escapeHtml(st.next.id)}">Start now</button></div>` : (st.total && st.done === st.total ? '<div class="cl-next"><b>&#127881; You have finished every lesson so far.</b><span>New ones appear here as they open.</span></div>' : '')}
+          <div class="cl-sub">${earned} of ${stages.length} stage badges earned${d.stats.late ? ` &middot; ${d.stats.late} handed in late` : ''}</div></div>
+        ${next}
       </div>
-      ${d.needsSetup ? '<p class="cl-empty">The class is being switched on. Please check back soon.</p>' : ''}
-      ${d.stages.map(stageCard).join('')}
+      ${d.needsSetup && anyGraded ? '<p class="cl-empty">The graded lessons are being switched on. Please check back soon.</p>' : ''}
+      ${stages.map(stageCard).join('')}
       ${d.other.length ? `<details class="cl-stage"><summary><i class="cl-num">+</i><span class="cl-st"><b>More lessons</b><small>Extra lessons that are not part of a stage.</small></span><span class="cl-chip">${d.other.length}</span></summary><div class="cl-body">${d.other.map(lessonRow).join('')}</div></details>` : ''}`;
     body.querySelectorAll('.cl-open').forEach(b => b.addEventListener('click', () => openClassLesson(b.dataset.week, b.dataset.id)));
+    const toCur = body.querySelector('.cl-to-curriculum'); if (toCur) toCur.addEventListener('click', (e) => { e.preventDefault(); document.querySelector('.sidebar-item[data-section="curriculum"]').click(); });
+  }
+  // Redraw the class page after something is marked, keeping the same stages open.
+  function rerenderClass() {
+    const box = document.getElementById('classBody'); if (!box || !classData || !box.querySelector('.cl-hero')) return;
+    const open = [...box.querySelectorAll('details.cl-stage')].map(x => x.open), deeperOpen = [...box.querySelectorAll('details.cl-deeper')].map(x => x.open);
+    renderClass(classData, classLibrary);
+    box.querySelectorAll('details.cl-stage').forEach((x, i) => { if (open[i] != null) x.open = open[i]; });
+    box.querySelectorAll('details.cl-deeper').forEach((x, i) => { if (deeperOpen[i] != null) x.open = deeperOpen[i]; });
   }
   // A lesson opens right here on the Club class page: the video, the test, the summary, and then the right answers.
   async function openClassLesson(weekId, assignmentId) {
@@ -8632,8 +8661,8 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
       const { data: d } = await apiFetch('/v1/attendance?mine=1');
       if (!d) { box.innerHTML = ''; return; }
       const tile = (n, of, label) => `<div class="att-tile"><b>${n}${of != null ? `<small> of ${of}</small>` : ''}</b><span>${label}</span></div>`;
-      box.innerHTML = `<div class="att-sum"><div class="att-tiles">${tile(d.lessons.done, d.lessons.opened, 'lessons completed')}${tile(d.sessions.joined, d.sessions.held, 'live sessions joined')}${tile(d.rate == null ? '-' : d.rate + '%', null, 'attendance so far')}</div>
-        <p class="att-note">Attendance is tracked for you. It counts when you finish a lesson (watch the video, answer the questions and write your summary) and when you join a webinar or virtual meeting from the hub.</p>
+      box.innerHTML = `<div class="att-sum"><div class="att-tiles">${d.lessons.opened ? tile(d.lessons.done, d.lessons.opened, 'lessons completed') : ''}${d.materials && d.materials.total ? tile(d.materials.done, d.materials.total, 'videos and readings done') : ''}${tile(d.sessions.joined, d.sessions.held, 'live sessions joined')}${tile(d.rate == null ? '-' : d.rate + '%', null, 'attendance so far')}</div>
+        <p class="att-note">Attendance is tracked for you. It counts when you finish a lesson, when you mark a video or reading as done, and when you join a webinar or virtual meeting from the hub.</p>
         ${d.sessions.list.length ? `<div class="att-list">${d.sessions.list.map(x => `<div><span>${escapeHtml(x.title)}<small> &middot; ${escapeHtml(formatWhen(x.starts_at))}</small></span><b class="${x.attended ? 'ok' : ''}">${x.attended ? 'Joined' : 'Missed'}</b></div>`).join('')}</div>` : ''}</div>`;
     } catch (e) { box.innerHTML = ''; }
   }
