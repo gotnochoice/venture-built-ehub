@@ -408,6 +408,8 @@
   .cl-deeper { margin-top: 10px; border-top: 1px solid var(--border-subtle); padding-top: 10px; }
   .cl-deeper > summary { cursor: pointer; font-weight: 700; font-size: 14px; color: var(--color-forest); }
   .cl-mod { margin: 10px 0 0; } .cl-mod b { display: block; font-size: 13.5px; margin-bottom: 4px; }
+  .cl-kind { display: inline-block; min-width: 58px; margin-right: 8px; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary); }
+  .cl-kind.vid { color: #b3261e; }
   .cl-mod a { display: block; font-size: 14px; padding: 3px 0; color: var(--text-primary); text-decoration: none; } .cl-mod a:hover { text-decoration: underline; }
   @media (max-width: 700px) { .cl-hero { padding: 18px; } .cl-stage > summary { padding: 14px; flex-wrap: wrap; } .cl-body { padding: 2px 14px 14px; } }
   .tm-steps { list-style: none; margin: 8px 0 12px; padding: 0; font-size: 14.5px; }
@@ -7259,12 +7261,12 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
         <span class="cl-chip ${cls}">${label}${l.status === 'done' && l.score != null ? ' &middot; ' + l.score + '%' : ''}</span>
         ${l.status === 'locked' ? '' : `<button type="button" class="btn-pill cl-open" data-week="${escapeHtml(l.weekId)}">${l.status === 'done' ? 'Review' : l.status === 'sent_back' ? 'Fix it' : 'Open'}</button>`}</div>`; };
     const deeper = (key) => { const mods = (CLUB_STAGE_MODULES[key] || []).map(k => byModule[k]).filter(Boolean); if (!mods.length) return '';
-      return `<details class="cl-deeper"><summary>Go deeper (optional): ${(() => { const n = mods.reduce((c, m) => c + m.items.length, 0); return n + (n === 1 ? " video or read" : " videos and reads"); })()}</summary>${mods.map(m => `<div class="cl-mod"><b>${escapeHtml(m.title)}</b>${m.items.map(r => `<a href="${safeHref(r.file_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)} &rarr;</a>`).join('')}</div>`).join('')}</details>`; };
+      return `<details class="cl-deeper"><summary>Go deeper (optional, not graded): ${(() => { const n = mods.reduce((c, m) => c + m.items.length, 0); return n + (n === 1 ? " video or read" : " videos and reads"); })()}</summary>${mods.map(m => `<div class="cl-mod"><b>${escapeHtml(m.title)}</b>${m.items.map(r => { const vid = /youtu|vimeo|drive\.google/i.test(r.file_url || '') || r.resource_type === 'recording'; return `<a href="${safeHref(r.file_url)}" target="_blank" rel="noopener noreferrer"><span class="cl-kind${vid ? ' vid' : ''}">${vid ? '&#9654; Video' : 'Read'}</span>${escapeHtml(r.title)}</a>`; }).join('')}</div>`).join('')}</details>`; };
     const stageCard = (x, i) => { const done = x.total > 0 && x.done >= x.total;
       const chip = done ? '<span class="cl-chip ok">&#9733; Badge earned</span>' : x.total ? `<span class="cl-chip">${x.done}/${x.total} lessons</span>` : '<span class="cl-chip muted">Lessons coming soon</span>';
       return `<details class="cl-stage${done ? ' earned' : ''}"${i === current || (current < 0 && i === 0) ? ' open' : ''}>
         <summary><i class="cl-num">${done ? '&#10003;' : i + 1}</i><span class="cl-st"><b>${escapeHtml(x.label)}</b><small>${escapeHtml(CLUB_STAGE_BLURB[x.key] || '')}</small></span>${chip}</summary>
-        <div class="cl-body">${x.lessons.length ? x.lessons.map(lessonRow).join('') : '<p class="cl-empty">The lessons for this stage are being prepared.</p>'}${deeper(x.key)}</div></details>`; };
+        <div class="cl-body">${x.lessons.length ? x.lessons.map(lessonRow).join('') : `<p class="cl-empty">The graded lessons for this stage are being prepared.${CLUB_STAGE_MODULES[x.key] && CLUB_STAGE_MODULES[x.key].length ? ' In the meantime, the videos and reads below are worth your time. They are optional and are not graded.' : ''}</p>`}${deeper(x.key)}</div></details>`; };
     body.innerHTML = `
       <div class="cl-hero">
         <div><div class="cl-kicker">${escapeHtml(d.cohort.name)}</div><h2>${st.total ? `${st.done} of ${st.total} lessons done` : 'Your lessons are on the way'}</h2>

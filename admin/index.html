@@ -2671,6 +2671,19 @@
             </form>
             <details class="add-new" style="margin-top:14px;"><summary>+ Add a video lesson</summary>
               <form class="add-lesson-form" data-week-id="${week.id}" style="display:flex; flex-direction:column; gap:12px; align-items:stretch;">
+                <div class="lb-quick" style="border:1px dashed var(--border-subtle,#d9dfd7); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px;">
+                  <div class="field" style="margin:0;"><label>Quick start: pick a video from the library <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><select class="l-lib"><option value="">Choose one to fill in the title and the video link</option></select></div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-outline l-add-std">+ Add 3 standard reflection questions</button>
+                    <button type="button" class="btn btn-sm btn-outline l-paste-toggle">Paste a question bank</button>
+                  </div>
+                  <div class="l-paste hidden">
+                    <textarea class="l-paste-text" rows="9" style="width:100%; font-family:inherit; font-size:13.5px; padding:10px; border:1px solid var(--border-subtle,#d9dfd7); border-radius:10px;" placeholder="Q: What is the main reason most startups fail?&#10;A) They run out of ideas&#10;*B) They build something nobody needs&#10;C) They hire too fast&#10;D) They raise too little&#10;&#10;Q: Written question with no options becomes a written answer"></textarea>
+                    <p style="font-size:12.5px; color:var(--text-secondary); margin:6px 0;">One question per block, with a blank line between blocks. Put a * in front of the correct option (or add a line like <b>Answer: B</b>). A question with no options becomes a written question.</p>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="btn btn-sm l-paste-add">Add these questions</button><button type="button" class="btn btn-sm btn-outline l-ai-prompt">Copy an AI prompt</button></div>
+                    <div class="l-paste-msg" style="font-size:13px; margin-top:6px;"></div>
+                  </div>
+                </div>
                 <div class="field"><label>Lesson title</label><input type="text" class="l-title" placeholder="e.g. Validating your idea" required></div>
                 <div class="field"><label>Video link (YouTube, Vimeo or Google Drive)</label><input type="url" class="l-video" placeholder="https://www.youtube.com/watch?v=..." required></div>
                 <div class="field"><label>What the lesson is about <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" class="l-brief" placeholder="One line students see under the title"></div>
@@ -3748,6 +3761,46 @@
     return `<div class="lb-q" data-type="written"><div class="field" style="margin:0;"><label>Written question</label><input type="text" class="lb-text" placeholder="e.g. Why do founders interview customers early?"></div>
       <div class="field" style="margin:0; max-width:220px;"><label>At least this many words</label><input type="number" class="lb-min" min="3" max="200" value="8"></div>${del}</div>`;
   }
+  // Turns pasted text into questions. Blocks are separated by a blank line. The first line is the question; lines starting
+  // with A) B) C) are the choices; a * in front (or an "Answer: B" line) marks the right one; no choices = a written question.
+  function parseQuestionBank(text) {
+    const questions = [], errors = [];
+    String(text || '').replace(/\r/g, '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).forEach(block => {
+      const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+      let q = lines.shift().replace(/^(?:q(?:uestion)?\s*\d*\s*[:.)-]|\d+\s*[.)])\s*/i, '').trim();
+      const options = []; let correct = -1, answer = null;
+      lines.forEach(l => {
+        const am = l.match(/^answer\s*[:-]\s*\(?([A-F])\)?/i);
+        if (am) { answer = am[1].toUpperCase().charCodeAt(0) - 65; return; }
+        const om = l.match(/^(\*?)\s*\(?([A-F])[.)]\s*(.+)$/i);
+        if (om) { const marked = om[1] === '*' || /\(correct\)\s*$/i.test(om[3]); options.push(om[3].replace(/\s*\(correct\)\s*$/i, '').trim()); if (marked) correct = options.length - 1; }
+        else if (!options.length) q += ' ' + l;
+      });
+      if (correct < 0 && answer !== null) correct = answer;
+      if (!q) return;
+      if (!options.length) questions.push({ type: 'written', text: q, minWords: 10 });
+      else if (options.length >= 2 && options.length <= 6 && correct >= 0 && correct < options.length) questions.push({ type: 'choice', text: q, options, correct });
+      else errors.push(q.slice(0, 40));
+    });
+    return { questions, errors };
+  }
+  const AI_QUESTION_PROMPT = `Write 6 questions to check that a student really watched and understood the video below. Use EXACTLY this format, with a blank line between questions:
+
+Q: the question
+A) option
+*B) the correct option (put a * in front of it)
+C) option
+D) option
+
+Rules:
+- 5 multiple-choice questions with 4 options each, and exactly one correct option marked with *.
+- Make the wrong options believable, not silly.
+- Only ask about things said in the video, so someone who did not watch it would struggle.
+- Then 1 written question with no options, asking the student to apply the main idea to a startup idea of their own.
+- No introduction and no explanation, only the questions.
+
+Video transcript (or title and link):
+`;
   function bindLessonBuilder(form) {
     const box = form.querySelector('.l-questions');
     const add = (type) => { box.insertAdjacentHTML('beforeend', lbQuestionHtml(type)); const q = box.lastElementChild;
@@ -3757,6 +3810,40 @@
         sel.innerHTML = list.length ? list.map((o, i) => `<option value="${i}">${escapeHtml(o)}</option>`).join('') : '<option value="">Add the choices first</option>'; if (keep && list[keep]) sel.value = keep; }); };
     form.querySelector('.l-add-choice').addEventListener('click', () => add('choice'));
     form.querySelector('.l-add-written').addEventListener('click', () => add('written'));
+    // Quick start: fill the form from a library video, add the standard written questions, or paste a whole question bank.
+    const addFilled = (q) => { add(q.type); const row = box.lastElementChild; row.querySelector('.lb-text').value = q.text;
+      if (q.type === 'choice') { const o = row.querySelector('.lb-opts'); o.value = q.options.join('\n'); o.dispatchEvent(new Event('input')); row.querySelector('.lb-correct').value = String(q.correct); }
+      else { const m = row.querySelector('.lb-min'); if (m) m.value = q.minWords || 10; } };
+    const lib = form.querySelector('.l-lib');
+    lib.addEventListener('focus', async () => {
+      if (lib.dataset.loaded) return; lib.dataset.loaded = '1';
+      try {
+        const { data } = await apiFetch('/v1/resources');
+        const vids = (data || []).filter(r => /youtu|vimeo|drive\.google/i.test(r.file_url || ''));
+        lib.insertAdjacentHTML('beforeend', vids.map(r => `<option value="${escapeHtml(r.file_url)}" data-title="${escapeHtml(r.title)}" data-brief="${escapeHtml(String(r.description || '').slice(0, 140))}">${r.module_number ? r.module_number + '. ' : ''}${escapeHtml(r.title)}</option>`).join(''));
+      } catch (e) { lib.dataset.loaded = ''; }
+    });
+    lib.addEventListener('change', () => { const o = lib.selectedOptions[0]; if (!o || !o.value) return;
+      form.querySelector('.l-title').value = o.dataset.title; form.querySelector('.l-video').value = o.value; if (o.dataset.brief) form.querySelector('.l-brief').value = o.dataset.brief; });
+    form.querySelector('.l-add-std').addEventListener('click', () => [
+      'In your own words, what is the main idea of this video?',
+      'Give one example, story or point from the video that stood out to you. Why did it stand out?',
+      'How could you use this on a problem or idea you care about? Be specific.',
+    ].forEach(text => addFilled({ type: 'written', text, minWords: 12 })));
+    const paste = form.querySelector('.l-paste'), msg = form.querySelector('.l-paste-msg');
+    form.querySelector('.l-paste-toggle').addEventListener('click', () => paste.classList.toggle('hidden'));
+    form.querySelector('.l-paste-add').addEventListener('click', () => {
+      const { questions, errors } = parseQuestionBank(form.querySelector('.l-paste-text').value);
+      questions.forEach(addFilled);
+      msg.style.color = errors.length ? '#b42318' : '#1f8a52';
+      msg.textContent = `${questions.length} question${questions.length === 1 ? '' : 's'} added${errors.length ? `. ${errors.length} skipped because they had no marked correct answer or fewer than 2 options: ${errors.join(' | ')}` : '. Check them below, then add the lesson.'}`;
+      if (questions.length) form.querySelector('.l-paste-text').value = '';
+    });
+    form.querySelector('.l-ai-prompt').addEventListener('click', async () => {
+      const prompt = AI_QUESTION_PROMPT;
+      try { await navigator.clipboard.writeText(prompt); msg.style.color = '#1f8a52'; msg.textContent = 'Copied. Paste it into any AI chat, add the video transcript (or the title and link) at the end, then paste the answer into the box above.'; }
+      catch (e) { window.prompt('Copy this prompt', prompt); }
+    });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = form.querySelector('button[type="submit"]'); btn.disabled = true;
