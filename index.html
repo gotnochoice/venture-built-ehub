@@ -399,6 +399,8 @@
   .cl-item.done .cl-tick { background: var(--color-bright); border-color: var(--color-bright); color: #04140E; }
   .cl-item.done { color: var(--text-secondary) !important; } .cl-state { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; color: var(--color-forest); }
   .cl-back { margin-bottom: 14px; }
+  #weekDetail .btn-pill.wk-open { width: auto; padding: 9px 20px; }
+  .wk-lesson { border-top: 0; border-bottom: 1px solid var(--border-subtle); } .wk-lesson:last-child { border-bottom: 0; }
   .lq-opt.right { border-color: var(--color-bright) !important; background: rgba(62, 189, 121, .14); }
   .lq-opt.wrong { border-color: #e7b5b0 !important; background: rgba(179, 38, 30, .08); }
   .lq-res { font-size: 14px; line-height: 1.5; margin-top: 8px; padding: 10px 12px; border-radius: 10px; } .lq-res.good { background: rgba(62, 189, 121, .12); color: var(--color-forest); } .lq-res.miss { background: rgba(179, 38, 30, .07); color: var(--text-primary); }
@@ -5968,7 +5970,25 @@
         ? `<p>${escapeHtml(week.prep_material)}</p>`
         : '<p>No prep material yet.</p>';
 
-      detailEl.innerHTML = `
+      // For the Club the class IS the preparation: this week's video lessons come first, each opening on the Club class page.
+      // The full lesson no longer repeats down here; only tasks that are not video lessons do.
+      const clubWeek = currentUser.role === 'club_member';
+      const lessons = (week.assignments || []).filter(a => a.kind === 'lesson'), tasks = (week.assignments || []).filter(a => a.kind !== 'lesson');
+      const lessonCard = (a) => { const st = a.locked ? 'locked' : a.my_submission_status === 'approved' ? 'done' : a.my_submission_status === 'needs_revision' ? 'sent_back' : a.my_submission_status ? 'submitted' : 'todo';
+        const [label, cls] = CL_STATUS[st] || ['', ''];
+        return `<div class="cl-lesson wk-lesson"><div class="cl-lt"><b>${escapeHtml(a.title)}</b><small>${a.brief ? escapeHtml(a.brief) + ' &middot; ' : ''}${a.watch_minutes ? a.watch_minutes + ' min video &middot; ' : ''}${st === 'locked' && a.opens_at ? 'opens ' + escapeHtml(formatWhen(a.opens_at)) : a.due_at ? 'due ' + escapeHtml(formatWhen(a.due_at)) : 'video, questions and a summary'}</small></div>
+          <span class="cl-chip ${cls}">${label}</span>${st === 'locked' ? '' : `<button type="button" class="btn-pill wk-open" data-id="${escapeHtml(a.id)}">${st === 'done' ? 'Review' : st === 'sent_back' ? 'Fix it' : 'Open'}</button>`}</div>`; };
+      const classHtml = lessons.length ? lessons.map(lessonCard).join('') : '<p>The class for this week has not been added yet.</p>';
+
+      detailEl.innerHTML = clubWeek ? `
+        <div class="wd-block">
+          <h4>${weekLabel(week)}</h4>
+          <p>${escapeHtml(week.title)} · ${WEEK_FORMAT_LABEL[week.format] || week.format}</p>
+        </div>
+        <div class="wd-block"><h4>This week's class</h4>${classHtml}${week.prep_material ? `<p style="margin-top:10px;">${escapeHtml(week.prep_material)}</p>` : ''}</div>
+        <div class="wd-block"><h4>Sessions</h4>${sessionsHtml}</div>
+        ${tasks.length ? `<div class="wd-block"><h4>Assignment</h4>${tasks.map(a => renderAssignmentBlock(a)).join('')}</div>` : ''}
+      ` : `
         <div class="wd-block">
           <h4>${weekLabel(week)}</h4>
           <p>${escapeHtml(week.title)} · ${WEEK_FORMAT_LABEL[week.format] || week.format}</p>
@@ -5977,6 +5997,10 @@
         <div class="wd-block"><h4>Sessions</h4>${sessionsHtml}</div>
         <div class="wd-block"><h4>Assignment</h4>${assignmentsHtml}</div>
       `;
+      detailEl.querySelectorAll('.wk-open').forEach(btn => btn.addEventListener('click', () => {
+        pendingClassLesson = { weekId, id: btn.dataset.id };
+        document.querySelector('.sidebar-item[data-section="class"]').click();
+      }));
       detailEl.querySelectorAll('.rsvp-btn').forEach(btn => {
         btn.addEventListener('click', () => rsvpToSession(btn.dataset.sessionId, btn.dataset.action, () => loadWeekDetail(weekId)));
       });
@@ -7342,12 +7366,14 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
   };
   const CL_STATUS = { done: ['Done', 'ok'], sent_back: ['Sent back', 'red'], submitted: ['Handed in', ''], locked: ['Not open yet', 'muted'], todo: ['To do', ''] };
   let classLibrary = [];
+  let pendingClassLesson = null;
   async function loadClass() {
     const body = document.getElementById('classBody');
     body.innerHTML = skeletonHTML();
     try {
       const [cls, lib] = await Promise.all([apiFetch('/v1/assignments?class=1'), apiFetch('/v1/resources').catch(() => ({ data: [] }))]);
       classLibrary = lib.data || []; classData = cls.data; renderClass(cls.data, classLibrary);
+      if (pendingClassLesson) { const go = pendingClassLesson; pendingClassLesson = null; openClassLesson(go.weekId, go.id); }
     } catch (e) { body.innerHTML = `<p class="rl-empty">${escapeHtml(e.message)}</p>`; }
   }
   let classData = null;
