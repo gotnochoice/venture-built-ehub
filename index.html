@@ -884,6 +884,7 @@
   .cob-part { background: var(--bg-card, #fff); border: 1px solid var(--border-subtle); border-radius: 14px; margin-bottom: 12px; }
   .cob-part > summary { list-style: none; cursor: pointer; padding: 16px 18px; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
   .cob-part > summary::-webkit-details-marker { display: none; }
+  .cob-idea-only .cob-part:not([data-part="product"]), .cob-idea-only .cob-bar { display: none !important; }
   .cob-num { flex: 0 0 30px; height: 30px; border-radius: 50%; background: var(--color-bright); color: #04140E; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
   .cob-badge { margin-left: auto; font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--border-subtle); color: var(--text-secondary); }
   .cob-badge.ok { background: var(--color-bright); border-color: var(--color-bright); color: #04140E; }
@@ -928,6 +929,7 @@
   .vp { margin-top: 16px; border-radius: 22px; overflow: hidden; border: 1px solid var(--border-subtle); background: var(--bg-card, #fff); }
   .vp-cover { background-color: #0b2e20; background-image: radial-gradient(rgba(255,255,255,.075) 1px, transparent 1.4px); background-size: 22px 22px; color: #fff; padding: 28px 32px 30px; }
   .vp-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+  .vp-badge { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 99px; padding: 3px 11px; font-size: 12px; font-weight: 700; }
   .vp-kicker { display: inline-flex; align-items: center; gap: 10px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.72); }
   .vp-kicker b { font-weight: 700; background: var(--color-bright); color: #04140E; border-radius: 99px; padding: 3px 10px; letter-spacing: .06em; }
   .vp-who { display: flex; align-items: center; gap: 12px; font-size: 14.5px; font-weight: 600; color: rgba(255,255,255,.9); text-align: right; }
@@ -6671,7 +6673,7 @@
   });
 
   // COHORT CHECKLIST ------------------------------------------------------------------------
-  // Cohort members whose cohort asks for it see only this until all four parts are done.
+  // Cohort members whose cohort asks for it see only this until all three parts are done.
   const COB_COMMIT = [
     'I will attend every session at Opolo Hub. Attendance is compulsory.',
     'I will pitch for 3 minutes at every session.',
@@ -6687,7 +6689,7 @@
     'What do you expect to get from the 12 weeks?',
     'What do you want to have achieved by the end of week 4, and by week 12?',
     'Tell us more about what you will give back to the club as a volunteer: your skills, the hours per week and any resources you can offer.',
-    'What is the biggest challenge with your product right now?',
+    'Where are you with an idea right now? It is completely fine not to have one yet: tell us what you are curious about or what problems you notice around you.',
     'When are you free each week for the masterclass and your strategy session? List any clashes, such as exams.',
     'Can you commit to all 12 sessions? Answer yes or no.',
     'Are you aiming for one of the 10 places to exhibit at next year\'s summit? Why should you get one?',
@@ -6713,7 +6715,7 @@
   const COB_CLUB_FIT = [['curious', 'Curious about startups and venture capital'], ['idea', 'I have an idea I want to test'], ['prototype', 'I am already building something'], ['team', 'I want to join a team and help build']];
   const COB_STUDY = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Late night']];
   const COB_NET = [['yes', 'Yes'], ['sometimes', 'Sometimes'], ['no', 'Not really']];
-  const COB_CLUB_WHATSAPP = '';   // the Club group link (add it here when the group exists); until then no link is shown
+  const COB_CLUB_WHATSAPP = 'https://chat.whatsapp.com/IdQwSrBuZwS52TVP84r94Z?s=cl&p=i&mlu=4&ilr=4&iam=2';
   const COB_SOCIALS = [['f_linkedin', 'LinkedIn', 'https://www.linkedin.com/company/venturebuiltclub'], ['f_instagram', 'Instagram', 'https://www.instagram.com/venturebuiltclub/'], ['f_x', 'X', 'https://x.com/thevbclub']];
   const COB_DAYS = [['fri', 'Friday']];
   const COB_PERIODS = [['3', '3pm'], ['4', '4pm'], ['5', '5pm']];
@@ -6721,7 +6723,7 @@
   const COB_VOL_HOURS = [['1-2', '1 to 2 hours'], ['3-5', '3 to 5 hours'], ['6-10', '6 to 10 hours'], ['10+', '10+ hours']];
   const COB_VOL_RES = [['venue', 'A venue or space'], ['equipment', 'Projector or equipment'], ['speakers', 'Speakers or guests'], ['sponsors', 'Sponsors or funding'], ['transport', 'Transport'], ['contacts', 'Useful contacts'], ['other', 'Something else']];
   const COB_WHATSAPP = 'https://chat.whatsapp.com/GZBrJ0ER6kQ2WTbHUSkuni?s=cl&p=i&mlu=4&ilr=4&iam=2';
-  let cobEditMode = false, cobState = null, cobTimer = null, cobChain = Promise.resolve(), cobSaveTimer = null;
+  let cobEditMode = false, cobIdeaMode = false, cobState = null, cobTimer = null, cobChain = Promise.resolve(), cobSaveTimer = null;
   async function checkCohortGate() {
     try {
       const { data } = await apiFetch('/v1/cohortob?status=1');
@@ -6741,21 +6743,23 @@
     const d = cobState, scr = document.getElementById('cohortObScreen');
     ['loginScreen', 'portalScreen', 'onboardingScreen'].forEach(id => document.getElementById(id).classList.add('hidden'));
     scr.classList.remove('hidden');
-    const done = d.parts.filter(x => x.done).length;
-    const firstOpen = openKey || (d.parts.find(x => !x.done) || d.parts[0]).key;
+    const req = d.parts.filter(x => !x.optional), total = req.length;
+    const done = req.filter(x => x.done).length;
+    const firstOpen = cobIdeaMode ? 'product' : (openKey || (req.find(x => !x.done) || d.parts[0]).key);
     const pr = d.profile, pd = d.product, cm = d.commitments, ex = d.expectations, club = d.variant === 'club';
+    const showIdea = !club && (cobEditMode || cobIdeaMode);   // the idea is not part of the checklist: it is asked for at week 2
     const partBadge = (k) => { const p = d.parts.find(x => x.key === k); return p.done ? '<span class="cob-badge ok">Done</span>' : '<span class="cob-badge">To do</span>'; };
     const missing = (k) => { const p = d.parts.find(x => x.key === k); return `<p class="cob-missing" data-miss="${k}"${p.done ? ' hidden' : ''}>${p.done ? '' : 'Still needed: ' + cobEsc(p.missing.join(', ')) + '.'}</p>`; };
     const inp = (id, label, val, extra = '') => `<label class="dir-field"><span>${label}</span><input type="text" id="${id}" value="${cobEsc(val)}" ${extra}></label>`;
     const area = (id, label, val, max = 600) => `<label class="dir-field"><span>${label}</span><textarea id="${id}" rows="3" maxlength="${max}">${cobEsc(val)}</textarea></label>`;
-    scr.innerHTML = `<div class="cob-wrap">
+    scr.innerHTML = `<div class="cob-wrap${cobIdeaMode ? ' cob-idea-only' : ''}">
       <div class="cob-top"><div class="cover-brand" style="color:var(--text-primary);">Venture Built <span>Club</span></div>
         <div><a href="#" id="cobFeedback">Need help?</a> &nbsp;&middot;&nbsp; <a href="#" id="cobLogout">Sign out</a></div></div>
-      <h1 class="cob-title">${cobEditMode ? 'Your venture details' : cobEsc(d.cohort.name) + ': onboarding checklist'}</h1>
-      ${cobEditMode ? `<p class="cob-lead">Update anything, any time: ${club ? 'what you are building or when you study' : 'your product, traction, deck or class times'}. It saves as you go, and your dashboard card updates.</p><div style="margin:0 0 12px;"><button type="button" class="btn-pill" id="cobBack" style="width:auto;">Back to my dashboard</button></div>` : `<p class="cob-lead">${club ? 'Every Club member must complete all four short parts below within 24 hours of receiving the onboarding mail. Your lessons and the rest of the hub open as soon as you finish.' : 'Every cohort member must complete all four parts below within 24 hours of receiving the onboarding mail. The rest of the hub opens as soon as you finish.'}</p>`}
-      ${cobEditMode ? '<ul class="cob-notes" hidden>' : '<ul class="cob-notes">'}<li>Sign up with the same email you used to apply, so we can match your account to your application.</li><li>Fill in each part. Your answers save by themselves as you go, so you can leave and come back to finish the rest. Nothing you saved is lost.</li><li>Questions about any item go to the Venture Built Club team before the 24 hours run out.</li></ul>
-      <div class="cob-status"${cobEditMode ? ' hidden' : ''}><span id="cobDue" class="cob-due"></span><span id="cobCount"><b>${done} of 4</b> parts done</span></div>
-      <div class="cob-bar"><i id="cobBar" style="width:${done * 25}%"></i></div>
+      <h1 class="cob-title">${cobIdeaMode ? 'Lock in your idea' : cobEditMode ? 'Your venture details' : cobEsc(d.cohort.name) + ': onboarding checklist'}</h1>
+      ${cobIdeaMode ? `<p class="cob-lead">Pick the idea you want to work on for the rest of the programme. Nothing here is final, and you can change it later. It saves as you go.</p><div style="margin:0 0 12px;"><button type="button" class="btn-pill" id="cobBack" style="width:auto;">Back to my dashboard</button></div>` : cobEditMode ? `<p class="cob-lead">Update anything, any time: ${club ? 'what you are building or when you study' : 'your product, traction, deck or class times'}. It saves as you go, and your dashboard card updates.</p><div style="margin:0 0 12px;"><button type="button" class="btn-pill" id="cobBack" style="width:auto;">Back to my dashboard</button></div>` : `<p class="cob-lead">${club ? 'Every Club member must complete all three short parts below within 24 hours of receiving the onboarding mail. Your lessons and the rest of the hub open as soon as you finish.' : 'Every cohort member must complete all three parts below within 24 hours of receiving the onboarding mail. The rest of the hub opens as soon as you finish.'}</p>`}
+      ${cobEditMode || cobIdeaMode ? '<ul class="cob-notes" hidden>' : '<ul class="cob-notes">'}<li>Sign up with the same email you used to apply, so we can match your account to your application.</li><li>Fill in each part. Your answers save by themselves as you go, so you can leave and come back to finish the rest. Nothing you saved is lost.</li><li>Questions about any item go to the Venture Built Club team before the 24 hours run out.</li></ul>
+      <div class="cob-status"${cobEditMode || cobIdeaMode ? ' hidden' : ''}><span id="cobDue" class="cob-due"></span><span id="cobCount"><b>${done} of ${total}</b> parts done</span></div>
+      <div class="cob-bar"><i id="cobBar" style="width:${Math.round(done / total * 100)}%"></i></div>
       <p class="cob-saved" id="cobSaved" aria-live="polite">Your answers save automatically.</p>
 
       <details class="cob-part" data-part="profile" ${firstOpen === 'profile' ? 'open' : ''}><summary><span class="cob-num">1</span> Account and profile ${partBadge('profile')}</summary>
@@ -6774,40 +6778,30 @@
             ${COB_SOCIALS.map(([k, name, url]) => `<label class="consent-row cob-follow"><input type="checkbox" class="cob-follow-box" data-k="${k}" ${cm[k] === true ? 'checked' : ''}><span>I follow Venture Built on ${name} &nbsp;<a href="${url}" target="_blank" rel="noopener noreferrer">Open ${name} &#8599;</a></span></label>`).join('')}</div>
           <div id="cobErr-profile" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="profile">Save part 1</button></div></details>
 
-${club ? `      <details class="cob-part" data-part="product" ${firstOpen === 'product' ? 'open' : ''}><summary><span class="cob-num">2</span> About you and the Club ${partBadge('product')}</summary>
-        <div class="cob-body">${missing('product')}<p class="cob-note">Most people here are still exploring, and that is completely fine. A few honest sentences in your own words is all we need.</p>
-          <div class="dir-field"><span>Which fits you best?</span><div class="pf-chips" id="cobStage" data-single>${COB_CLUB_FIT.map(([k, l]) => `<button type="button" class="pf-chip${pd.stage === k ? ' on' : ''}" data-chip="${k}" aria-pressed="${pd.stage === k}">${l}</button>`).join('')}</div></div>
-          ${area('cobProblem', 'A problem you care about, or something you would like to build one day', pd.problem)}
-          <details class="cob-opt"><summary>Already building something? Add it here (optional)</summary>
-            ${inp('cobProdName', 'What is it called?', pd.product_name, 'maxlength="100"')}
-            ${area('cobSolution', 'Your solution', pd.solution)}${area('cobMarket', 'Who is it for?', pd.target_market, 400)}${area('cobComp', 'Competitors and what is different', pd.competitors)}
-            ${area('cobRevenue', 'How it makes money', pd.revenue_model, 400)}${area('cobTraction', 'Traction so far', pd.traction)}${area('cobTeam', 'Your team members and their roles', pd.team)}
-            <div class="dir-field"><span>Deck (PDF, optional)</span>
+${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen === 'product' ? 'open' : ''}><summary><span class="cob-num">&#9733;</span> Your idea ${partBadge('product')}</summary>
+        <div class="cob-body">${missing('product')}<p class="cob-note">By now you have watched the first lessons, so pick an idea you want to work on. It does not have to be perfect or final: a sentence or two in your own words for each box. You can change it later.</p>
+          ${inp('cobProdName', 'A name for your idea (a working name is fine)', pd.product_name, 'maxlength="100"')}
+          ${inp('cobOneLiner', 'Your idea in one line', pd.one_liner, 'maxlength="200"')}
+          ${area('cobProblem', 'The problem you are solving', pd.problem)}
+          ${area('cobSolution', 'Your solution', pd.solution)}
+          ${area('cobMarket', 'Who is it for?', pd.target_market, 400)}
+          <div class="dir-field"><span>Where is it now?</span><div class="pf-chips" id="cobStage" data-single>${['idea', 'prototype', 'live'].map(x => `<button type="button" class="pf-chip${pd.stage === x ? ' on' : ''}" data-chip="${x}" aria-pressed="${pd.stage === x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join('')}</div></div>
+          <details class="cob-opt"><summary>Add more later (optional)</summary>
+            ${area('cobComp', 'Your competitors and what makes your idea different', pd.competitors)}
+            ${area('cobRevenue', 'How it makes money', pd.revenue_model, 400)}${area('cobTraction', 'Traction so far, such as users, surveys done or revenue', pd.traction)}
+            ${area('cobTeam', 'Your team members and their roles', pd.team)}
+            <div class="dir-field"><span>Deck or one-page summary (PDF, optional)</span>
               <div class="cob-photo"><label class="btn-pill cob-file">Choose PDF<input type="file" id="cobDeckIn" accept="application/pdf" hidden></label>
                 <span id="cobDeckNote" class="cob-note">${pd.deck_url ? `<a href="${safeHref(pd.deck_url)}" target="_blank" rel="noopener">Uploaded: view file</a>` : 'Nothing uploaded yet (PDF, under 4MB).'}</span></div></div>
           </details>
-          <div id="cobErr-product" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="product">Save part 2</button></div></details>` : `      <details class="cob-part" data-part="product" ${firstOpen === 'product' ? 'open' : ''}><summary><span class="cob-num">2</span> ${club ? 'What you are building' : 'Your product'} ${partBadge('product')}</summary>
-        <div class="cob-body">${missing('product')}<p class="cob-note">${club ? 'Keep it short and honest: a sentence or two in your own words is enough. You can add more detail later.' : 'Write real answers, a sentence or two in your own words. One-word or placeholder answers will not count.'}</p>
-          ${inp('cobProdName', club ? 'What are you building? (a name)' : 'Product name', pd.product_name, 'maxlength="100"')}
-          ${inp('cobOneLiner', 'One-line description', pd.one_liner, 'maxlength="200"')}
-          ${area('cobProblem', 'The problem you are solving', pd.problem)}${club ? '' : area('cobSolution', 'Your solution', pd.solution)}
-          ${area('cobMarket', club ? 'Who is it for?' : 'Your target market', pd.target_market, 400)}${club ? '' : area('cobComp', 'Your competitors and what makes your product different', pd.competitors)}
-          <div class="dir-field"><span>Your stage</span><div class="pf-chips" id="cobStage" data-single>${['idea', 'prototype', 'live'].map(x => `<button type="button" class="pf-chip${pd.stage === x ? ' on' : ''}" data-chip="${x}" aria-pressed="${pd.stage === x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join('')}</div></div>
-          ${club ? '<details class="cob-opt"><summary>More about your idea (optional)</summary>' + area('cobSolution', 'Your solution', pd.solution) + area('cobComp', 'Competitors and what is different', pd.competitors) : ''}
-          ${area('cobRevenue', 'How the product makes money', pd.revenue_model, 400)}${area('cobTraction', 'Traction so far, such as users, surveys done or revenue', pd.traction)}
-          ${area('cobTeam', 'Your team members and their roles', pd.team)}
-          <div class="dir-field"><span>Your product deck (PDF)${club ? ' (optional)' : ''}</span><p class="cob-note" style="margin:0 0 6px;">${club ? 'Only if you have one.' : 'If you do not have a deck yet, upload a one-page summary and add the deck later.'}</p>
-            <div class="cob-photo"><label class="btn-pill cob-file">Choose PDF<input type="file" id="cobDeckIn" accept="application/pdf" hidden></label>
-              <span id="cobDeckNote" class="cob-note">${pd.deck_url ? `<a href="${safeHref(pd.deck_url)}" target="_blank" rel="noopener">Uploaded: view file</a>` : 'Nothing uploaded yet (PDF, under 4MB).'}</span></div></div>
-          ${club ? '</details>' : ''}
-          <div id="cobErr-product" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="product">Save part 2</button></div></details>`}
+          <div id="cobErr-product" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="product">Save my idea</button></div></details>` : ''}
 
-      <details class="cob-part" data-part="commitments" ${firstOpen === 'commitments' ? 'open' : ''}><summary><span class="cob-num">3</span> ${club ? 'Class commitments' : 'Commitments'} ${partBadge('commitments')}</summary>
+      <details class="cob-part" data-part="commitments" ${firstOpen === 'commitments' ? 'open' : ''}><summary><span class="cob-num">2</span> ${club ? 'Class commitments' : 'Commitments'} ${partBadge('commitments')}</summary>
         <div class="cob-body">${missing('commitments')}
           ${(club ? COB_CLUB_COMMIT : COB_COMMIT).map((t, i) => `<label class="consent-row"><input type="checkbox" class="cob-commit" data-k="c${i + 1}" ${cm['c' + (i + 1)] === true ? 'checked' : ''}><span>${cobEsc(t)}${!club && i === 7 ? ` &nbsp;<a href="${COB_WHATSAPP}" target="_blank" rel="noopener noreferrer">Join the group &#8599;</a>` : ''}${club && i === 3 && COB_CLUB_WHATSAPP ? ` &nbsp;<a href="${COB_CLUB_WHATSAPP}" target="_blank" rel="noopener noreferrer">Join the group &#8599;</a>` : ''}</span></label>`).join('')}
           <div id="cobErr-commitments" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="commitments">Save part 3</button></div></details>
 
-      <details class="cob-part" data-part="expectations" ${firstOpen === 'expectations' ? 'open' : ''}><summary><span class="cob-num">4</span> ${club ? 'About you and the class' : 'Expectation sheet'} ${partBadge('expectations')}</summary>
+      <details class="cob-part" data-part="expectations" ${firstOpen === 'expectations' ? 'open' : ''}><summary><span class="cob-num">3</span> ${club ? 'About you and the class' : 'Expectation sheet'} ${partBadge('expectations')}</summary>
         ${club ? `<div class="cob-body">${missing('expectations')}<p class="cob-note">Honest answers in a sentence or two. One-word or placeholder answers will not count.</p>
           <div class="cob-timesbox"><b>When do you usually study?</b>
             <p class="cob-note" style="margin:2px 0 8px;">Tap every time that suits you. We use this to time your lesson reminders.</p>
@@ -6832,8 +6826,8 @@ ${club ? `      <details class="cob-part" data-part="product" ${firstOpen === 'p
           <div id="cobErr-expectations" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="expectations">Save part 4</button></div></details>
 
       <div class="cob-submit"><div id="cobErr-submit" class="auth-error hidden"></div>
-        ${cobEditMode ? '<button type="button" class="btn-pill" id="cobBack2" style="width:auto;">Done, back to my dashboard</button>'
-          : `<button type="button" class="btn-pill" id="cobSubmit" ${done === 4 ? '' : 'disabled'}>Finish and open the hub</button>${done === 4 ? '' : '<p class="cob-note">This unlocks when all four parts are done.</p>'}`}</div></div>`;
+        ${cobEditMode || cobIdeaMode ? '<button type="button" class="btn-pill" id="cobBack2" style="width:auto;">Done, back to my dashboard</button>'
+          : `<button type="button" class="btn-pill" id="cobSubmit" ${done === total ? '' : 'disabled'}>Finish and open the hub</button>${done === total ? '' : '<p class="cob-note">This unlocks when all three parts are done.</p>'}`}</div></div>`;
     cobCountdown(); clearInterval(cobTimer); cobTimer = setInterval(cobCountdown, 30000);
     scr.querySelectorAll('.cob-save').forEach(b => b.addEventListener('click', () => cobSave(b.dataset.save, b)));
     const sb = document.getElementById('cobSubmit'); if (sb) sb.addEventListener('click', cobSubmit);
@@ -6844,12 +6838,12 @@ ${club ? `      <details class="cob-part" data-part="product" ${firstOpen === 'p
     scr.addEventListener('change', (e) => { if (e.target.matches('.cob-commit, .cob-follow-box')) cobQueueSave(); });
     scr.addEventListener('click', (e) => { if (e.target.closest('#cobStage, #cobQ6, #cobTimes, #cobVolSkills, #cobVolHours, #cobVolRes, #cobStudy, #cobNet') && e.target.closest('.pf-chip')) setTimeout(cobQueueSave, 50); });
     document.getElementById('cobPhotoIn').addEventListener('change', cobPhoto);
-    document.getElementById('cobDeckIn').addEventListener('change', cobDeck);
+    const deckIn = document.getElementById('cobDeckIn'); if (deckIn) deckIn.addEventListener('change', cobDeck);
   }
   const cobVal = (id) => (document.getElementById(id) || {}).value || '';
   async function cobRefresh(openKey) {
-    const { data } = await apiFetch('/v1/cohortob?status=1' + (cobEditMode ? '&edit=1' : ''));
-    if (!data.required && !cobEditMode) { location.href = '/'; return; }   // an admin let them in
+    const { data } = await apiFetch('/v1/cohortob?status=1' + (cobEditMode || cobIdeaMode ? '&edit=1' : ''));
+    if (!data.required && !cobEditMode && !cobIdeaMode) { location.href = '/'; return; }   // an admin let them in
     cobState = data; renderCohortOb(openKey);
   }
   // Everything on the page, read from the fields. Saving all of it at once means saving one part never wipes what is
@@ -6876,7 +6870,7 @@ ${club ? `      <details class="cob-part" data-part="product" ${firstOpen === 'p
       const call = async (path, options) => { try { return await apiFetch(path, options); } catch (e) { if (!e.network) throw e; await new Promise(r => setTimeout(r, 1500)); return apiFetch(path, options); } };
       await call('/v1/profile', { method: 'PATCH', body: JSON.stringify(c.profile) });
       const post = (part, data) => call('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'save', part, data }) });
-      await post('follow', c.follow); await post('product', c.product); await post('commitments', c.commitments); await post('expectations', c.expectations);
+      await post('follow', c.follow); if (document.getElementById('cobProblem')) await post('product', c.product); await post('commitments', c.commitments); await post('expectations', c.expectations);
     });
     cobChain = run.catch(() => {});
     return run;
@@ -6884,23 +6878,23 @@ ${club ? `      <details class="cob-part" data-part="product" ${firstOpen === 'p
   // Update the badges, "still needed" lines, count and Finish button without rebuilding the page (so nothing you typed moves).
   function cobUpdateChrome(d) {
     cobState.parts = d.parts;
-    const done = d.parts.filter(x => x.done).length;
+    const req = d.parts.filter(x => !x.optional), total = req.length, done = req.filter(x => x.done).length;
     d.parts.forEach(p => {
       const det = document.querySelector(`.cob-part[data-part="${p.key}"]`); if (!det) return;
       const badge = det.querySelector('.cob-badge'); badge.textContent = p.done ? 'Done' : 'To do'; badge.classList.toggle('ok', p.done);
       const m = det.querySelector('[data-miss]'); m.hidden = p.done; m.textContent = p.done ? '' : 'Still needed: ' + p.missing.join(', ') + '.';
     });
-    document.getElementById('cobCount').innerHTML = `<b>${done} of 4</b> parts done`;
-    document.getElementById('cobBar').style.width = (done * 25) + '%';
-    const sub = document.getElementById('cobSubmit'); if (sub) sub.disabled = done !== 4;   // (not shown when editing)
+    document.getElementById('cobCount').innerHTML = `<b>${done} of ${total}</b> parts done`;
+    document.getElementById('cobBar').style.width = Math.round(done / total * 100) + '%';
+    const sub = document.getElementById('cobSubmit'); if (sub) sub.disabled = done !== total;   // (not shown when editing)
   }
   async function cobAutosave() {
     const note = document.getElementById('cobSaved'); if (!note) return;
     note.textContent = 'Saving...';
     try {
       await cobPersist();
-      const { data } = await apiFetch('/v1/cohortob?status=1' + (cobEditMode ? '&edit=1' : ''));
-      if (!data.required && !cobEditMode) { location.href = '/'; return; }
+      const { data } = await apiFetch('/v1/cohortob?status=1' + (cobEditMode || cobIdeaMode ? '&edit=1' : ''));
+      if (!data.required && !cobEditMode && !cobIdeaMode) { location.href = '/'; return; }
       cobUpdateChrome(data);
       const n = document.getElementById('cobSaved'); if (n) n.textContent = 'All changes saved. You can leave and come back any time.';
     } catch (e) { const n = document.getElementById('cobSaved'); if (n) n.textContent = 'Could not save just now. Check your connection; we will try again as you type.'; }
@@ -6910,8 +6904,8 @@ ${club ? `      <details class="cob-part" data-part="product" ${firstOpen === 'p
     const err = document.getElementById('cobErr-' + part); err.classList.add('hidden'); btn.disabled = true; clearTimeout(cobSaveTimer);
     try {
       await cobPersist();
-      const order = ['profile', 'product', 'commitments', 'expectations'];
-      await cobRefresh(cobEditMode ? part : order[Math.min(order.indexOf(part) + 1, 3)]);
+      const order = ['profile', 'commitments', 'expectations'];
+      await cobRefresh(cobEditMode || cobIdeaMode ? part : order[Math.min(order.indexOf(part) + 1, 2)]);
       const done = cobState.parts.find(x => x.key === part).done;
       showToast('Saved', done ? 'Part done' : 'Saved, with a little still to add', 'Everything is kept. You can come back any time to finish the rest.', () => {});
     } catch (e) { err.textContent = e.message || 'Could not save that.'; err.classList.remove('hidden'); btn.disabled = false; }
@@ -6988,7 +6982,7 @@ ${club ? `      <details class="cob-part" data-part="product" ${firstOpen === 'p
     el.innerHTML = d.hasDetails ? `<section class="vp">
         <div class="vp-cover">
           <div class="vp-top">
-            <div class="vp-id"><span class="vp-kicker">Your venture<b>${escapeHtml(d.cohort)}</b></span></div>
+            <div class="vp-id"><span class="vp-kicker">Your venture<b>${escapeHtml(d.cohort)}</b></span>${d.idea && d.idea.applies && d.idea.done ? '<span class="vp-badge" title="You locked in your idea">&#9733; Idea locked in</span>' : ''}</div>
             <div class="vp-who"><div class="vp-photo">${photo}</div><span>${escapeHtml(d.name)}</span></div>
           </div>
           <h2 class="vp-name">${escapeHtml(pr.name || clubFitLabel(pr.stage) || 'Your Club journey')}</h2>
@@ -7003,19 +6997,34 @@ ${club ? `      <details class="cob-part" data-part="product" ${firstOpen === 'p
           <button type="button" class="vp-text" id="vcMentors">Be seen by mentors</button>
         </div></section>`
       : `<section class="vp"><div class="vp-cover"><div class="vp-top"><div class="vp-id"><span class="vp-kicker">Your venture<b>${escapeHtml(d.cohort)}</b></span></div><div class="vp-who"><div class="vp-photo">${photo}</div><span>${escapeHtml(d.name)}</span></div></div>
-          <h2 class="vp-name">What are you building?</h2><p class="vp-line">Add your product so it shows here and the team knows what you are working on.</p></div>
-        <div class="vp-actions"><button type="button" class="vp-primary" id="vcEdit">Add my details</button><button type="button" class="vp-text" id="vcInvite">Invite my co-founder</button></div></section>`;
-    document.getElementById('vcEdit').addEventListener('click', openCohortEdit);
+          <h2 class="vp-name">Lock in your idea</h2><p class="vp-line">${ideaDueLine(d.idea)}</p></div>
+        <div class="vp-actions"><button type="button" class="vp-primary" id="vcEdit">Add my idea</button><button type="button" class="vp-text" id="vcInvite">Invite my co-founder</button></div></section>`;
+    document.getElementById('vcEdit').addEventListener('click', d.hasDetails ? openCohortEdit : openIdea);
     const ib = document.getElementById('vcInvite'); if (ib) ib.addEventListener('click', () => openCofounderInvite((d.hasDetails && pr && pr.name) || '', (d.hasDetails && pr && pr.oneLiner) || ''));
     const m = document.getElementById('vcMentors'); if (m) m.addEventListener('click', () => { if (typeof openListing === 'function') openListing(); });
     return true;
+  }
+  // The idea milestone: "by the end of week 2" for Cohort members. The dashboard card asks for it, with the date.
+  function ideaDueLine(idea) {
+    if (!idea || !idea.applies) return 'Tell us what you are working on so it shows here.';
+    const when = idea.dueAt ? new Date(idea.dueAt).toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: HUB_TZ }) : '';
+    if (idea.overdue) return `Your idea was due ${when}. Pick one now, it does not have to be perfect: the team and your classmates can help you shape it.`;
+    return `After the first lessons, pick the idea you want to work on. It is due by the end of week 2${when ? ' (' + when + ')' : ''}, and it does not have to be perfect.`;
+  }
+  // Open just the idea (not the whole checklist).
+  async function openIdea() {
+    try {
+      const { data } = await apiFetch('/v1/cohortob?status=1&edit=1');
+      if (!data || !data.cohort) return;
+      cobIdeaMode = true; cobEditMode = false; cobState = data; renderCohortOb('product');
+    } catch (e) { showToast('Idea', 'Could not open that', e.message || 'Please try again.', () => {}); }
   }
   // Open the checklist answers for editing (no countdown, no lock): for someone who already finished.
   async function openCohortEdit() {
     try {
       const { data } = await apiFetch('/v1/cohortob?status=1&edit=1');
       if (!data || !data.cohort) return;
-      cobEditMode = true; cobState = data; renderCohortOb();
+      cobEditMode = true; cobIdeaMode = false; cobState = data; renderCohortOb();
     } catch (e) { showToast('Venture', 'Could not open that', e.message || 'Please try again.', () => {}); }
   }
 

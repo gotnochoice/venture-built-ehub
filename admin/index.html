@@ -1616,7 +1616,7 @@
   const OB_Q_CLUB = [['q5', 'Where they are now'], ['q1', 'Expects from the Club class'], ['q2', 'Wants to learn or achieve before the summit'], ['q4', 'Excited to be one of the 10 pitching at the summit, and why'], ['q3', 'What could stop them finishing on time, and the plan'], ['q8', 'Anything else']];
   const OB_FIT = { curious: 'Curious about startups and venture capital', idea: 'Has an idea to test', prototype: 'Already building something', team: 'Wants to join a team and help build' };
   const OB_STUDY = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Late night' }, OB_NET = { yes: 'Yes', sometimes: 'Sometimes', no: 'Not really' };
-  const OB_Q = ['Expects from the 12 weeks', 'Achieved by week 4 and week 12', 'Will give back as a volunteer', 'Biggest challenge now', 'Free times and clashes', 'Can commit to all 12 sessions?', 'Aiming for a summit exhibit place, and why', 'Anything else'];
+  const OB_Q = ['Expects from the 12 weeks', 'Achieved by week 4 and week 12', 'Will give back as a volunteer', 'Where they are with an idea', 'Free times and clashes', 'Can commit to all 12 sessions?', 'Aiming for a summit exhibit place, and why', 'Anything else'];
   async function loadObCohorts() {
     const chapterId = document.getElementById('obChapterSelect').value, sel = document.getElementById('obCohortSelect');
     if (!chapterId) { sel.innerHTML = ''; return; }
@@ -1667,7 +1667,7 @@
     const pct = d.people.length ? Math.round(counts.done / d.people.length * 100) : 0;
     const chip = (key, label) => `<button type="button" class="btn btn-sm ${obFilter === key ? '' : 'btn-outline'} ob-filter" data-f="${key}">${label}</button>`;
     document.getElementById('obSummary').innerHTML = `<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:10px;">
-        ${tile(counts.done, 'Finished or let in', '#1f8a52')}${tile(counts.progress, 'In progress', 'inherit')}${tile(counts.new, 'Not started', 'inherit')}${tile(counts.overdue, 'Overdue', counts.overdue ? '#b42318' : 'inherit')}</div>
+        ${tile(counts.done, 'Finished or let in', '#1f8a52')}${tile(counts.progress, 'In progress', 'inherit')}${tile(counts.new, 'Not started', 'inherit')}${tile(counts.overdue, 'Overdue', counts.overdue ? '#b42318' : 'inherit')}${d.variant === 'club' ? '' : tile(d.people.filter(p => p.idea && p.idea.done).length + ' of ' + d.people.length, 'Ideas locked in', '#1f8a52')}</div>
       <div style="height:8px; border-radius:99px; background:#e3e8e1; overflow:hidden; margin-bottom:6px;"><i style="display:block; height:100%; width:${pct}%; background:#3ebd79;"></i></div>
       <div class="sub" style="margin:0 0 12px;">${counts.done} of ${d.people.length} finished (${pct}%).</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">${chip('all', 'Everyone')}${chip('unfinished', 'Not finished')}${chip('overdue', 'Overdue')}${chip('new', 'Not started')}${chip('done', 'Finished')}</div>
@@ -1686,13 +1686,14 @@
       catch (err) { msg.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(err.message)}</p>`; }
       e.target.disabled = false;
     });
+    const ideaCell = (p) => { const i = p.idea || {}; if (!i.applies) return ''; return i.done ? '<b style="color:#1f8a52;">&#9733; Locked in</b>' : (i.overdue ? '<b style="color:#b42318;">Overdue</b>' : '<span class="sub">Due ' + new Date(i.dueAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + '</span>'); };
     const tick = (ok) => `<span style="display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; margin-right:4px; font-size:12px; font-weight:800; ${ok ? 'background:#3ebd79; color:#04140E;' : 'border:1.5px solid #c9d1c7; color:#8a948a;'}">${ok ? '&#10003;' : ''}</span>`;
-    body.innerHTML = shown.length ? `<p class="sub" style="margin:0 0 8px;"><b>${d.people.length}</b> in ${escapeHtml(d.cohort)}${shown.length !== d.people.length ? ` &middot; showing ${shown.length}` : ''}</p><div style="overflow-x:auto;"><table><thead><tr><th>#</th><th>Member</th><th>Parts 1 to 4</th><th>Status</th><th></th></tr></thead><tbody>${shown.map((p, i) => {
+    body.innerHTML = shown.length ? `<p class="sub" style="margin:0 0 8px;"><b>${d.people.length}</b> in ${escapeHtml(d.cohort)}${shown.length !== d.people.length ? ` &middot; showing ${shown.length}` : ''}</p><div style="overflow-x:auto;"><table><thead><tr><th>#</th><th>Member</th><th>Parts 1 to 3</th>${d.variant === 'club' ? '' : '<th>Idea</th>'}<th>Status</th><th></th></tr></thead><tbody>${shown.map((p, i) => {
       const late = now > new Date(p.dueAt).getTime();
       const status = p.completed ? '<b style="color:#1f8a52;">Done</b>' : p.waived ? '<b style="color:#1f8a52;">Let in by an admin</b>' : (late ? '<b style="color:#b42318;">Overdue</b>' : '<b>In progress</b>') + `<br><span class="sub">due ${new Date(p.dueAt).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>`;
-      return `<tr><td class="sub">${i + 1}</td><td><b>${escapeHtml(p.name)}</b><br><span class="sub">${escapeHtml(p.email)}</span></td><td>${p.parts.map(x => tick(x.done)).join('')}</td><td>${status}</td>
+      return `<tr><td class="sub">${i + 1}</td><td><b>${escapeHtml(p.name)}</b><br><span class="sub">${escapeHtml(p.email)}</span></td><td>${p.parts.filter(x => !x.optional).map(x => tick(x.done)).join('')}</td>${d.variant === 'club' ? '' : `<td>${ideaCell(p)}</td>`}<td>${status}</td>
         <td><button class="btn btn-outline btn-sm ob-view" data-id="${escapeHtml(p.id)}">View</button> ${p.completed ? '' : `<button class="btn btn-outline btn-sm ob-waive" data-id="${escapeHtml(p.id)}" data-on="${p.waived ? 'false' : 'true'}">${p.waived ? 'Re-lock' : 'Let in'}</button>`} <button class="btn btn-outline btn-sm ob-remove" data-id="${escapeHtml(p.id)}" data-name="${escapeHtml(p.name)}" style="color:#b42318; border-color:#b42318;">Remove</button></td></tr>
-        <tr class="hidden" id="obd-${escapeHtml(p.id)}"><td colspan="5" id="obdc-${escapeHtml(p.id)}"></td></tr>`;
+        <tr class="hidden" id="obd-${escapeHtml(p.id)}"><td colspan="6" id="obdc-${escapeHtml(p.id)}"></td></tr>`;
     }).join('')}</tbody></table></div>` : `<p class="sub">${d.people.length ? 'Nobody matches that filter.' : 'No members in this cohort yet.'}</p>`;
     body.querySelectorAll('.ob-view').forEach(b => b.addEventListener('click', () => toggleObDetail(b.dataset.id)));
     body.querySelectorAll('.ob-remove').forEach(b => b.addEventListener('click', async () => {
