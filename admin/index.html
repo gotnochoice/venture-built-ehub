@@ -684,13 +684,14 @@
           <details class="add-new" data-alert="cohortFormAlert"><summary>+ Add a cohort</summary>
 <form id="cohortForm" class="inline-form">
             <div class="field"><label>Cohort name</label><input type="text" id="cohortName" placeholder="e.g. Cohort 1" required></div>
+            <div class="field"><label>Start date <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="date" id="cohortStart"></div>
             <div class="field"><label>Capacity <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="number" id="cohortCapacity" min="1"></div>
             <button type="submit" class="btn btn-sm">Create Cohort</button>
           </form>
 </details>
           <table>
-            <thead><tr><th>Cohort</th><th>Status</th><th>Capacity</th><th></th></tr></thead>
-            <tbody id="cohortsTableBody"><tr class="empty-row"><td colspan="4">Select a chapter above.</td></tr></tbody>
+            <thead><tr><th>Cohort</th><th>Status</th><th>Starts</th><th>Capacity</th><th></th></tr></thead>
+            <tbody id="cohortsTableBody"><tr class="empty-row"><td colspan="5">Select a chapter above.</td></tr></tbody>
           </table>
         </div>
         <div class="card">
@@ -2416,7 +2417,7 @@
       renderCohortSelects(data);
       renderRosterCohorts(data);
     } catch (error) {
-      body.innerHTML = `<tr class="empty-row"><td colspan="4">${escapeHtml(error.message)}</td></tr>`;
+      body.innerHTML = `<tr class="empty-row"><td colspan="5">${escapeHtml(error.message)}</td></tr>`;
     }
   }
 
@@ -2471,18 +2472,25 @@
   function renderCohortsTable(cohorts) {
     const body = document.getElementById('cohortsTableBody');
     if (cohorts.length === 0) {
-      body.innerHTML = '<tr class="empty-row"><td colspan="4">No cohorts in this chapter yet.</td></tr>';
+      body.innerHTML = '<tr class="empty-row"><td colspan="5">No cohorts in this chapter yet.</td></tr>';
       return;
     }
     body.innerHTML = cohorts.map(c => `
       <tr>
         <td>${escapeHtml(c.name)}${c.kind === 'club_track' ? ' <span style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-secondary); background:var(--bg-elevated); padding:2px 7px; border-radius:999px;">club track</span>' : ''}</td>
         <td>${c.kind === 'club_track' ? 'Always open' : `<select class="cohort-status" data-id="${c.id}" aria-label="Status of ${escapeHtml(c.name)}" style="padding:6px 8px; border:1px solid var(--border-subtle,#d9dfd7); border-radius:8px; font-family:inherit; font-size:13.5px;">${[['applications_open', 'Waiting list open'], ['running', 'Running'], ['completed', 'Finished']].map(([v, l]) => `<option value="${v}"${c.status === v ? ' selected' : ''}>${l}</option>`).join('')}${['applications_open', 'running', 'completed'].includes(c.status) ? '' : `<option selected>${escapeHtml(c.status)}</option>`}</select>`}</td>
+        <td>${c.kind === 'club_track' ? '—' : `<input type="date" class="cohort-start" data-id="${c.id}" value="${c.starts_on ? String(c.starts_on).slice(0, 10) : ''}" aria-label="Start date of ${escapeHtml(c.name)}" style="padding:6px 8px; border:1px solid var(--border-subtle,#d9dfd7); border-radius:8px; font-family:inherit; font-size:13.5px;">`}</td>
         <td>${c.capacity ?? '—'}</td>
         <td>${c.kind === 'club_track' ? '' : `<button class="btn btn-outline btn-sm" data-clone-cohort="${c.id}">Clone 12-Week Curriculum</button> <button class="btn btn-outline btn-sm" data-delete-cohort="${c.id}" data-name="${escapeHtml(c.name)}" style="color:#b42318; border-color:#b42318;">Delete</button>`}</td>
       </tr>
     `).join('');
 
+    body.querySelectorAll('.cohort-start').forEach(inp => inp.addEventListener('change', async () => {
+      inp.disabled = true;
+      try { await apiFetch('/v1/cohorts', { method: 'POST', body: JSON.stringify({ action: 'set-start', cohortId: inp.dataset.id, startsOn: inp.value || null }) }); inp.style.borderColor = '#3ebd79'; }
+      catch (e) { alert(e.message); }
+      inp.disabled = false;
+    }));
     body.querySelectorAll('.cohort-status').forEach(sel => sel.addEventListener('change', async () => {
       sel.disabled = true;
       try { await apiFetch('/v1/cohorts', { method: 'POST', body: JSON.stringify({ action: 'set-status', cohortId: sel.dataset.id, status: sel.value }) }); const chapterId = document.getElementById('cohortChapterSelect').value; if (chapterId) loadCohorts(chapterId); }
@@ -2589,6 +2597,7 @@
           chapterId,
           name: document.getElementById('cohortName').value,
           capacity: capacity ? parseInt(capacity, 10) : null,
+          startsOn: document.getElementById('cohortStart').value || null,
         }),
       });
       document.getElementById('cohortForm').reset();
@@ -2671,6 +2680,7 @@
                 </div>
                 <div class="form-row">
                   <div class="field"><label>Video length, minutes</label><input type="number" class="l-watch" min="0" max="600" placeholder="e.g. 12"></div>
+                  <div class="field"><label>Learning path stage (Club, optional)</label><select class="l-stage"><option value="">None</option><option value="ideation">1. Ideation</option><option value="problem">2. Problem</option><option value="solution">3. Solution</option><option value="validation">4. Validation</option><option value="market">5. Market and basics</option><option value="pitching">6. Pitching and storytelling</option></select></div>
                   <div class="field"><label>Summary: at least this many words</label><input type="number" class="l-words" min="20" max="400" value="60"></div>
                   <div class="field"><label>Pass mark on the multiple choice, %</label><input type="number" class="l-pass" min="0" max="100" value="60"></div>
                 </div>
@@ -3756,7 +3766,7 @@
       const v = (c) => form.querySelector(c).value;
       try {
         await apiFetch('/v1/assignments', { method: 'POST', body: JSON.stringify({ weekId: form.dataset.weekId, kind: 'lesson', title: v('.l-title'), brief: v('.l-brief') || null, videoUrl: v('.l-video'),
-          opensAt: v('.l-opens') ? lagosToIso(v('.l-opens')) : null, dueAt: v('.l-due') ? lagosToIso(v('.l-due')) : null, watchMinutes: v('.l-watch') || null, minWords: v('.l-words'), passMark: v('.l-pass'),
+          opensAt: v('.l-opens') ? lagosToIso(v('.l-opens')) : null, dueAt: v('.l-due') ? lagosToIso(v('.l-due')) : null, watchMinutes: v('.l-watch') || null, pathStage: v('.l-stage') || null, minWords: v('.l-words'), passMark: v('.l-pass'),
           autoMark: form.querySelector('.l-auto').checked, questions }) });
         form.reset(); box.innerHTML = ''; form.closest('details').open = false; loadAssignments(form.dataset.weekId);
       } catch (err) { alert(err.message); } finally { btn.disabled = false; }

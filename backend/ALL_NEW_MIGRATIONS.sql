@@ -1058,3 +1058,7 @@ CREATE TABLE IF NOT EXISTS cofounder_onboarding (
 
 -- Co-founder onboarding: the equity step is now a question with three answers instead of a tick box. Safe to run again.
 ALTER TABLE cofounder_onboarding ADD COLUMN IF NOT EXISTS equity_talked VARCHAR(12);   -- agreed | discussed | not_yet
+
+-- Club learning path: a lesson can be tagged with a stage (ideation, problem, solution, validation, market, pitching).
+-- Finishing the lessons of a stage earns that stage's badge on the member's dashboard. Safe to run again.
+ALTER TABLE assignments ADD COLUMN IF NOT EXISTS path_stage VARCHAR(16);

@@ -929,6 +929,11 @@
   .vp { margin-top: 16px; border-radius: 22px; overflow: hidden; border: 1px solid var(--border-subtle); background: var(--bg-card, #fff); }
   .vp-cover { background-color: #0b2e20; background-image: radial-gradient(rgba(255,255,255,.075) 1px, transparent 1.4px); background-size: 22px 22px; color: #fff; padding: 28px 32px 30px; }
   .vp-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+  .vp-ladder { flex-wrap: wrap; gap: 14px 16px; max-width: none; }
+  .vp-ladder li::before { display: none; }
+  .vp-ladder li { flex: 1 1 130px; min-width: 120px; }
+  .vp-ladder li.empty { opacity: .6; }
+  .vp-ladder li span small { display: block; opacity: .75; font-size: 11px; margin-top: 2px; }
   .vp-badge { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 99px; padding: 3px 11px; font-size: 12px; font-weight: 700; }
   .vp-kicker { display: inline-flex; align-items: center; gap: 10px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.72); }
   .vp-kicker b { font-weight: 700; background: var(--color-bright); color: #04140E; border-radius: 99px; padding: 3px 10px; letter-spacing: .06em; }
@@ -3673,6 +3678,10 @@
     if (response.status === 401 && token) {
       endSession();
       return new Promise(() => {});   // the page is reloading; nothing more to do for this request
+    }
+    if (response.status === 403 && data.ideaRequired) {
+      if (typeof showToast === 'function' && typeof openIdea === 'function') showToast('Idea needed', 'Lock in your idea first', data.error, openIdea);
+      throw new Error(data.error);
     }
     if (response.status === 403 && data.onboardingRequired) {
       if (typeof checkCohortGate === 'function') checkCohortGate();
@@ -6945,6 +6954,15 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
   // YOUR VENTURE: the cohort member's own card on the dashboard (photo, product, stage, classes), with Edit.
   const VC_STAGE = { idea: 'Idea', prototype: 'Prototype', live: 'Live' };
   // "Enny (CEO), Tolu - tech; Ada" -> one neat pill per person, with the role in lighter text.
+  // The Club learning path: one step per stage. A stage is a badge once every lesson in it is done; stages with no lessons yet wait quietly.
+  function clubLadderHtml(path) {
+    const current = path.findIndex(x => x.total > 0 && x.done < x.total);
+    return `<ol class="vp-path vp-ladder" aria-label="Your Club learning path">${path.map((x, i) => {
+      const earned = x.total > 0 && x.done >= x.total;
+      const cls = earned ? 'past' : i === current ? 'now' : '';
+      return `<li class="${cls}${x.total ? '' : ' empty'}" title="${earned ? 'Badge earned' : x.total ? x.done + ' of ' + x.total + ' lessons done' : 'Lessons coming soon'}"><i>${earned ? '&#10003;' : i + 1}</i><span>${escapeHtml(x.label)}${x.total ? `<small>${x.done}/${x.total}</small>` : ''}</span></li>`;
+    }).join('')}</ol>`;
+  }
   const clubFitLabel = (k) => ((COB_CLUB_FIT.find(x => x[0] === k) || [])[1]) || '';
   function teamHtml(raw) {
     const parts = String(raw || '').split(/[\n,;]+|\s+&\s+|\s+and\s+/i).map(x => x.trim()).filter(Boolean).slice(0, 8);
@@ -6985,9 +7003,9 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
             <div class="vp-id"><span class="vp-kicker">Your venture<b>${escapeHtml(d.cohort)}</b></span>${d.idea && d.idea.applies && d.idea.done ? '<span class="vp-badge" title="You locked in your idea">&#9733; Idea locked in</span>' : ''}</div>
             <div class="vp-who"><div class="vp-photo">${photo}</div><span>${escapeHtml(d.name)}</span></div>
           </div>
-          <h2 class="vp-name">${escapeHtml(pr.name || clubFitLabel(pr.stage) || 'Your Club journey')}</h2>
-          ${pr.name ? (pr.oneLiner ? `<p class="vp-line">${escapeHtml(pr.oneLiner)}</p>` : '') : (pr.problem ? `<p class="vp-line">${escapeHtml(pr.problem.length > 220 ? pr.problem.slice(0, 217) + '...' : pr.problem)}</p>` : '')}
-          ${path}
+          <h2 class="vp-name">${escapeHtml(pr.name || (d.variant === 'club' && Array.isArray(d.path) ? 'Your Club journey' : (clubFitLabel(pr.stage) || 'Your Club journey')))}</h2>
+          ${pr.name ? (pr.oneLiner ? `<p class="vp-line">${escapeHtml(pr.oneLiner)}</p>` : '') : (d.variant === 'club' && Array.isArray(d.path) ? '<p class="vp-line">From knowing nothing to ready to pitch. Finish the lessons in each stage to earn its badge.</p>' : (pr.problem ? `<p class="vp-line">${escapeHtml(pr.problem.length > 220 ? pr.problem.slice(0, 217) + '...' : pr.problem)}</p>` : ''))}
+          ${d.variant === 'club' && Array.isArray(d.path) ? clubLadderHtml(d.path) : path}
         </div>
         ${cols.length ? `<div class="vp-body vp-cols-${cols.length}">${cols.join('')}</div>` : ''}
         <div class="vp-actions">
