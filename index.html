@@ -6701,10 +6701,14 @@
     'I have joined the Club WhatsApp group.',
     'I agree that the club may show my photo and what I am building on the hub.',
   ];
+  // [stored key, question]. Shown in this order; the keys keep older answers in the right place.
   const COB_CLUB_QUESTIONS = [
-    'What do you want to get out of the Club class?',
-    'What do you want to have learned or built by the end of it?',
-    'What could stop you finishing the lessons on time, and how will you deal with it?',
+    ['q5', 'Where are you right now with startups and building? For example: just curious, have an idea, or already building something.'],
+    ['q1', 'What do you expect to get from the Club class?'],
+    ['q2', 'What do you want to have learned or achieved before next year\'s summit?'],
+    ['q4', 'The 10 best Club members will get to pitch at next year\'s summit. Would you be excited to be one of them? Tell us why.'],
+    ['q3', 'What could stop you finishing the lessons on time, and how will you deal with it?'],
+    ['q8', 'Is there anything else you want us to know? (optional)'],
   ];
   const COB_CLUB_FIT = [['curious', 'Curious about startups and venture capital'], ['idea', 'I have an idea I want to test'], ['prototype', 'I am already building something'], ['team', 'I want to join a team and help build']];
   const COB_STUDY = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Late night']];
@@ -6774,7 +6778,6 @@ ${club ? `      <details class="cob-part" data-part="product" ${firstOpen === 'p
         <div class="cob-body">${missing('product')}<p class="cob-note">Most people here are still exploring, and that is completely fine. A few honest sentences in your own words is all we need.</p>
           <div class="dir-field"><span>Which fits you best?</span><div class="pf-chips" id="cobStage" data-single>${COB_CLUB_FIT.map(([k, l]) => `<button type="button" class="pf-chip${pd.stage === k ? ' on' : ''}" data-chip="${k}" aria-pressed="${pd.stage === k}">${l}</button>`).join('')}</div></div>
           ${area('cobProblem', 'A problem you care about, or something you would like to build one day', pd.problem)}
-          ${area('cobOneLiner', 'Why do you want to be in the Club?', pd.one_liner, 200)}
           <details class="cob-opt"><summary>Already building something? Add it here (optional)</summary>
             ${inp('cobProdName', 'What is it called?', pd.product_name, 'maxlength="100"')}
             ${area('cobSolution', 'Your solution', pd.solution)}${area('cobMarket', 'Who is it for?', pd.target_market, 400)}${area('cobComp', 'Competitors and what is different', pd.competitors)}
@@ -6810,7 +6813,7 @@ ${club ? `      <details class="cob-part" data-part="product" ${firstOpen === 'p
             <p class="cob-note" style="margin:2px 0 8px;">Tap every time that suits you. We use this to time your lesson reminders.</p>
             <div class="pf-chips" id="cobStudy">${COB_STUDY.map(([k, l]) => { const on = (ex.study || []).includes(k); return `<button type="button" class="pf-chip${on ? ' on' : ''}" data-chip="${k}" aria-pressed="${on}">${l}</button>`; }).join('')}</div></div>
           <div class="dir-field"><span>Can you watch videos online with enough data or wifi?</span><div class="pf-chips" id="cobNet" data-single>${COB_NET.map(([k, l]) => `<button type="button" class="pf-chip${ex.net === k ? ' on' : ''}" data-chip="${k}" aria-pressed="${ex.net === k}">${l}</button>`).join('')}</div></div>
-          ${COB_CLUB_QUESTIONS.map((t, i) => area('cobQ' + (i + 1), `${i + 1}. ${cobEsc(t)}`, ex['q' + (i + 1)], 1500)).join('')}
+          ${COB_CLUB_QUESTIONS.map(([k, t], i) => area('cobQ' + k.slice(1), `${i + 1}. ${cobEsc(t)}`, ex[k], 1500)).join('')}
           ` : `<div class="cob-body">${missing('expectations')}<p class="cob-note">Honest answers in a sentence or two. One-word or placeholder answers will not count (for question 8, "No" is fine).</p>
           <div class="cob-timesbox"><b>Which Friday start times work for the physical classes at Opolo Hub?</b>
             <p class="cob-note" style="margin:2px 0 8px;">The physical classes are on Fridays and can start at 3pm, 4pm or 5pm. Tap every start time you can make. Pick at least 2 so we can find the time that suits most people.</p>

@@ -1613,7 +1613,7 @@
   let obData = null, obFilter = 'all';
   const OB_COMMIT = ['Attend every session at Opolo Hub', 'Pitch for 3 minutes at every session', 'Join all 12 classes', 'Agrees to book weekly 20-minute strategy session', 'Understands week-4 cut-off and leaderboard', 'Understands assignments are practical', 'Will volunteer for the club', 'Joined the cohort WhatsApp group', 'Agrees photo and product may be shown'];
   const OB_COMMIT_CLUB = ['Finish every weekly lesson by its due date', 'Write answers and summaries in their own words', 'Understands late work is marked late and progress is visible', 'Joined the Club WhatsApp group', 'Agrees photo and idea may be shown'];
-  const OB_Q_CLUB = ['Wants from the Club class', 'Wants to have learned or built by the end', 'What could stop them finishing on time, and the plan'];
+  const OB_Q_CLUB = [['q5', 'Where they are now'], ['q1', 'Expects from the Club class'], ['q2', 'Wants to learn or achieve before the summit'], ['q4', 'Excited to be one of the 10 pitching at the summit, and why'], ['q3', 'What could stop them finishing on time, and the plan'], ['q8', 'Anything else']];
   const OB_FIT = { curious: 'Curious about startups and venture capital', idea: 'Has an idea to test', prototype: 'Already building something', team: 'Wants to join a team and help build' };
   const OB_STUDY = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Late night' }, OB_NET = { yes: 'Yes', sometimes: 'Sometimes', no: 'Not really' };
   const OB_Q = ['Expects from the 12 weeks', 'Achieved by week 4 and week 12', 'Will give back as a volunteer', 'Biggest challenge now', 'Free times and clashes', 'Can commit to all 12 sessions?', 'Aiming for a summit exhibit place, and why', 'Anything else'];
@@ -1720,7 +1720,7 @@
   }
   function obProfileHtml(p, status) {
     const pr = p.profile || {}, pd = p.product || {}, ex = p.expectations || {}, cm = p.commitments || {}, club = obData && obData.variant === 'club';
-    const COMMITS = club ? OB_COMMIT_CLUB : OB_COMMIT, QS = club ? OB_Q_CLUB : OB_Q;
+    const COMMITS = club ? OB_COMMIT_CLUB : OB_COMMIT, QS = club ? OB_Q_CLUB.map(x => x[1]) : OB_Q;
     const e = escapeHtml, chip = (t, cls) => `<span class="obp-chip${cls ? ' ' + cls : ''}">${e(t)}</span>`;
     const link = (href, label, cls) => href ? `<a class="obp-btn${cls ? ' ' + cls : ''}" href="${e(href)}" target="_blank" rel="noopener noreferrer">${label}</a>` : '';
     const initial = (p.name || '?').trim().charAt(0).toUpperCase();
@@ -1734,7 +1734,7 @@
     const follows = [cm.f_linkedin && 'LinkedIn', cm.f_instagram && 'Instagram', cm.f_x && 'X'].filter(Boolean);
     const skills = (ex.vol_skills || []).map(k => V_SKILLS[k] || k), res = (ex.vol_resources || []).map(k => V_RES[k] || k), hours = V_HOURS[ex.vol_hours] || '';
     const times = (ex.times || []).map(obTimeLabel);
-    const answered = QS.map((t, i) => [t, ex['q' + (i + 1)]]).filter(x => x[1] && String(x[1]).trim());
+    const answered = (club ? OB_Q_CLUB.map(([k, q]) => [q, ex[k]]) : QS.map((q, i) => [q, ex['q' + (i + 1)]])).filter(x => x[1] && String(x[1]).trim());
     return `<div class="obp">
       <div class="obp-head">
         ${pr.photo ? `<img class="obp-photo" src="${e(pr.photo)}" alt="">` : `<div class="obp-photo obp-initial">${e(initial)}</div>`}
@@ -1754,8 +1754,7 @@
         <section class="obp-card obp-wide">
           <div class="obp-kicker">${club ? 'About them' : 'Their product'}</div>
           <div class="obp-title">${club ? (e(pd.product_name || '') ? e(pd.product_name) + ' ' : '') + (OB_FIT[pd.stage] ? chip(OB_FIT[pd.stage], 'green') : (stage ? chip(stage, 'green') : '')) : e(pd.product_name || 'Not named yet') + ' ' + (stage ? chip(stage, 'green') : '')}</div>
-          ${club ? (pd.one_liner ? `<div class="obp-label">Why they want to be in the Club</div><p class="obp-lead">${e(pd.one_liner)}</p>` : '<p class="obp-muted">No reason given yet.</p>')
-            : (pd.one_liner ? `<p class="obp-lead">${e(pd.one_liner)}</p>` : '<p class="obp-muted">No one-line description yet.</p>')}
+          ${club ? '' : (pd.one_liner ? `<p class="obp-lead">${e(pd.one_liner)}</p>` : '<p class="obp-muted">No one-line description yet.</p>')}
           <div class="obp-blocks">${blocks.map(b => block(b[0], b[1])).join('')}</div>
           ${blank ? `<div class="obp-muted" style="margin-top:8px;">${blank} detail${blank === 1 ? '' : 's'} not filled in.</div>` : ''}
           ${pd.deck_url ? `<div style="margin-top:12px;">${link(obUrl(pd.deck_url), 'Open pitch deck (PDF)', 'obp-primary')}</div>` : (club ? '' : '<div class="obp-muted" style="margin-top:10px;">No pitch deck uploaded.</div>')}
@@ -1840,9 +1839,9 @@
     const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     if (obData.variant === 'club') {
       const qc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-      const headC = ['Name', 'Email', 'Status', 'Phone', 'School', 'Department', 'Level', 'LinkedIn', 'Idea', 'One line', 'Problem', 'Who it is for', 'Stage', 'Follows LinkedIn', 'Follows Instagram', 'Follows X', 'Studies', 'Can watch videos online', ...OB_Q_CLUB];
+      const headC = ['Name', 'Email', 'Status', 'Phone', 'School', 'Department', 'Level', 'LinkedIn', 'Idea', 'One line', 'Problem', 'Who it is for', 'Stage', 'Follows LinkedIn', 'Follows Instagram', 'Follows X', 'Studies', 'Can watch videos online', ...OB_Q_CLUB.map(x => x[1])];
       const rowsC = obData.people.map(p => [p.name, p.email, p.completed ? 'Done' : p.waived ? 'Let in' : 'Not finished', p.profile.phone, p.profile.school, p.profile.department, p.profile.level, p.profile.linkedin, p.product.product_name, p.product.one_liner, p.product.problem, p.product.target_market, p.product.stage,
-        p.commitments.f_linkedin ? 'yes' : 'no', p.commitments.f_instagram ? 'yes' : 'no', p.commitments.f_x ? 'yes' : 'no', (p.expectations.study || []).map(x => OB_STUDY[x] || x).join('; '), OB_NET[p.expectations.net] || '', p.expectations.q1, p.expectations.q2, p.expectations.q3]);
+        p.commitments.f_linkedin ? 'yes' : 'no', p.commitments.f_instagram ? 'yes' : 'no', p.commitments.f_x ? 'yes' : 'no', (p.expectations.study || []).map(x => OB_STUDY[x] || x).join('; '), OB_NET[p.expectations.net] || '', ...OB_Q_CLUB.map(([k]) => p.expectations[k])]);
       const aC = document.createElement('a'); aC.href = URL.createObjectURL(new Blob([[headC, ...rowsC].map(r => r.map(qc).join(',')).join('\n')], { type: 'text/csv' })); aC.download = `club-checklist-${(obData.cohort || 'club').replace(/\W+/g, '-')}.csv`; aC.click();
       return;
     }
