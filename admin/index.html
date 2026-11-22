@@ -725,6 +725,15 @@
             <button type="button" class="btn btn-sm" id="clubSeedBtn">Add the starter lessons</button>
             <div id="clubSeedMsg" style="margin-top:8px;"></div>
           </div>
+          <div id="prepBar" class="hidden" style="border:1px dashed var(--border-subtle,#d9dfd7); border-radius:12px; padding:14px; margin-bottom:18px;">
+            <b>Prep resources</b>
+            <p class="sub" style="margin:6px 0 10px;">Attach videos and readings from the Resources library to each week. Members see them under the week's prep material. Click <b>Suggest</b> and the hub picks the best matches for every week from the week's title; untick any you do not want, then save. You can also add or remove resources by hand inside each week.</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn btn-sm" id="prepSuggestBtn">Suggest for every week</button>
+              <button type="button" class="btn btn-sm hidden" id="prepSaveBtn">Save ticked suggestions</button>
+              <span id="prepMsg" class="sub" style="margin:0;"></span>
+            </div>
+          </div>
           <div id="weeksListContainer"></div>
         </div>
       </div>
@@ -2658,6 +2667,63 @@
     } catch (err) { msg.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(err.message)}</p>`; }
     btn.disabled = false;
   });
+  // PREP RESOURCES: pick library resources for each week (with a one-click "suggest" from the week titles).
+  let prepRows = [], prepLibrary = [], prepCohort = null, prepSuggesting = false; const prepTicks = {};
+  const PREP_TYPE = { recording: 'Video', slide: 'Slides', book: 'Book', article: 'Article', guide: 'Guide', template: 'Template' };
+  async function loadPrep(cohortId) {
+    prepCohort = cohortId; const bar = document.getElementById('prepBar');
+    try {
+      const res = await apiFetch(`/v1/weeks?suggest=1&cohortId=${encodeURIComponent(cohortId)}`);
+      prepRows = res.data || []; prepLibrary = res.library || []; bar.classList.remove('hidden');
+      document.getElementById('prepMsg').textContent = prepLibrary.length ? `${prepLibrary.length} resources in the library.` : 'The Resources library is empty. Add resources first.';
+      prepRows.forEach(r => renderPrep(r.weekId));
+    } catch (e) {
+      bar.classList.remove('hidden');
+      document.getElementById('prepMsg').innerHTML = `<span style="color:var(--error-text);">${escapeHtml(e.message)}</span>`;
+      document.querySelectorAll('.prep-box').forEach(b => { b.innerHTML = `<p class="sub" style="margin:0;">${escapeHtml(e.message)}</p>`; });
+    }
+  }
+  function renderPrep(weekId) {
+    const box = document.getElementById('prep-' + weekId), row = prepRows.find(r => r.weekId === weekId); if (!box || !row) return;
+    const have = new Set(row.attached.map(a => a.id)), ticks = prepTicks[weekId] || (prepTicks[weekId] = new Set());
+    const opts = prepLibrary.filter(r => !have.has(r.id)).map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)} (${escapeHtml(PREP_TYPE[r.type] || r.type || 'file')})</option>`).join('');
+    box.innerHTML = `
+      ${row.attached.length ? row.attached.map(a => `<div style="display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--border-subtle,#e5e9e3);"><span class="badge">${escapeHtml(PREP_TYPE[a.type] || 'File')}</span><span style="flex:1;">${escapeHtml(a.title)}</span><button type="button" class="btn btn-sm btn-outline" data-prep-rm="${escapeHtml(a.id)}">Remove</button></div>`).join('') : '<p class="sub" style="margin:0 0 8px;">Nothing attached yet.</p>'}
+      ${prepSuggesting && row.picks.length ? `<div style="margin-top:10px; padding:10px 12px; background:var(--bg-page); border-radius:10px;"><div class="sub" style="margin:0 0 6px;"><b>Suggested for &ldquo;${escapeHtml(row.title)}&rdquo;</b></div>${row.picks.map(p => `<label style="display:flex; align-items:center; gap:8px; padding:4px 0; font-size:14px;"><input type="checkbox" data-prep-tick="${escapeHtml(p.id)}" ${ticks.has(p.id) ? 'checked' : ''}> <span class="badge">${escapeHtml(PREP_TYPE[p.type] || 'File')}</span> ${escapeHtml(p.title)}</label>`).join('')}</div>` : (prepSuggesting ? '<p class="sub" style="margin:8px 0 0;">No close match in the library for this week. Add one by hand below.</p>' : '')}
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;"><select class="prep-pick" style="flex:1 1 240px; min-width:0;"><option value="">Add one from the library…</option>${opts}</select><button type="button" class="btn btn-sm" data-prep-add>Add</button></div>`;
+    box.querySelectorAll('[data-prep-rm]').forEach(b => b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await apiFetch('/v1/weeks', { method: 'POST', body: JSON.stringify({ action: 'remove-resource', weekId, resourceId: b.dataset.prepRm }) }); await loadPrep(prepCohort); } catch (e) { alert(e.message); b.disabled = false; }
+    }));
+    box.querySelectorAll('[data-prep-tick]').forEach(c => c.addEventListener('change', () => { c.checked ? ticks.add(c.dataset.prepTick) : ticks.delete(c.dataset.prepTick); updatePrepSave(); }));
+    box.querySelector('[data-prep-add]').addEventListener('click', async (e) => {
+      const id = box.querySelector('.prep-pick').value; if (!id) return; e.target.disabled = true;
+      try { await apiFetch('/v1/weeks', { method: 'POST', body: JSON.stringify({ action: 'add-resources', weekId, resourceIds: [id] }) }); await loadPrep(prepCohort); } catch (er) { alert(er.message); e.target.disabled = false; }
+    });
+  }
+  function updatePrepSave() {
+    const n = Object.values(prepTicks).reduce((a, s) => a + s.size, 0), b = document.getElementById('prepSaveBtn');
+    b.classList.toggle('hidden', !prepSuggesting); b.textContent = `Save ${n} ticked suggestion${n === 1 ? '' : 's'}`; b.disabled = !n;
+  }
+  document.getElementById('prepSuggestBtn').addEventListener('click', async () => {
+    if (!prepCohort) return; prepSuggesting = true;
+    prepRows.forEach(r => { prepTicks[r.weekId] = new Set(r.picks.slice(0, 3).map(p => p.id)); });   // tick the best three per week
+    prepRows.forEach(r => renderPrep(r.weekId)); updatePrepSave();
+    const found = prepRows.filter(r => r.picks.length).length;
+    document.getElementById('prepMsg').textContent = found ? `Found matches for ${found} of ${prepRows.length} weeks. Open a week to review, untick what you do not want, then save.` : 'No close matches found. Add resources to the library, or add them by hand in each week.';
+    document.querySelectorAll('#weeksListContainer .week-item').forEach(w => w.classList.add('open'));
+    prepRows.forEach(r => { loadSessions(r.weekId); loadAssignments(r.weekId); });
+  });
+  document.getElementById('prepSaveBtn').addEventListener('click', async (e) => {
+    const b = e.currentTarget; b.disabled = true; let saved = 0;
+    try {
+      for (const r of prepRows) { const ids = [...(prepTicks[r.weekId] || [])]; if (!ids.length) continue; await apiFetch('/v1/weeks', { method: 'POST', body: JSON.stringify({ action: 'add-resources', weekId: r.weekId, resourceIds: ids }) }); saved += ids.length; }
+      Object.keys(prepTicks).forEach(k => delete prepTicks[k]); prepSuggesting = false;
+      await loadPrep(prepCohort); document.getElementById('prepSaveBtn').classList.add('hidden');
+      document.getElementById('prepMsg').textContent = `Saved ${saved} resource${saved === 1 ? '' : 's'}. Members see them under each week's prep material.`;
+    } catch (er) { document.getElementById('prepMsg').innerHTML = `<span style="color:var(--error-text);">${escapeHtml(er.message)}</span>`; b.disabled = false; }
+  });
+
   async function loadWeeks(cohortId) {
     updateClubSeedBox(cohortId);
     const container = document.getElementById('weeksListContainer');
@@ -2675,6 +2741,8 @@
             <span class="fmt">${WEEK_FORMAT_LABEL[week.format] || week.format}</span>
           </div>
           <div class="week-item-body">
+            <h4 style="font-size:12px; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-secondary); margin-bottom:8px;">Prep resources</h4>
+            <div id="prep-${week.id}" class="prep-box" style="margin-bottom:18px;"></div>
             <h4 style="font-size:12px; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-secondary); margin-bottom:8px;">Sessions</h4>
             <div id="sessions-${week.id}">Loading sessions…</div>
             <form class="inline-form add-session-form" data-week-id="${week.id}" style="margin-top:14px;">
@@ -2747,6 +2815,7 @@
         });
       });
 
+      loadPrep(cohortId);
       container.querySelectorAll('.add-lesson-form').forEach(bindLessonBuilder);
       container.querySelectorAll('.add-session-form').forEach(form => {
         form.addEventListener('submit', (e) => { e.preventDefault(); addSession(form); });
