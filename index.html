@@ -373,6 +373,43 @@
   #teamBody .inv-card { margin-bottom: 14px; }
   .cf-card .cf-note { margin-top: 4px; }
   @media (max-width: 700px) { #cofoundersSection .page-header { flex-direction: column; gap: 12px; } #cofoundersSection .page-header .btn-pill { width: 100%; } .cf-mine .btn-pill { flex: 1 1 auto; } }
+  .att-sum { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 18px; }
+  .att-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .att-tile { border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px 14px; }
+  .att-tile b { display: block; font-size: 26px; font-weight: 800; } .att-tile b small { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+  .att-tile span { font-size: 13px; color: var(--text-secondary); }
+  .att-note { margin: 12px 0 0; font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; }
+  .att-list { margin-top: 12px; border-top: 1px solid var(--border-subtle); } .att-list > div { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border-subtle); font-size: 14px; }
+  .att-list small { color: var(--text-secondary); } .att-list b { font-size: 13px; color: var(--text-secondary); } .att-list b.ok { color: var(--color-forest); }
+  .cl-hero { display: flex; gap: 20px; flex-wrap: wrap; align-items: stretch; background: var(--color-forest, #0d2b1e); color: #fff; border-radius: 18px; padding: 24px; margin-bottom: 18px; }
+  .cl-hero > div:first-child { flex: 1 1 280px; }
+  .cl-kicker { font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+  .cl-hero h2 { margin: 6px 0 12px; font-size: 26px; line-height: 1.15; color: #fff; }
+  .cl-bar { height: 10px; border-radius: 99px; background: rgba(255,255,255,.18); overflow: hidden; }
+  .cl-bar i { display: block; height: 100%; background: var(--color-bright); border-radius: 99px; }
+  .cl-sub { margin-top: 8px; font-size: 14px; opacity: .85; }
+  .cl-next { flex: 0 1 280px; background: rgba(255,255,255,.1); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+  .cl-next small { text-transform: uppercase; letter-spacing: .06em; font-size: 11px; opacity: .75; }
+  .cl-next b { font-size: 16.5px; line-height: 1.25; } .cl-next span { font-size: 13.5px; opacity: .85; }
+  #classSection .btn-pill { width: auto; padding: 10px 20px; align-self: flex-start; }
+  .cl-stage { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; margin-bottom: 12px; overflow: hidden; }
+  .cl-stage.earned { border-color: var(--color-bright); }
+  .cl-stage > summary { list-style: none; display: flex; align-items: center; gap: 14px; padding: 16px 18px; cursor: pointer; }
+  .cl-stage > summary::-webkit-details-marker { display: none; }
+  .cl-num { flex: 0 0 34px; height: 34px; border-radius: 50%; background: var(--color-bright); color: #04140E; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-weight: 800; }
+  .cl-stage.earned .cl-num { background: var(--color-forest); color: #fff; }
+  .cl-st { flex: 1; min-width: 0; } .cl-st b { display: block; font-size: 17px; } .cl-st small { display: block; color: var(--text-secondary); font-size: 13.5px; margin-top: 2px; }
+  .cl-chip { font-size: 12.5px; font-weight: 700; padding: 4px 11px; border-radius: 99px; background: var(--bg-page); border: 1px solid var(--border-subtle); white-space: nowrap; }
+  .cl-chip.ok { background: var(--color-bright); border-color: var(--color-bright); color: #04140E; } .cl-chip.red { color: #b3261e; border-color: #e7b5b0; } .cl-chip.muted { opacity: .7; }
+  .cl-body { padding: 4px 18px 16px; }
+  .cl-lesson { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border-subtle); flex-wrap: wrap; }
+  .cl-lt { flex: 1 1 200px; min-width: 0; } .cl-lt b { display: block; font-size: 15px; } .cl-lt small { color: var(--text-secondary); font-size: 13px; }
+  .cl-empty { color: var(--text-secondary); font-size: 14px; margin: 10px 0; }
+  .cl-deeper { margin-top: 10px; border-top: 1px solid var(--border-subtle); padding-top: 10px; }
+  .cl-deeper > summary { cursor: pointer; font-weight: 700; font-size: 14px; color: var(--color-forest); }
+  .cl-mod { margin: 10px 0 0; } .cl-mod b { display: block; font-size: 13.5px; margin-bottom: 4px; }
+  .cl-mod a { display: block; font-size: 14px; padding: 3px 0; color: var(--text-primary); text-decoration: none; } .cl-mod a:hover { text-decoration: underline; }
+  @media (max-width: 700px) { .cl-hero { padding: 18px; } .cl-stage > summary { padding: 14px; flex-wrap: wrap; } .cl-body { padding: 2px 14px 14px; } }
   .tm-steps { list-style: none; margin: 8px 0 12px; padding: 0; font-size: 14.5px; }
   .tm-steps li { padding: 3px 0; color: var(--text-secondary); }
   .tm-steps li.ok { color: var(--color-forest); font-weight: 700; }
@@ -2323,6 +2360,10 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/></svg>
           Learn
         </a>
+        <a href="#" class="sidebar-item hidden" data-section="class">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4z"/><path d="M10 8.5l4 2.5-4 2.5z"/><path d="M8 20h8"/></svg>
+          Club class
+        </a>
         <a href="#" class="sidebar-item" data-section="curriculum">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
           Curriculum
@@ -2893,6 +2934,12 @@
         </div>
 
         <!-- OPPORTUNITIES -->
+        <!-- CLUB CLASS -->
+        <div id="classSection" class="hidden">
+          <div class="page-header"><div><h1 class="page-title">Club class</h1><div class="sub page-sub">From knowing nothing to ready to pitch. Finish the lessons in each stage to earn its badge.</div></div></div>
+          <div id="classBody"></div>
+        </div>
+
         <!-- MY TEAM (invited co-founders) -->
         <div id="teamSection" class="hidden">
           <div class="page-header"><div><h1 class="page-title">My team</h1><div class="sub page-sub">Your project, your co-founder, and a quick set-up.</div></div></div>
@@ -3757,6 +3804,9 @@
     // substitute. Cohort/Club already have real curriculum, so the same
     // content reaches them through Resources instead (see resources.js),
     // not as a second, redundant nav destination.
+    const isClub = currentUser.role === 'club_member';
+    ['curriculum', 'resources'].forEach(sec => { const it = document.querySelector(`.sidebar-item[data-section="${sec}"]`); if (it && isClub) it.classList.add('hidden'); });
+    { const it = document.querySelector('.sidebar-item[data-section="class"]'); if (it) it.classList.toggle('hidden', !isClub); }
     const learnItem = document.querySelector('.sidebar-item[data-section="learn"]');
     if (learnItem) learnItem.classList.toggle('hidden', hasCohortAccess);
   }
@@ -6072,7 +6122,7 @@
     const goingNow = s.my_rsvp_status === 'going';
     const isPast = new Date(s.starts_at) < new Date();
     const joinLink = goingNow && s.meeting_link
-      ? `<a href="${safeHref(s.meeting_link)}" target="_blank" rel="noopener" class="session-join-link">Join</a>`
+      ? `<a href="${safeHref(s.meeting_link)}" target="_blank" rel="noopener" class="session-join-link" data-session-id="${escapeHtml(s.id)}">Join</a>`
       : '';
     const weekPrefix = showWeek && s.week_number != null
       ? `<span class="session-week-tag">${s.week_number === 99 ? 'Final' : 'Week ' + String(s.week_number).padStart(2, '0')}</span> `
@@ -7168,6 +7218,73 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
   });
 
   // Mentors get their own home: a status card, a few numbers, then the founders asking for mentorship.
+  // ===== Club class: the lessons in order, one stage at a time, with the reading and videos to go deeper =====
+  // Library modules, matched by title, grouped under the stage they help with.
+  const CLUB_STAGE_MODULES = {
+    ideation: ['finding a real problem'],
+    problem: ['problem validation'],
+    solution: ['building a first prototype / mvp', 'competitive analysis & positioning'],
+    validation: ['solution validation', 'getting your first customers'],
+    market: ['market size & why now', 'business model & unit economics', 'basic growth & metrics', 'product-market fit', 'co-founder dynamics', 'hiring & team building', 'startup legal basics (nigeria)'],
+    pitching: ['pitching basics', 'fundraising in africa', 'common founder mistakes'],
+  };
+  const CLUB_STAGE_BLURB = {
+    ideation: 'Where ideas come from, and how to tell a good one from a bad one.',
+    problem: 'Find a problem that is real, painful and worth solving.',
+    solution: 'Shape a solution and see what makes it different.',
+    validation: 'Test it with real people before you build or spend anything.',
+    market: 'Size the market and learn the basics every founder needs.',
+    pitching: 'Tell the story so people understand it, care, and back you.',
+  };
+  const CL_STATUS = { done: ['Done', 'ok'], sent_back: ['Sent back', 'red'], submitted: ['Handed in', ''], locked: ['Not open yet', 'muted'], todo: ['To do', ''] };
+  async function loadClass() {
+    const body = document.getElementById('classBody');
+    body.innerHTML = skeletonHTML();
+    try {
+      const [cls, lib] = await Promise.all([apiFetch('/v1/assignments?class=1'), apiFetch('/v1/resources').catch(() => ({ data: [] }))]);
+      renderClass(cls.data, lib.data || []);
+    } catch (e) { body.innerHTML = `<p class="rl-empty">${escapeHtml(e.message)}</p>`; }
+  }
+  function renderClass(d, library) {
+    const body = document.getElementById('classBody');
+    if (!d) { body.innerHTML = '<p class="rl-empty">The Club class is for Club members.</p>'; return; }
+    const norm = (t) => String(t || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const byModule = {};
+    library.filter(r => r.module_title).forEach(r => { const k = norm(r.module_title); (byModule[k] = byModule[k] || { number: r.module_number, title: r.module_title, items: [] }).items.push(r); });
+    const earned = d.stages.filter(x => x.total > 0 && x.done >= x.total).length;
+    const st = d.stats, pct = st.total ? Math.round(st.done / st.total * 100) : 0;
+    const current = d.stages.findIndex(x => x.total > 0 && x.done < x.total);
+    const lessonRow = (l) => { const [label, cls] = CL_STATUS[l.status] || ['', '']; return `<div class="cl-lesson">
+        <div class="cl-lt"><b>${escapeHtml(l.title)}</b><small>Week ${escapeHtml(l.weekNumber)}${l.dueAt && l.status !== 'done' ? ' &middot; due ' + escapeHtml(formatWhen(l.dueAt)) : ''}${l.status === 'locked' && l.opensAt ? ' &middot; opens ' + escapeHtml(formatWhen(l.opensAt)) : ''}${l.late ? ' &middot; handed in late' : ''}</small></div>
+        <span class="cl-chip ${cls}">${label}${l.status === 'done' && l.score != null ? ' &middot; ' + l.score + '%' : ''}</span>
+        ${l.status === 'locked' ? '' : `<button type="button" class="btn-pill cl-open" data-week="${escapeHtml(l.weekId)}">${l.status === 'done' ? 'Review' : l.status === 'sent_back' ? 'Fix it' : 'Open'}</button>`}</div>`; };
+    const deeper = (key) => { const mods = (CLUB_STAGE_MODULES[key] || []).map(k => byModule[k]).filter(Boolean); if (!mods.length) return '';
+      return `<details class="cl-deeper"><summary>Go deeper (optional): ${(() => { const n = mods.reduce((c, m) => c + m.items.length, 0); return n + (n === 1 ? " video or read" : " videos and reads"); })()}</summary>${mods.map(m => `<div class="cl-mod"><b>${escapeHtml(m.title)}</b>${m.items.map(r => `<a href="${safeHref(r.file_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)} &rarr;</a>`).join('')}</div>`).join('')}</details>`; };
+    const stageCard = (x, i) => { const done = x.total > 0 && x.done >= x.total;
+      const chip = done ? '<span class="cl-chip ok">&#9733; Badge earned</span>' : x.total ? `<span class="cl-chip">${x.done}/${x.total} lessons</span>` : '<span class="cl-chip muted">Lessons coming soon</span>';
+      return `<details class="cl-stage${done ? ' earned' : ''}"${i === current || (current < 0 && i === 0) ? ' open' : ''}>
+        <summary><i class="cl-num">${done ? '&#10003;' : i + 1}</i><span class="cl-st"><b>${escapeHtml(x.label)}</b><small>${escapeHtml(CLUB_STAGE_BLURB[x.key] || '')}</small></span>${chip}</summary>
+        <div class="cl-body">${x.lessons.length ? x.lessons.map(lessonRow).join('') : '<p class="cl-empty">The lessons for this stage are being prepared.</p>'}${deeper(x.key)}</div></details>`; };
+    body.innerHTML = `
+      <div class="cl-hero">
+        <div><div class="cl-kicker">${escapeHtml(d.cohort.name)}</div><h2>${st.total ? `${st.done} of ${st.total} lessons done` : 'Your lessons are on the way'}</h2>
+          <div class="cl-bar"><i style="width:${pct}%"></i></div>
+          <div class="cl-sub">${earned} of ${d.stages.length} stage badges earned${st.late ? ` &middot; ${st.late} handed in late` : ''}</div></div>
+        ${st.next ? `<div class="cl-next"><small>Next up</small><b>${escapeHtml(st.next.title)}</b>${st.next.dueAt ? `<span>Due ${escapeHtml(formatWhen(st.next.dueAt))}</span>` : ''}<button type="button" class="btn-pill cl-open" data-week="${escapeHtml(st.next.weekId)}">Start now</button></div>` : (st.total && st.done === st.total ? '<div class="cl-next"><b>&#127881; You have finished every lesson so far.</b><span>New ones appear here as they open.</span></div>' : '')}
+      </div>
+      ${d.needsSetup ? '<p class="cl-empty">The class is being switched on. Please check back soon.</p>' : ''}
+      ${d.stages.map(stageCard).join('')}
+      ${d.other.length ? `<details class="cl-stage"><summary><i class="cl-num">+</i><span class="cl-st"><b>More lessons</b><small>Extra lessons that are not part of a stage.</small></span><span class="cl-chip">${d.other.length}</span></summary><div class="cl-body">${d.other.map(lessonRow).join('')}</div></details>` : ''}`;
+    body.querySelectorAll('.cl-open').forEach(b => b.addEventListener('click', () => openClassLesson(b.dataset.week)));
+  }
+  // A lesson is played in the weekly view: go there and open that week.
+  async function openClassLesson(weekId) {
+    document.querySelector('.sidebar-item[data-section="curriculum"]').click();
+    for (let i = 0; i < 40; i++) { if (document.querySelector(`.week-row[data-week-id="${weekId}"]`)) break; await new Promise(r => setTimeout(r, 150)); }
+    loadWeekDetail(weekId);
+    const back = document.querySelector('.sidebar-item[data-section="class"]'); if (back) { document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active')); back.classList.add('active'); }
+  }
+
   // ===== My team: the home for an invited co-founder (their project + a short set-up) =====
   function enterCofounderHome() {
     document.querySelectorAll('.main-content > div[id$="Section"]').forEach(x => x.classList.add('hidden'));
@@ -8386,7 +8503,27 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
   // Community), just presented two ways: what's open to check into
   // right now, and the running record of what's already been checked
   // into.
+  // Joining a webinar or virtual meeting from the hub counts as attending it (the server only accepts it around the session time).
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('.session-join-link[data-session-id]'); if (!a) return;
+    apiFetch('/v1/attendance', { method: 'POST', body: JSON.stringify({ sessionId: a.dataset.sessionId }) }).then(() => { a.textContent = 'Joined \u2713'; }).catch(() => { /* outside the window: the link still opens */ });
+  });
+  // The Club has no register to sign: finishing lessons and joining live sessions is the attendance.
+  async function renderClubAttendance() {
+    let box = document.getElementById('attendanceSummary');
+    if (!box) { box = document.createElement('div'); box.id = 'attendanceSummary'; box.style.marginBottom = '18px'; document.getElementById('attendanceOpenNow').before(box); }
+    if (currentUser.role !== 'club_member') { box.innerHTML = ''; return; }
+    try {
+      const { data: d } = await apiFetch('/v1/attendance?mine=1');
+      if (!d) { box.innerHTML = ''; return; }
+      const tile = (n, of, label) => `<div class="att-tile"><b>${n}${of != null ? `<small> of ${of}</small>` : ''}</b><span>${label}</span></div>`;
+      box.innerHTML = `<div class="att-sum"><div class="att-tiles">${tile(d.lessons.done, d.lessons.opened, 'lessons completed')}${tile(d.sessions.joined, d.sessions.held, 'live sessions joined')}${tile(d.rate == null ? '-' : d.rate + '%', null, 'attendance so far')}</div>
+        <p class="att-note">Attendance is tracked for you. It counts when you finish a lesson (watch the video, answer the questions and write your summary) and when you join a webinar or virtual meeting from the hub.</p>
+        ${d.sessions.list.length ? `<div class="att-list">${d.sessions.list.map(x => `<div><span>${escapeHtml(x.title)}<small> &middot; ${escapeHtml(formatWhen(x.starts_at))}</small></span><b class="${x.attended ? 'ok' : ''}">${x.attended ? 'Joined' : 'Missed'}</b></div>`).join('')}</div>` : ''}</div>`;
+    } catch (e) { box.innerHTML = ''; }
+  }
   async function loadAttendance() {
+    renderClubAttendance();
     const openEl = document.getElementById('attendanceOpenNow');
     const historyEl = document.getElementById('attendanceHistory');
     openEl.innerHTML = '';
@@ -9921,6 +10058,7 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
       if (section === 'opportunities') loadOpportunities();
       if (section === 'tools') loadTools();
       if (section === 'team') loadTeam();
+      if (section === 'class') loadClass();
       if (section === 'cofounders') loadCofounders();
       if (section === 'progress') loadProgress();
       if (section === 'journey') loadJourney();
