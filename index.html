@@ -388,6 +388,7 @@
   .vid-x { border: 0; background: var(--bg-page); width: 36px; height: 36px; border-radius: 50%; font-size: 24px; cursor: pointer; color: inherit; flex: 0 0 36px; }
   .vid-card .lesson-video { margin: 0; }
   .vid-ext { display: inline-block; font-size: 13.5px; color: var(--text-secondary); }
+  .vid-credit, .lesson-credit { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
   .vid-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
   .vid-mark { width: auto; padding: 10px 20px; } .vid-mark.on { background: transparent; border: 1.5px solid var(--color-bright); color: var(--color-forest); box-shadow: none; }
   .reader-card { max-height: 92vh; display: flex; flex-direction: column; }
@@ -2961,6 +2962,7 @@
         <div id="classSection" class="hidden">
           <div class="page-header"><div><h1 class="page-title">Club class</h1><div class="sub page-sub">From knowing nothing to ready to pitch. Finish the lessons in each stage to earn its badge.</div></div></div>
           <div id="classBody"></div>
+          <div class="ip-note"><strong>About these materials</strong>Videos, articles and tools here belong to their original creators and are shared through their own links, with credit to them. Venture Built does not claim ownership or copy them. They are for learning only. If you are an owner and want something changed or removed, email <a href="mailto:venturebuiltclub@gmail.com">venturebuiltclub@gmail.com</a>.</div>
         </div>
 
         <!-- MY TEAM (invited co-founders) -->
@@ -6030,14 +6032,16 @@
   function openVideoPlayer(url, title, rid) {
     const done = !!(rid && (classLibrary || []).find(x => x.id === rid && x.my_done));
     const o = popup('vidPlayer', 'vid-player', `<div class="vid-card"><div class="vid-top"><b>${escapeHtml(title || 'Video')}</b><button type="button" class="vid-x" aria-label="Close">&times;</button></div>${videoEmbedHtml(url)}
-      <div class="vid-foot">${markButtonHtml(rid, done, 'watched')}<a class="vid-ext" href="${safeHref(url)}" target="_blank" rel="noopener noreferrer">Video not loading? Open it in a new tab</a></div></div>`);
+      <div class="vid-foot">${markButtonHtml(rid, done, 'watched')}<a class="vid-ext" href="${safeHref(url)}" target="_blank" rel="noopener noreferrer">Video not loading? Open it in a new tab</a></div>
+      <p class="vid-credit">This video belongs to its creator and is shown through their own link, with credit to them. Venture Built does not own or copy it. For learning only.</p></div>`);
     bindMarkButton(o);
   }
   // A reading opens inside the hub as clean text. If the page cannot be read, the link opens in a new tab instead.
   async function openReader(url, title, rid) {
     const done = !!(rid && (classLibrary || []).find(x => x.id === rid && x.my_done));
     const o = popup('readerView', 'vid-player', `<div class="vid-card reader-card"><div class="vid-top"><b>${escapeHtml(title || 'Reading')}</b><button type="button" class="vid-x" aria-label="Close">&times;</button></div><div class="reader-body">${skeletonHTML(5)}</div>
-      <div class="vid-foot">${markButtonHtml(rid, done, 'read')}<a class="vid-ext" href="${safeHref(url)}" target="_blank" rel="noopener noreferrer">Open the original page in a new tab</a></div></div>`);
+      <div class="vid-foot">${markButtonHtml(rid, done, 'read')}<a class="vid-ext" href="${safeHref(url)}" target="_blank" rel="noopener noreferrer">Open the original page in a new tab</a></div>
+      <p class="vid-credit">This text belongs to its author. It is shown here from their own page, with credit to them, so you can read it without leaving the hub. Venture Built does not own or copy it. For learning only.</p></div>`);
     bindMarkButton(o);
     try {
       const r = await apiFetch(`/v1/resources?read=${encodeURIComponent(rid)}`);
@@ -6088,6 +6092,7 @@
     const form = `<form class="lesson-form" data-assignment-id="${escapeHtml(a.id)}" data-need="${need}">
       <div class="lesson-step"><span class="lesson-n">1</span> Watch the video</div>
       ${videoEmbedHtml(a.video_url)}
+      <p class="lesson-hint lesson-credit">Video credit: it belongs to its creator and is shown through their own link. Shared for learning only.</p>
       ${a.watch_minutes ? `<p class="lesson-hint">The video is about ${a.watch_minutes} minute${a.watch_minutes === 1 ? '' : 's'}. You can hand in once most of it has had time to play.</p>` : ''}
       ${qs ? `<div class="lesson-step"><span class="lesson-n">2</span> Answer the questions</div>${qs}` : ''}
       <div class="lesson-step"><span class="lesson-n">${qs ? 3 : 2}</span> Write your summary</div>
