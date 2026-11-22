@@ -3780,7 +3780,8 @@
     const del = '<button type="button" class="btn btn-sm btn-outline lb-del" style="align-self:flex-start;">Remove question</button>';
     if (type === 'choice') return `<div class="lb-q" data-type="choice"><div class="field" style="margin:0;"><label>Multiple choice question</label><input type="text" class="lb-text" placeholder="e.g. What is the first step in validating an idea?"></div>
       <div class="field" style="margin:0;"><label>Choices, one per line (2 to 6)</label><textarea class="lb-opts" rows="3" placeholder="Build it&#10;Talk to customers&#10;Buy a domain"></textarea></div>
-      <div class="field" style="margin:0;"><label>The right answer</label><select class="lb-correct"><option value="">Add the choices first</option></select></div>${del}</div>`;
+      <div class="field" style="margin:0;"><label>The right answer</label><select class="lb-correct"><option value="">Add the choices first</option></select></div>
+      <div class="field" style="margin:0;"><label>Why that is the right answer <span style="font-weight:400;color:var(--text-secondary);">(optional, shown to students after they answer)</span></label><input type="text" class="lb-why" maxlength="400" placeholder="e.g. Talking to customers first shows whether the problem is real"></div>${del}</div>`;
     return `<div class="lb-q" data-type="written"><div class="field" style="margin:0;"><label>Written question</label><input type="text" class="lb-text" placeholder="e.g. Why do founders interview customers early?"></div>
       <div class="field" style="margin:0; max-width:220px;"><label>At least this many words</label><input type="number" class="lb-min" min="3" max="200" value="8"></div>${del}</div>`;
   }
@@ -3792,7 +3793,10 @@
       const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
       let q = lines.shift().replace(/^(?:q(?:uestion)?\s*\d*\s*[:.)-]|\d+\s*[.)])\s*/i, '').trim();
       const options = []; let correct = -1, answer = null;
+      let explain = '';
       lines.forEach(l => {
+        const wm = l.match(/^(?:why|explanation|because)\s*[:-]\s*(.+)$/i);
+        if (wm) { explain = wm[1].trim(); return; }
         const am = l.match(/^answer\s*[:-]\s*\(?([A-F])\)?/i);
         if (am) { answer = am[1].toUpperCase().charCodeAt(0) - 65; return; }
         const om = l.match(/^(\*?)\s*\(?([A-F])[.)]\s*(.+)$/i);
@@ -3802,7 +3806,7 @@
       if (correct < 0 && answer !== null) correct = answer;
       if (!q) return;
       if (!options.length) questions.push({ type: 'written', text: q, minWords: 10 });
-      else if (options.length >= 2 && options.length <= 6 && correct >= 0 && correct < options.length) questions.push({ type: 'choice', text: q, options, correct });
+      else if (options.length >= 2 && options.length <= 6 && correct >= 0 && correct < options.length) questions.push({ type: 'choice', text: q, options, correct, explain });
       else errors.push(q.slice(0, 40));
     });
     return { questions, errors };
@@ -3814,10 +3818,12 @@ A) option
 *B) the correct option (put a * in front of it)
 C) option
 D) option
+Why: one short sentence explaining why B is right
 
 Rules:
 - 5 multiple-choice questions with 4 options each, and exactly one correct option marked with *.
 - Make the wrong options believable, not silly.
+- Add a line starting with Why: after each multiple-choice question, explaining in one short sentence why the correct option is right.
 - Only ask about things said in the video, so someone who did not watch it would struggle.
 - Then 1 written question with no options, asking the student to apply the main idea to a startup idea of their own.
 - No introduction and no explanation, only the questions.
@@ -3835,7 +3841,7 @@ Video transcript (or title and link):
     form.querySelector('.l-add-written').addEventListener('click', () => add('written'));
     // Quick start: fill the form from a library video, add the standard written questions, or paste a whole question bank.
     const addFilled = (q) => { add(q.type); const row = box.lastElementChild; row.querySelector('.lb-text').value = q.text;
-      if (q.type === 'choice') { const o = row.querySelector('.lb-opts'); o.value = q.options.join('\n'); o.dispatchEvent(new Event('input')); row.querySelector('.lb-correct').value = String(q.correct); }
+      if (q.type === 'choice') { const o = row.querySelector('.lb-opts'); o.value = q.options.join('\n'); o.dispatchEvent(new Event('input')); row.querySelector('.lb-correct').value = String(q.correct); row.querySelector('.lb-why').value = q.explain || ''; }
       else { const m = row.querySelector('.lb-min'); if (m) m.value = q.minWords || 10; } };
     const lib = form.querySelector('.l-lib');
     lib.addEventListener('focus', async () => {
@@ -3871,7 +3877,7 @@ Video transcript (or title and link):
       e.preventDefault();
       const btn = form.querySelector('button[type="submit"]'); btn.disabled = true;
       const questions = [...box.querySelectorAll('.lb-q')].map(q => q.dataset.type === 'choice'
-        ? { type: 'choice', text: q.querySelector('.lb-text').value, options: q.querySelector('.lb-opts').value.split('\n').map(x => x.trim()).filter(Boolean), correct: Number(q.querySelector('.lb-correct').value) }
+        ? { type: 'choice', text: q.querySelector('.lb-text').value, options: q.querySelector('.lb-opts').value.split('\n').map(x => x.trim()).filter(Boolean), correct: Number(q.querySelector('.lb-correct').value), explain: (q.querySelector('.lb-why').value || '').trim() }
         : { type: 'written', text: q.querySelector('.lb-text').value, minWords: Number(q.querySelector('.lb-min').value) || 8 });
       const v = (c) => form.querySelector(c).value;
       try {

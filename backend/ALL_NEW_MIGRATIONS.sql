@@ -1062,3 +1062,10 @@ ALTER TABLE cofounder_onboarding ADD COLUMN IF NOT EXISTS equity_talked VARCHAR(
 -- Club learning path: a lesson can be tagged with a stage (ideation, problem, solution, validation, market, pitching).
 -- Finishing the lessons of a stage earns that stage's badge on the member's dashboard. Safe to run again.
 ALTER TABLE assignments ADD COLUMN IF NOT EXISTS path_stage VARCHAR(16);
+-- Library progress: a member marks a video as watched or a reading as read. Safe to run again.
+CREATE TABLE IF NOT EXISTS resource_progress (
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  resource_id UUID NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+  completed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, resource_id)
+);
