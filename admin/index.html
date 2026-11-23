@@ -2686,7 +2686,15 @@
   function renderPrep(weekId) {
     const box = document.getElementById('prep-' + weekId), row = prepRows.find(r => r.weekId === weekId); if (!box || !row) return;
     const have = new Set(row.attached.map(a => a.id)), ticks = prepTicks[weekId] || (prepTicks[weekId] = new Set());
-    const opts = prepLibrary.filter(r => !have.has(r.id)).map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)} (${escapeHtml(PREP_TYPE[r.type] || r.type || 'file')})</option>`).join('');
+    // The drop-down follows the plan: this week's matches first, then Week 1, Week 2... in order, then everything else A to Z.
+    const optHtml = (r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)} (${escapeHtml(PREP_TYPE[r.type] || r.type || 'file')})</option>`;
+    const free = prepLibrary.filter(r => !have.has(r.id));
+    const wl = (n) => (n === 99 ? 'Final week' : `Week ${n}`);
+    const groupFor = (n, label) => { const list = free.filter(r => r.week === n); return list.length ? `<optgroup label="${escapeHtml(label)}">${list.map(optHtml).join('')}</optgroup>` : ''; };
+    const rest = free.filter(r => r.week === null);
+    const opts = groupFor(row.weekNumber, `Fits this week: ${wl(row.weekNumber)} · ${row.title}`)
+      + prepRows.filter(w => w.weekNumber !== row.weekNumber).map(w => groupFor(w.weekNumber, `${wl(w.weekNumber)} · ${w.title}`)).join('')
+      + (rest.length ? `<optgroup label="Everything else (A to Z)">${rest.map(optHtml).join('')}</optgroup>` : '');
     box.innerHTML = `
       ${row.attached.length ? row.attached.map(a => `<div style="display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--border-subtle,#e5e9e3);"><span class="badge">${escapeHtml(PREP_TYPE[a.type] || 'File')}</span><span style="flex:1;">${escapeHtml(a.title)}</span><button type="button" class="btn btn-sm btn-outline" data-prep-rm="${escapeHtml(a.id)}">Remove</button></div>`).join('') : '<p class="sub" style="margin:0 0 8px;">Nothing attached yet.</p>'}
       ${prepSuggesting && row.picks.length ? `<div style="margin-top:10px; padding:10px 12px; background:var(--bg-page); border-radius:10px;"><div class="sub" style="margin:0 0 6px;"><b>Suggested for &ldquo;${escapeHtml(row.title)}&rdquo;</b></div>${row.picks.map(p => `<label style="display:flex; align-items:center; gap:8px; padding:4px 0; font-size:14px;"><input type="checkbox" data-prep-tick="${escapeHtml(p.id)}" ${ticks.has(p.id) ? 'checked' : ''}> <span class="badge">${escapeHtml(PREP_TYPE[p.type] || 'File')}</span> ${escapeHtml(p.title)}</label>`).join('')}</div>` : (prepSuggesting ? '<p class="sub" style="margin:8px 0 0;">No close match in the library for this week. Add one by hand below.</p>' : '')}
