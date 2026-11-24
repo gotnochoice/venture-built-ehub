@@ -3051,7 +3051,7 @@
           <div>
             <div>${escapeHtml(a.title)}${a.kind === 'lesson' ? ' <span class="badge">Video lesson</span>' : ''}</div>
             ${a.kind === 'lesson' ? `<div class="meta">${(a.questions || []).length} question${(a.questions || []).length === 1 ? '' : 's'}${a.watch_minutes ? ' · ' + a.watch_minutes + ' min video' : ''}${a.opens_at ? ' · opens ' + escapeHtml(lagosFmt(a.opens_at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}${a.due_at ? ' · due ' + escapeHtml(lagosFmt(a.due_at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}${a.auto_mark === false ? ' · you mark it' : ' · marked automatically'}</div>` : ''}
-            ${a.brief ? `<div class="meta">${escapeHtml(a.brief)}</div>` : ''}
+            ${a.brief ? `<div class="meta">${escapeHtml(String(a.brief).length > 160 ? String(a.brief).slice(0, 160).trim() + '…' : a.brief)}</div>` : ''}
           </div>
           <a href="#" class="rsvp-roster-toggle" data-assignment-id="${a.id}">Submissions</a>
         </div>
