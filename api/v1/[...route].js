@@ -131,7 +131,9 @@ module.exports = async (req, res) => {
     }
     if (PARTNER_ROLES.includes(dbRole)) {
       const ownProfileOnly = resource !== 'profile' || !req.query.userId || req.query.userId === tokenUser.id;
-      const lookOnly = READ_ONLY_FOR_PARTNERS.includes(resource) && req.method === 'GET' && (OPEN_BEFORE_APPROVAL.includes(resource) || await isApproved(getPool(), tokenUser.id));
+      // A mentor can also open a Learn reading inside the hub (a read-only look at one resource).
+      const readingOnly = resource === 'resources' && req.method === 'GET' && !!req.query.read;
+      const lookOnly = readingOnly || (READ_ONLY_FOR_PARTNERS.includes(resource) && req.method === 'GET' && (OPEN_BEFORE_APPROVAL.includes(resource) || await isApproved(getPool(), tokenUser.id)));
       if (!(ALLOWED_FOR_PARTNERS.includes(resource) || lookOnly) || !ownProfileOnly) {
         return respondError(res, 403, 'Mentors can look at the student hub but not post or change anything there.');
       }

@@ -6135,7 +6135,7 @@
       if (typeof learnView !== 'undefined' && learnView === 'modules' && document.querySelector('#learnModules .cl-hero')) renderLearnPath(learnModulesCache);
     }
   }
-  function markButtonHtml(rid, done, word) { return rid ? `<button type="button" class="btn-pill vid-mark${done ? ' on' : ''}" data-rid="${escapeHtml(rid)}" data-word="${word}">${done ? '&#10003; ' + (word === 'watched' ? 'Watched' : 'Read') + ' (tap to undo)' : 'Mark as ' + word}</button>` : ''; }
+  function markButtonHtml(rid, done, word) { return rid && !(typeof currentUser !== 'undefined' && currentUser && isPartnerRole(currentUser.role)) ? `<button type="button" class="btn-pill vid-mark${done ? ' on' : ''}" data-rid="${escapeHtml(rid)}" data-word="${word}">${done ? '&#10003; ' + (word === 'watched' ? 'Watched' : 'Read') + ' (tap to undo)' : 'Mark as ' + word}</button>` : ''; }
   function bindMarkButton(root, onClose) {
     const b = root.querySelector('.vid-mark'); if (!b) return;
     b.addEventListener('click', async () => {
