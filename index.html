@@ -1659,6 +1659,8 @@
   .assignment-status.status-submitted, .assignment-status.status-in-review { background: rgba(62,189,121,0.15); color: var(--color-forest); }
   .assignment-status.status-needs-revision { background: var(--error-bg); color: var(--error-text); }
   .assignment-status.status-approved { background: var(--color-bright); color: var(--color-black); }
+  .session-scope { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: middle; background: var(--bg-page, #f3f5f2); color: var(--text-secondary); }
+  .session-scope.open { background: rgba(26, 127, 75, 0.12); color: var(--success-text, #1a7f4b); }
   .assignment-brief { margin-bottom: var(--spacing-sm); white-space: pre-line; }
   .assignment-feedback { font-size: 13px; line-height: 1.5; padding: var(--spacing-sm) var(--spacing-md); border-radius: 8px; margin-bottom: var(--spacing-sm); background: var(--border-subtle); color: var(--text-primary); }
   .assignment-feedback.status-approved { background: rgba(62,189,121,0.14); }
@@ -6351,13 +6353,14 @@
   function renderSessionRow(s, { showWeek } = {}) {
     const goingNow = s.my_rsvp_status === 'going';
     const isPast = new Date(s.starts_at) < new Date();
+    const locked = !!s.locked;   // a cohort-only class seen by someone outside the cohort: listed, but nothing to join
     const joinLink = goingNow && s.meeting_link
       ? `<a href="${safeHref(s.meeting_link)}" target="_blank" rel="noopener" class="session-join-link" data-session-id="${escapeHtml(s.id)}">Join</a>`
       : '';
     const weekPrefix = showWeek && s.week_number != null
       ? `<span class="session-week-tag">${s.week_number === 99 ? 'Final' : 'Week ' + String(s.week_number).padStart(2, '0')}</span> `
       : '';
-    const rsvpControl = isPast
+    const rsvpControl = locked ? '<span class="session-meta">Cohort only</span>' : isPast
       ? `<span class="session-meta">${goingNow ? 'You were going' : 'Session ended'}</span>`
       : `<button class="list-item-action rsvp-btn ${goingNow ? '' : 'filled'}" data-session-id="${s.id}" data-action="${goingNow ? 'cancelled' : 'going'}">
            ${goingNow ? 'Going ✓' : 'RSVP'}
@@ -6369,7 +6372,7 @@
     const now = Date.now();
     const startsAt = new Date(s.starts_at).getTime();
     const inCheckinRange = now > startsAt - 60 * 60 * 1000 && now < startsAt + 24 * 60 * 60 * 1000;
-    const checkinControl = s.my_checked_in
+    const checkinControl = locked ? '' : s.my_checked_in
       ? `<span class="session-meta">Checked in ✓</span>`
       : inCheckinRange
         ? `<button class="list-item-action checkin-btn" data-session-id="${s.id}">Check In</button>`
@@ -6378,7 +6381,7 @@
       <li data-session-id="${s.id}">
         <div class="session-row">
           <div>
-            <div>${weekPrefix}${escapeHtml(s.title)}</div>
+            <div>${weekPrefix}${escapeHtml(s.title)}${s.scope ? ` <span class="session-scope ${s.scope === 'network' ? 'open' : 'closed'}">${s.scope === 'network' ? 'Open to everyone' : 'Cohort only'}</span>` : ''}</div>
             <div class="session-meta">${formatWhen(s.starts_at)}${s.location ? ' · ' + escapeHtml(s.location) : ''}</div>
           </div>
           <div class="session-actions">
@@ -8740,8 +8743,8 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
         ({ data } = await apiFetch(`/v1/sessions?cohortId=${encodeURIComponent(membership.data.cohort_id)}`));
       } else if (currentUser.chapterId) {
         // Community member: webinars only, open to the whole chapter.
-        subEl.textContent = 'Webinars open to everyone.';
-        ({ data } = await apiFetch(`/v1/sessions?chapterId=${encodeURIComponent(currentUser.chapterId)}&scope=network`));
+        subEl.textContent = 'Every class in the programme. Webinars are open to everyone; masterclasses are for the cohort.';
+        ({ data } = await apiFetch(`/v1/sessions?chapterId=${encodeURIComponent(currentUser.chapterId)}&all=1`));
       } else {
         listEl.innerHTML = '<p style="padding: var(--spacing-lg); color:var(--text-secondary); font-size:13.5px;">Nothing to show yet.</p>';
         return;
