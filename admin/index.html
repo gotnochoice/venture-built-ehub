@@ -1886,6 +1886,8 @@
   // Admin times are Lagos time too (WAT), whatever the computer's own time zone is.
   const HUB_TZ = 'Africa/Lagos';
   const lagosFmt = (d, o) => new Date(d).toLocaleString(undefined, { ...o, timeZone: HUB_TZ });
+  // An instant -> the value a Lagos-time datetime-local box expects (YYYY-MM-DDTHH:MM).
+  const isoToLagosInput = (iso) => { const d = new Date(iso); if (isNaN(d)) return ''; return d.toLocaleString('sv-SE', { timeZone: HUB_TZ }).replace(' ', 'T').slice(0, 16); };
   const lagosToIso = (v) => { const m = String(v || '').match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::(\d{2}))?$/); return m ? new Date(`${m[1]}T${m[2]}:${m[3] || '00'}+01:00`).toISOString() : new Date(v).toISOString(); };   // WAT is UTC+1, no daylight saving
   const attFmt = (d) => lagosFmt(d, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   async function loadAttendanceView() {
@@ -2856,8 +2858,22 @@
             ${s.meeting_link ? `<a href="${safeHref(s.meeting_link)}" target="_blank" rel="noopener">Join link</a>` : ''}
             <a href="#" class="rsvp-roster-toggle" data-session-id="${s.id}">RSVPs</a>
             <a href="#" class="checkin-qr-toggle" data-session-id="${s.id}">Check-in QR</a>
+            <button type="button" class="btn btn-sm btn-outline ses-edit" data-session-id="${s.id}">Edit</button>
+            <button type="button" class="btn btn-sm btn-outline ses-remove" data-session-id="${s.id}" style="color:var(--error-text,#b42318);">Remove</button>
           </div>
         </div>
+        <form class="ses-edit-form hidden" id="sesform-${s.id}" style="margin:6px 0 14px; padding:14px; background:var(--bg-page); border-radius:10px;">
+          <div class="inline-form">
+            <div class="field"><label>Title</label><input type="text" class="se-title" maxlength="200" required value="${escapeHtml(s.title)}"></div>
+            <div class="field"><label>Starts (Lagos time)</label><input type="datetime-local" class="se-starts" required value="${escapeHtml(isoToLagosInput(s.starts_at))}"></div>
+            <div class="field"><label>Ends (Lagos time, optional)</label><input type="datetime-local" class="se-ends" value="${s.ends_at ? escapeHtml(isoToLagosInput(s.ends_at)) : ''}"></div>
+            <div class="field"><label>Location</label><input type="text" class="se-location" maxlength="200" value="${escapeHtml(s.location || '')}"></div>
+            <div class="field"><label>Meeting link</label><input type="url" class="se-link" maxlength="500" placeholder="https://" value="${escapeHtml(s.meeting_link || '')}"></div>
+            <div class="field"><label>Recording link</label><input type="url" class="se-rec" maxlength="500" placeholder="https://" value="${escapeHtml(s.recording_url || '')}"></div>
+          </div>
+          <div class="ses-edit-msg" role="alert" style="color:var(--error-text,#b42318); font-size:13px; margin:6px 0;"></div>
+          <button type="submit" class="btn btn-sm">Save changes</button> <button type="button" class="btn btn-sm btn-outline ses-cancel">Cancel</button>
+        </form>
         <div class="rsvp-roster hidden" id="roster-${s.id}"></div>
         <div class="rsvp-roster hidden" id="checkin-${s.id}"></div>
       `).join('');
@@ -2868,6 +2884,25 @@
       el.querySelectorAll('.checkin-qr-toggle').forEach(link => {
         link.addEventListener('click', (e) => { e.preventDefault(); toggleCheckinQr(link.dataset.sessionId); });
       });
+      // Edit and remove
+      el.querySelectorAll('.ses-edit').forEach(b => b.addEventListener('click', () => document.getElementById('sesform-' + b.dataset.sessionId).classList.toggle('hidden')));
+      el.querySelectorAll('.ses-cancel').forEach(b => b.addEventListener('click', () => b.closest('form').classList.add('hidden')));
+      el.querySelectorAll('.ses-edit-form').forEach(form => form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = form.id.replace('sesform-', ''), msg = form.querySelector('.ses-edit-msg'), btn = form.querySelector('button[type="submit"]'), v = (c) => form.querySelector(c).value.trim();
+        msg.textContent = ''; btn.disabled = true;
+        try {
+          await apiFetch('/v1/sessions', { method: 'POST', body: JSON.stringify({ action: 'update', id, title: v('.se-title'), startsAt: lagosToIso(v('.se-starts')), endsAt: v('.se-ends') ? lagosToIso(v('.se-ends')) : null, location: v('.se-location'), meetingLink: v('.se-link'), recordingUrl: v('.se-rec') }) });
+          loadSessions(weekId);
+        } catch (err) { msg.textContent = err.message || 'Could not save that.'; btn.disabled = false; }
+      }));
+      el.querySelectorAll('.ses-remove').forEach(b => b.addEventListener('click', async () => {
+        const s = data.find(x => x.id === b.dataset.sessionId); if (!s) return;
+        if (!confirm(`Remove "${s.title}" (${lagosFmt(s.starts_at, { dateStyle: 'medium', timeStyle: 'short' })})?\n\nIts RSVPs and check-ins are removed with it. This cannot be undone.`)) return;
+        b.disabled = true;
+        try { await apiFetch('/v1/sessions', { method: 'POST', body: JSON.stringify({ action: 'delete', id: s.id }) }); loadSessions(weekId); }
+        catch (err) { alert(err.message || 'Could not remove that.'); b.disabled = false; }
+      }));
     } catch (error) {
       el.innerHTML = `<p style="color:var(--error-text); font-size:13px;">${escapeHtml(error.message)}</p>`;
     }
