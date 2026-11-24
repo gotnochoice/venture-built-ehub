@@ -2796,6 +2796,7 @@
               <div class="field"><label>Starts (Lagos time)</label><input type="datetime-local" class="s-starts" required></div>
               <div class="field"><label>Location <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" class="s-location" placeholder="In person / Online"></div>
               <div class="field"><label>Meeting link <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="url" class="s-link" placeholder="https://meet.vbc.com/..."></div>
+              <div class="field"><label>Who can see it</label><select class="s-scope"><option value="">Automatic (webinars open to everyone, masterclasses cohort only)</option><option value="network">Open to everyone</option><option value="chapter">Cohort only</option></select></div>
               <button type="submit" class="btn btn-sm">Add Session</button>
             </form>
 
@@ -2907,7 +2908,7 @@
         <div class="session-row">
           <div>
             <div>${escapeHtml(s.title)}</div>
-            <div class="meta">${lagosFmt(s.starts_at, { dateStyle: 'medium', timeStyle: 'short' })}${s.location ? ' · ' + escapeHtml(s.location) : ''}</div>
+            <div class="meta">${lagosFmt(s.starts_at, { dateStyle: 'medium', timeStyle: 'short' })}${s.location ? ' · ' + escapeHtml(s.location) : ''} · <b>${s.scope === 'network' ? 'Open to everyone' : 'Cohort only'}</b></div>
           </div>
           <div style="display:flex; align-items:center; gap:12px;">
             ${s.meeting_link ? `<a href="${safeHref(s.meeting_link)}" target="_blank" rel="noopener">Join link</a>` : ''}
@@ -2925,6 +2926,7 @@
             <div class="field"><label>Ends (Lagos time, optional)</label><input type="datetime-local" class="se-ends" value="${s.ends_at ? escapeHtml(isoToLagosInput(s.ends_at)) : ''}"></div>
             <div class="field"><label>Location</label><input type="text" class="se-location" maxlength="200" value="${escapeHtml(s.location || '')}"></div>
             <div class="field"><label>Meeting link</label><input type="url" class="se-link" maxlength="500" placeholder="https://" value="${escapeHtml(s.meeting_link || '')}"></div>
+            <div class="field"><label>Who can see it</label><select class="se-scope"><option value="network"${s.scope === 'network' ? ' selected' : ''}>Open to everyone</option><option value="chapter"${s.scope !== 'network' ? ' selected' : ''}>Cohort only</option></select></div>
             <div class="field"><label>Recording link</label><input type="url" class="se-rec" maxlength="500" placeholder="https://" value="${escapeHtml(s.recording_url || '')}"></div>
           </div>
           <div class="ses-edit-msg" role="alert" style="color:var(--error-text,#b42318); font-size:13px; margin:6px 0;"></div>
@@ -2948,7 +2950,7 @@
         const id = form.id.replace('sesform-', ''), msg = form.querySelector('.ses-edit-msg'), btn = form.querySelector('button[type="submit"]'), v = (c) => form.querySelector(c).value.trim();
         msg.textContent = ''; btn.disabled = true;
         try {
-          await apiFetch('/v1/sessions', { method: 'POST', body: JSON.stringify({ action: 'update', id, title: v('.se-title'), startsAt: lagosToIso(v('.se-starts')), endsAt: v('.se-ends') ? lagosToIso(v('.se-ends')) : null, location: v('.se-location'), meetingLink: v('.se-link'), recordingUrl: v('.se-rec'), weekId: v('.se-week') }) });
+          await apiFetch('/v1/sessions', { method: 'POST', body: JSON.stringify({ action: 'update', id, title: v('.se-title'), startsAt: lagosToIso(v('.se-starts')), endsAt: v('.se-ends') ? lagosToIso(v('.se-ends')) : null, location: v('.se-location'), meetingLink: v('.se-link'), recordingUrl: v('.se-rec'), weekId: v('.se-week'), scope: v('.se-scope') }) });
           if (v('.se-week') !== weekId) await loadWeeks(weeksCohort); else loadSessions(weekId);
         } catch (err) { msg.textContent = err.message || 'Could not save that.'; btn.disabled = false; }
       }));
@@ -3128,6 +3130,7 @@
           startsAt: lagosToIso(form.querySelector('.s-starts').value),
           location: form.querySelector('.s-location').value || null,
           meetingLink: form.querySelector('.s-link').value || null,
+          scope: form.querySelector('.s-scope').value || undefined,
         }),
       });
       form.reset();
