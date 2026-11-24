@@ -734,6 +734,15 @@
               <span id="prepMsg" class="sub" style="margin:0;"></span>
             </div>
           </div>
+          <details id="addWeekBox" class="add-new" style="margin-bottom:18px;"><summary>+ Add a week</summary>
+            <form id="addWeekForm" class="inline-form" style="margin-top:10px;">
+              <div class="field"><label>Week number <span style="font-weight:400;color:var(--text-secondary);">(blank = next one)</span></label><input type="number" id="awNumber" min="1" max="99" placeholder="e.g. 13"></div>
+              <div class="field"><label>Title</label><input type="text" id="awTitle" maxlength="200" required placeholder="e.g. Customer discovery"></div>
+              <div class="field"><label>Type</label><select id="awFormat"><option value="masterclass">Masterclass</option><option value="webinar">Webinar</option><option value="grand_pitch">Grand Pitch</option></select></div>
+              <button type="submit" class="btn btn-sm">Add week</button>
+            </form>
+            <div id="awMsg" role="alert" style="font-size:13px; margin-top:6px;"></div>
+          </details>
           <div id="weeksListContainer"></div>
         </div>
       </div>
@@ -2736,7 +2745,21 @@
     } catch (er) { document.getElementById('prepMsg').innerHTML = `<span style="color:var(--error-text);">${escapeHtml(er.message)}</span>`; b.disabled = false; }
   });
 
+  let weeksNow = [], weeksCohort = null;
+  document.getElementById('addWeekForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('awMsg'), btn = e.target.querySelector('button[type="submit"]'), cohortId = document.getElementById('weeksCohortSelect').value;
+    msg.textContent = ''; btn.disabled = true;
+    try {
+      await apiFetch('/v1/weeks', { method: 'POST', body: JSON.stringify({ action: 'create-week', cohortId, weekNumber: document.getElementById('awNumber').value || undefined, title: document.getElementById('awTitle').value, format: document.getElementById('awFormat').value }) });
+      e.target.reset(); msg.style.color = 'var(--success-text,#1a7f4b)'; msg.textContent = 'Week added.';
+      await loadWeeks(cohortId);
+    } catch (err) { msg.style.color = 'var(--error-text,#b42318)'; msg.textContent = err.message || 'Could not add that week.'; }
+    btn.disabled = false;
+  });
+
   async function loadWeeks(cohortId) {
+    weeksCohort = cohortId;
     updateClubSeedBox(cohortId);
     const container = document.getElementById('weeksListContainer');
     container.innerHTML = skeletonHTML();
@@ -2746,6 +2769,7 @@
         container.innerHTML = '<p style="color:var(--text-secondary); font-size:13.5px;">This cohort has no weeks yet — clone the curriculum into it above.</p>';
         return;
       }
+      weeksNow = data;
       container.innerHTML = data.map(week => `
         <div class="week-item" data-week-id="${week.id}">
           <div class="week-item-head">
@@ -2753,6 +2777,16 @@
             <span class="fmt">${WEEK_FORMAT_LABEL[week.format] || week.format}</span>
           </div>
           <div class="week-item-body">
+            <details class="add-new wk-edit" style="margin-bottom:16px;"><summary>Edit this week (number, name, type) or remove it</summary>
+              <form class="inline-form wk-edit-form" data-week-id="${week.id}" style="margin-top:10px;">
+                <div class="field"><label>Week number</label><input type="number" class="we-number" min="1" max="99" required value="${week.week_number}"></div>
+                <div class="field"><label>Title</label><input type="text" class="we-title" maxlength="200" required value="${escapeHtml(week.title)}"></div>
+                <div class="field"><label>Type</label><select class="we-format">${['masterclass', 'webinar', 'grand_pitch'].map(f => `<option value="${f}"${week.format === f ? ' selected' : ''}>${WEEK_FORMAT_LABEL[f]}</option>`).join('')}</select></div>
+                <button type="submit" class="btn btn-sm">Save week</button>
+                <button type="button" class="btn btn-sm btn-outline wk-remove" data-week-id="${week.id}" style="color:var(--error-text,#b42318);">Remove week</button>
+              </form>
+              <div class="we-msg" role="alert" style="color:var(--error-text,#b42318); font-size:13px; margin-top:6px;"></div>
+            </details>
             <h4 style="font-size:12px; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-secondary); margin-bottom:8px;">Prep resources</h4>
             <div id="prep-${week.id}" class="prep-box" style="margin-bottom:18px;"></div>
             <h4 style="font-size:12px; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-secondary); margin-bottom:8px;">Sessions</h4>
@@ -2827,6 +2861,27 @@
         });
       });
 
+      container.querySelectorAll('.wk-edit-form').forEach(form => form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = form.parentElement.querySelector('.we-msg'), btn = form.querySelector('button[type="submit"]'); msg.textContent = ''; btn.disabled = true;
+        try {
+          await apiFetch('/v1/weeks', { method: 'POST', body: JSON.stringify({ action: 'update-week', weekId: form.dataset.weekId, weekNumber: Number(form.querySelector('.we-number').value), title: form.querySelector('.we-title').value, format: form.querySelector('.we-format').value }) });
+          await loadWeeks(cohortId);
+        } catch (err) { msg.textContent = err.message || 'Could not save that.'; btn.disabled = false; }
+      }));
+      container.querySelectorAll('.wk-remove').forEach(b => b.addEventListener('click', async () => {
+        const w = data.find(x => x.id === b.dataset.weekId); if (!w) return;
+        const msg = b.closest('.wk-edit').querySelector('.we-msg'); msg.textContent = '';
+        if (!confirm(`Remove ${weekLabel(w)} "${w.title}"?`)) return;
+        b.disabled = true;
+        try { await apiFetch('/v1/weeks', { method: 'POST', body: JSON.stringify({ action: 'delete-week', weekId: w.id }) }); await loadWeeks(cohortId); }
+        catch (err) {
+          if (/Move them|confirm/.test(err.message || '') && confirm(`${err.message}\n\nRemove it anyway, together with everything in it? This cannot be undone.`)) {
+            try { await apiFetch('/v1/weeks', { method: 'POST', body: JSON.stringify({ action: 'delete-week', weekId: w.id, confirm: true }) }); await loadWeeks(cohortId); return; } catch (e2) { msg.textContent = e2.message || 'Could not remove that.'; }
+          } else if (!/Move them|confirm/.test(err.message || '')) msg.textContent = err.message || 'Could not remove that.';
+          b.disabled = false;
+        }
+      }));
       loadPrep(cohortId);
       container.querySelectorAll('.add-lesson-form').forEach(bindLessonBuilder);
       container.querySelectorAll('.add-session-form').forEach(form => {
@@ -2865,6 +2920,7 @@
         <form class="ses-edit-form hidden" id="sesform-${s.id}" style="margin:6px 0 14px; padding:14px; background:var(--bg-page); border-radius:10px;">
           <div class="inline-form">
             <div class="field"><label>Title</label><input type="text" class="se-title" maxlength="200" required value="${escapeHtml(s.title)}"></div>
+            <div class="field"><label>Week</label><select class="se-week">${weeksNow.map(w => `<option value="${w.id}"${w.id === weekId ? ' selected' : ''}>${escapeHtml(weekLabel(w))} · ${escapeHtml(String(w.title).slice(0, 40))}</option>`).join('')}</select></div>
             <div class="field"><label>Starts (Lagos time)</label><input type="datetime-local" class="se-starts" required value="${escapeHtml(isoToLagosInput(s.starts_at))}"></div>
             <div class="field"><label>Ends (Lagos time, optional)</label><input type="datetime-local" class="se-ends" value="${s.ends_at ? escapeHtml(isoToLagosInput(s.ends_at)) : ''}"></div>
             <div class="field"><label>Location</label><input type="text" class="se-location" maxlength="200" value="${escapeHtml(s.location || '')}"></div>
@@ -2892,8 +2948,8 @@
         const id = form.id.replace('sesform-', ''), msg = form.querySelector('.ses-edit-msg'), btn = form.querySelector('button[type="submit"]'), v = (c) => form.querySelector(c).value.trim();
         msg.textContent = ''; btn.disabled = true;
         try {
-          await apiFetch('/v1/sessions', { method: 'POST', body: JSON.stringify({ action: 'update', id, title: v('.se-title'), startsAt: lagosToIso(v('.se-starts')), endsAt: v('.se-ends') ? lagosToIso(v('.se-ends')) : null, location: v('.se-location'), meetingLink: v('.se-link'), recordingUrl: v('.se-rec') }) });
-          loadSessions(weekId);
+          await apiFetch('/v1/sessions', { method: 'POST', body: JSON.stringify({ action: 'update', id, title: v('.se-title'), startsAt: lagosToIso(v('.se-starts')), endsAt: v('.se-ends') ? lagosToIso(v('.se-ends')) : null, location: v('.se-location'), meetingLink: v('.se-link'), recordingUrl: v('.se-rec'), weekId: v('.se-week') }) });
+          if (v('.se-week') !== weekId) await loadWeeks(weeksCohort); else loadSessions(weekId);
         } catch (err) { msg.textContent = err.message || 'Could not save that.'; btn.disabled = false; }
       }));
       el.querySelectorAll('.ses-remove').forEach(b => b.addEventListener('click', async () => {
