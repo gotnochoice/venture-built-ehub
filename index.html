@@ -415,6 +415,24 @@
   .lp-text { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border-subtle); border-radius: 10px; font: inherit; font-size: 14.5px; background: var(--bg-card); color: var(--text-primary); resize: vertical; }
   .lp-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; } .lp-foot .btn-pill { width: auto; padding: 10px 22px; } .lp-why { font-size: 12.5px; color: var(--text-secondary); }
   .cl-howto { margin: 4px 0 10px; font-size: 13.5px; color: var(--text-secondary); }
+
+  /* Learn (Community): calmer, card-like rows */
+  #learnModules .cl-intro { margin: -4px 0 14px; font-size: 14px; }
+  #learnModules .cl-stage { box-shadow: 0 1px 2px rgba(10, 30, 20, .04); }
+  #learnModules .cl-stage > summary:hover { background: var(--bg-page); }
+  #learnModules .cl-body { padding: 4px 18px 18px; }
+  #learnModules .cl-mod { margin: 14px 0 0; padding: 14px; border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--bg-card); }
+  #learnModules .cl-mod > b { font-size: 15.5px; margin-bottom: 2px; }
+  #learnModules .lp-desc { margin: 0 0 10px; }
+  #learnModules .cl-item { gap: 12px; padding: 10px 12px !important; margin: 0 -4px; border-radius: 10px; border: 1px solid transparent; min-height: 44px; }
+  #learnModules .cl-item:hover { background: var(--bg-page); border-color: var(--border-subtle); text-decoration: none; }
+  #learnModules .cl-item .cl-tick { flex: 0 0 22px; height: 22px; }
+  #learnModules .cl-kind { min-width: 0; margin: 0; padding: 3px 9px; border-radius: 99px; font-size: 10.5px; background: var(--bg-page); border: 1px solid var(--border-subtle); white-space: nowrap; flex: 0 0 auto; }
+  #learnModules .cl-kind.vid { background: rgba(179, 38, 30, .08); border-color: rgba(179, 38, 30, .22); }
+  #learnModules .cl-item.done { opacity: .75; }
+  #learnModules .cl-state { padding-left: 8px; white-space: nowrap; }
+  #learnModules .lp-assign { margin-top: 14px; }
+  @media (max-width: 700px) { #learnModules .cl-body { padding: 2px 12px 14px; } #learnModules .cl-mod { padding: 12px; } #learnModules .cl-item { flex-wrap: wrap; } #learnModules .cl-state { margin-left: 34px; } }
   .cl-materials { margin-top: 2px; }
   .cl-start { text-decoration: none; text-align: center; }
   .cl-hero { display: flex; gap: 20px; flex-wrap: wrap; align-items: stretch; background: var(--color-forest, #0d2b1e); color: #fff; border-radius: 18px; padding: 24px; margin-bottom: 18px; }
@@ -9066,7 +9084,7 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
       const open = kept ? wasOpen[k] : (k === (cur < 0 ? 0 : cur));
       return `<details class="cl-stage${x.earned ? ' earned' : ''}"${open ? ' open' : ''}><summary><i class="cl-num">${x.earned ? '&#10003;' : k + 1}</i><span class="cl-st"><b>${escapeHtml(g.name)}</b><small>${escapeHtml(g.desc)} &middot; ${x.modsDone}/${g.mods.length} modules finished</small></span>${chip}</summary><div class="cl-body">${g.mods.map(moduleHtml).join('')}</div></details>`; };
     el.innerHTML = `
-      <p class="cl-intro">A free, self-paced path from knowing nothing to ready to pitch. These videos and readings come from other creators and teachers. Work through each stage, tap <b>Mark as watched</b> (or <b>read</b>) when you finish an item, write a short takeaway to finish each module, and earn the stage badge. Want live sessions, a weekly schedule and graded lessons? <button type="button" class="dir-link" data-open-included style="font-size:inherit;">See what the Club and Cohort add</button>.</p>
+      <p class="cl-intro">Tick off each video and reading, write a short takeaway to finish a module, and earn the stage badge. <button type="button" class="dir-link" data-open-included style="font-size:inherit;">What the Club and Cohort add</button></p>
       <div class="cl-hero">
         <div><div class="cl-kicker">Community learning path</div><h2>${itemsDone} of ${allItems.length} videos and readings done</h2>
           <div class="cl-bar"><i style="width:${pct}%"></i></div>
