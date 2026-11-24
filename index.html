@@ -6988,6 +6988,9 @@
     ['q8', 'Is there anything else you want us to know? (optional)'],
   ];
   const COB_CLUB_FIT = [['curious', 'Curious about startups and venture capital'], ['idea', 'I have an idea I want to test'], ['prototype', 'I am already building something'], ['team', 'I want to join a team and help build']];
+  const COB_WHERE = [['curious', 'Just curious'], ['idea', 'Have an idea'], ['building', 'Already building']];
+  const COB_PITCH = [['yes', 'Yes'], ['maybe', 'Maybe'], ['not_yet', 'Not yet']];
+  const COB_SLOW = [['data', 'Data or wifi'], ['time', 'Time'], ['work', 'Work or school'], ['other', 'Other']];
   const COB_STUDY = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Late night']];
   const COB_NET = [['yes', 'Yes'], ['sometimes', 'Sometimes'], ['no', 'Not really']];
   const COB_CLUB_WHATSAPP = 'https://chat.whatsapp.com/IdQwSrBuZwS52TVP84r94Z?s=cl&p=i&mlu=4&ilr=4&iam=2';
@@ -7027,11 +7030,13 @@
     const missing = (k) => { const p = d.parts.find(x => x.key === k); return `<p class="cob-missing" data-miss="${k}"${p.done ? ' hidden' : ''}>${p.done ? '' : 'Still needed: ' + cobEsc(p.missing.join(', ')) + '.'}</p>`; };
     const inp = (id, label, val, extra = '') => `<label class="dir-field"><span>${label}</span><input type="text" id="${id}" value="${cobEsc(val)}" ${extra}></label>`;
     const area = (id, label, val, max = 600) => `<label class="dir-field"><span>${label}</span><textarea id="${id}" rows="3" maxlength="${max}">${cobEsc(val)}</textarea></label>`;
+    const commitList = (club ? COB_CLUB_COMMIT : COB_COMMIT).map((t, i) => `<label class="consent-row"><input type="checkbox" class="cob-commit" data-k="c${i + 1}" ${cm['c' + (i + 1)] === true ? 'checked' : ''}><span>${cobEsc(t)}${!club && i === 7 ? ` &nbsp;<a href="${COB_WHATSAPP}" target="_blank" rel="noopener noreferrer">Join the group &#8599;</a>` : ''}${club && i === 3 && COB_CLUB_WHATSAPP ? ` &nbsp;<a href="${COB_CLUB_WHATSAPP}" target="_blank" rel="noopener noreferrer">Join the group &#8599;</a>` : ''}</span></label>`).join('');
+    const tapRow = (id, label, list, on, single, hint) => `<div class="dir-field" style="margin-top:18px;"><span>${label}</span>${hint ? `<p class="cob-note" style="margin:2px 0 6px;">${hint}</p>` : ''}<div class="pf-chips" id="${id}"${single ? ' data-single' : ''}>${list.map(([k, l]) => { const sel = single ? on === k : (on || []).includes(k); return `<button type="button" class="pf-chip${sel ? ' on' : ''}" data-chip="${k}" aria-pressed="${sel}">${l}</button>`; }).join('')}</div></div>`;
     scr.innerHTML = `<div class="cob-wrap${cobIdeaMode ? ' cob-idea-only' : ''}">
       <div class="cob-top"><div class="cover-brand" style="color:var(--text-primary);">Venture Built <span>Club</span></div>
         <div><a href="#" id="cobFeedback">Need help?</a> &nbsp;&middot;&nbsp; <a href="#" id="cobLogout">Sign out</a></div></div>
       <h1 class="cob-title">${cobIdeaMode ? 'Lock in your idea' : cobEditMode ? 'Your venture details' : cobEsc(d.cohort.name) + ': onboarding checklist'}</h1>
-      ${cobIdeaMode ? `<p class="cob-lead">Pick the idea you want to work on for the rest of the programme. Nothing here is final, and you can change it later. It saves as you go.</p><div style="margin:0 0 12px;"><button type="button" class="btn-pill" id="cobBack" style="width:auto;">Back to my dashboard</button></div>` : cobEditMode ? `<p class="cob-lead">Update anything, any time: ${club ? 'what you are building or when you study' : 'your product, traction, deck or class times'}. It saves as you go, and your dashboard card updates.</p><div style="margin:0 0 12px;"><button type="button" class="btn-pill" id="cobBack" style="width:auto;">Back to my dashboard</button></div>` : `<p class="cob-lead">${club ? 'Every Club member must complete all three short parts below within 24 hours of receiving the onboarding mail. Your lessons and the rest of the hub open as soon as you finish.' : 'Every cohort member must complete all three parts below within 24 hours of receiving the onboarding mail. The rest of the hub opens as soon as you finish.'}</p>`}
+      ${cobIdeaMode ? `<p class="cob-lead">Pick the idea you want to work on for the rest of the programme. Nothing here is final, and you can change it later. It saves as you go.</p><div style="margin:0 0 12px;"><button type="button" class="btn-pill" id="cobBack" style="width:auto;">Back to my dashboard</button></div>` : cobEditMode ? `<p class="cob-lead">Update anything, any time: ${club ? 'what you are building or when you study' : 'your product, traction, deck or class times'}. It saves as you go, and your dashboard card updates.</p><div style="margin:0 0 12px;"><button type="button" class="btn-pill" id="cobBack" style="width:auto;">Back to my dashboard</button></div>` : `<p class="cob-lead">${club ? 'Every Club member must complete the two short parts below within 24 hours of receiving the onboarding mail. Your lessons and the rest of the hub open as soon as you finish.' : 'Every cohort member must complete all three parts below within 24 hours of receiving the onboarding mail. The rest of the hub opens as soon as you finish.'}</p>`}
       ${cobEditMode || cobIdeaMode ? '<ul class="cob-notes" hidden>' : '<ul class="cob-notes">'}<li>Sign up with the same email you used to apply, so we can match your account to your application.</li><li>Fill in each part. Your answers save by themselves as you go, so you can leave and come back to finish the rest. Nothing you saved is lost.</li><li>Questions about any item go to the Venture Built Club team before the 24 hours run out.</li></ul>
       <div class="cob-status"${cobEditMode || cobIdeaMode ? ' hidden' : ''}><span id="cobDue" class="cob-due"></span><span id="cobCount"><b>${done} of ${total}</b> parts done</span></div>
       <div class="cob-bar"><i id="cobBar" style="width:${Math.round(done / total * 100)}%"></i></div>
@@ -7071,18 +7076,24 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
           </details>
           <div id="cobErr-product" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="product">Save my idea</button></div></details>` : ''}
 
-      <details class="cob-part" data-part="commitments" ${firstOpen === 'commitments' ? 'open' : ''}><summary><span class="cob-num">2</span> ${club ? 'Class commitments' : 'Commitments'} ${partBadge('commitments')}</summary>
+      ${club ? '' : `      <details class="cob-part" data-part="commitments" ${firstOpen === 'commitments' ? 'open' : ''}><summary><span class="cob-num">2</span> ${club ? 'Class commitments' : 'Commitments'} ${partBadge('commitments')}</summary>
         <div class="cob-body">${missing('commitments')}
           ${(club ? COB_CLUB_COMMIT : COB_COMMIT).map((t, i) => `<label class="consent-row"><input type="checkbox" class="cob-commit" data-k="c${i + 1}" ${cm['c' + (i + 1)] === true ? 'checked' : ''}><span>${cobEsc(t)}${!club && i === 7 ? ` &nbsp;<a href="${COB_WHATSAPP}" target="_blank" rel="noopener noreferrer">Join the group &#8599;</a>` : ''}${club && i === 3 && COB_CLUB_WHATSAPP ? ` &nbsp;<a href="${COB_CLUB_WHATSAPP}" target="_blank" rel="noopener noreferrer">Join the group &#8599;</a>` : ''}</span></label>`).join('')}
-          <div id="cobErr-commitments" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="commitments">Save part 3</button></div></details>
+          <div id="cobErr-commitments" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="commitments">Save part 3</button></div></details>`}
 
-      <details class="cob-part" data-part="expectations" ${firstOpen === 'expectations' ? 'open' : ''}><summary><span class="cob-num">3</span> ${club ? 'About you and the class' : 'Expectation sheet'} ${partBadge('expectations')}</summary>
-        ${club ? `<div class="cob-body">${missing('expectations')}<p class="cob-note">Honest answers in a sentence or two. One-word or placeholder answers will not count.</p>
-          <div class="cob-timesbox"><b>When do you usually study?</b>
-            <p class="cob-note" style="margin:2px 0 8px;">Tap every time that suits you. We use this to time your lesson reminders.</p>
-            <div class="pf-chips" id="cobStudy">${COB_STUDY.map(([k, l]) => { const on = (ex.study || []).includes(k); return `<button type="button" class="pf-chip${on ? ' on' : ''}" data-chip="${k}" aria-pressed="${on}">${l}</button>`; }).join('')}</div></div>
-          <div class="dir-field"><span>Can you watch videos online with enough data or wifi?</span><div class="pf-chips" id="cobNet" data-single>${COB_NET.map(([k, l]) => `<button type="button" class="pf-chip${ex.net === k ? ' on' : ''}" data-chip="${k}" aria-pressed="${ex.net === k}">${l}</button>`).join('')}</div></div>
-          ${COB_CLUB_QUESTIONS.map(([k, t], i) => area('cobQ' + k.slice(1), `${i + 1}. ${cobEsc(t)}`, ex[k], 1500)).join('')}
+      <details class="cob-part" data-part="expectations" ${firstOpen === 'expectations' ? 'open' : ''}><summary><span class="cob-num">${club ? 2 : 3}</span> ${club ? 'About you and the class' : 'Expectation sheet'} ${partBadge('expectations')}</summary>
+        ${club ? `<div class="cob-body">${missing('expectations')}
+          <div class="cob-timesbox"><b>Your commitments</b><div style="margin-top:8px;">${commitList}</div></div>
+          <p class="cob-note">A few quick taps, then two short answers. One-word or placeholder answers will not count.</p>
+          ${tapRow('cobStudy', '<b>When do you usually study?</b>', COB_STUDY, ex.study, false, 'Tap every time that suits you. We use this to time your lesson reminders.')}
+          ${tapRow('cobNet', 'Can you watch videos online with enough data or wifi?', COB_NET, ex.net, true)}
+          ${tapRow('cobWhere', 'Where are you with building?', COB_WHERE, ex.where, true)}
+          ${tapRow('cobPitch', 'Do you want a shot at pitching at next year\'s summit?', COB_PITCH, ex.pitch, true, 'The 10 best Club members get to pitch.')}
+          ${tapRow('cobSlow', 'What might slow you down?', COB_SLOW, ex.slow, false, 'Tap all that apply.')}
+          ${area('cobQ2', 'What do you want to have learned or built by next year\'s summit?', ex.q2, 1500)}
+          ${area('cobQ4', 'Why do you want to pitch, or why not yet?', ex.q4, 1500)}
+          ${inp('cobQ3', 'How will you handle what might slow you down? (optional, one line)', ex.q3, 'maxlength="300"')}
+          ${area('cobQ8', 'Anything else you want us to know? (optional)', ex.q8, 1500)}
           ` : `<div class="cob-body">${missing('expectations')}<p class="cob-note">Honest answers in a sentence or two. One-word or placeholder answers will not count (for question 8, "No" is fine).</p>
           <div class="cob-timesbox"><b>Which Friday start times work for the physical classes at Opolo Hub?</b>
             <p class="cob-note" style="margin:2px 0 8px;">The physical classes are on Fridays and can start at 3pm, 4pm or 5pm. Tap every start time you can make. Pick at least 2 so we can find the time that suits most people.</p>
@@ -7098,11 +7109,11 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
             ? `<div class="dir-field"><span>${i + 1}. ${cobEsc(t)}</span><div class="pf-chips" id="cobQ6" data-single>${['yes', 'no'].map(x => `<button type="button" class="pf-chip${ex.q6 === x ? ' on' : ''}" data-chip="${x}" aria-pressed="${ex.q6 === x}">${x === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div></div>`
             : area('cobQ' + (i + 1), `${i + 1}. ${cobEsc(t)}`, ex['q' + (i + 1)], 1500))).join('')}
           `}
-          <div id="cobErr-expectations" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="expectations">Save part 4</button></div></details>
+          <div id="cobErr-expectations" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="expectations">Save part ${club ? 2 : 4}</button></div></details>
 
       <div class="cob-submit"><div id="cobErr-submit" class="auth-error hidden"></div>
         ${cobEditMode || cobIdeaMode ? '<button type="button" class="btn-pill" id="cobBack2" style="width:auto;">Done, back to my dashboard</button>'
-          : `<button type="button" class="btn-pill" id="cobSubmit" ${done === total ? '' : 'disabled'}>Finish and open the hub</button>${done === total ? '' : '<p class="cob-note">This unlocks when all three parts are done.</p>'}`}</div></div>`;
+          : `<button type="button" class="btn-pill" id="cobSubmit" ${done === total ? '' : 'disabled'}>Finish and open the hub</button>${done === total ? '' : '<p class="cob-note">This unlocks when ' + (club ? 'both' : 'all three') + ' parts are done.</p>'}`}</div></div>`;
     cobCountdown(); clearInterval(cobTimer); cobTimer = setInterval(cobCountdown, 30000);
     scr.querySelectorAll('.cob-save').forEach(b => b.addEventListener('click', () => cobSave(b.dataset.save, b)));
     const sb = document.getElementById('cobSubmit'); if (sb) sb.addEventListener('click', cobSubmit);
@@ -7111,7 +7122,7 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
     document.getElementById('cobFeedback').addEventListener('click', (e) => { e.preventDefault(); if (typeof openFeedback === 'function') openFeedback(); });
     scr.addEventListener('input', (e) => { if (e.target.matches('input[type="text"], textarea')) cobQueueSave(); });
     scr.addEventListener('change', (e) => { if (e.target.matches('.cob-commit, .cob-follow-box')) cobQueueSave(); });
-    scr.addEventListener('click', (e) => { if (e.target.closest('#cobStage, #cobQ6, #cobTimes, #cobVolSkills, #cobVolHours, #cobVolRes, #cobStudy, #cobNet') && e.target.closest('.pf-chip')) setTimeout(cobQueueSave, 50); });
+    scr.addEventListener('click', (e) => { if (e.target.closest('#cobStage, #cobQ6, #cobTimes, #cobVolSkills, #cobVolHours, #cobVolRes, #cobStudy, #cobNet, #cobWhere, #cobPitch, #cobSlow') && e.target.closest('.pf-chip')) setTimeout(cobQueueSave, 50); });
     document.getElementById('cobPhotoIn').addEventListener('change', cobPhoto);
     const deckIn = document.getElementById('cobDeckIn'); if (deckIn) deckIn.addEventListener('change', cobDeck);
   }
@@ -7126,7 +7137,10 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
   function cobCollect() {
     const commitments = {}; document.querySelectorAll('.cob-commit').forEach(c => { commitments[c.dataset.k] = c.checked; });
     const follow = {}; document.querySelectorAll('.cob-follow-box').forEach(c => { follow[c.dataset.k] = c.checked; });
-    const expectations = { times: chipValues('cobTimes'), vol_skills: chipValues('cobVolSkills'), vol_hours: chipValues('cobVolHours')[0] || '', vol_resources: chipValues('cobVolRes'), study: chipValues('cobStudy'), net: chipValues('cobNet')[0] || '' }; for (let i = 1; i <= 8; i++) expectations['q' + i] = i === 6 ? (chipValues('cobQ6')[0] || '') : cobVal('cobQ' + i);
+    const expectations = { times: chipValues('cobTimes'), vol_skills: chipValues('cobVolSkills'), vol_hours: chipValues('cobVolHours')[0] || '', vol_resources: chipValues('cobVolRes'), study: chipValues('cobStudy'), net: chipValues('cobNet')[0] || '' };
+    if (document.getElementById('cobWhere')) { expectations.where = chipValues('cobWhere')[0] || ''; expectations.pitch = chipValues('cobPitch')[0] || ''; expectations.slow = chipValues('cobSlow'); }
+    // Only send the answers that are on this page, so a question that is no longer asked keeps what was saved before.
+    for (let i = 1; i <= 8; i++) { if (document.getElementById('cobQ' + i) || i === 6 && document.getElementById('cobQ6')) expectations['q' + i] = i === 6 ? (chipValues('cobQ6')[0] || '') : cobVal('cobQ' + i); }
     const profile = { phone: cobVal('cobPhone').trim(), school: cobVal('cobSchool').trim(), department: cobVal('cobDept').trim(), yearLevel: cobVal('cobLevel').trim(),
       linkedinUrl: cobVal('cobLinkedin').trim() || null, websiteUrl: cobVal('cobOther').trim() || null };
     if (follow.f_linkedin) profile.followsLinkedin = true;      // only ever tick these, never clear one
@@ -7179,8 +7193,8 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
     const err = document.getElementById('cobErr-' + part); err.classList.add('hidden'); btn.disabled = true; clearTimeout(cobSaveTimer);
     try {
       await cobPersist();
-      const order = ['profile', 'commitments', 'expectations'];
-      await cobRefresh(cobEditMode || cobIdeaMode ? part : order[Math.min(order.indexOf(part) + 1, 2)]);
+      const order = cobState.variant === 'club' ? ['profile', 'expectations'] : ['profile', 'commitments', 'expectations'];
+      await cobRefresh(cobEditMode || cobIdeaMode ? part : order[Math.min(order.indexOf(part) + 1, order.length - 1)]);
       const done = cobState.parts.find(x => x.key === part).done;
       showToast('Saved', done ? 'Part done' : 'Saved, with a little still to add', 'Everything is kept. You can come back any time to finish the rest.', () => {});
     } catch (e) { err.textContent = e.message || 'Could not save that.'; err.classList.remove('hidden'); btn.disabled = false; }

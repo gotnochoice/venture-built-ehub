@@ -1170,7 +1170,7 @@
       <div id="view-onboarding" class="view hidden">
         <div class="view-head">
           <h1>Onboarding checklist</h1>
-          <p class="view-sub">The four-part onboarding checklist for cohort members: profile, product, commitments and the expectation sheet. When it is switched on for a cohort, members can use nothing else on the hub until they finish it.</p>
+          <p class="view-sub">The onboarding checklist for cohort members (four parts: profile, product, commitments and the expectation sheet) and for the Club (two short parts: profile, then commitments and a few taps and answers). When it is switched on for a cohort, members can use nothing else on the hub until they finish it.</p>
         </div>
         <div class="card">
           <div class="inline-form" style="margin-bottom:12px;">
@@ -1629,7 +1629,8 @@
   let obData = null, obFilter = 'all';
   const OB_COMMIT = ['Attend every session at Opolo Hub', 'Pitch for 3 minutes at every session', 'Join all 12 classes', 'Agrees to book weekly 20-minute strategy session', 'Understands week-4 cut-off and leaderboard', 'Understands assignments are practical', 'Will volunteer for the club', 'Joined the cohort WhatsApp group', 'Agrees photo and product may be shown'];
   const OB_COMMIT_CLUB = ['Finish every weekly lesson by its due date', 'Write answers and summaries in their own words', 'Understands late work is marked late and progress is visible', 'Joined the Club WhatsApp group', 'Agrees photo and idea may be shown'];
-  const OB_Q_CLUB = [['q5', 'Where they are now'], ['q1', 'Expects from the Club class'], ['q2', 'Wants to learn or achieve before the summit'], ['q4', 'Excited to be one of the 10 pitching at the summit, and why'], ['q3', 'What could stop them finishing on time, and the plan'], ['q8', 'Anything else']];
+  const OB_Q_CLUB = [['q2', 'Wants to have learned or built by the summit'], ['q4', 'Why they want to pitch, or why not yet'], ['q3', 'How they will handle what might slow them down'], ['q8', 'Anything else'], ['q5', 'Where they are now (earlier written answer)'], ['q1', 'Expects from the Club class (earlier answer)']];
+  const OB_WHERE = { curious: 'Just curious', idea: 'Has an idea', building: 'Already building' }, OB_PITCH = { yes: 'Yes', maybe: 'Maybe', not_yet: 'Not yet' }, OB_SLOW = { data: 'Data or wifi', time: 'Time', work: 'Work or school', other: 'Other' };
   const OB_FIT = { curious: 'Curious about startups and venture capital', idea: 'Has an idea to test', prototype: 'Already building something', team: 'Wants to join a team and help build' };
   const OB_STUDY = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Late night' }, OB_NET = { yes: 'Yes', sometimes: 'Sometimes', no: 'Not really' };
   const OB_Q = ['Expects from the 12 weeks', 'Achieved by week 4 and week 12', 'Will give back as a volunteer', 'Where they are with an idea', 'Free times and clashes', 'Can commit to all 12 sessions?', 'Aiming for a summit exhibit place, and why', 'Anything else'];
@@ -1751,7 +1752,8 @@
     const follows = [cm.f_linkedin && 'LinkedIn', cm.f_instagram && 'Instagram', cm.f_x && 'X'].filter(Boolean);
     const skills = (ex.vol_skills || []).map(k => V_SKILLS[k] || k), res = (ex.vol_resources || []).map(k => V_RES[k] || k), hours = V_HOURS[ex.vol_hours] || '';
     const times = (ex.times || []).map(obTimeLabel);
-    const answered = (club ? OB_Q_CLUB.map(([k, q]) => [q, ex[k]]) : QS.map((q, i) => [q, ex['q' + (i + 1)]])).filter(x => x[1] && String(x[1]).trim());
+    const clubTaps = club ? [['Where they are with building', OB_WHERE[ex.where]], ['Wants a shot at pitching', OB_PITCH[ex.pitch]], ['What might slow them down', (ex.slow || []).map(k => OB_SLOW[k] || k).join(', ')]] : [];
+    const answered = [...clubTaps, ...(club ? OB_Q_CLUB.map(([k, q]) => [q, ex[k]]) : QS.map((q, i) => [q, ex['q' + (i + 1)]]))].filter(x => x[1] && String(x[1]).trim());
     return `<div class="obp">
       <div class="obp-head">
         ${pr.photo ? `<img class="obp-photo" src="${e(pr.photo)}" alt="">` : `<div class="obp-photo obp-initial">${e(initial)}</div>`}
