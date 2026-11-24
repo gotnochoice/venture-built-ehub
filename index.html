@@ -6172,7 +6172,7 @@
     try {
       const r = await apiFetch(`/v1/resources?read=${encodeURIComponent(rid)}`);
       const body = o.querySelector('.reader-body');
-      if (!r.data) { body.innerHTML = `<p class="rl-empty">${escapeHtml(r.error || 'This one cannot be shown here.')} <a href="${safeHref(url)}" target="_blank" rel="noopener noreferrer">Open it in a new tab</a>.</p>`; return; }
+      if (!r.data || !Array.isArray(r.data.blocks)) { body.innerHTML = `<p class="rl-empty">${escapeHtml(r.error || 'This one cannot be shown here.')} <a href="${safeHref(url)}" target="_blank" rel="noopener noreferrer">Open it in a new tab</a>.</p>`; return; }
       body.innerHTML = r.data.blocks.map(b => b.h ? `<h3>${escapeHtml(b.t)}</h3>` : `<p>${escapeHtml(b.t)}</p>`).join('') + `<p class="reader-src">From <a href="${safeHref(r.data.source)}" target="_blank" rel="noopener noreferrer">${escapeHtml(resourceHost(r.data.source))}</a></p>`;
     } catch (e) { const b = o.querySelector('.reader-body'); if (b) b.innerHTML = `<p class="rl-empty">${escapeHtml(e.message)}</p>`; }
   }
