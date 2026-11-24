@@ -406,6 +406,14 @@
   .lq-res { font-size: 14px; line-height: 1.5; margin-top: 8px; padding: 10px 12px; border-radius: 10px; } .lq-res.good { background: rgba(62, 189, 121, .12); color: var(--color-forest); } .lq-res.miss { background: rgba(179, 38, 30, .07); color: var(--text-primary); }
   .lq-why { margin-top: 4px; color: var(--text-secondary); }
   .cl-intro { margin: 0 0 14px; font-size: 14.5px; line-height: 1.6; color: var(--text-secondary); max-width: 760px; }
+  .lp-desc { margin: 2px 0 6px; font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; }
+  .lp-assign { margin: 12px 0 4px; padding: 14px; border: 1.5px dashed var(--border-subtle); border-radius: 12px; background: var(--bg-page); }
+  .lp-assign.done { border-style: solid; border-color: rgba(62,189,121,0.5); background: rgba(62,189,121,0.08); font-weight: 700; color: var(--color-forest); padding: 11px 14px; }
+  [data-theme="dark"] .lp-assign.done { color: var(--color-bright); }
+  .lp-assign-t { font-weight: 800; font-size: 14.5px; } .lp-assign-t span { font-weight: 500; color: var(--text-secondary); font-size: 12.5px; margin-left: 6px; }
+  .lp-hint { margin: 4px 0 8px; font-size: 13px; color: var(--text-secondary); }
+  .lp-text { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border-subtle); border-radius: 10px; font: inherit; font-size: 14.5px; background: var(--bg-card); color: var(--text-primary); resize: vertical; }
+  .lp-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; } .lp-foot .btn-pill { width: auto; padding: 10px 22px; } .lp-why { font-size: 12.5px; color: var(--text-secondary); }
   .cl-howto { margin: 4px 0 10px; font-size: 13.5px; color: var(--text-secondary); }
   .cl-materials { margin-top: 2px; }
   .cl-start { text-decoration: none; text-align: center; }
@@ -438,6 +446,7 @@
   .cl-mod { margin: 10px 0 0; } .cl-mod b { display: block; font-size: 13.5px; margin-bottom: 4px; }
   .cl-kind { display: inline-block; min-width: 58px; margin-right: 8px; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary); }
   .cl-kind.vid { color: #b3261e; }
+  [data-theme="dark"] .cl-kind.vid { color: #ff8a80; }
   .cl-mod a { display: block; font-size: 14px; padding: 3px 0; color: var(--text-primary); text-decoration: none; } .cl-mod a:hover { text-decoration: underline; }
   @media (max-width: 700px) { .cl-hero { padding: 18px; } .cl-stage > summary { padding: 14px; flex-wrap: wrap; } .cl-body { padding: 2px 14px 14px; } }
   .tm-steps { list-style: none; margin: 8px 0 12px; padding: 0; font-size: 14.5px; }
@@ -2706,7 +2715,7 @@
           <div class="page-header">
             <div>
               <h1 class="page-title">Learn</h1>
-              <div class="sub page-sub">Free and self-paced. Mark modules done as you go.</div>
+              <div class="sub page-sub">Free and self-paced. One stage at a time, from your first idea to your first pitch.</div>
             </div>
           </div>
           <div class="rl-toolbar">
@@ -6120,6 +6129,11 @@
     await apiFetch('/v1/resources', { method: 'POST', body: JSON.stringify({ action: 'progress', id: rid, done }) });
     const r = (typeof classLibrary !== 'undefined' ? classLibrary : []).find(x => x.id === rid); if (r) r.my_done = done;
     rerenderClass();
+    // Community: keep the Learn path in step too.
+    if (typeof learnModulesCache !== 'undefined' && learnModulesCache.length) {
+      learnModulesCache.forEach(m => m.resources.forEach(x => { if (x.id === rid) x.myDone = done; }));
+      if (typeof learnView !== 'undefined' && learnView === 'modules' && document.querySelector('#learnModules .cl-hero')) renderLearnPath(learnModulesCache);
+    }
   }
   function markButtonHtml(rid, done, word) { return rid ? `<button type="button" class="btn-pill vid-mark${done ? ' on' : ''}" data-rid="${escapeHtml(rid)}" data-word="${word}">${done ? '&#10003; ' + (word === 'watched' ? 'Watched' : 'Read') + ' (tap to undo)' : 'Mark as ' + word}</button>` : ''; }
   function bindMarkButton(root, onClose) {
@@ -9006,10 +9020,81 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
         </form>
       </div>`;
   }
+  // LEARN (Community): the same fancy learning path as the Club class. A progress hero with "Next up", stage cards with
+  // badges, videos and readings you mark as you go, and a short takeaway (the self-learn assignment) to finish each module.
+  function lpItemHtml(r) {
+    const vid = /youtu|vimeo|drive\.google/i.test(r.fileUrl || '') || r.resourceType === 'recording';
+    return `<a class="cl-item${r.myDone ? ' done' : ''}" href="${safeHref(r.fileUrl)}" target="_blank" rel="noopener noreferrer" data-rid="${escapeHtml(r.id)}" data-title="${escapeHtml(r.title)}" ${vid ? 'data-play="1"' : 'data-read="1"'}><span class="cl-tick" aria-hidden="true">${r.myDone ? '&#10003;' : ''}</span><span class="cl-kind${vid ? ' vid' : ''}">${vid ? '&#9654; Video' : 'Read'}</span>${escapeHtml(r.title)}<em class="cl-state">${r.myDone ? (vid ? 'Watched' : 'Read') : ''}</em></a>`;
+  }
+  const lpTextOk = (t) => { const w = String(t || '').trim().split(/\s+/).filter(x => /[a-z0-9]/i.test(x)); return String(t || '').trim().length >= 15 && w.length >= 3; };
+  function renderLearnPath(modules) {
+    const el = document.getElementById('learnModules');
+    const wasOpen = [...el.querySelectorAll('details.cl-stage')].map(x => x.open), kept = wasOpen.length > 0;
+    const typed = {}; el.querySelectorAll('.lp-assign[data-mod]').forEach(a => { typed[a.dataset.mod] = a.querySelector('.lp-text').value; });   // what was typed survives a redraw
+    const groups = LEARN_STAGES.map((st, i) => ({ ...st, mods: modules.filter(m => stageIndexFor(m.title) === i) })).filter(g => g.mods.length);
+    const extra = modules.filter(m => stageIndexFor(m.title) < 0);
+    if (extra.length) groups.push({ name: 'More modules', desc: 'Extra modules that are not part of a stage.', mods: extra });
+    const stats = groups.map(g => { const items = g.mods.flatMap(m => m.resources), done = items.filter(r => r.myDone).length, modsDone = g.mods.filter(m => m.completed).length;
+      return { items, done, modsDone, earned: modsDone === g.mods.length && done === items.length }; });
+    const allItems = modules.flatMap(m => m.resources), itemsDone = allItems.filter(r => r.myDone).length, modsDone = modules.filter(m => m.completed).length;
+    const earnedN = stats.filter(x => x.earned).length;
+    const pct = allItems.length ? Math.round(itemsDone / allItems.length * 100) : Math.round(modsDone / modules.length * 100);
+    const cur = stats.findIndex(x => !x.earned);
+    // Next up: the next video or reading in the current stage; or, when the materials are done, finishing the module.
+    let next = '';
+    if (cur >= 0) {
+      const g = groups[cur];
+      const m = g.mods.find(x => !x.completed && x.resources.some(r => !r.myDone)) || g.mods.find(x => !x.completed);
+      const r = m && m.resources.find(x => !x.myDone);
+      if (r) { const vid = /youtu|vimeo|drive\.google/i.test(r.fileUrl || '') || r.resourceType === 'recording';
+        next = `<div class="cl-next"><small>Next up</small><b>${escapeHtml(r.title)}</b><span>${vid ? 'A video' : 'A reading'} &middot; ${escapeHtml(g.name)}</span><a class="btn-pill cl-start" href="${safeHref(r.fileUrl)}" data-rid="${escapeHtml(r.id)}" data-title="${escapeHtml(r.title)}" ${vid ? 'data-play="1"' : 'data-read="1"'} target="_blank" rel="noopener noreferrer">${vid ? 'Watch now' : 'Read now'}</a></div>`; }
+      else if (m) next = `<div class="cl-next"><small>Next up</small><b>Finish: ${escapeHtml(m.title)}</b><span>Write your takeaway to complete the module</span><button type="button" class="btn-pill" data-lp-goto="${escapeHtml(m.id)}">Write it now</button></div>`;
+    } else next = '<div class="cl-next"><b>&#127881; You have finished everything so far.</b><span>New material appears here as it is added.</span></div>';
+    const moduleHtml = (m) => {
+      const left = m.resources.filter(r => !r.myDone).length;
+      const assign = m.completed ? '<div class="lp-assign done">&#10003; Module finished</div>'
+        : `<div class="lp-assign" data-mod="${escapeHtml(m.id)}"><div class="lp-assign-t">Your takeaway <span>the assignment for this module</span></div>
+            <p class="lp-hint">${left ? `Watch or read the ${left} ${left === 1 ? 'item' : 'items'} above and mark ${left === 1 ? 'it' : 'them'} as done, then write` : 'Write'} a line or two: what did you learn, and what will you do with it?</p>
+            <textarea rows="2" maxlength="600" class="lp-text" aria-label="Your takeaway for ${escapeHtml(m.title)}" placeholder="e.g. I learned to talk to ten customers before I build. This week I will interview five people.">${escapeHtml(typed[m.id] || '')}</textarea>
+            <div class="lp-foot"><button type="button" class="btn-pill lp-finish" disabled>Finish this module</button><small class="lp-why"></small></div></div>`;
+      return `<div class="cl-mod" id="lpmod-${escapeHtml(m.id)}"><b>${escapeHtml(m.moduleNumber)}. ${escapeHtml(m.title)}</b>${m.description ? `<p class="lp-desc">${escapeHtml(m.description)}</p>` : ''}${m.resources.map(lpItemHtml).join('')}${moduleCheckLineHtml(m.title)}${assign}</div>`; };
+    const stageCard = (g, k) => { const x = stats[k];
+      const chip = x.earned ? '<span class="cl-chip ok">&#9733; Badge earned</span>' : `<span class="cl-chip">${x.done}/${x.items.length} done</span>`;
+      const open = kept ? wasOpen[k] : (k === (cur < 0 ? 0 : cur));
+      return `<details class="cl-stage${x.earned ? ' earned' : ''}"${open ? ' open' : ''}><summary><i class="cl-num">${x.earned ? '&#10003;' : k + 1}</i><span class="cl-st"><b>${escapeHtml(g.name)}</b><small>${escapeHtml(g.desc)} &middot; ${x.modsDone}/${g.mods.length} modules finished</small></span>${chip}</summary><div class="cl-body">${g.mods.map(moduleHtml).join('')}</div></details>`; };
+    el.innerHTML = `
+      <p class="cl-intro">A free, self-paced path from knowing nothing to ready to pitch. These videos and readings come from other creators and teachers. Work through each stage, tap <b>Mark as watched</b> (or <b>read</b>) when you finish an item, write a short takeaway to finish each module, and earn the stage badge. Want live sessions, a weekly schedule and graded lessons? <button type="button" class="dir-link" data-open-included style="font-size:inherit;">See what the Club and Cohort add</button>.</p>
+      <div class="cl-hero">
+        <div><div class="cl-kicker">Community learning path</div><h2>${itemsDone} of ${allItems.length} videos and readings done</h2>
+          <div class="cl-bar"><i style="width:${pct}%"></i></div>
+          <div class="cl-sub">${modsDone} of ${modules.length} modules finished &middot; ${earnedN} of ${groups.length} stage badges earned</div></div>
+        ${next}
+      </div>
+      ${groups.map(stageCard).join('')}`;
+    // the takeaway boxes: the button wakes up once the materials are marked and a real sentence is written
+    el.querySelectorAll('.lp-assign[data-mod]').forEach(box => {
+      const m = modules.find(x => x.id === box.dataset.mod), ta = box.querySelector('.lp-text'), btn = box.querySelector('.lp-finish'), why = box.querySelector('.lp-why');
+      const sync = () => { const left = m.resources.filter(r => !r.myDone).length, ok = lpTextOk(ta.value);
+        btn.disabled = !(ok && left === 0); why.textContent = left ? `Mark ${left} more as done first.` : (ok ? '' : 'Write a short sentence in your own words.'); };
+      ta.addEventListener('input', sync); sync();
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try { await apiFetch('/v1/learn', { method: 'POST', body: JSON.stringify({ moduleId: m.id, reflection: ta.value.trim() }) }); showToast('Module finished', m.title, 'Nicely done. On to the next one.', () => {}); loadLearn(); }
+        catch (e) { why.textContent = e.message || 'Could not save that. Please try again.'; btn.disabled = false; }
+      });
+    });
+    el.querySelectorAll('[data-lp-goto]').forEach(b => b.addEventListener('click', () => {
+      const card = document.getElementById('lpmod-' + b.dataset.lpGoto); if (!card) return;
+      const det = card.closest('details'); if (det) det.open = true;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' }); const ta = card.querySelector('.lp-text'); if (ta) setTimeout(() => ta.focus(), 400);
+    }));
+  }
+
   function renderLearn(modules) {
     const el = document.getElementById('learnModules');
     if (learnView === 'tests') { el.innerHTML = founderTestsHtml(''); return; }
     if (learnView === 'industries') { renderIndustries(); return; }
+    if (modules.length) { renderLearnPath(modules); return; }
     {
       if (modules.length === 0) {
         el.innerHTML = '<div class="surface" style="padding: var(--spacing-xl); text-align:center; color: var(--text-secondary); font-size: 13.5px;">Nothing here yet - check back soon.</div>';
