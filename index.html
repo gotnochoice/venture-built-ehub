@@ -2200,6 +2200,33 @@
   @supports (padding: env(safe-area-inset-left)) {
     body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
   }
+
+  /* DASHBOARD LAYOUT: the most useful things first (your numbers, your next step, the next class), the rest below in tidy pairs. */
+  #dashboardSection { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+  #dashboardSection > * { grid-column: 1 / -1; min-width: 0; margin-bottom: 0 !important; margin-top: 0 !important; }
+  #dashboardSection > :empty { display: none; }
+  #dashboardSection > .page-header { order: 0; margin-bottom: 0 !important; }
+  #dashboardSection > #pulseStrip, #dashboardSection > #verifyBanner { order: 1; }
+  #dashboardSection > .stat-strip { order: 2; }
+  #dashboardSection > #askCard { order: 3; }
+  #dashboardSection > #nextStepCard, #dashboardSection > #upNextCard, #dashboardSection > #buildingStreakCard { order: 4; }
+  #dashboardSection > #weeklyCard, #dashboardSection > #questCard { order: 5; }
+  #dashboardSection > .panel-row { order: 6; }
+  #dashboardSection > #joinCard, #dashboardSection > #appCard, #dashboardSection > #inviteCard, #dashboardSection > #ventureCard, #dashboardSection > #cobuildCard, #dashboardSection > #investorCard { order: 7; }
+  #dashboardSection > #getStarted { order: 8; }
+  #dashboardSection > #dashNotice { order: 9; }
+  @media (min-width: 901px) {
+    #nextStepCard:has(+ #upNextCard:not([style*="none"])) { grid-column: span 1; }
+    #nextStepCard + #upNextCard:not([style*="none"]) { grid-column: span 1; }
+    #nextStepCard[style*="none"] + #upNextCard { grid-column: 1 / -1; }
+    #ventureCard:not(:empty):has(~ #cobuildCard:not(:empty)) { grid-column: span 1; }
+    #ventureCard:not(:empty) ~ #cobuildCard { grid-column: span 1; }
+    .stat-strip .stat-tile.odd-last { grid-column: auto; }
+    #dashboardSection .up-next { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 14px; }
+  }
+  #dashboardSection .stat-strip { margin-bottom: 0; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
+  @media (min-width: 701px) { #dashboardSection .stat-tile { padding: 16px 14px; } }
+  @media (max-width: 900px) { #dashboardSection { gap: 14px; } }
 </style>
 </head>
 <body>
