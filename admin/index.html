@@ -3055,11 +3055,52 @@
             ${a.kind === 'lesson' ? `<div class="meta">${(a.questions || []).length} question${(a.questions || []).length === 1 ? '' : 's'}${a.watch_minutes ? ' · ' + a.watch_minutes + ' min video' : ''}${a.opens_at ? ' · opens ' + escapeHtml(lagosFmt(a.opens_at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}${a.due_at ? ' · due ' + escapeHtml(lagosFmt(a.due_at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}${a.auto_mark === false ? ' · you mark it' : ' · marked automatically'}</div>` : ''}
             ${a.brief ? `<div class="meta">${escapeHtml(String(a.brief).length > 160 ? String(a.brief).slice(0, 160).trim() + '…' : a.brief)}</div>` : ''}
           </div>
-          <a href="#" class="rsvp-roster-toggle" data-assignment-id="${a.id}">Submissions</a>
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <a href="#" class="rsvp-roster-toggle" data-assignment-id="${a.id}">Submissions</a>
+            <button type="button" class="btn btn-sm btn-outline asg-edit" data-assignment-id="${a.id}">Edit</button>
+            <button type="button" class="btn btn-sm btn-outline asg-remove" data-assignment-id="${a.id}" style="color:var(--error-text,#b42318);">Remove</button>
+          </div>
         </div>
+        <form class="asg-edit-form hidden" id="asgform-${a.id}" style="margin:6px 0 14px; padding:14px; background:var(--bg-page); border-radius:10px;">
+          <div class="field"><label>Title</label><input type="text" class="ae-title" maxlength="250" required value="${escapeHtml(a.title)}"></div>
+          <div class="field"><label>Brief (what students should do)</label><textarea class="ae-brief" rows="8" maxlength="8000" style="width:100%; font-family:inherit; font-size:14px; padding:10px; border:1px solid var(--border-subtle,#d9dfd7); border-radius:10px;">${escapeHtml(a.brief || '')}</textarea></div>
+          <div class="inline-form">
+            <div class="field"><label>Pitch section</label><input type="text" class="ae-section" maxlength="100" value="${escapeHtml(a.pitch_section || '')}" placeholder="e.g. Problem"></div>
+            <div class="field"><label>Template link (optional)</label><input type="url" class="ae-template" maxlength="500" placeholder="https://" value="${escapeHtml(a.template_url || '')}"></div>
+            <div class="field"><label>Week</label><select class="ae-week">${weeksNow.map(w => `<option value="${w.id}"${w.id === weekId ? ' selected' : ''}>${escapeHtml(weekLabel(w))} · ${escapeHtml(String(w.title).slice(0, 40))}</option>`).join('')}</select></div>
+            ${a.kind === 'lesson' ? `<div class="field"><label>Opens (Lagos time)</label><input type="datetime-local" class="ae-opens" value="${a.opens_at ? escapeHtml(isoToLagosInput(a.opens_at)) : ''}"></div><div class="field"><label>Due (Lagos time)</label><input type="datetime-local" class="ae-due" value="${a.due_at ? escapeHtml(isoToLagosInput(a.due_at)) : ''}"></div>` : ''}
+          </div>
+          <div class="asg-edit-msg" role="alert" style="color:var(--error-text,#b42318); font-size:13px; margin:6px 0;"></div>
+          <button type="submit" class="btn btn-sm">Save changes</button> <button type="button" class="btn btn-sm btn-outline asg-cancel">Cancel</button>
+        </form>
         <div class="rsvp-roster hidden" id="subs-${a.id}"></div>
       `).join('');
 
+      el.querySelectorAll('.asg-edit').forEach(b => b.addEventListener('click', () => document.getElementById('asgform-' + b.dataset.assignmentId).classList.toggle('hidden')));
+      el.querySelectorAll('.asg-cancel').forEach(b => b.addEventListener('click', () => b.closest('form').classList.add('hidden')));
+      el.querySelectorAll('.asg-edit-form').forEach(form => form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = form.id.replace('asgform-', ''), msg = form.querySelector('.asg-edit-msg'), btn = form.querySelector('button[type="submit"]'), v = (c) => form.querySelector(c);
+        msg.textContent = ''; btn.disabled = true;
+        const body = { action: 'update', id, title: v('.ae-title').value, brief: v('.ae-brief').value, pitchSection: v('.ae-section').value, templateUrl: v('.ae-template').value, weekId: v('.ae-week').value };
+        if (v('.ae-due')) { body.dueAt = v('.ae-due').value ? lagosToIso(v('.ae-due').value) : null; body.opensAt = v('.ae-opens').value ? lagosToIso(v('.ae-opens').value) : null; }
+        try {
+          await apiFetch('/v1/assignments', { method: 'POST', body: JSON.stringify(body) });
+          if (body.weekId !== weekId) await loadWeeks(weeksCohort); else loadAssignments(weekId);
+        } catch (err) { msg.textContent = err.message || 'Could not save that.'; btn.disabled = false; }
+      }));
+      el.querySelectorAll('.asg-remove').forEach(b => b.addEventListener('click', async () => {
+        const a = data.find(x => x.id === b.dataset.assignmentId); if (!a) return;
+        if (!confirm(`Remove "${a.title}"?\n\nThis cannot be undone.`)) return;
+        b.disabled = true;
+        const send = (confirmed) => apiFetch('/v1/assignments', { method: 'POST', body: JSON.stringify({ action: 'delete', id: a.id, confirm: confirmed || undefined }) });
+        try { await send(false); loadAssignments(weekId); }
+        catch (err) {
+          if (/handed something in/.test(err.message || '') && confirm(`${err.message}\n\nRemove it anyway?`)) { try { await send(true); loadAssignments(weekId); return; } catch (e2) { alert(e2.message || 'Could not remove that.'); } }
+          else if (!/handed something in/.test(err.message || '')) alert(err.message || 'Could not remove that.');
+          b.disabled = false;
+        }
+      }));
       el.querySelectorAll('.rsvp-roster-toggle').forEach(link => {
         link.addEventListener('click', (e) => { e.preventDefault(); toggleSubmissions(link.dataset.assignmentId); });
       });
