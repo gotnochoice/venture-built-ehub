@@ -6337,15 +6337,16 @@
           <span class="assignment-status ${statusClass}">${ASSIGNMENT_STATUS_LABEL[status] || 'Not submitted'}</span>
         </div>
         ${a.brief ? `<p class="assignment-brief">${escapeHtml(a.brief)}</p>` : ''}
-        ${a.template_url ? `<a href="${safeHref(a.template_url)}" target="_blank" rel="noopener" class="session-join-link">Template</a>` : ''}
+        ${a.template_url ? `<a href="${safeHref(a.template_url)}" target="_blank" rel="noopener" class="session-join-link">${/vercel-storage\.com/i.test(a.template_url) ? 'Download the document' : 'Template'}</a>` : ''}
         ${feedbackHtml}
         <form class="submission-form" data-assignment-id="${a.id}">
           <textarea class="submission-content" rows="4" placeholder="Write your submission here...">${escapeHtml(a.my_submission_content || '')}</textarea>
           <div class="submission-row">
-            <input type="file" class="submission-file" accept="application/pdf">
+            <input type="file" class="submission-file" aria-label="Attach a document (PDF, Word, Excel or PowerPoint, up to 3MB)" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,application/pdf">
             <button type="submit" class="list-item-action filled">${status ? 'Resubmit' : 'Submit'}</button>
           </div>
           ${a.my_submission_file_url ? `<a href="${safeHref(a.my_submission_file_url)}" target="_blank" rel="noopener" class="session-join-link">Your uploaded file</a>` : ''}
+          <small class="submission-hint" style="color:var(--text-secondary);">You can attach a PDF, Word, Excel or PowerPoint file (up to 3MB), or paste a link to your Google Doc or Sheet in the box above.</small>
           <div class="submission-note"></div>
         </form>
       </div>
@@ -6377,7 +6378,7 @@
         const dataBase64 = await fileToBase64(file);
         const uploadResult = await apiFetch('/upload', {
           method: 'POST',
-          body: JSON.stringify({ filename: file.name, contentType: file.type, dataBase64 }),
+          body: JSON.stringify({ filename: file.name, contentType: file.type, dataBase64, kind: 'document' }),
         });
         fileUrl = uploadResult.url;
       }

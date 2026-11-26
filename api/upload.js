@@ -3,7 +3,7 @@ const { getPool } = require('../lib/db');
 const { isSuspended, SUSPENDED_MESSAGE } = require('../lib/ehub/suspension');
 const { respondError, respondSuccess, applyCors, verifyToken } = require('../lib/auth');
 
-const MAX_SIZE_BYTES = 4 * 1024 * 1024; // 4MB - stays under Vercel's serverless request body limit
+const MAX_SIZE_BYTES = 3 * 1024 * 1024; // 3MB - the file travels as base64 (a third bigger), and Vercel's request body limit is 4.5MB
 
 module.exports = async (req, res) => {
   if (applyCors(req, res)) return;
@@ -48,7 +48,30 @@ module.exports = async (req, res) => {
     }
 
     if (buffer.length > MAX_SIZE_BYTES) {
-      return respondError(res, 400, 'File is too large. Please upload a file under 4MB.');
+      return respondError(res, 400, 'File is too large. Please upload a file under 3MB.');
+    }
+
+    // Documents for assignments (templates from admins, work handed in by members): PDF, Word, Excel or PowerPoint.
+    // The kind of file is checked by its first bytes, not by the name or the type the browser claims.
+    if (kind === 'document') {
+      const ext = String(filename).toLowerCase().match(/\.([a-z0-9]{2,5})$/);
+      const TYPES = {
+        pdf: ['application/pdf', 'pdf'],
+        docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'zip'],
+        xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'zip'],
+        pptx: ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'zip'],
+        doc: ['application/msword', 'ole'], xls: ['application/vnd.ms-excel', 'ole'], ppt: ['application/vnd.ms-powerpoint', 'ole'],
+      };
+      const t = ext && TYPES[ext[1]];
+      if (!t) return respondError(res, 400, 'Please upload a PDF, Word, Excel or PowerPoint file.');
+      const b = buffer;
+      const magicOk = t[1] === 'pdf' ? b.subarray(0, 5).toString('ascii') === '%PDF-'
+        : t[1] === 'zip' ? (b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04)
+        : (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0);
+      if (!magicOk) return respondError(res, 400, 'That file does not look like a real ' + ext[1].toUpperCase() + ' file.');
+      const safeName = 'documents/' + String(filename).replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-80);
+      const blob = await put(safeName, buffer, { access: 'public', contentType: t[0], addRandomSuffix: true });
+      return respondSuccess(res, 200, { url: blob.url });
     }
 
     // Verify the actual file content is a PDF (magic bytes), not just the

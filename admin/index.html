@@ -2805,6 +2805,7 @@
             <form class="inline-form add-assignment-form" data-week-id="${week.id}" style="margin-top:14px;">
               <div class="field"><label>Title</label><input type="text" class="a-title" placeholder="e.g. Team and co-builder status note" required></div>
               <div class="field"><label>Brief <span style="font-weight:400;color:var(--text-secondary);">(optional)</span></label><input type="text" class="a-brief" placeholder="What students should turn in"></div>
+              <div class="field"><label>Attach a document <span style="font-weight:400;color:var(--text-secondary);">(optional: PDF, Word, Excel or PowerPoint, up to 3MB)</span></label><input type="file" class="a-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></div>
               <button type="submit" class="btn btn-sm">Add Assignment</button>
             </form>
             <details class="add-new" style="margin-top:14px;"><summary>+ Add a video lesson</summary>
@@ -3066,7 +3067,8 @@
           <div class="field"><label>Brief (what students should do)</label><textarea class="ae-brief" rows="8" maxlength="8000" style="width:100%; font-family:inherit; font-size:14px; padding:10px; border:1px solid var(--border-subtle,#d9dfd7); border-radius:10px;">${escapeHtml(a.brief || '')}</textarea></div>
           <div class="inline-form">
             <div class="field"><label>Pitch section</label><input type="text" class="ae-section" maxlength="100" value="${escapeHtml(a.pitch_section || '')}" placeholder="e.g. Problem"></div>
-            <div class="field"><label>Template link (optional)</label><input type="url" class="ae-template" maxlength="500" placeholder="https://" value="${escapeHtml(a.template_url || '')}"></div>
+            <div class="field"><label>Template or document link (optional)</label><input type="url" class="ae-template" maxlength="500" placeholder="https://" value="${escapeHtml(a.template_url || '')}"></div>
+            <div class="field"><label>Or upload a document <span style="font-weight:400;color:var(--text-secondary);">(replaces the link)</span></label><input type="file" class="ae-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></div>
             <div class="field"><label>Week</label><select class="ae-week">${weeksNow.map(w => `<option value="${w.id}"${w.id === weekId ? ' selected' : ''}>${escapeHtml(weekLabel(w))} · ${escapeHtml(String(w.title).slice(0, 40))}</option>`).join('')}</select></div>
             ${a.kind === 'lesson' ? `<div class="field"><label>Opens (Lagos time)</label><input type="datetime-local" class="ae-opens" value="${a.opens_at ? escapeHtml(isoToLagosInput(a.opens_at)) : ''}"></div><div class="field"><label>Due (Lagos time)</label><input type="datetime-local" class="ae-due" value="${a.due_at ? escapeHtml(isoToLagosInput(a.due_at)) : ''}"></div>` : ''}
           </div>
@@ -3083,6 +3085,7 @@
         const id = form.id.replace('asgform-', ''), msg = form.querySelector('.asg-edit-msg'), btn = form.querySelector('button[type="submit"]'), v = (c) => form.querySelector(c);
         msg.textContent = ''; btn.disabled = true;
         const body = { action: 'update', id, title: v('.ae-title').value, brief: v('.ae-brief').value, pitchSection: v('.ae-section').value, templateUrl: v('.ae-template').value, weekId: v('.ae-week').value };
+        try { const up = await uploadDocument(v('.ae-file').files[0]); if (up) body.templateUrl = up; } catch (err) { msg.textContent = err.message || 'Could not upload that.'; btn.disabled = false; return; }
         if (v('.ae-due')) { body.dueAt = v('.ae-due').value ? lagosToIso(v('.ae-due').value) : null; body.opensAt = v('.ae-opens').value ? lagosToIso(v('.ae-opens').value) : null; }
         try {
           await apiFetch('/v1/assignments', { method: 'POST', body: JSON.stringify(body) });
@@ -3136,17 +3139,27 @@
     }
   }
 
+  // Uploads a PDF, Word, Excel or PowerPoint file and returns its link (or null when no file was chosen).
+  async function uploadDocument(file) {
+    if (!file) return null;
+    if (file.size > 3 * 1024 * 1024) throw new Error('That file is over 3MB. Please use a smaller file, or paste a link instead.');
+    const dataBase64 = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1]); r.onerror = reject; r.readAsDataURL(file); });
+    const res = await apiFetch('/upload', { method: 'POST', body: JSON.stringify({ filename: file.name, contentType: file.type, dataBase64, kind: 'document' }) });
+    return res.url;
+  }
   async function addAssignment(form) {
     const weekId = form.dataset.weekId;
     const btn = form.querySelector('button');
     btn.disabled = true;
     try {
+      const templateUrl = await uploadDocument(form.querySelector('.a-file').files[0]);
       await apiFetch('/v1/assignments', {
         method: 'POST',
         body: JSON.stringify({
           weekId,
           title: form.querySelector('.a-title').value,
           brief: form.querySelector('.a-brief').value || null,
+          templateUrl: templateUrl || undefined,
         }),
       });
       form.reset();
