@@ -7514,15 +7514,15 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
   // ===== Club class: the lessons in order, one stage at a time, with the reading and videos to go deeper =====
   // Library modules, matched by title, grouped under the stage they help with.
   const CLUB_STAGE_MODULES = {
-    ideation: ['finding a real problem'],
+    ideation: ['how startups work', 'finding a real problem', 'co-founder dynamics'],
     problem: ['problem validation'],
     solution: ['building a first prototype / mvp', 'competitive analysis & positioning'],
     validation: ['solution validation', 'getting your first customers'],
-    market: ['market size & why now', 'business model & unit economics', 'basic growth & metrics', 'product-market fit', 'co-founder dynamics', 'hiring & team building', 'startup legal basics (nigeria)'],
+    market: ['market size & why now', 'business model & unit economics', 'basic growth & metrics', 'product-market fit', 'hiring & team building', 'startup legal basics (nigeria)'],
     pitching: ['pitching basics', 'fundraising in africa', 'common founder mistakes'],
   };
   const CLUB_STAGE_BLURB = {
-    ideation: 'Where ideas come from, and how to tell a good one from a bad one.',
+    ideation: 'How startups work, where ideas come from, and who to build with.',
     problem: 'Find a problem that is real, painful and worth solving.',
     solution: 'Shape a solution and see what makes it different.',
     validation: 'Test it with real people before you build or spend anything.',
@@ -9259,6 +9259,8 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
   // docs/LEARN_CURRICULUM_PLAN.md). Matched by module title so a renumber
   // in the DB doesn't break it; modules not listed simply get no stage.
   const LEARN_STAGES = [
+    { name: 'Start here', desc: 'How startups work, in plain words, before you pick a problem.',
+      modules: ['how startups work'] },
     { name: 'The problem', desc: 'Find a problem worth solving, and prove it is real before you build anything.',
       modules: ['finding a real problem', 'problem validation', 'idea validation', 'market size & why now', 'competitive analysis & positioning'] },
     { name: 'The solution', desc: 'Test what to build, build the smallest version, and find the people who want it.',
