@@ -1,4 +1,4 @@
--- Learn videos v4: 21 videos on how the startup world works, for Week 1 of the Cohort plan and for the Community path.
+-- Learn videos v4: 23 videos on how the startup world works, for Week 1 of the Cohort plan and for the Community path.
 --
 -- What is a startup, what founders do, how to find and choose a co-founder, what venture capitalists, angel investors and
 -- accelerators are, the funding stages, bootstrapping versus raising, and the African and Nigerian startup ecosystem.
@@ -23,6 +23,10 @@ SELECT v.title, v.description, 'recording', 'https://www.youtube.com/watch?v=' |
        src.chapter_id, src.created_by, m.id, now() + (100 + v.ord) * interval '1 second'
 FROM (VALUES
   -- What a startup is, and how the startup world works
+  (-2, 'Finding a Real Problem', 'k26DOtwPN7s', 'Startup vs Small Business. What''s the difference?',
+   'Slidebean (Startups 101) on what separates a startup from a small business: growth, scale, risk and how each is funded. About 7 minutes. Watch this first.'),
+  (-1, 'Finding a Real Problem', 'xhnBYdJ2fK8', 'Small Business vs. Startup. 2 Minutes to See Why',
+   'Steve Blank, the entrepreneur and Stanford lecturer who wrote the lean startup method, explains in under three minutes why a startup is a different kind of company from a small business.'),
   (1, 'Finding a Real Problem', '8Pi-FVQ0RL8', 'What is a Startup? [Startups Explained]',
    'A short explainer of what a startup is and how it differs from an ordinary small business. Start here if the word is new to you. About 8 minutes.'),
   (2, 'Finding a Real Problem', 'g1WG4D0Aiek', 'The Complete Guide to Startups',
