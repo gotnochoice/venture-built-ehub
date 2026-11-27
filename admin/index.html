@@ -3007,19 +3007,32 @@
     const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
     return qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
   }
-  const checkinLink = (sessionId) => `${location.origin}/?checkin=${encodeURIComponent(sessionId)}`;
+  // The QR holds a code that changes every 90 seconds, so it only works when scanned from the screen at the session.
+  async function checkinLinkFor(sessionId) {
+    const { data } = await apiFetch(`/v1/attendance?sessionId=${encodeURIComponent(sessionId)}&code=1`);
+    return { link: `${location.origin}/?checkin=${encodeURIComponent(sessionId)}&k=${encodeURIComponent(data.code)}`, refreshInMs: data.refreshInMs };
+  }
+  // Keeps a QR drawn and fresh while its container is on screen.
+  function liveQr(sessionId, draw, isAlive) {
+    const tick = async () => {
+      if (!isAlive()) return;
+      try { const { link, refreshInMs } = await checkinLinkFor(sessionId); if (isAlive()) draw(link); setTimeout(tick, Math.max(5000, Math.min(refreshInMs - 5000, 60000))); }
+      catch (e) { if (isAlive()) draw(null, e.message); setTimeout(tick, 15000); }
+    };
+    tick();
+  }
   // Full-screen QR to put on a projector: big, on white, with the link under it.
   function showQrFull(sessionId, title) {
     document.getElementById('qrFull')?.remove();
-    const link = checkinLink(sessionId), svg = qrSvg(link);
     const o = document.createElement('div'); o.id = 'qrFull';
     o.style.cssText = 'position:fixed; inset:0; z-index:9999; background:#fff; color:#0a0a0a; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center;';
     o.innerHTML = `<button type="button" id="qrFullClose" style="position:absolute; top:16px; right:20px; font-size:32px; border:0; background:none; cursor:pointer;" aria-label="Close">&times;</button>
       <div style="font-size:26px; font-weight:800; margin-bottom:6px;">${escapeHtml(title || 'Check in')}</div>
       <div style="font-size:18px; margin-bottom:18px;">Scan to check in</div>
-      <div style="width:min(70vh, 86vw); height:min(70vh, 86vw);">${svg || '<p>The QR could not be drawn. Share the link below instead.</p>'}</div>
-      <div style="margin-top:16px; font-size:15px; word-break:break-all; max-width:90vw;">${escapeHtml(link)}</div>`;
+      <div id="qrFullBox" style="width:min(70vh, 86vw); height:min(70vh, 86vw);"><p>Loading the code...</p></div>
+      <div style="margin-top:16px; font-size:15px; max-width:90vw; color:#555;">The code changes every minute or so, so it only works when scanned from this screen.</div>`;
     document.body.appendChild(o);
+    liveQr(sessionId, (link, err) => { const b = document.getElementById('qrFullBox'); if (b) b.innerHTML = link ? (qrSvg(link) || '<p>The QR could not be drawn.</p>') : `<p style="color:#b42318;">${escapeHtml(err || 'Could not load the code.')}</p>`; }, () => document.body.contains(o));
     const close = () => { o.remove(); document.removeEventListener('keydown', esc); };
     const esc = (e) => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', esc);
@@ -3034,19 +3047,18 @@
     }
     el.classList.remove('hidden');
     el.innerHTML = skeletonHTML();
-    const checkinUrl = checkinLink(sessionId);
     el.innerHTML = `
       <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
-        <div style="width:160px; height:160px; background:#fff; border-radius:8px; border:1px solid var(--border-subtle); padding:4px;" role="img" aria-label="Check-in QR code">${qrSvg(checkinUrl) || '<small>QR not available</small>'}</div>
+        <div style="width:160px; height:160px; background:#fff; border-radius:8px; border:1px solid var(--border-subtle); padding:4px;" role="img" aria-label="Check-in QR code"><span id="qrsmall-${sessionId}"><small>Loading the code...</small></span></div>
         <div style="flex:1; min-width:200px;">
-          <div style="margin-bottom:8px;"><button type="button" class="btn btn-sm" data-qr-full="${sessionId}">Show full screen</button> <button type="button" class="btn btn-outline btn-sm" data-qr-copy="${sessionId}">Copy link</button></div>
-          <div class="meta" style="margin-bottom:8px;">Students scan this (or open the link) to check themselves in. Open for 20 minutes before start through a bit after the session ends.</div>
+          <div style="margin-bottom:8px;"><button type="button" class="btn btn-sm" data-qr-full="${sessionId}">Show full screen</button></div>
+          <div class="meta" style="margin-bottom:8px;">Members scan this code to check themselves in. It changes every minute or so, so it only works when scanned from this screen. Check-in is open from an hour before the start until an hour after the end.</div>
           <div id="attendance-${sessionId}">Loading attendance…</div>
         </div>
       </div>
     `;
     el.querySelector('[data-qr-full]').addEventListener('click', () => showQrFull(sessionId, ''));
-    el.querySelector('[data-qr-copy]').addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(checkinUrl); e.target.textContent = 'Copied'; } catch (err) { window.prompt('Copy this link', checkinUrl); } });
+    liveQr(sessionId, (link, err) => { const b = document.getElementById('qrsmall-' + sessionId); if (b) b.innerHTML = link ? (qrSvg(link) || '<small>QR not available</small>') : `<small style="color:#b42318;">${escapeHtml(err || 'Could not load the code.')}</small>`; }, () => { const b = document.getElementById('qrsmall-' + sessionId); return !!b && !document.getElementById('checkin-' + sessionId).classList.contains('hidden'); });
     try {
       const { data } = await apiFetch(`/v1/attendance?sessionId=${encodeURIComponent(sessionId)}`);
       document.getElementById(`attendance-${sessionId}`).innerHTML = data.length
