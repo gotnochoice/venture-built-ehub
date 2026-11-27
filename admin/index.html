@@ -1225,7 +1225,7 @@
       <div id="view-attendance" class="view hidden">
         <div class="view-head">
           <h1>Attendance</h1>
-          <p class="view-sub">Who came to each session, and how often each member attends. Members check in by scanning the QR code; you can also mark someone present.</p>
+          <p class="view-sub">Who came to each session, and how often each member attends. Check-in opens by itself an hour before a session and closes an hour after it ends. To run it: click <b>Check-in QR</b> on a session and show the code on a screen for members to scan, or have them use the Check In button on their Attendance page. Use <b>Open check-in</b> to open it by hand for 2 hours (late class, make-up), and <b>Details</b> to mark someone present.</p>
         </div>
         <div class="card">
           <div class="inline-form" style="margin-bottom:12px;">
@@ -1931,11 +1931,16 @@
     }
     body.innerHTML = attData.sessions.length ? attData.sessions.map(x => `<div style="border:1px solid var(--border-subtle,#e6eae4); border-radius:12px; padding:12px 14px; margin-bottom:10px;">
         <div style="display:flex; gap:12px; justify-content:space-between; align-items:center; flex-wrap:wrap;">
-          <div><b>${escapeHtml(x.title)}</b><div class="sub" style="margin:2px 0 0;">${attFmt(x.starts_at)}${x.week_number ? ' &middot; Week ' + (x.week_number === 99 ? 'Final' : x.week_number) : ''}${x.held ? '' : ' &middot; not held yet'}</div></div>
-          <div><b>${x.present}</b> of ${attData.members} there <button type="button" class="btn btn-sm att-qr" data-id="${escapeHtml(x.id)}" data-title="${escapeHtml(x.title)}" style="margin-left:8px;">Check-in QR</button> <button type="button" class="btn btn-outline btn-sm att-open" data-id="${escapeHtml(x.id)}">Details</button></div>
+          <div><b>${escapeHtml(x.title)}</b><div class="sub" style="margin:2px 0 0;">${attFmt(x.starts_at)}${x.week_number ? ' &middot; Week ' + (x.week_number === 99 ? 'Final' : x.week_number) : ''}${x.held ? '' : ' &middot; not held yet'}${x.open_until ? ' &middot; <b style="color:var(--color-forest);">check-in open by hand until ' + escapeHtml(attFmt(x.open_until)) + '</b>' : ''}</div></div>
+          <div><b>${x.present}</b> of ${attData.members} there  <button type="button" class="btn btn-sm att-qr" data-id="${escapeHtml(x.id)}" data-title="${escapeHtml(x.title)}" style="margin-left:8px;">Check-in QR</button> <button type="button" class="btn btn-outline btn-sm att-gate" data-id="${escapeHtml(x.id)}" data-open="${x.open_until ? '1' : ''}">${x.open_until ? 'Close check-in' : 'Open check-in'}</button> <button type="button" class="btn btn-outline btn-sm att-open" data-id="${escapeHtml(x.id)}">Details</button></div>
         </div><div id="attd-${escapeHtml(x.id)}" class="hidden" style="margin-top:10px;"></div></div>`).join('') : '<p class="sub">No sessions in this cohort yet. Add them under Weeks &amp; Sessions.</p>';
     body.querySelectorAll('.att-open').forEach(b => b.addEventListener('click', () => toggleAttSession(b.dataset.id)));
     body.querySelectorAll('.att-qr').forEach(b => b.addEventListener('click', () => showQrFull(b.dataset.id, b.dataset.title)));
+    body.querySelectorAll('.att-gate').forEach(b => b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await apiFetch('/v1/attendance', { method: 'POST', body: JSON.stringify({ action: b.dataset.open ? 'close' : 'open', sessionId: b.dataset.id, minutes: 120 }) }); await loadAttendanceView(); }
+      catch (e) { alert(e.message); b.disabled = false; }
+    }));
   }
   async function toggleAttSession(id) {
     const el = document.getElementById('attd-' + id); if (!el) return;

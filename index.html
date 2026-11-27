@@ -6396,6 +6396,12 @@
     }
   }
 
+  // The same window the server uses: open an hour before the start, closed an hour after the end (4 hours after the start when there is no end time).
+  function checkinWindowOpen(s) {
+    const now = Date.now(), start = new Date(s.starts_at).getTime();
+    const end = s.ends_at ? new Date(s.ends_at).getTime() + 60 * 60 * 1000 : start + 4 * 60 * 60 * 1000;
+    return now > start - 60 * 60 * 1000 && now < end;
+  }
   function renderSessionRow(s, { showWeek } = {}) {
     const goingNow = s.my_rsvp_status === 'going';
     const isPast = new Date(s.starts_at) < new Date();
@@ -6415,9 +6421,7 @@
     // after, so it's there whether you open the app on your own or
     // scan an admin's QR. The server is the real source of truth on
     // the exact window - a click outside it just surfaces that error.
-    const now = Date.now();
-    const startsAt = new Date(s.starts_at).getTime();
-    const inCheckinRange = now > startsAt - 60 * 60 * 1000 && now < startsAt + 24 * 60 * 60 * 1000;
+    const inCheckinRange = checkinWindowOpen(s);
     const checkinControl = locked ? '' : s.my_checked_in
       ? `<span class="session-meta">Checked in ✓</span>`
       : inCheckinRange
@@ -8878,8 +8882,7 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
       const now = Date.now();
       const openNow = (data || []).find(s => {
         if (s.my_checked_in) return false;
-        const startsAt = new Date(s.starts_at).getTime();
-        return now > startsAt - 60 * 60 * 1000 && now < startsAt + 24 * 60 * 60 * 1000;
+        return !s.locked && checkinWindowOpen(s);
       });
       openEl.innerHTML = openNow
         ? `
