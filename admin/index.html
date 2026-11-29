@@ -1197,6 +1197,9 @@
           <div id="obSummary" class="sub" style="margin-bottom:10px;"></div>
           <div id="obTimes"></div>
           <button type="button" class="btn btn-outline btn-sm" id="obCsv" style="margin-bottom:12px;">Download answers (CSV)</button>
+          <button type="button" class="btn btn-outline btn-sm" id="obImportBtn" style="margin:0 0 12px 8px;">Restore answers from a downloaded CSV</button>
+          <input type="file" id="obImportFile" accept=".csv,text/csv" class="hidden">
+          <div id="obImportMsg" class="sub" style="margin-bottom:10px;"></div>
           <div id="obBody"><p class="sub">Pick a cohort.</p></div>
         </div>
       </div>
@@ -1869,6 +1872,45 @@
   }
   document.getElementById('obChapterSelect').addEventListener('change', loadObCohorts);
   document.getElementById('obCohortSelect').addEventListener('change', loadObView);
+  // Restore checklist answers from a CSV that was downloaded here earlier (Cohort checklist format).
+  (function () {
+    const btn = document.getElementById('obImportBtn'), file = document.getElementById('obImportFile'), msg = document.getElementById('obImportMsg');
+    const parseCsv = (t) => { const rows = []; let row = [], f = '', q = false;
+      for (let i = 0; i < t.length; i++) { const c = t[i];
+        if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+        else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; }
+        else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; } else if (c !== '\r') f += c; }
+      if (f !== '' || row.length) { row.push(f); rows.push(row); } return rows; };
+    const rev = (m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [v, k]));
+    const SK = rev(V_SKILLS), HR = rev(V_HOURS), RS = rev(V_RES);
+    const list = (v, m) => String(v || '').split(';').map(x => x.trim()).filter(x => m[x]).map(x => m[x]);
+    btn.addEventListener('click', () => file.click());
+    file.addEventListener('change', async () => {
+      const f = file.files[0]; file.value = ''; if (!f) return;
+      const cohortId = document.getElementById('obCohortSelect').value; if (!cohortId) { msg.textContent = 'Pick the cohort first.'; return; }
+      try {
+        const rows = parseCsv((await f.text()).replace(/^\uFEFF/, ''));
+        const head = rows.shift() || [], ix = (n) => head.indexOf(n);
+        if (ix('Email') < 0 || ix('Product') < 0 || ix('Volunteer can bring') < 0) { msg.style.color = '#b42318'; msg.textContent = 'This is not a Cohort checklist CSV. Use the file called cohort-checklist-...csv.'; return; }
+        const g = (r, n) => (r[ix(n)] || '').trim(), qStart = ix('Volunteer can bring') + 1;
+        const data = rows.filter(r => g(r, 'Email')).map(r => {
+          const done = g(r, 'Status') === 'Done', com = { f_linkedin: g(r, 'Follows LinkedIn') === 'yes', f_instagram: g(r, 'Follows Instagram') === 'yes', f_x: g(r, 'Follows X') === 'yes' };
+          if (done) for (let i = 1; i <= 9; i++) com['c' + i] = true;
+          const prod = {}; [['product_name', 'Product'], ['one_liner', 'One line'], ['problem', 'Problem'], ['solution', 'Solution'], ['target_market', 'Target market'], ['competitors', 'Competitors'], ['stage', 'Stage'], ['revenue_model', 'Revenue'], ['traction', 'Traction'], ['team', 'Team'], ['deck_url', 'Deck']].forEach(([k, n]) => { if (g(r, n)) prod[k] = g(r, n); });
+          const ex = { times: g(r, 'Times for physical classes').split(';').map(x => x.trim().toLowerCase()).map(x => { const m = x.match(/^friday (\d)pm$/); return m ? 'fri-' + m[1] : ''; }).filter(Boolean),
+            vol_skills: list(g(r, 'Volunteer skills'), SK), vol_resources: list(g(r, 'Volunteer can bring'), RS) };
+          if (HR[g(r, 'Volunteer hours')]) ex.vol_hours = HR[g(r, 'Volunteer hours')];
+          for (let i = 0; i < 8; i++) { const v = (r[qStart + i] || '').trim(); if (v) ex['q' + (i + 1)] = v; }
+          return { email: g(r, 'Email'), done, product: prod, commitments: com, expectations: ex, profile: { phone: g(r, 'Phone'), school: g(r, 'School'), department: g(r, 'Department'), level: g(r, 'Level') } };
+        });
+        msg.style.color = ''; msg.textContent = `Restoring ${data.length} people...`;
+        const { data: res } = await apiFetch('/v1/cohortob', { method: 'POST', body: JSON.stringify({ action: 'import', cohortId, rows: data }) });
+        msg.style.color = '#1f8a52';
+        msg.textContent = `Done. ${res.restored} restored, ${res.skipped} already had answers (left as they were)${res.notFound.length ? `, ${res.notFound.length} emails are not on the hub: ${res.notFound.join(', ')}` : ''}.`;
+        loadObView();
+      } catch (e) { msg.style.color = '#b42318'; msg.textContent = e.message || 'Could not restore.'; }
+    });
+  })();
   document.getElementById('obCsv').addEventListener('click', () => {
     if (!obData) return;
     const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
