@@ -1611,6 +1611,7 @@
       ${p.skills.length ? `<div class="vol-l">Can do</div><ul>${p.skills.map(k => `<li>${escapeHtml(V_SKILLS[k] || k)}</li>`).join('')}</ul>` : '<div class="sub">Has not picked any skills yet.</div>'}
       ${p.resources.length ? `<div class="vol-l">Can bring</div><ul>${p.resources.map(k => `<li>${escapeHtml(V_RES[k] || k)}</li>`).join('')}</ul>` : ''}
       ${p.note ? `<div class="vol-note">${escapeHtml(p.note)}</div>` : ''}
+      ${p.phone ? `<div class="sub" style="margin:6px 0;">${escapeHtml(p.phone)}</div>` : ''}
       <select class="vol-move" data-id="${escapeHtml(p.id)}" ${d.groupsReady ? '' : 'disabled'} aria-label="Group for ${escapeHtml(p.name)}"><option value="">No group</option>${names.map(g => `<option ${p.group === g ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('')}<option value="__new">New group...</option></select></div>`;
     const sections = [];
     const f = sel.value;
@@ -1618,7 +1619,17 @@
     if (f === 'all' || f.startsWith('g:')) names.forEach(g => { if (f !== 'all' && f !== 'g:' + g) return; const m = d.people.filter(p => p.group === g); if (m.length || f !== 'all') sections.push([g, m]); });
     board.innerHTML = (d.groupsReady ? '' : '<p class="sub" style="color:#b42318;">Groups are not switched on yet. Run backend/cohort_groups_v1.sql in Supabase to assign people.</p>')
       + (sections.length ? sections.map(([title, list]) => { const hrs = list.reduce((n, p) => n + (V_HOURS_GUESS[p.hours] || 0), 0);
-        return `<h3 class="vol-title">${escapeHtml(title)} <span>${list.length} ${list.length === 1 ? 'person' : 'people'}${hrs ? ', about ' + Math.round(hrs) + ' hrs a week' : ''}</span></h3><div class="vol-grid">${list.map(personCard).join('') || '<p class="sub">Nobody yet.</p>'}</div>`; }).join('') : '<p class="sub">Nobody here.</p>');
+        return `<h3 class="vol-title">${escapeHtml(title)} <span>${list.length} ${list.length === 1 ? 'person' : 'people'}${hrs ? ', about ' + Math.round(hrs) + ' hrs a week' : ''}</span>
+          ${list.length ? `<button type="button" class="btn btn-outline btn-sm vol-copy" data-g="${escapeHtml(title)}" data-mode="n" style="margin-left:10px;">Copy numbers</button><button type="button" class="btn btn-outline btn-sm vol-copy" data-g="${escapeHtml(title)}" data-mode="nn" style="margin-left:6px;">Copy names and numbers</button>` : ''}</h3><div class="vol-grid">${list.map(personCard).join('') || '<p class="sub">Nobody yet.</p>'}</div>`; }).join('') : '<p class="sub">Nobody here.</p>');
+    const intl = (n) => { const d = String(n || '').replace(/[^\d+]/g, ''); if (/^0\d{10}$/.test(d)) return '+234' + d.slice(1); if (/^234\d{10}$/.test(d)) return '+' + d; if (/^\d{10}$/.test(d)) return '+234' + d; return d; };
+    board.querySelectorAll('.vol-copy').forEach(b => b.addEventListener('click', async () => {
+      const g = b.dataset.g, list = g === 'Not in a group yet' ? d.people.filter(p => !p.group) : d.people.filter(p => p.group === g);
+      const withPhone = list.filter(p => p.phone), lines = withPhone.map(p => b.dataset.mode === 'nn' ? `${p.name}: ${intl(p.phone)}` : intl(p.phone));
+      const msg = `${withPhone.length} number${withPhone.length === 1 ? '' : 's'} copied${list.length > withPhone.length ? `. ${list.length - withPhone.length} have no number saved` : ''}.`;
+      const old = b.textContent;
+      try { await navigator.clipboard.writeText(lines.join('\n')); b.textContent = msg; } catch (e) { window.prompt('Copy these', lines.join('\n')); }
+      setTimeout(() => { b.textContent = old; }, 2600);
+    }));
     board.querySelectorAll('.vol-move').forEach(s => s.addEventListener('change', async () => {
       let group = s.value;
       if (group === '__new') { group = (prompt('Name the new group:', '') || '').trim(); if (!group) { renderVolunteers(); return; } }
