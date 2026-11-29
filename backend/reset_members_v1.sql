@@ -59,7 +59,7 @@ BEGIN
     'users','profiles','memberships','connections','messages','co_builder_requests','builder_log_entries',
     'learn_completions','attendance','rsvps','event_rsvps','user_progress','submissions','reviews',
     'ventures','venture_members','pitch_entries','pitch_scores','pod_members','spotlights','admin_logs',
-    'projects','project_members','problem_interests','forum_messages','forum_reads','reports','moderation_log',
+    'projects','project_members','cofounder_invites','problem_interests','forum_messages','forum_reads','reports','moderation_log',
     'member_blocks','member_privacy','notification_prefs','password_resets','email_verifications','alumni_profiles'
   ] LOOP
     IF to_regclass('public.' || t) IS NOT NULL THEN
@@ -90,7 +90,7 @@ BEGIN
   FROM unnest(ARRAY[
     'messages','connections','co_builder_requests','builder_log_entries','learn_completions','attendance','rsvps',
     'event_rsvps','user_progress','reviews','submissions','pitch_scores','pitch_entries','venture_members','ventures',
-    'pod_members','spotlights','admin_logs','project_members','projects','problem_interests','forum_messages','forum_reads',
+    'pod_members','spotlights','admin_logs','cofounder_invites','project_members','projects','problem_interests','forum_messages','forum_reads',
     'reports','moderation_log','member_blocks','member_privacy','notification_prefs','password_resets','email_verifications','memberships'
   ]) AS t
   WHERE to_regclass('public.' || t) IS NOT NULL;
