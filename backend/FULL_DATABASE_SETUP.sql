@@ -2183,15 +2183,15 @@ BEGIN
   -- 2. The sessions: date and time (Lagos time), physical or online.
   FOR r IN SELECT * FROM (VALUES
     (1,  '2026-11-27 17:00', 'Kickoff: fundamentals, team and co-builders',                                  'masterclass', 'chapter', 'Opolo Hub'),
-    (2,  '2026-12-04 17:00', 'Problem breakdown and validation',                                             'masterclass', 'chapter', 'Opolo Hub'),
-    (3,  '2026-12-11 17:00', 'Solution validation and MVP',                                                  'masterclass', 'chapter', 'Opolo Hub'),
+    (2,  '2026-12-04 16:00', 'Problem breakdown and validation',                                             'masterclass', 'chapter', 'Opolo Hub'),
+    (3,  '2026-12-11 16:00', 'Solution validation and MVP',                                                  'masterclass', 'chapter', 'Opolo Hub'),
     (4,  '2026-12-12 11:00', 'Validating the problem, building version one',                                 'webinar',     'network', 'Online'),
-    (5,  '2026-12-18 17:00', 'Market sizing, competition and differentiation',                               'masterclass', 'chapter', 'Opolo Hub'),
+    (5,  '2026-12-18 16:00', 'Market sizing, competition and differentiation',                               'masterclass', 'chapter', 'Opolo Hub'),
     (6,  '2026-12-19 11:00', 'Business model, PMF and early customers',                                      'masterclass', 'chapter', 'Opolo Hub'),
-    (7,  '2026-12-22 17:00', 'Unit economics and financial modelling',                                       'masterclass', 'chapter', 'Opolo Hub'),
+    (7,  '2026-12-22 16:00', 'Unit economics and financial modelling',                                       'masterclass', 'chapter', 'Opolo Hub'),
     (8,  '2027-01-09 11:00', 'Unit economics: an investor reviews your models',     'webinar',     'network', 'Online'),
     (9,  '2027-01-16 11:00', 'What''s your moat? How investors read a market',              'webinar',     'network', 'Online'),
-    (10, '2027-01-22 17:00', 'Fundraising 101: SAFEs, caps, cap tables',                                     'masterclass', 'chapter', 'Opolo Hub'),
+    (10, '2027-01-22 16:00', 'Fundraising 101: SAFEs, caps, cap tables',                                     'masterclass', 'chapter', 'Opolo Hub'),
     (11, '2027-01-23 11:00', 'When to raise and why, plus legal basics',               'webinar',     'network', 'Online'),
     (12, '2027-01-30 11:00', 'Traction week: founders show their progress',                                  'masterclass', 'chapter', 'Opolo Hub'),
     (13, '2027-02-06 11:00', 'Storytelling and pitch prep: live deck teardown',         'webinar',     'network', 'Online'),
@@ -2218,7 +2218,7 @@ BEGIN
   END LOOP;
 END $$;
 
--- Check afterwards (expect 16 rows, Fridays at 5:00 PM and Saturdays at 11:00 AM Lagos time):
+-- Check afterwards (expect 16 rows, Fridays at 4:00 PM and Saturdays at 11:00 AM Lagos time):
 -- SELECT w.week_number, s.title, s.format, s.location,
 --        to_char(s.starts_at AT TIME ZONE 'UTC' AT TIME ZONE 'Africa/Lagos', 'Dy DD Mon YYYY HH12:MI AM') AS lagos_time
 -- FROM sessions s JOIN weeks w ON w.id = s.week_id
