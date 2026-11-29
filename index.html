@@ -1704,11 +1704,22 @@
     .wd-fold .wk-res-t small { display: none; }
     .wd-fold .wk-res-go { margin-left: auto; }
     .wd-step-body .assignment-block { padding: 12px; }
+    .wd-step-body .assignment-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .wd-step-body .assignment-head .assignment-status { order: -1; }
+    .assignment-doc { grid-template-columns: auto 1fr; }
+    .assignment-doc em { grid-column: 1 / -1; text-align: center; }
   }
   /* Assignment card */
   .wd-step-body .assignment-block { border: 1px solid var(--border-subtle); border-radius: 14px; padding: 16px; background: var(--bg-card, #fff);  margin-bottom: 12px; }
   .wd-step-body .assignment-block:last-child { margin-bottom: 0; }
   .assignment-head strong { font-size: 15.5px; line-height: 1.35; }
+  .assignment-doc { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border: 1.5px dashed var(--color-bright, #3ebd79); border-radius: 12px; background: rgba(62,189,121,.08); text-decoration: none; color: inherit; }
+  .assignment-doc:hover { background: rgba(62,189,121,.16); }
+  .assignment-doc .doc-ic { font-size: 22px; line-height: 1; }
+  .assignment-doc .doc-t { flex: 1; min-width: 0; }
+  .assignment-doc .doc-t b { display: block; font-size: 14.5px; color: var(--text-primary); }
+  .assignment-doc .doc-t small { display: block; font-size: 12.5px; color: var(--text-secondary); margin-top: 1px; }
+  .assignment-doc em { font-style: normal; font-weight: 700; font-size: 13.5px; color: var(--color-black, #0b1a10); background: var(--color-bright, #3ebd79); border-radius: 999px; padding: 7px 14px; white-space: nowrap; }
   .assignment-builds { font-size: 12.5px; color: var(--text-secondary); margin: 2px 0 10px; }
   .assignment-builds b { color: var(--color-forest); }
   [data-theme="dark"] .assignment-builds b { color: var(--color-bright); }
@@ -6397,8 +6408,9 @@
           <span class="assignment-status ${statusClass}">${ASSIGNMENT_STATUS_LABEL[status] || 'Not submitted'}</span>
         </div>
         ${a.pitch_section ? `<div class="assignment-builds">Builds your pitch &middot; <b>${escapeHtml(a.pitch_section)}</b></div>` : ''}
+        ${a.template_url ? (() => { const u = String(a.template_url), ext = ((u.split('?')[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1] || '').toLowerCase(), kind = { pdf: 'PDF', doc: 'Word', docx: 'Word', xls: 'Excel', xlsx: 'Excel', ppt: 'PowerPoint', pptx: 'PowerPoint' }[ext] || (/docs\.google|drive\.google/i.test(u) ? 'Google file' : 'Link');
+          return `<a class="assignment-doc" href="${safeHref(u)}" target="_blank" rel="noopener noreferrer"><span class="doc-ic" aria-hidden="true">&#128206;</span><span class="doc-t"><b>Document attached</b><small>${kind === 'Link' ? 'Open the template for this assignment' : kind + ' file for this assignment'}</small></span><em>${kind === 'Link' ? 'Open' : 'Download'} &rarr;</em></a>`; })() : ''}
         ${a.brief ? `<div class="brief-wrap"><div class="assignment-brief${String(a.brief).length > 320 ? ' clamp' : ''}">${escapeHtml(a.brief)}</div>${String(a.brief).length > 320 ? '<button type="button" class="brief-more">Read the full brief</button>' : ''}</div>` : ''}
-        ${a.template_url ? `<a href="${safeHref(a.template_url)}" target="_blank" rel="noopener" class="session-join-link">${/vercel-storage\.com/i.test(a.template_url) ? 'Download the document' : 'Template'}</a>` : ''}
         ${feedbackHtml}
         <details class="assignment-handin"${status === 'needs_revision' ? ' open' : ''}><summary>${status === 'needs_revision' ? 'Fix and hand in again' : status ? 'Your hand-in' : 'Hand in your work'}</summary>
         <form class="submission-form" data-assignment-id="${a.id}">
