@@ -1679,6 +1679,14 @@
   .assignment-status.status-approved { background: var(--color-bright); color: var(--color-black); }
   .session-scope { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: middle; background: var(--bg-page, #f3f5f2); color: var(--text-secondary); }
   .session-scope.open { background: rgba(26, 127, 75, 0.12); color: var(--success-text, #1a7f4b); }
+  .wd-fold { border:1px solid var(--border-subtle,#e2e6e0); border-radius:12px; padding:0 14px; margin:4px 0; }
+  .wd-fold > summary { cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 0; font-weight:600; font-size:14px; }
+  .wd-fold > summary::-webkit-details-marker { display:none; }
+  .wd-fold > summary em { font-style:normal; font-weight:400; font-size:12.5px; color:var(--text-secondary); }
+  .wd-fold[open] > summary em { display:none; }
+  .wd-fold > summary::after { content:'\25BE'; margin-left:auto; color:var(--text-secondary); }
+  .wd-fold[open] > summary::after { content:'\25B4'; }
+  .wd-fold > .wk-res:last-child { margin-bottom:12px; }
   .wd-block h4 { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .wd-block h4 small { font-weight:400; font-size:12.5px; color:var(--text-secondary); }
   .wd-step { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--accent,#1f8a52); color:#fff; font-style:normal; font-size:13px; font-weight:700; }
@@ -6120,8 +6128,10 @@
       const prepList = (week.resources || []).map(r => { const vid = /youtu|vimeo|drive\.google/i.test(r.file_url || '') || r.resource_type === 'recording';
         return `<a class="wk-res" href="${safeHref(r.file_url)}" target="_blank" rel="noopener noreferrer" data-rid="${escapeHtml(r.id)}" data-title="${escapeHtml(r.title)}" ${vid ? 'data-play="1"' : r.resource_type === 'article' ? 'data-read="1"' : ''}>
           <span class="wk-res-kind">${vid ? 'Video' : escapeHtml(PREP_KIND[r.resource_type] || 'Open')}</span><span class="wk-res-t"><b>${escapeHtml(r.title)}</b>${r.description ? `<small>${escapeHtml(r.description)}</small>` : ''}</span><span class="wk-res-go">Open &rarr;</span></a>`; }).join('');
+      // Prep is folded into one compact group: a short summary line, and the list opens on tap (open by default only when it is short).
+      const prepN = (week.resources || []).length, prepDone = (week.resources || []).filter(r => r.my_done).length;
       const prepBlock = (prepList || week.prep_material)
-        ? `${prepList}${week.prep_material ? `<p style="margin-top:8px;">${escapeHtml(week.prep_material)}</p>` : ''}`
+        ? `${prepN ? `<details class="wd-fold"${prepN <= 2 ? ' open' : ''}><summary>${prepN} video${prepN === 1 ? '' : 's'} and reading${prepN === 1 ? '' : 's'}${prepDone ? ` &middot; ${prepDone} done` : ''}<em>${prepN <= 2 ? '' : 'Tap to open'}</em></summary>${prepList}</details>` : ''}${week.prep_material ? `<p style="margin-top:8px;">${escapeHtml(week.prep_material)}</p>` : ''}`
         : '<p class="wd-empty">Nothing to read or watch before this week.</p>';
       const heroHtml = `<div class="wd-hero"><div class="wd-kicker">${escapeHtml(weekLabel(week))}${['webinar', ''].includes(week.format) ? '' : ' &middot; ' + escapeHtml(WEEK_FORMAT_LABEL[week.format] || week.format)}</div>
         <h3>${escapeHtml(week.title)}</h3>
