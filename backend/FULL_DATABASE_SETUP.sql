@@ -1371,7 +1371,62 @@ CREATE TABLE IF NOT EXISTS resource_progress (
 );
 
 -- =====================================================================
--- 43. prep_v1.sql: Weekly prep material
+-- 43. partners_v1.sql: Investor and mentor access, listings, intro requests
+-- =====================================================================
+-- Investor and mentor access v1. Safe to re-run. Until it runs, none of this shows anywhere.
+--
+-- Members ask to be listed (after meeting a checklist and confirming they are 18 or over); an admin approves
+-- each one. Investors and mentors apply, an admin approves them (they get the 'investor' or 'mentor' role and
+-- see ONLY listed members). Intro requests go to the admin, who introduces people by hand.
+
+CREATE TABLE IF NOT EXISTS investor_listings (
+  user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  status VARCHAR(12) NOT NULL DEFAULT 'pending',      -- pending | approved | declined | withdrawn
+  seeking TEXT[] NOT NULL DEFAULT '{}',               -- funding | mentorship
+  pitch VARCHAR(300),                                 -- one line from the member
+  is_adult BOOLEAN NOT NULL DEFAULT false,            -- member ticked "I am 18 or over"
+  checklist JSONB,                                    -- what the hub saw when they asked (for the admin)
+  admin_note TEXT,
+  requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  decided_at TIMESTAMP,
+  decided_by UUID REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_investor_listings_status ON investor_listings (status);
+
+CREATE TABLE IF NOT EXISTS partner_applications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind VARCHAR(10) NOT NULL,                          -- investor | mentor
+  organisation VARCHAR(200),
+  title VARCHAR(200),
+  website VARCHAR(300),
+  focus TEXT,                                         -- sectors and stages they care about
+  why TEXT,
+  status VARCHAR(10) NOT NULL DEFAULT 'pending',      -- pending | approved | declined
+  admin_note TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  decided_at TIMESTAMP,
+  decided_by UUID REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_partner_applications_status ON partner_applications (status);
+CREATE INDEX IF NOT EXISTS idx_partner_applications_user ON partner_applications (user_id);
+
+CREATE TABLE IF NOT EXISTS partner_intro_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  partner_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  member_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  note VARCHAR(600),
+  status VARCHAR(12) NOT NULL DEFAULT 'pending',      -- pending | introduced | declined
+  admin_note TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  decided_at TIMESTAMP,
+  decided_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  UNIQUE (partner_id, member_id)
+);
+CREATE INDEX IF NOT EXISTS idx_partner_intro_status ON partner_intro_requests (status, created_at);
+
+-- =====================================================================
+-- 44. prep_v1.sql: Weekly prep material
 -- =====================================================================
 -- Prep resources v1: pick resources from the hub's library to be a week's prep material. Safe to re-run.
 -- Members see them under "Prep material" on that week of the Curriculum. Until it runs, the page shows the written
@@ -1391,7 +1446,7 @@ CREATE INDEX IF NOT EXISTS idx_week_resources_week ON week_resources (week_id, p
 -- Each block skips anything already there, so it will not double up.
 
 -- =====================================================================
--- 44. learn_module01_v1.sql: Learn: module 1 extra videos
+-- 45. learn_module01_v1.sql: Learn: module 1 extra videos
 -- =====================================================================
 -- Module 01 "Finding a Real Problem": 4 more videos + 2 essays.
 -- Videos checked against YouTube oEmbed (title + channel) on 2026-10-31.
@@ -1434,7 +1489,7 @@ WHERE NOT EXISTS (SELECT 1 FROM resources r WHERE r.file_url LIKE '%' || v.match
 COMMIT;
 
 -- =====================================================================
--- 45. learn_videos_v1.sql: Learn: videos batch 1
+-- 46. learn_videos_v1.sql: Learn: videos batch 1
 -- =====================================================================
 -- Learn videos v1: 8 videos for the new / thin modules.
 --
@@ -1502,7 +1557,7 @@ COMMIT;
 -- ORDER BY m.module_number;
 
 -- =====================================================================
--- 46. learn_videos_v2.sql: Learn: videos batch 2
+-- 47. learn_videos_v2.sql: Learn: videos batch 2
 -- =====================================================================
 -- Learn videos v2: 22 more videos across 11 modules.
 --
@@ -1604,7 +1659,7 @@ COMMIT;
 -- GROUP BY m.id ORDER BY m.module_number;
 
 -- =====================================================================
--- 47. learn_videos_v3.sql: Learn: videos batch 3
+-- 48. learn_videos_v3.sql: Learn: videos batch 3
 -- =====================================================================
 -- Learn videos v3: 35 more videos, chosen to fill the gaps against the 12-week Cohort plan.
 --
@@ -1733,7 +1788,7 @@ COMMIT;
 -- GROUP BY m.id ORDER BY m.module_number;
 
 -- =====================================================================
--- 48. learn_videos_v4.sql: Learn: videos batch 4 (startup world)
+-- 49. learn_videos_v4.sql: Learn: videos batch 4 (startup world)
 -- =====================================================================
 -- Learn videos v4: 23 videos on how the startup world works, for Week 1 of the Cohort plan and for the Community path.
 --
@@ -1825,7 +1880,7 @@ COMMIT;
 -- GROUP BY m.id ORDER BY m.module_number;
 
 -- =====================================================================
--- 49. learn_start_here_v1.sql: Learn: "How Startups Work" first module
+-- 50. learn_start_here_v1.sql: Learn: "How Startups Work" first module
 -- =====================================================================
 -- Learn: a "How Startups Work" starting module, for the Club and the Community (people who are new to all of this).
 --
@@ -1867,7 +1922,7 @@ END $$;
 -- GROUP BY m.id ORDER BY m.module_number;
 
 -- =====================================================================
--- 50. tools_seed_v1.sql: Build tools starter list (46 tools)
+-- 51. tools_seed_v1.sql: Build tools starter list (46 tools)
 -- =====================================================================
 -- Starter list of 46 build tools for the Build tools page. Run backend/tools_v1.sql first.
 -- Safe to run again: a tool that is already on the page (same name) is skipped, so nothing is doubled
@@ -1930,7 +1985,7 @@ CROSS JOIN (VALUES
 WHERE NOT EXISTS (SELECT 1 FROM tools t WHERE t.chapter_id = c.id AND lower(t.name) = lower(v.name));
 
 -- =====================================================================
--- 51. opportunities_seed_v3.sql: Opportunities board: startup programmes
+-- 52. opportunities_seed_v3.sql: Opportunities board: startup programmes
 -- =====================================================================
 -- Opportunities seed v3: startup programmes grouped by who can apply.
 -- Replaces the earlier v2 seed. Safe to re-run: it first removes the earlier copies of
@@ -2056,7 +2111,7 @@ CROSS JOIN (VALUES
 ) AS v(title, kind, organisation, description, link, location, deadline, status);
 
 -- =====================================================================
--- 52. cohort1_timetable_ALL.sql: Cohort 1 timetable (12 weeks, Lagos time)
+-- 53. cohort1_timetable_ALL.sql: Cohort 1 timetable (12 weeks, Lagos time)
 -- =====================================================================
 -- Cohort 1 timetable, all in one: puts the 16 classes in (Lagos time) and joins them into 12 calendar weeks.
 -- HOW TO RUN: paste ALL of this into a new Supabase SQL Editor tab, click inside it, press Ctrl+A, then click Run.
@@ -2261,7 +2316,7 @@ END $$;
 -- GROUP BY w.week_number, w.title ORDER BY w.week_number;
 
 -- =====================================================================
--- 53. cohort1_assignments_v1.sql: Cohort 1 assignments (18)
+-- 54. cohort1_assignments_v1.sql: Cohort 1 assignments (18)
 -- =====================================================================
 -- Cohort 1: the practical assignments, one set for every week of the 12-week plan.
 --
@@ -2489,7 +2544,7 @@ END $$;
 -- ORDER BY w.week_number, a.created_at;
 
 -- =====================================================================
--- 54. remove_speaker_names_v1.sql: Take speaker names out of session titles
+-- 55. remove_speaker_names_v1.sql: Take speaker names out of session titles
 -- =====================================================================
 -- Takes the speaker names out of the session titles for now (for example "..., with Dolapo Oni" becomes "...").
 -- Only touches sessions whose title contains ", with ". Safe to run again. Nothing else changes.
@@ -2502,7 +2557,7 @@ UPDATE sessions
 -- SELECT title FROM sessions WHERE title ~ ',\s*with\s+';
 
 -- =====================================================================
--- 55. rls_v1.sql: Security: close Supabase public API
+-- 56. rls_v1.sql: Security: close Supabase public API
 -- =====================================================================
 -- Row-level security: close Supabase's public web API (PostgREST) to your tables.
 -- Safe to re-run. The hub is NOT affected: it talks to the database directly as the "postgres"
