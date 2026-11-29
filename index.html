@@ -1679,6 +1679,14 @@
   .assignment-status.status-approved { background: var(--color-bright); color: var(--color-black); }
   .session-scope { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: middle; background: var(--bg-page, #f3f5f2); color: var(--text-secondary); }
   .session-scope.open { background: rgba(26, 127, 75, 0.12); color: var(--success-text, #1a7f4b); }
+  .wd-block h4 { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .wd-block h4 small { font-weight:400; font-size:12.5px; color:var(--text-secondary); }
+  .wd-step { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--accent,#1f8a52); color:#fff; font-style:normal; font-size:13px; font-weight:700; }
+  .assignment-builds { font-size:12.5px; color:var(--text-secondary); margin:4px 0 8px; }
+  .assignment-brief-box, .assignment-handin { margin:8px 0; border:1px solid var(--border-subtle,#e2e6e0); border-radius:12px; padding:0 14px; }
+  .assignment-brief-box > summary, .assignment-handin > summary { cursor:pointer; font-weight:600; padding:11px 0; font-size:14px; }
+  .assignment-brief-box .assignment-brief { white-space:pre-line; line-height:1.6; padding-bottom:12px; margin:0; }
+  .assignment-handin .submission-form { padding-bottom:12px; }
   .assignment-brief { margin-bottom: var(--spacing-sm); white-space: pre-line; }
   .assignment-feedback { font-size: 13px; line-height: 1.5; padding: var(--spacing-sm) var(--spacing-md); border-radius: 8px; margin-bottom: var(--spacing-sm); background: var(--border-subtle); color: var(--text-primary); }
   .assignment-feedback.status-approved { background: rgba(62,189,121,0.14); }
@@ -6137,9 +6145,9 @@
         ${tasks.length ? `<div class="wd-block"><h4>Assignment</h4>${tasks.map(a => renderAssignmentBlock(a)).join('')}</div>` : ''}
       ` : `
         ${heroHtml}
-        <div class="wd-block"><h4>Prep material</h4>${prepBlock}</div>
-        <div class="wd-block"><h4>Sessions</h4>${sessionsHtml}</div>
-        <div class="wd-block"><h4>Assignment</h4>${assignmentsHtml}</div>
+        <div class="wd-block"><h4><i class="wd-step">1</i>Before class <small>Watch or read this first</small></h4>${prepBlock}</div>
+        <div class="wd-block"><h4><i class="wd-step">2</i>The live session <small>Be there and take part</small></h4>${sessionsHtml}</div>
+        <div class="wd-block"><h4><i class="wd-step">3</i>After class: your assignment <small>Practical work that builds your pitch</small></h4>${assignmentsHtml}</div>
       `;
       detailEl.querySelectorAll('.wk-open').forEach(btn => btn.addEventListener('click', () => {
         pendingClassLesson = { weekId, id: btn.dataset.id };
@@ -6336,9 +6344,11 @@
           <strong>${escapeHtml(a.title)}</strong>
           <span class="assignment-status ${statusClass}">${ASSIGNMENT_STATUS_LABEL[status] || 'Not submitted'}</span>
         </div>
-        ${a.brief ? `<p class="assignment-brief">${escapeHtml(a.brief)}</p>` : ''}
+        ${a.pitch_section ? `<div class="assignment-builds">Builds your pitch: <b>${escapeHtml(a.pitch_section)}</b></div>` : ''}
+        ${a.brief ? `<details class="assignment-brief-box"${status ? '' : ' open'}><summary>What to do</summary><div class="assignment-brief">${escapeHtml(a.brief)}</div></details>` : ''}
         ${a.template_url ? `<a href="${safeHref(a.template_url)}" target="_blank" rel="noopener" class="session-join-link">${/vercel-storage\.com/i.test(a.template_url) ? 'Download the document' : 'Template'}</a>` : ''}
         ${feedbackHtml}
+        <details class="assignment-handin"${status === 'needs_revision' || !status ? ' open' : ''}><summary>${status ? 'Your hand-in' : 'Hand in your work'}</summary>
         <form class="submission-form" data-assignment-id="${a.id}">
           <textarea class="submission-content" rows="4" placeholder="Write your submission here...">${escapeHtml(a.my_submission_content || '')}</textarea>
           <div class="submission-row">
@@ -6348,7 +6358,7 @@
           ${a.my_submission_file_url ? `<a href="${safeHref(a.my_submission_file_url)}" target="_blank" rel="noopener" class="session-join-link">Your uploaded file</a>` : ''}
           <small class="submission-hint" style="color:var(--text-secondary);">You can attach a PDF, Word, Excel or PowerPoint file (up to 3MB), or paste a link to your Google Doc or Sheet in the box above.</small>
           <div class="submission-note"></div>
-        </form>
+        </form></details>
       </div>
     `;
   }
