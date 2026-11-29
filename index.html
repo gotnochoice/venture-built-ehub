@@ -1668,6 +1668,60 @@
   .session-join-link { font-size: 12px; font-weight: 700; color: var(--color-forest); text-decoration: none; display: inline-block; margin-top: 4px; }
   .session-join-link:hover { text-decoration: underline; }
 
+  /* Cohort week: three steps on a timeline */
+  .wd-steps { margin-top: 6px; }
+  .wd-step-sec { display: grid; grid-template-columns: 34px 1fr; column-gap: 14px; padding-bottom: 28px; }
+  .wd-step-sec:last-child { padding-bottom: 0; }
+  .wd-rail { position: relative; }
+  .wd-rail::after { content: ''; position: absolute; left: 16px; top: 38px; bottom: -22px; width: 2px; background: var(--border-subtle); border-radius: 2px; }
+  .wd-step-sec:last-child .wd-rail::after { display: none; }
+  .wd-step { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--color-bright, #3ebd79); color: var(--color-black, #0b1a10); font-style: normal; font-size: 15px; font-weight: 800; }
+  .wd-step-body { min-width: 0; }
+  .wd-step-title { margin: 2px 0 12px; }
+  .wd-step-title b { display: block; font-size: 17px; font-weight: 800; color: var(--text-primary); }
+  .wd-step-title small { display: block; font-size: 13.5px; color: var(--text-secondary); margin-top: 2px; }
+  .wd-step-body .wd-empty { margin: 0; }
+  .wd-step-body ul { margin: 0; padding: 0; list-style: none; }
+  .wd-step-body li { border-bottom: 0; padding: 4px 0; }
+  .wd-fold { border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--bg-page); padding: 0 14px; }
+  .wd-fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; }
+  .wd-fold > summary::-webkit-details-marker { display: none; }
+  .wd-fold > summary span b { display: block; font-size: 15px; font-weight: 700; color: var(--text-primary); }
+  .wd-fold > summary span small { display: block; font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+  .wd-fold > summary em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--color-forest); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 5px 13px; background: var(--bg-card, #fff); }
+  [data-theme="dark"] .wd-fold > summary em { color: var(--color-bright); background: transparent; }
+  .wd-fold[open] > summary em { display: none; }
+  .wd-fold[open] > summary::after { content: '\25B4'; color: var(--text-secondary); }
+  .wd-fold > .wk-res { background: var(--bg-card, #fff); }
+  .wd-fold > .wk-res:last-child { margin-bottom: 14px; }
+  @media (max-width: 640px) {
+    .wd-step-sec { grid-template-columns: 28px 1fr; column-gap: 10px; }
+    .wd-step { width: 28px; height: 28px; font-size: 13px; }
+    .wd-rail::after { left: 13px; top: 32px; }
+    .wd-fold { padding: 0 8px; }
+    .wd-fold > .wk-res { flex-wrap: wrap; gap: 6px 10px; padding: 10px; }
+    .wd-fold .wk-res-t { flex-basis: 100%; order: 3; }
+    .wd-fold .wk-res-t small { display: none; }
+    .wd-fold .wk-res-go { margin-left: auto; }
+    .wd-step-body .assignment-block { padding: 12px; }
+  }
+  /* Assignment card */
+  .wd-step-body .assignment-block { border: 1px solid var(--border-subtle); border-radius: 14px; padding: 16px; background: var(--bg-card, #fff);  margin-bottom: 12px; }
+  .wd-step-body .assignment-block:last-child { margin-bottom: 0; }
+  .assignment-head strong { font-size: 15.5px; line-height: 1.35; }
+  .assignment-builds { font-size: 12.5px; color: var(--text-secondary); margin: 2px 0 10px; }
+  .assignment-builds b { color: var(--color-forest); }
+  [data-theme="dark"] .assignment-builds b { color: var(--color-bright); }
+  .brief-wrap { margin: 0 0 12px; }
+  .assignment-brief { white-space: pre-line; font-size: 14px; line-height: 1.65; color: var(--text-secondary); }
+  .assignment-brief.clamp { max-height: 7.2em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+  .brief-more { margin-top: 6px; background: none; border: 0; padding: 0; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--color-forest); cursor: pointer; }
+  [data-theme="dark"] .brief-more { color: var(--color-bright); }
+  .assignment-handin { margin-top: 12px; }
+  .assignment-handin > summary { cursor: pointer; list-style: none; display: inline-block; font-size: 14px; font-weight: 700; padding: 9px 18px; border-radius: 999px; background: var(--color-bright, #3ebd79); color: var(--color-black, #0b1a10); }
+  .assignment-handin > summary::-webkit-details-marker { display: none; }
+  .assignment-handin[open] > summary { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-subtle); }
+  .assignment-handin .submission-form { margin-top: 12px; }
   .assignment-block { padding: var(--spacing-md) 0; border-bottom: 1px solid var(--border-subtle); }
   .assignment-block:last-child { border-bottom: none; }
   .assignment-head { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-sm); margin-bottom: 4px; }
@@ -1679,22 +1733,6 @@
   .assignment-status.status-approved { background: var(--color-bright); color: var(--color-black); }
   .session-scope { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: middle; background: var(--bg-page, #f3f5f2); color: var(--text-secondary); }
   .session-scope.open { background: rgba(26, 127, 75, 0.12); color: var(--success-text, #1a7f4b); }
-  .wd-fold { border:1px solid var(--border-subtle,#e2e6e0); border-radius:12px; padding:0 14px; margin:4px 0; }
-  .wd-fold > summary { cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 0; font-weight:600; font-size:14px; }
-  .wd-fold > summary::-webkit-details-marker { display:none; }
-  .wd-fold > summary em { font-style:normal; font-weight:400; font-size:12.5px; color:var(--text-secondary); }
-  .wd-fold[open] > summary em { display:none; }
-  .wd-fold > summary::after { content:'\25BE'; margin-left:auto; color:var(--text-secondary); }
-  .wd-fold[open] > summary::after { content:'\25B4'; }
-  .wd-fold > .wk-res:last-child { margin-bottom:12px; }
-  .wd-block h4 { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  .wd-block h4 small { font-weight:400; font-size:12.5px; color:var(--text-secondary); }
-  .wd-step { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--accent,#1f8a52); color:#fff; font-style:normal; font-size:13px; font-weight:700; }
-  .assignment-builds { font-size:12.5px; color:var(--text-secondary); margin:4px 0 8px; }
-  .assignment-brief-box, .assignment-handin { margin:8px 0; border:1px solid var(--border-subtle,#e2e6e0); border-radius:12px; padding:0 14px; }
-  .assignment-brief-box > summary, .assignment-handin > summary { cursor:pointer; font-weight:600; padding:11px 0; font-size:14px; }
-  .assignment-brief-box .assignment-brief { white-space:pre-line; line-height:1.6; padding-bottom:12px; margin:0; }
-  .assignment-handin .submission-form { padding-bottom:12px; }
   .assignment-brief { margin-bottom: var(--spacing-sm); white-space: pre-line; }
   .assignment-feedback { font-size: 13px; line-height: 1.5; padding: var(--spacing-sm) var(--spacing-md); border-radius: 8px; margin-bottom: var(--spacing-sm); background: var(--border-subtle); color: var(--text-primary); }
   .assignment-feedback.status-approved { background: rgba(62,189,121,0.14); }
@@ -6131,7 +6169,7 @@
       // Prep is folded into one compact group: a short summary line, and the list opens on tap (open by default only when it is short).
       const prepN = (week.resources || []).length, prepDone = (week.resources || []).filter(r => r.my_done).length;
       const prepBlock = (prepList || week.prep_material)
-        ? `${prepN ? `<details class="wd-fold"${prepN <= 2 ? ' open' : ''}><summary>${prepN} video${prepN === 1 ? '' : 's'} and reading${prepN === 1 ? '' : 's'}${prepDone ? ` &middot; ${prepDone} done` : ''}<em>${prepN <= 2 ? '' : 'Tap to open'}</em></summary>${prepList}</details>` : ''}${week.prep_material ? `<p style="margin-top:8px;">${escapeHtml(week.prep_material)}</p>` : ''}`
+        ? `${prepN ? `<details class="wd-fold"${prepN <= 2 ? ' open' : ''}><summary><span><b>${prepN} video${prepN === 1 ? '' : 's'} and reading${prepN === 1 ? '' : 's'}</b>${prepDone ? `<small>${prepDone} of ${prepN} done</small>` : '<small>Start with the first one</small>'}</span><em>${prepN <= 2 ? '' : 'Show'}</em></summary>${prepList}</details>` : ''}${week.prep_material ? `<p style="margin-top:8px;">${escapeHtml(week.prep_material)}</p>` : ''}`
         : '<p class="wd-empty">Nothing to read or watch before this week.</p>';
       const heroHtml = `<div class="wd-hero"><div class="wd-kicker">${escapeHtml(weekLabel(week))}${['webinar', ''].includes(week.format) ? '' : ' &middot; ' + escapeHtml(WEEK_FORMAT_LABEL[week.format] || week.format)}</div>
         <h3>${escapeHtml(week.title)}</h3>
@@ -6155,9 +6193,11 @@
         ${tasks.length ? `<div class="wd-block"><h4>Assignment</h4>${tasks.map(a => renderAssignmentBlock(a)).join('')}</div>` : ''}
       ` : `
         ${heroHtml}
-        <div class="wd-block"><h4><i class="wd-step">1</i>Before class <small>Watch or read this first</small></h4>${prepBlock}</div>
-        <div class="wd-block"><h4><i class="wd-step">2</i>The live session <small>Be there and take part</small></h4>${sessionsHtml}</div>
-        <div class="wd-block"><h4><i class="wd-step">3</i>After class: your assignment <small>Practical work that builds your pitch</small></h4>${assignmentsHtml}</div>
+        <div class="wd-steps">
+          <section class="wd-step-sec"><div class="wd-rail"><i class="wd-step">1</i></div><div class="wd-step-body"><div class="wd-step-title"><b>Before class</b><small>Watch or read this first</small></div>${prepBlock}</div></section>
+          <section class="wd-step-sec"><div class="wd-rail"><i class="wd-step">2</i></div><div class="wd-step-body"><div class="wd-step-title"><b>The live session</b><small>Be there and take part</small></div>${sessionsHtml}</div></section>
+          <section class="wd-step-sec"><div class="wd-rail"><i class="wd-step">3</i></div><div class="wd-step-body"><div class="wd-step-title"><b>After class: your assignment</b><small>Practical work that builds your pitch</small></div>${assignmentsHtml}</div></section>
+        </div>
       `;
       detailEl.querySelectorAll('.wk-open').forEach(btn => btn.addEventListener('click', () => {
         pendingClassLesson = { weekId, id: btn.dataset.id };
@@ -6173,6 +6213,8 @@
         form.addEventListener('submit', (e) => { e.preventDefault(); submitAssignment(form); });
       });
       detailEl.querySelectorAll('.lesson-form').forEach(bindLessonForm);
+      detailEl.querySelectorAll('.brief-more').forEach(btn => btn.addEventListener('click', () => {
+        const box = btn.previousElementSibling, open = box.classList.toggle('clamp') === false; btn.textContent = open ? 'Show less' : 'Read the full brief'; }));
     } catch (error) {
       detailEl.innerHTML = `<p>${escapeHtml(error.message || 'Could not load this week.')}</p>`;
     }
@@ -6354,11 +6396,11 @@
           <strong>${escapeHtml(a.title)}</strong>
           <span class="assignment-status ${statusClass}">${ASSIGNMENT_STATUS_LABEL[status] || 'Not submitted'}</span>
         </div>
-        ${a.pitch_section ? `<div class="assignment-builds">Builds your pitch: <b>${escapeHtml(a.pitch_section)}</b></div>` : ''}
-        ${a.brief ? `<details class="assignment-brief-box"${status ? '' : ' open'}><summary>What to do</summary><div class="assignment-brief">${escapeHtml(a.brief)}</div></details>` : ''}
+        ${a.pitch_section ? `<div class="assignment-builds">Builds your pitch &middot; <b>${escapeHtml(a.pitch_section)}</b></div>` : ''}
+        ${a.brief ? `<div class="brief-wrap"><div class="assignment-brief${String(a.brief).length > 320 ? ' clamp' : ''}">${escapeHtml(a.brief)}</div>${String(a.brief).length > 320 ? '<button type="button" class="brief-more">Read the full brief</button>' : ''}</div>` : ''}
         ${a.template_url ? `<a href="${safeHref(a.template_url)}" target="_blank" rel="noopener" class="session-join-link">${/vercel-storage\.com/i.test(a.template_url) ? 'Download the document' : 'Template'}</a>` : ''}
         ${feedbackHtml}
-        <details class="assignment-handin"${status === 'needs_revision' || !status ? ' open' : ''}><summary>${status ? 'Your hand-in' : 'Hand in your work'}</summary>
+        <details class="assignment-handin"${status === 'needs_revision' ? ' open' : ''}><summary>${status === 'needs_revision' ? 'Fix and hand in again' : status ? 'Your hand-in' : 'Hand in your work'}</summary>
         <form class="submission-form" data-assignment-id="${a.id}">
           <textarea class="submission-content" rows="4" placeholder="Write your submission here...">${escapeHtml(a.my_submission_content || '')}</textarea>
           <div class="submission-row">
