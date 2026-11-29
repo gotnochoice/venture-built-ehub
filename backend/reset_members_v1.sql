@@ -1,3 +1,5 @@
+-- !!! DANGER: THIS DELETES EVERY MEMBER ACCOUNT. NEVER RUN IT ON A HUB WITH REAL MEMBERS. !!!
+-- (Deleting accounts also removes the checklist answers, check-ins and other things tied to them.)
 -- =====================================================================
 -- CLEAN START, PART A: remove every member account and everything people did.
 -- =====================================================================
@@ -60,7 +62,10 @@ BEGIN
     'learn_completions','attendance','rsvps','event_rsvps','user_progress','submissions','reviews',
     'ventures','venture_members','pitch_entries','pitch_scores','pod_members','spotlights','admin_logs',
     'projects','project_members','cofounder_invites','problem_interests','forum_messages','forum_reads','reports','moderation_log',
-    'member_blocks','member_privacy','notification_prefs','password_resets','email_verifications','alumni_profiles'
+    'member_blocks','member_privacy','notification_prefs','password_resets','email_verifications','alumni_profiles',
+    'cohort_onboarding','weekly_checkins','weekly_cheers','engagement_emails','cofounder_onboarding','announcement_answers','announcement_emails',
+    'lesson_opens','resource_progress','investor_listings','partner_applications','partner_intro_requests','employer_profiles','cohort_invites',
+    'cofounder_posts','cofounder_interests','hub_feedback'
   ] LOOP
     IF to_regclass('public.' || t) IS NOT NULL THEN
       EXECUTE format('CREATE TABLE IF NOT EXISTS reset_backup_20261104.%I AS SELECT * FROM public.%I', t, t);
