@@ -1668,50 +1668,40 @@
   .session-join-link { font-size: 12px; font-weight: 700; color: var(--color-forest); text-decoration: none; display: inline-block; margin-top: 4px; }
   .session-join-link:hover { text-decoration: underline; }
 
-  /* Cohort week: three steps on a timeline */
-  .wd-steps { margin-top: 6px; }
-  .wd-step-sec { display: grid; grid-template-columns: 34px 1fr; column-gap: 14px; padding-bottom: 28px; }
-  .wd-step-sec:last-child { padding-bottom: 0; }
-  .wd-rail { position: relative; }
-  .wd-rail::after { content: ''; position: absolute; left: 16px; top: 38px; bottom: -22px; width: 2px; background: var(--border-subtle); border-radius: 2px; }
-  .wd-step-sec:last-child .wd-rail::after { display: none; }
-  .wd-step { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--color-bright, #3ebd79); color: var(--color-black, #0b1a10); font-style: normal; font-size: 15px; font-weight: 800; }
-  .wd-step-body { min-width: 0; }
-  .wd-step-title { margin: 2px 0 12px; }
-  .wd-step-title b { display: block; font-size: 17px; font-weight: 800; color: var(--text-primary); }
-  .wd-step-title small { display: block; font-size: 13.5px; color: var(--text-secondary); margin-top: 2px; }
-  .wd-step-body .wd-empty { margin: 0; }
-  .wd-step-body ul { margin: 0; padding: 0; list-style: none; }
-  .wd-step-body li { border-bottom: 0; padding: 4px 0; }
-  .wd-fold { border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--bg-page); padding: 0 14px; }
-  .wd-fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; }
-  .wd-fold > summary::-webkit-details-marker { display: none; }
-  .wd-fold > summary span b { display: block; font-size: 15px; font-weight: 700; color: var(--text-primary); }
-  .wd-fold > summary span small { display: block; font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
-  .wd-fold > summary em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--color-forest); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 5px 13px; background: var(--bg-card, #fff); }
-  [data-theme="dark"] .wd-fold > summary em { color: var(--color-bright); background: transparent; }
-  .wd-fold[open] > summary em { display: none; }
-  .wd-fold[open] > summary::after { content: '\25B4'; color: var(--text-secondary); }
-  .wd-fold > .wk-res { background: var(--bg-card, #fff); }
-  .wd-fold > .wk-res:last-child { margin-bottom: 14px; }
+  /* Cohort week: tabs */
+  .wd-tabs { display: flex; gap: 6px; padding: 4px; background: var(--bg-page); border: 1px solid var(--border-subtle); border-radius: 999px; margin: 4px 0 18px; }
+  .wd-tab { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 8px; border: 0; border-radius: 999px; background: transparent; font: inherit; font-size: 14px; font-weight: 700; color: var(--text-secondary); cursor: pointer; }
+  .wd-tab i { font-style: normal; font-size: 11.5px; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--border-subtle); color: var(--text-secondary); }
+  .wd-tab.active { background: var(--color-bright, #3ebd79); color: var(--color-black, #0b1a10); }
+  .wd-tab.active i { background: rgba(0,0,0,.14); color: inherit; }
+  .wd-pane[hidden] { display: none; }
+  .wd-lead { font-size: 14px; color: var(--text-secondary); margin: 0 0 12px; line-height: 1.55; }
+  .wd-pane .wd-empty { margin: 0; }
+  .wd-pane ul { margin: 0; padding: 0; list-style: none; }
+  .wd-pane li { border: 1px solid var(--border-subtle); border-radius: 14px; padding: 14px; background: var(--bg-card, #fff); margin-bottom: 10px; }
+  .wd-list { border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--bg-card, #fff); overflow: hidden; }
+  .wd-list .wk-res { border: 0; border-radius: 0; margin: 0; background: transparent; border-bottom: 1px solid var(--border-subtle); padding: 12px 14px; }
+  .wd-list .wk-res:last-child { border-bottom: 0; }
+  .wd-list .wk-res:hover { background: var(--bg-page); }
+  .wd-list .wk-res-t small { -webkit-line-clamp: 1; }
+  .wd-list.collapsed .wk-res:nth-child(n+7) { display: none; }
+  .wd-more { display: block; width: 100%; margin-top: 10px; padding: 11px; border: 1px solid var(--border-subtle); border-radius: 12px; background: transparent; font: inherit; font-size: 14px; font-weight: 700; color: var(--color-forest); cursor: pointer; }
+  [data-theme="dark"] .wd-more { color: var(--color-bright); }
   @media (max-width: 640px) {
-    .wd-step-sec { grid-template-columns: 28px 1fr; column-gap: 10px; }
-    .wd-step { width: 28px; height: 28px; font-size: 13px; }
-    .wd-rail::after { left: 13px; top: 32px; }
-    .wd-fold { padding: 0 8px; }
-    .wd-fold > .wk-res { flex-wrap: wrap; gap: 6px 10px; padding: 10px; }
-    .wd-fold .wk-res-t { flex-basis: 100%; order: 3; }
-    .wd-fold .wk-res-t small { display: none; }
-    .wd-fold .wk-res-go { margin-left: auto; }
-    .wd-step-body .assignment-block { padding: 12px; }
-    .wd-step-body .assignment-head { flex-direction: column; align-items: flex-start; gap: 8px; }
-    .wd-step-body .assignment-head .assignment-status { order: -1; }
+    .wd-tab { padding: 9px 4px; font-size: 13px; gap: 5px; }
+    .wd-list .wk-res { padding: 11px 12px; flex-wrap: wrap; gap: 4px 10px; }
+    .wd-list .wk-res-t { flex-basis: 100%; order: 3; }
+    .wd-list .wk-res-t small { display: none; }
+    .wd-list .wk-res-go { margin-left: auto; }
+    .wd-pane .assignment-block { padding: 12px; }
+    .wd-pane .assignment-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .wd-pane .assignment-head .assignment-status { order: -1; }
     .assignment-doc { grid-template-columns: auto 1fr; }
     .assignment-doc em { grid-column: 1 / -1; text-align: center; }
   }
   /* Assignment card */
-  .wd-step-body .assignment-block { border: 1px solid var(--border-subtle); border-radius: 14px; padding: 16px; background: var(--bg-card, #fff);  margin-bottom: 12px; }
-  .wd-step-body .assignment-block:last-child { margin-bottom: 0; }
+  .wd-pane .assignment-block { border: 1px solid var(--border-subtle); border-radius: 14px; padding: 16px; background: var(--bg-card, #fff);  margin-bottom: 12px; }
+  .wd-pane .assignment-block:last-child { margin-bottom: 0; }
   .assignment-head strong { font-size: 15.5px; line-height: 1.35; }
   .assignment-doc { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border: 1.5px dashed var(--color-bright, #3ebd79); border-radius: 12px; background: rgba(62,189,121,.08); text-decoration: none; color: inherit; }
   .assignment-doc:hover { background: rgba(62,189,121,.16); }
@@ -6177,14 +6167,16 @@
       const prepList = (week.resources || []).map(r => { const vid = /youtu|vimeo|drive\.google/i.test(r.file_url || '') || r.resource_type === 'recording';
         return `<a class="wk-res" href="${safeHref(r.file_url)}" target="_blank" rel="noopener noreferrer" data-rid="${escapeHtml(r.id)}" data-title="${escapeHtml(r.title)}" ${vid ? 'data-play="1"' : r.resource_type === 'article' ? 'data-read="1"' : ''}>
           <span class="wk-res-kind">${vid ? 'Video' : escapeHtml(PREP_KIND[r.resource_type] || 'Open')}</span><span class="wk-res-t"><b>${escapeHtml(r.title)}</b>${r.description ? `<small>${escapeHtml(r.description)}</small>` : ''}</span><span class="wk-res-go">Open &rarr;</span></a>`; }).join('');
-      // Prep is folded into one compact group: a short summary line, and the list opens on tap (open by default only when it is short).
+      // Prep: a plain list. Long lists show the first six, the rest sit behind one button.
       const prepN = (week.resources || []).length, prepDone = (week.resources || []).filter(r => r.my_done).length;
       const prepBlock = (prepList || week.prep_material)
-        ? `${prepN ? `<details class="wd-fold"${prepN <= 2 ? ' open' : ''}><summary><span><b>${prepN} video${prepN === 1 ? '' : 's'} and reading${prepN === 1 ? '' : 's'}</b>${prepDone ? `<small>${prepDone} of ${prepN} done</small>` : '<small>Start with the first one</small>'}</span><em>${prepN <= 2 ? '' : 'Show'}</em></summary>${prepList}</details>` : ''}${week.prep_material ? `<p style="margin-top:8px;">${escapeHtml(week.prep_material)}</p>` : ''}`
+        ? `${prepN ? `<p class="wd-lead">Watch or read these before class. Open one, then mark it done when you finish.</p><div class="wd-list${prepN > 6 ? ' collapsed' : ''}">${prepList}</div>${prepN > 6 ? `<button type="button" class="wd-more">Show ${prepN - 6} more</button>` : ''}` : ''}${week.prep_material ? `<p style="margin-top:10px;">${escapeHtml(week.prep_material)}</p>` : ''}`
         : '<p class="wd-empty">Nothing to read or watch before this week.</p>';
+      const sessionsOver = week.sessions.length > 0 && week.sessions.every(x => new Date(x.ends_at || x.starts_at) < new Date());
+      const defTab = sessionsOver ? 'assignment' : (prepN && prepDone < prepN) ? 'prep' : week.sessions.length ? 'session' : (week.assignments || []).length ? 'assignment' : 'prep';
       const heroHtml = `<div class="wd-hero"><div class="wd-kicker">${escapeHtml(weekLabel(week))}${['webinar', ''].includes(week.format) ? '' : ' &middot; ' + escapeHtml(WEEK_FORMAT_LABEL[week.format] || week.format)}</div>
         <h3>${escapeHtml(week.title)}</h3>
-        <div class="wd-stats">${wmeta.items_total ? `<span>${wmeta.items_done || 0} of ${wmeta.items_total} done</span>` : ''}${week.sessions.length ? `<span>${week.sessions.length} live session${week.sessions.length === 1 ? '' : 's'}</span>` : ''}${week.assignments.length ? `<span>${week.assignments.length} lesson${week.assignments.length === 1 ? '' : 's'} and task${week.assignments.length === 1 ? '' : 's'}</span>` : ''}</div></div>`;
+        <div class="wd-stats">${wmeta.items_total ? `<span>${wmeta.items_done || 0} of ${wmeta.items_total} assignments done</span>` : ''}</div></div>`;
 
       // For the Club the class IS the preparation: this week's video lessons come first, each opening on the Club class page.
       // The full lesson no longer repeats down here; only tasks that are not video lessons do.
@@ -6204,11 +6196,14 @@
         ${tasks.length ? `<div class="wd-block"><h4>Assignment</h4>${tasks.map(a => renderAssignmentBlock(a)).join('')}</div>` : ''}
       ` : `
         ${heroHtml}
-        <div class="wd-steps">
-          <section class="wd-step-sec"><div class="wd-rail"><i class="wd-step">1</i></div><div class="wd-step-body"><div class="wd-step-title"><b>Before class</b><small>Watch or read this first</small></div>${prepBlock}</div></section>
-          <section class="wd-step-sec"><div class="wd-rail"><i class="wd-step">2</i></div><div class="wd-step-body"><div class="wd-step-title"><b>The live session</b><small>Be there and take part</small></div>${sessionsHtml}</div></section>
-          <section class="wd-step-sec"><div class="wd-rail"><i class="wd-step">3</i></div><div class="wd-step-body"><div class="wd-step-title"><b>After class: your assignment</b><small>Practical work that builds your pitch</small></div>${assignmentsHtml}</div></section>
+        <div class="wd-tabs" role="tablist">
+          <button type="button" class="wd-tab${defTab === 'prep' ? ' active' : ''}" data-pane="prep" role="tab">Prep<i>${prepN ? (prepDone ? prepDone + '/' + prepN : prepN) : '0'}</i></button>
+          <button type="button" class="wd-tab${defTab === 'session' ? ' active' : ''}" data-pane="session" role="tab">Session<i>${week.sessions.length}</i></button>
+          <button type="button" class="wd-tab${defTab === 'assignment' ? ' active' : ''}" data-pane="assignment" role="tab">Assignment<i>${(week.assignments || []).length}</i></button>
         </div>
+        <div class="wd-pane" data-pane="prep"${defTab === 'prep' ? '' : ' hidden'}>${prepBlock}</div>
+        <div class="wd-pane" data-pane="session"${defTab === 'session' ? '' : ' hidden'}>${sessionsHtml}</div>
+        <div class="wd-pane" data-pane="assignment"${defTab === 'assignment' ? '' : ' hidden'}><p class="wd-lead">Practical work that builds your pitch. Hand it in after the class.</p>${assignmentsHtml}</div>
       `;
       detailEl.querySelectorAll('.wk-open').forEach(btn => btn.addEventListener('click', () => {
         pendingClassLesson = { weekId, id: btn.dataset.id };
@@ -6224,6 +6219,11 @@
         form.addEventListener('submit', (e) => { e.preventDefault(); submitAssignment(form); });
       });
       detailEl.querySelectorAll('.lesson-form').forEach(bindLessonForm);
+      detailEl.querySelectorAll('.wd-tab').forEach(t => t.addEventListener('click', () => {
+        detailEl.querySelectorAll('.wd-tab').forEach(x => x.classList.toggle('active', x === t));
+        detailEl.querySelectorAll('.wd-pane').forEach(x => { x.hidden = x.dataset.pane !== t.dataset.pane; });
+      }));
+      detailEl.querySelectorAll('.wd-more').forEach(btn => btn.addEventListener('click', () => { btn.previousElementSibling.classList.remove('collapsed'); btn.remove(); }));
       detailEl.querySelectorAll('.brief-more').forEach(btn => btn.addEventListener('click', () => {
         const box = btn.previousElementSibling, open = box.classList.toggle('clamp') === false; btn.textContent = open ? 'Show less' : 'Read the full brief'; }));
     } catch (error) {
