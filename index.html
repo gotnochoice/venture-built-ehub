@@ -1751,6 +1751,9 @@
   .module-icon.rank-1 { background: linear-gradient(145deg, #F7D773, #D9A82A); color: #4A3800; font-weight: 800; }
   .module-icon.rank-2 { background: linear-gradient(145deg, #E3E7E9, #B9C1C6); color: #3A4348; font-weight: 800; }
   .module-icon.rank-3 { background: linear-gradient(145deg, #E3B38A, #C98A52); color: #452A10; font-weight: 800; }
+  .lb-break { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .lb-break span { display: flex; flex-direction: column; min-width: 78px; padding: 8px 12px; border: 1px solid var(--border-subtle); border-radius: 12px; font-size: 12px; color: var(--text-secondary); background: var(--bg-page); }
+  .lb-break b { font-size: 18px; color: var(--text-primary); }
   #leaderboardMine .module-row { border: 1.5px solid var(--color-bright); border-radius: var(--radius-md); border-bottom: 1.5px solid var(--color-bright); background: rgba(62,189,121,0.05); }
   .module-row h3 { font-size: 14px; font-weight: 600; }
   .module-row p { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
@@ -5000,15 +5003,16 @@
           : '<div class="module-row"><div><h3>No one on the board yet</h3></div></div>';
         return;
       }
-      if (subEl) subEl.textContent = 'Points over the last 90 days: Journey entries, approved assignments and sessions attended.';
+      if (subEl) subEl.textContent = data.scoring === 'cohort' ? 'Points from the start of the cohort: sessions you attend, assignments approved on time, check-ins and your Builder Log. Effort only, never the size of your startup.' : 'Points over the last 90 days: Journey entries, approved assignments and sessions attended.';
       if (asMentor) mineEl.style.display = 'none';
       else if (data.mine) {
         mineEl.style.display = 'block';
         mineEl.innerHTML = `
           <div class="module-row">
             <div class="module-icon current">#${data.mine.rank}</div>
-            <div><h3>Your rank</h3><p>${data.mine.score} point${data.mine.score === 1 ? '' : 's'} in the last 90 days</p></div>
+            <div><h3>Your rank${data.mine.of ? ` <small style="font-weight:400;color:var(--text-secondary);">of ${data.mine.of}</small>` : ''}</h3><p>${data.mine.score} point${data.mine.score === 1 ? '' : 's'}${data.scoring === 'cohort' ? '' : ' in the last 90 days'}</p></div>
           </div>
+          ${data.mine.breakdown ? `<div class="lb-break">${[['Sessions', data.mine.breakdown.sessions], ['Assignments', data.mine.breakdown.assignments], ['Check-ins', data.mine.breakdown.checkins], ['Builder Log', data.mine.breakdown.log], ['Extras', data.mine.breakdown.extras]].map(([l, n]) => `<span><b>${n}</b>${l}</span>`).join('')}</div>` : ''}
         `;
       } else {
         mineEl.style.display = 'block';

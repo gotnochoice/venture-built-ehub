@@ -357,6 +357,14 @@
   .vol-card ul { margin: 2px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
   .vol-note { font-size: 13px; color: var(--text-secondary); margin-top: 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .vol-move { margin-top: 10px; width: 100%; padding: 8px 10px; border: 1px solid var(--border-subtle, #d9dfd7); border-radius: 8px; font-family: inherit; font-size: 14px; background: var(--bg-card, #fff); }
+  .sc-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .sc-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+  .sc-table td { padding: 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+  .sc-table td small { color: var(--text-secondary); }
+  .sc-cut td { background: rgba(180,35,24,.08); color: #b42318; font-weight: 700; font-size: 12.5px; text-align: center; border-bottom: 1px solid var(--border-subtle); }
+  .sc-how { border: 1px solid var(--border-subtle); border-radius: 12px; padding: 0 14px; }
+  .sc-how > summary { cursor: pointer; padding: 12px 0; font-weight: 700; }
+  .sc-how-list { margin: 0 0 12px; padding-left: 18px; line-height: 1.7; }
 </style>
 </head>
 <body>
@@ -439,6 +447,10 @@
       <button type="button" class="nav-item" data-view="volunteers">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
         Volunteers
+      </button>
+      <button type="button" class="nav-item" data-view="scores">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>
+        Leaderboard &amp; scores
       </button>
       <button type="button" class="nav-item" data-view="resources">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
@@ -1204,6 +1216,38 @@
         </div>
       </div>
 
+      <div id="view-scores" class="view hidden">
+        <div class="view-head">
+          <h1>Leaderboard &amp; scores</h1>
+          <p class="view-sub">How every Cohort member's points are worked out, the full ranking, and a place to give points for things the hub cannot see (pitching, strategy sessions, bonuses). Effort only: never the size of a startup.</p>
+        </div>
+        <div class="card">
+          <div class="inline-form" style="margin-bottom:12px;">
+            <div class="field" style="max-width:260px;"><label>Chapter</label><select id="scChapterSelect"></select></div>
+            <div class="field" style="max-width:260px;"><label>Cohort</label><select id="scCohortSelect"></select></div>
+            <div class="field" style="max-width:200px;"><label>Cut-off line after rank <span style="font-weight:400;">(optional)</span></label><input type="number" id="scCut" min="1" placeholder="e.g. 20"></div>
+          </div>
+          <div id="scStatus" class="sub" style="margin-bottom:10px;"></div>
+          <details id="scHow" class="sc-how"><summary>How points are worked out</summary><div id="scHowBody"></div></details>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin:12px 0;">
+            <button type="button" class="btn btn-outline btn-sm" id="scCsv">Download ranking (CSV)</button>
+          </div>
+          <div id="scTable"><p class="sub">Pick a cohort.</p></div>
+        </div>
+        <div class="card" id="scAwardCard" style="margin-top:16px;">
+          <h3 style="margin:0 0 4px;">Give points</h3>
+          <p class="sub" style="margin:0 0 12px;">For things the hub cannot see by itself. Use a negative number to take points off. Everything you add is listed below and can be removed.</p>
+          <div class="inline-form" style="align-items:flex-end;">
+            <div class="field" style="min-width:220px;"><label>Member</label><select id="scAwardUser"></select></div>
+            <div class="field" style="max-width:200px;"><label>For</label><select id="scAwardKind"></select></div>
+            <div class="field" style="max-width:110px;"><label>Points</label><input type="number" id="scAwardPts" value="5"></div>
+            <div class="field" style="flex:1; min-width:200px;"><label>Reason <span style="font-weight:400;">(optional)</span></label><input type="text" id="scAwardReason" maxlength="200" placeholder="e.g. Pitched at the kickoff"></div>
+            <button type="button" class="btn btn-sm" id="scAwardBtn">Add points</button>
+          </div>
+          <div id="scAwardMsg" class="sub" style="margin-top:8px;"></div>
+          <div id="scAwards" style="margin-top:14px;"></div>
+        </div>
+      </div>
       <div id="view-volunteers" class="view hidden">
         <div class="view-head">
           <h1>Volunteers</h1>
@@ -1578,6 +1622,71 @@
   const V_RES = { venue: 'A venue or space', equipment: 'Projector or equipment', speakers: 'Speakers or guests', sponsors: 'Sponsors or funding', transport: 'Transport', contacts: 'Useful contacts', other: 'Something else' };
   const V_HOURS_GUESS = { '1-2': 1.5, '3-5': 4, '6-10': 8, '10+': 12 };
   let volData = null;
+  // LEADERBOARD & SCORES (Cohort)
+  let scData = null;
+  async function loadScCohorts() {
+    const chapterId = document.getElementById('scChapterSelect').value, sel = document.getElementById('scCohortSelect');
+    if (!chapterId) { sel.innerHTML = ''; return; }
+    try {
+      const { data } = await apiFetch(`/v1/cohorts?chapterId=${encodeURIComponent(chapterId)}`);
+      sel.innerHTML = data.filter(c => c.kind !== 'club_track').map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('') || '<option value="">No cohorts yet</option>';
+      if (!document.getElementById('view-scores').classList.contains('hidden')) loadScores();
+    } catch (e) { sel.innerHTML = ''; }
+  }
+  async function loadScores() {
+    const cohortId = document.getElementById('scCohortSelect').value, box = document.getElementById('scTable');
+    if (!cohortId) { box.innerHTML = '<p class="sub">Create a cohort first.</p>'; return; }
+    box.innerHTML = '<p class="sub">Loading...</p>';
+    try { const { data } = await apiFetch(`/v1/leaderboard?admin=1&cohortId=${encodeURIComponent(cohortId)}`); scData = data; renderScores(); }
+    catch (e) { box.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
+  }
+  function renderScores() {
+    const d = scData, w = d.weights, box = document.getElementById('scTable');
+    const since = d.since ? new Date(d.since).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    document.getElementById('scStatus').innerHTML = `${d.ranking ? '<b style="color:#1f8a52;">Ranking is ON</b>: members see the top 10 and their own rank.' : '<b>Ranking is OFF</b>: members see a plain list with no points. Turn it on from Home.'} Points count from <b>${escapeHtml(since)}</b>.`;
+    document.getElementById('scHowBody').innerHTML = `<ul class="sc-how-list">
+      <li><b>${w.masterclass}</b> points for each masterclass attended, <b>${w.webinar}</b> for each webinar.</li>
+      <li><b>${w.assignmentOnTime}</b> points for each assignment approved on time, <b>${w.assignmentLate}</b> if it was late, plus up to <b>${w.qualityMax}</b> from the reviewer's marks.</li>
+      <li><b>${w.checkin}</b> points for each weekly check-in.</li>
+      <li><b>${w.logEntry}</b> point for each Builder Log entry, at most <b>${w.logPerWeekMax}</b> a week.</li>
+      <li><b>${w.pitch}</b> points for pitching 3 minutes at a session and <b>${w.strategy}</b> for the weekly strategy session: you give these below.</li>
+      <li>Ties share a rank. Anything else you give or take off shows under "Given by you".</li></ul>`;
+    const cut = Number(document.getElementById('scCut').value) || 0;
+    const rows = d.rows.map((r, i) => {
+      const next = d.rows[i + 1], line = cut && r.rank <= cut && (!next || next.rank > cut);
+      return `<tr><td><b>${r.rank}</b></td><td>${escapeHtml(r.name)}<br><small>${escapeHtml(r.email)}</small></td><td>${r.sessions}</td><td>${r.assignments + r.quality}</td><td>${r.checkins + r.log}</td><td>${r.pitches + r.strategy + r.bonus}</td><td><b>${r.total}</b></td></tr>${line ? '<tr class="sc-cut"><td colspan="7">Cut-off line: everyone above it continues</td></tr>' : ''}`;
+    }).join('');
+    box.innerHTML = d.rows.length ? `<div style="overflow-x:auto;"><table class="sc-table"><thead><tr><th>Rank</th><th>Member</th><th>Sessions</th><th>Assignments</th><th>Check-ins and log</th><th>Given by you</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="sub">Nobody is in this cohort yet.</p>';
+    document.getElementById('scAwardUser').innerHTML = d.rows.map(r => `<option value="${escapeHtml(r.userId)}">${escapeHtml(r.name)}</option>`).join('');
+    document.getElementById('scAwardKind').innerHTML = Object.entries(d.kinds).map(([k, v]) => `<option value="${k}">${escapeHtml(v)}</option>`).join('');
+    document.getElementById('scAwardCard').style.opacity = d.awardsOn ? '' : '.6';
+    document.getElementById('scAwardMsg').textContent = d.awardsOn ? '' : 'Adding points is not switched on yet. Run backend/score_adjustments_v1.sql in Supabase (Home, Setup check, Fix it for me).';
+    document.getElementById('scAwards').innerHTML = d.awards.length ? `<table class="sc-table"><thead><tr><th>Who</th><th>For</th><th>Points</th><th>Reason</th><th></th></tr></thead><tbody>${d.awards.map(a =>
+      `<tr><td>${escapeHtml(a.name)}</td><td>${escapeHtml(d.kinds[a.kind] || a.kind)}</td><td>${a.points > 0 ? '+' : ''}${a.points}</td><td>${escapeHtml(a.reason || '')}</td><td><button type="button" class="btn btn-outline btn-sm sc-del" data-id="${escapeHtml(a.id)}">Remove</button></td></tr>`).join('')}</tbody></table>` : '';
+    document.querySelectorAll('.sc-del').forEach(b => b.addEventListener('click', async () => {
+      if (!confirm('Remove these points?')) return;
+      try { await apiFetch('/v1/leaderboard', { method: 'POST', body: JSON.stringify({ action: 'delete-award', cohortId: document.getElementById('scCohortSelect').value, id: b.dataset.id }) }); loadScores(); }
+      catch (e) { document.getElementById('scAwardMsg').textContent = e.message; }
+    }));
+  }
+  document.getElementById('scChapterSelect').addEventListener('change', loadScCohorts);
+  document.getElementById('scCohortSelect').addEventListener('change', loadScores);
+  document.getElementById('scCut').addEventListener('input', () => { if (scData) renderScores(); });
+  document.getElementById('scAwardKind').addEventListener('change', (e) => { const k = e.target.value; if (scData) document.getElementById('scAwardPts').value = k === 'pitch' ? scData.weights.pitch : k === 'strategy' ? scData.weights.strategy : k === 'penalty' ? -5 : 5; });
+  document.getElementById('scAwardBtn').addEventListener('click', async () => {
+    const msg = document.getElementById('scAwardMsg'), body = { action: 'award', cohortId: document.getElementById('scCohortSelect').value, userId: document.getElementById('scAwardUser').value,
+      kind: document.getElementById('scAwardKind').value, points: Number(document.getElementById('scAwardPts').value), reason: document.getElementById('scAwardReason').value };
+    msg.style.color = ''; msg.textContent = 'Saving...';
+    try { await apiFetch('/v1/leaderboard', { method: 'POST', body: JSON.stringify(body) }); document.getElementById('scAwardReason').value = ''; msg.style.color = '#1f8a52'; msg.textContent = 'Points added.'; loadScores(); }
+    catch (e) { msg.style.color = '#b42318'; msg.textContent = e.message; }
+  });
+  document.getElementById('scCsv').addEventListener('click', () => {
+    if (!scData) return; const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const head = ['Rank', 'Name', 'Email', 'Sessions', 'Assignments', 'Reviewer marks', 'Check-ins', 'Builder Log', 'Pitching', 'Strategy', 'Bonus or penalty', 'Total'];
+    const rows = scData.rows.map(r => [r.rank, r.name, r.email, r.sessions, r.assignments, r.quality, r.checkins, r.log, r.pitches, r.strategy, r.bonus, r.total]);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([[head, ...rows].map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = `cohort-leaderboard-${(scData.cohort || 'cohort').replace(/\W+/g, '-')}.csv`; a.click();
+  });
+
   async function loadVolCohorts() {
     const chapterId = document.getElementById('volChapterSelect').value, sel = document.getElementById('volCohortSelect');
     if (!chapterId) { sel.innerHTML = ''; return; }
@@ -2158,6 +2267,7 @@
     if (view === 'attendance') loadAttendanceView();
     if (view === 'onboarding') loadObView();
     if (view === 'volunteers') loadVolunteers();
+    if (view === 'scores') loadScores();
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     const activeBtn = document.querySelector(`.nav-item[data-view="${view}"]`);
     const grp = activeBtn && activeBtn.closest('.nav-group');
@@ -2447,6 +2557,8 @@
     document.getElementById('attChapterSelect').innerHTML = options;
     document.getElementById('obChapterSelect').innerHTML = options;
     document.getElementById('volChapterSelect').innerHTML = options;
+    document.getElementById('scChapterSelect').innerHTML = options;
+    loadScCohorts();
     loadAttCohorts();
     loadObCohorts();
     loadVolCohorts();
