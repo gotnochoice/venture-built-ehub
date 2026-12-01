@@ -375,6 +375,18 @@
   .wk-notes-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
   .wk-notes-saved { font-size: 12.5px; color: var(--text-secondary); }
   .wk-note-dot { font-size: 11px; font-weight: 700; background: #e8f5ee; color: #14633a; border-radius: 99px; padding: 2px 8px; margin-left: 6px; vertical-align: middle; }
+  .mn-tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--bg-page); border: 1px solid var(--border-subtle); border-radius: 999px; }
+  .mn-tab { border: 0; background: transparent; padding: 9px 18px; border-radius: 999px; font: inherit; font-weight: 700; font-size: 14px; color: var(--text-secondary); cursor: pointer; }
+  .mn-tab.active { background: var(--color-bright, #3ebd79); color: var(--color-black, #0b1a10); }
+  .mn-row { display: grid; grid-template-columns: 230px 1fr; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border-subtle); align-items: start; }
+  .mn-who b { display: block; font-size: 15px; }
+  .mn-who small { display: block; color: var(--text-secondary); font-size: 12.5px; margin: 1px 0 6px; word-break: break-all; }
+  .mn-chip { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--bg-page); color: var(--text-secondary); border: 1px solid var(--border-subtle); }
+  .mn-chip.yes { background: #e8f5ee; color: #14633a; border-color: transparent; }
+  .mn-chip.no { background: #fdecea; color: #b42318; border-color: transparent; }
+  .mn-text { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid var(--border-subtle); border-radius: 10px; font: inherit; font-size: 14px; line-height: 1.55; background: var(--bg-card, #fff); color: inherit; resize: vertical; min-height: 76px; }
+  .mn-state { font-size: 12px; color: var(--text-secondary); margin-top: 4px; min-height: 16px; }
+  @media (max-width: 700px) { .mn-row { grid-template-columns: 1fr; gap: 8px; } }
   .sc-table { width: 100%; border-collapse: collapse; font-size: 14px; }
   .sc-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
   .sc-table td { padding: 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
@@ -458,6 +470,10 @@
       <button type="button" class="nav-item" data-view="gradebook">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
         Class progress
+      </button>
+      <button type="button" class="nav-item" data-view="mnotes">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+        Member notes
       </button>
       <button type="button" class="nav-item" data-view="review">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
@@ -1269,6 +1285,26 @@
           <div id="scAwards" style="margin-top:14px;"></div>
         </div>
       </div>
+      <div id="view-mnotes" class="view hidden">
+        <div class="view-head">
+          <h1>Member notes</h1>
+          <p class="view-sub">Write a private note about each person for each weekly session: how they pitched, how they did, what to follow up. Only the team can see these. Everything you type saves by itself.</p>
+        </div>
+        <div class="card">
+          <div class="inline-form" style="margin-bottom:12px;">
+            <div class="field" style="max-width:240px;"><label>Chapter</label><select id="mnChapterSelect"></select></div>
+            <div class="field" style="max-width:240px;"><label>Cohort</label><select id="mnCohortSelect"></select></div>
+          </div>
+          <div class="mn-tabs"><button type="button" class="mn-tab active" data-mode="week">By week</button><button type="button" class="mn-tab" data-mode="person">By person</button></div>
+          <div class="inline-form" style="margin:12px 0;">
+            <div class="field" id="mnWeekField" style="max-width:340px;"><label>Week</label><select id="mnWeekSelect"></select></div>
+            <div class="field hidden" id="mnPersonField" style="max-width:340px;"><label>Person</label><select id="mnPersonSelect"></select></div>
+            <div class="field" style="max-width:240px;"><label>Find a name</label><input type="search" id="mnSearch" placeholder="Type a name"></div>
+          </div>
+          <div id="mnSummary" class="sub" style="margin-bottom:10px;"></div>
+          <div id="mnList"><p class="sub">Pick a cohort.</p></div>
+        </div>
+      </div>
       <div id="view-volunteers" class="view hidden">
         <div class="view-head">
           <h1>Volunteers</h1>
@@ -1643,6 +1679,81 @@
   const V_RES = { venue: 'A venue or space', equipment: 'Projector or equipment', speakers: 'Speakers or guests', sponsors: 'Sponsors or funding', transport: 'Transport', contacts: 'Useful contacts', other: 'Something else' };
   const V_HOURS_GUESS = { '1-2': 1.5, '3-5': 4, '6-10': 8, '10+': 12 };
   let volData = null;
+  // MEMBER NOTES: a private note per person per weekly session
+  let mnMeta = null, mnMode = 'week';
+  async function loadMnCohorts() {
+    const chapterId = document.getElementById('mnChapterSelect').value, sel = document.getElementById('mnCohortSelect');
+    if (!chapterId) { sel.innerHTML = ''; return; }
+    try {
+      const { data } = await apiFetch(`/v1/cohorts?chapterId=${encodeURIComponent(chapterId)}`);
+      sel.innerHTML = data.filter(c => c.kind !== 'club_track').map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('') || '<option value="">No cohorts yet</option>';
+      if (!document.getElementById('view-mnotes').classList.contains('hidden')) loadMn();
+    } catch (e) { sel.innerHTML = ''; }
+  }
+  async function loadMn() {
+    const cohortId = document.getElementById('mnCohortSelect').value, box = document.getElementById('mnList');
+    if (!cohortId) { box.innerHTML = '<p class="sub">Create a cohort first.</p>'; return; }
+    box.innerHTML = '<p class="sub">Loading...</p>';
+    try {
+      const { data } = await apiFetch(`/v1/weeks?membernotes=1&cohortId=${encodeURIComponent(cohortId)}`); mnMeta = data;
+      const wk = document.getElementById('mnWeekSelect'), keepW = wk.value, pe = document.getElementById('mnPersonSelect'), keepP = pe.value;
+      wk.innerHTML = data.weeks.map(w => `<option value="${w.weekId}">${w.weekNumber === 99 ? 'Final' : 'Week ' + w.weekNumber} · ${escapeHtml(w.title)}</option>`).join('');
+      pe.innerHTML = data.people.map(x => `<option value="${x.userId}">${escapeHtml(x.name)}${x.notes ? ` (${x.notes} note${x.notes === 1 ? '' : 's'})` : ''}</option>`).join('');
+      if ([...wk.options].some(o => o.value === keepW)) wk.value = keepW; else if (data.weeks.length) wk.value = (data.weeks.find(w => w.weekNumber === 1) || data.weeks[0]).weekId;
+      if ([...pe.options].some(o => o.value === keepP)) pe.value = keepP;
+      renderMn();
+    } catch (e) { box.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
+  }
+  // One note box that saves itself a moment after you stop typing.
+  function mnBox(weekId, userId, note) {
+    return `<div class="mn-box" data-week="${escapeHtml(weekId)}" data-user="${escapeHtml(userId)}"><textarea class="mn-text" rows="3" placeholder="Write about how they did...">${escapeHtml(note ? note.body : '')}</textarea><div class="mn-state">${note ? 'Last saved ' + new Date(note.updatedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (note.by ? ' by ' + escapeHtml(note.by) : '') : ''}</div></div>`;
+  }
+  function mnBind(root) {
+    root.querySelectorAll('.mn-box').forEach(box => {
+      const ta = box.querySelector('.mn-text'), state = box.querySelector('.mn-state'); let timer = null, last = ta.value;
+      const save = async () => {
+        clearTimeout(timer); if (ta.value === last) return; const text = ta.value; state.style.color = ''; state.textContent = 'Saving...';
+        try { await apiFetch('/v1/weeks', { method: 'POST', body: JSON.stringify({ action: 'save-member-note', weekId: box.dataset.week, userId: box.dataset.user, body: text }) }); last = text; state.textContent = 'Saved just now'; mnCount(); }
+        catch (e) { state.style.color = '#b42318'; state.textContent = 'Not saved: ' + e.message; }
+      };
+      ta.addEventListener('input', () => { state.style.color = ''; state.textContent = 'Typing...'; clearTimeout(timer); timer = setTimeout(save, 1200); });
+      ta.addEventListener('blur', save);
+    });
+  }
+  function mnCount() {
+    const boxes = [...document.querySelectorAll('#mnList .mn-text')], filled = boxes.filter(t => t.value.trim()).length;
+    document.getElementById('mnSummary').textContent = mnMode === 'week' ? `${filled} of ${boxes.length} people have a note for this week.` : `${filled} of ${boxes.length} weeks have a note for this person.`;
+  }
+  function mnFilter() {
+    const q = document.getElementById('mnSearch').value.trim().toLowerCase();
+    document.querySelectorAll('#mnList .mn-row').forEach(r => { r.style.display = !q || r.dataset.name.includes(q) ? '' : 'none'; });
+  }
+  async function renderMn() {
+    const cohortId = document.getElementById('mnCohortSelect').value, box = document.getElementById('mnList');
+    document.getElementById('mnWeekField').classList.toggle('hidden', mnMode !== 'week');
+    document.getElementById('mnPersonField').classList.toggle('hidden', mnMode !== 'person');
+    document.querySelectorAll('.mn-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mnMode));
+    const att = (n, of) => of ? `<span class="mn-chip ${n ? 'yes' : 'no'}">${n ? 'Attended' + (of > 1 ? ` ${n}/${of}` : '') : 'Did not attend'}</span>` : '<span class="mn-chip">No live session</span>';
+    try {
+      if (mnMode === 'week') {
+        const weekId = document.getElementById('mnWeekSelect').value; if (!weekId) { box.innerHTML = '<p class="sub">This cohort has no weeks yet.</p>'; return; }
+        const { data } = await apiFetch(`/v1/weeks?membernotes=1&cohortId=${encodeURIComponent(cohortId)}&weekId=${encodeURIComponent(weekId)}`);
+        box.innerHTML = data.people.map(x => `<div class="mn-row" data-name="${escapeHtml(x.name.toLowerCase())}"><div class="mn-who"><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.email)}</small>${att(x.attended, data.week.sessions)}</div>${mnBox(weekId, x.userId, x.note)}</div>`).join('') || '<p class="sub">Nobody is in this cohort yet.</p>';
+      } else {
+        const userId = document.getElementById('mnPersonSelect').value; if (!userId) { box.innerHTML = '<p class="sub">Nobody is in this cohort yet.</p>'; return; }
+        const { data } = await apiFetch(`/v1/weeks?membernotes=1&cohortId=${encodeURIComponent(cohortId)}&userId=${encodeURIComponent(userId)}`);
+        box.innerHTML = `<h3 style="margin:0 0 10px;">${escapeHtml(data.person.name)} <small style="font-weight:400;color:var(--text-secondary);">${escapeHtml(data.person.email)}</small></h3>` + data.weeks.map(w => `<div class="mn-row" data-name=""><div class="mn-who"><b>${w.weekNumber === 99 ? 'Final' : 'Week ' + w.weekNumber}</b><small>${escapeHtml(w.title)}</small>${att(w.attended, w.sessions)}</div>${mnBox(w.weekId, userId, w.note)}</div>`).join('');
+      }
+      mnBind(box); mnCount(); mnFilter();
+    } catch (e) { box.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
+  }
+  document.getElementById('mnChapterSelect').addEventListener('change', loadMnCohorts);
+  document.getElementById('mnCohortSelect').addEventListener('change', loadMn);
+  document.getElementById('mnWeekSelect').addEventListener('change', renderMn);
+  document.getElementById('mnPersonSelect').addEventListener('change', renderMn);
+  document.getElementById('mnSearch').addEventListener('input', mnFilter);
+  document.querySelectorAll('.mn-tab').forEach(t => t.addEventListener('click', () => { mnMode = t.dataset.mode; renderMn(); }));
+
   // LEADERBOARD & SCORES (Cohort)
   let scData = null;
   async function loadScCohorts() {
@@ -2299,6 +2410,7 @@
     if (view === 'onboarding') loadObView();
     if (view === 'volunteers') loadVolunteers();
     if (view === 'scores') loadScores();
+    if (view === 'mnotes') loadMn();
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     { const t = document.querySelector(`.nav-item[data-view="${view}"]`), el = document.getElementById('topbarTitle'); if (t && el) el.textContent = t.textContent.replace(/\s+/g, ' ').trim(); }
     const activeBtn = document.querySelector(`.nav-item[data-view="${view}"]`);
@@ -2588,6 +2700,8 @@
     document.getElementById('volChapterSelect').innerHTML = options;
     document.getElementById('scChapterSelect').innerHTML = options;
     loadScCohorts();
+    document.getElementById('mnChapterSelect').innerHTML = options;
+    loadMnCohorts();
     loadAttCohorts();
     loadObCohorts();
     loadVolCohorts();
