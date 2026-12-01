@@ -1710,6 +1710,9 @@
   .assignment-doc .doc-t b { display: block; font-size: 14.5px; color: var(--text-primary); }
   .assignment-doc .doc-t small { display: block; font-size: 12.5px; color: var(--text-secondary); margin-top: 1px; }
   .assignment-doc em { font-style: normal; font-weight: 700; font-size: 13.5px; color: var(--color-black, #0b1a10); background: var(--color-bright, #3ebd79); border-radius: 999px; padding: 7px 14px; white-space: nowrap; }
+  .assignment-due { font-size: 12.5px; color: var(--text-secondary); margin: 2px 0 6px; }
+  .assignment-mark { display: inline-block; margin: 4px 0 8px; padding: 6px 12px; border-radius: 999px; background: rgba(62,189,121,.15); font-size: 13.5px; }
+  .assignment-mark b { font-size: 16px; }
   .assignment-builds { font-size: 12.5px; color: var(--text-secondary); margin: 2px 0 10px; }
   .assignment-builds b { color: var(--color-forest); }
   [data-theme="dark"] .assignment-builds b { color: var(--color-bright); }
@@ -6400,6 +6403,9 @@
     if (a.kind === 'lesson') return renderLessonBlock(a);
     const status = a.my_submission_status;
     const statusClass = status ? `status-${status.replace('_', '-')}` : 'status-none';
+    const rb = a.my_review_rubric || {}, mk = rb.mark != null ? Number(rb.mark) : null;
+    const markHtml = status === 'approved' && mk != null ? `<div class="assignment-mark"><b>${mk}</b> out of 10${a.my_is_late ? ' <small>(before the late deduction)</small>' : ''}</div>` : '';
+    const dueHtml = a.due_effective && !status ? `<div class="assignment-due">Due <b>${escapeHtml(new Date(a.due_effective).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> &middot; handing in later than this loses 4 marks</div>` : '';
     const feedbackHtml = a.my_review_comment
       ? `<div class="assignment-feedback ${statusClass}">
            <strong>${status === 'approved' ? 'Approved' : 'Feedback'}:</strong> ${escapeHtml(a.my_review_comment)}
@@ -6411,6 +6417,7 @@
           <strong>${escapeHtml(a.title)}</strong>
           <span class="assignment-status ${statusClass}">${ASSIGNMENT_STATUS_LABEL[status] || 'Not submitted'}</span>
         </div>
+        ${dueHtml}${markHtml}
         ${a.pitch_section ? `<div class="assignment-builds">Builds your pitch &middot; <b>${escapeHtml(a.pitch_section)}</b></div>` : ''}
         ${a.template_url ? (() => { const u = String(a.template_url), ext = ((u.split('?')[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1] || '').toLowerCase(), kind = { pdf: 'PDF', doc: 'Word', docx: 'Word', xls: 'Excel', xlsx: 'Excel', ppt: 'PowerPoint', pptx: 'PowerPoint' }[ext] || (/docs\.google|drive\.google/i.test(u) ? 'Google file' : 'Link');
           return `<a class="assignment-doc" href="${safeHref(u)}" target="_blank" rel="noopener noreferrer"><span class="doc-ic" aria-hidden="true">&#128206;</span><span class="doc-t"><b>Document attached</b><small>${kind === 'Link' ? 'Open the template for this assignment' : kind + ' file for this assignment'}</small></span><em>${kind === 'Link' ? 'Open' : 'Download'} &rarr;</em></a>`; })() : ''}

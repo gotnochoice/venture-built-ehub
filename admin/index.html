@@ -1646,7 +1646,7 @@
     document.getElementById('scStatus').innerHTML = `${d.ranking ? '<b style="color:#1f8a52;">Ranking is ON</b>: members see the top 10 and their own rank.' : '<b>Ranking is OFF</b>: members see a plain list with no points. Turn it on from Home.'} Points count from <b>${escapeHtml(since)}</b>.`;
     document.getElementById('scHowBody').innerHTML = `<ul class="sc-how-list">
       <li><b>${w.masterclass}</b> points for each masterclass attended, <b>${w.webinar}</b> for each webinar.</li>
-      <li><b>${w.assignmentOnTime}</b> points for each assignment approved on time, <b>${w.assignmentLate}</b> if it was late, plus up to <b>${w.qualityMax}</b> from the reviewer's marks.</li>
+      <li>Each week is worth <b>${w.assignmentWeek}</b> points. You mark each assignment out of 10; the week's score is the average of all its assignments, and one left undone counts as 0. A hand-in after its deadline loses <b>${w.lateMarks}</b> marks. The deadline is the assignment's own due date, or ${w.dueDays} days after the week's last live session.</li>
       <li><b>${w.checkin}</b> points for each weekly check-in.</li>
       <li><b>${w.logEntry}</b> point for each Builder Log entry, at most <b>${w.logPerWeekMax}</b> a week.</li>
       <li><b>${w.pitch}</b> points for pitching 3 minutes at a session and <b>${w.strategy}</b> for the weekly strategy session: you give these below.</li>
@@ -1654,7 +1654,7 @@
     const cut = Number(document.getElementById('scCut').value) || 0;
     const rows = d.rows.map((r, i) => {
       const next = d.rows[i + 1], line = cut && r.rank <= cut && (!next || next.rank > cut);
-      return `<tr><td><b>${r.rank}</b></td><td>${escapeHtml(r.name)}<br><small>${escapeHtml(r.email)}</small></td><td>${r.sessions}</td><td>${r.assignments + r.quality}</td><td>${r.checkins + r.log}</td><td>${r.pitches + r.strategy + r.bonus}</td><td><b>${r.total}</b></td></tr>${line ? '<tr class="sc-cut"><td colspan="7">Cut-off line: everyone above it continues</td></tr>' : ''}`;
+      return `<tr><td><b>${r.rank}</b></td><td>${escapeHtml(r.name)}<br><small>${escapeHtml(r.email)}</small></td><td>${r.sessions}</td><td>${r.assignments}</td><td>${r.checkins + r.log}</td><td>${r.pitches + r.strategy + r.bonus}</td><td><b>${r.total}</b></td></tr>${line ? '<tr class="sc-cut"><td colspan="7">Cut-off line: everyone above it continues</td></tr>' : ''}`;
     }).join('');
     box.innerHTML = d.rows.length ? `<div style="overflow-x:auto;"><table class="sc-table"><thead><tr><th>Rank</th><th>Member</th><th>Sessions</th><th>Assignments</th><th>Check-ins and log</th><th>Given by you</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="sub">Nobody is in this cohort yet.</p>';
     document.getElementById('scAwardUser').innerHTML = d.rows.map(r => `<option value="${escapeHtml(r.userId)}">${escapeHtml(r.name)}</option>`).join('');
@@ -1682,8 +1682,8 @@
   });
   document.getElementById('scCsv').addEventListener('click', () => {
     if (!scData) return; const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const head = ['Rank', 'Name', 'Email', 'Sessions', 'Assignments', 'Reviewer marks', 'Check-ins', 'Builder Log', 'Pitching', 'Strategy', 'Bonus or penalty', 'Total'];
-    const rows = scData.rows.map(r => [r.rank, r.name, r.email, r.sessions, r.assignments, r.quality, r.checkins, r.log, r.pitches, r.strategy, r.bonus, r.total]);
+    const head = ['Rank', 'Name', 'Email', 'Sessions', 'Assignments', 'Check-ins', 'Builder Log', 'Pitching', 'Strategy', 'Bonus or penalty', 'Total'];
+    const rows = scData.rows.map(r => [r.rank, r.name, r.email, r.sessions, r.assignments, r.checkins, r.log, r.pitches, r.strategy, r.bonus, r.total]);
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([[head, ...rows].map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = `cohort-leaderboard-${(scData.cohort || 'cohort').replace(/\W+/g, '-')}.csv`; a.click();
   });
 
@@ -2376,7 +2376,6 @@
   }
 
   // REVIEW QUEUE
-  const RUBRIC_CRITERIA = ['Clarity', 'Completeness', 'Effort'];
 
   function timeAgo(dateStr) {
     const diffMs = Date.now() - new Date(dateStr).getTime();
@@ -2419,15 +2418,15 @@
 
   function reviewItemHtml(s) {
     const weekLabel = s.week_number === 99 ? 'Final' : `Week ${String(s.week_number).padStart(2, '0')}`;
-    const rubricFields = RUBRIC_CRITERIA.map(c => `
-      <div class="field" style="flex:1;">
-        <label>${c}</label>
-        <select class="rubric-input" data-criterion="${c}" data-submission-id="${s.id}">
-          <option value="">–</option>
-          <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+    const markField = `
+      <div class="field" style="max-width:240px;">
+        <label>Mark out of 10 <span style="font-weight:400;">(needed to approve)</span></label>
+        <select class="mark-input" data-submission-id="${s.id}">
+          <option value="">Choose a mark</option>
+          ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(n => `<option value="${n}">${n} out of 10</option>`).join('')}
         </select>
-      </div>
-    `).join('');
+        <small style="color:var(--text-secondary);">Each week is worth 10: the marks of its assignments are averaged. A late hand-in loses 4 marks automatically.</small>
+      </div>`;
     return `
       <div class="review-item" style="border-bottom:1px solid var(--border-subtle); padding:16px 0;">
         <div style="display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap;">
@@ -2436,7 +2435,7 @@
         </div>
         ${s.content ? `<p style="margin:10px 0; white-space:pre-wrap; font-size:13.5px;">${escapeHtml(s.content)}</p>` : ''}
         ${s.file_url ? `<p style="margin:6px 0;"><a href="${safeHref(s.file_url)}" target="_blank" rel="noopener">View uploaded file</a></p>` : ''}
-        <div style="display:flex; gap:12px; margin:12px 0;">${rubricFields}</div>
+        <div style="margin:12px 0;">${markField}</div>
         <div class="field">
           <label>Feedback</label>
           <textarea class="review-comment" data-submission-id="${s.id}" rows="2" placeholder="What's working, what needs to change..."></textarea>
@@ -2453,10 +2452,8 @@
   async function submitReview(submissionId, decision, btn) {
     const note = document.querySelector(`.review-note[data-note-for="${submissionId}"]`);
     const comment = document.querySelector(`.review-comment[data-submission-id="${submissionId}"]`).value.trim();
-    const rubricScores = {};
-    document.querySelectorAll(`.rubric-input[data-submission-id="${submissionId}"]`).forEach(sel => {
-      if (sel.value) rubricScores[sel.dataset.criterion] = Number(sel.value);
-    });
+    const markSel = document.querySelector(`.mark-input[data-submission-id="${submissionId}"]`), mark = markSel && markSel.value !== '' ? Number(markSel.value) : null;
+    if (decision === 'approved' && mark === null) { if (note) note.innerHTML = '<span style="color:var(--error-text);">Choose a mark out of 10 before you approve.</span>'; return; }
     btn.disabled = true;
     try {
       await apiFetch('/v1/reviews', {
@@ -2465,7 +2462,7 @@
           submissionId,
           status: decision,
           comment: comment || null,
-          rubricScores: Object.keys(rubricScores).length ? rubricScores : null,
+          mark,
         }),
       });
       loadReviewQueue();
