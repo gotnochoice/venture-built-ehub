@@ -309,17 +309,28 @@
   .card h2 { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
   .sub { color: var(--text-secondary); font-size: 13px; margin-bottom: 18px; }
 
+  /* The menu: a slide-out drawer on phones and tablets, with every section in it */
+  .nav-burger, .topbar-title, .nav-backdrop { display: none; }
+  .main-topbar .theme-toggle { color: var(--text-secondary); border-color: var(--border-subtle); }
+  .main-topbar .theme-toggle:hover { color: var(--text-primary); }
   @media (max-width: 900px) {
-    .admin-shell { flex-direction: column; }
-    .sidebar { width: 100%; height: auto; position: relative; border-right: none; border-bottom: 1px solid var(--border-subtle); }
-    .sidebar-nav { flex-direction: row; overflow-x: auto; padding: 0 12px 12px; }
-    .nav-item { white-space: nowrap; }
-    .nav-section-label, .nav-toggle { display: none; }
-    .nav-group, .nav-group.collapsed { display: contents; }
+    .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: min(84vw, 320px); height: 100vh; height: 100dvh; z-index: 200; transform: translateX(-104%); transition: transform .22s ease; border-right: 1px solid var(--border-subtle); }
+    .admin-shell.nav-open .sidebar { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.3); }
+    .nav-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 150; }
+    .admin-shell.nav-open .nav-backdrop { display: block; }
+    .sidebar-brand { padding-top: 22px; }
+    .nav-item { padding-top: 12px; padding-bottom: 12px; font-size: 15px; }
+    .main-topbar { position: sticky; top: 0; z-index: 60; justify-content: space-between; padding: 10px 14px; gap: 10px; }
+    .nav-burger { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: 0 0 auto; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-page); color: var(--text-primary); cursor: pointer; }
+    .topbar-title { display: block; flex: 1; min-width: 0; font-weight: 800; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .topbar-user { gap: 10px; }
+    .main-topbar .theme-toggle { padding: 8px 10px; }
+    .main-topbar .theme-toggle-label { display: none; }
     .stat-grid { grid-template-columns: 1fr 1fr; }
     .overview-panels { grid-template-columns: 1fr; }
     .an-grid { grid-template-columns: 1fr; }
   }
+  @media (max-width: 560px) { #adminUserLabel { display: none; } }
 
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .inline-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 18px; }
@@ -409,6 +420,7 @@
 
 <!-- ADMIN -->
 <div id="adminScreen" class="hidden admin-shell">
+  <div class="nav-backdrop" id="navBackdrop"></div>
   <aside class="sidebar">
     <div class="sidebar-brand">Venture Built <span>eHub</span></div>
     <nav class="sidebar-nav">
@@ -550,6 +562,8 @@
 
   <div class="main-area">
     <header class="main-topbar">
+      <button type="button" class="nav-burger" id="navBurger" aria-label="Open the menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <span class="topbar-title" id="topbarTitle">Home</span>
       <div class="topbar-user">
         <button type="button" class="theme-toggle" id="themeToggle">
           <svg class="icon icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
@@ -2256,6 +2270,16 @@
     }
   }
 
+  // Phone menu: open and close the drawer, and show the current page in the top bar.
+  (function () {
+    const shell = document.getElementById('adminScreen'), burger = document.getElementById('navBurger');
+    const set = (open) => { shell.classList.toggle('nav-open', open); burger.setAttribute('aria-expanded', open ? 'true' : 'false'); document.body.style.overflow = open ? 'hidden' : ''; };
+    burger.addEventListener('click', () => set(!shell.classList.contains('nav-open')));
+    document.getElementById('navBackdrop').addEventListener('click', () => set(false));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+    document.querySelector('.sidebar-nav').addEventListener('click', (e) => { if (e.target.closest('.nav-item')) set(false); });
+    window.closeAdminNav = () => set(false);
+  })();
   function switchView(view) {
     if (view === 'investors') loadInvestors();
     if (view === 'jobs') loadJobs();
@@ -2269,6 +2293,7 @@
     if (view === 'volunteers') loadVolunteers();
     if (view === 'scores') loadScores();
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    { const t = document.querySelector(`.nav-item[data-view="${view}"]`), el = document.getElementById('topbarTitle'); if (t && el) el.textContent = t.textContent.replace(/\s+/g, ' ').trim(); }
     const activeBtn = document.querySelector(`.nav-item[data-view="${view}"]`);
     const grp = activeBtn && activeBtn.closest('.nav-group');
     if (grp && grp.classList.contains('collapsed')) { const t = document.querySelector(`.nav-toggle[data-group="${grp.dataset.group}"]`); if (t) { grp.classList.remove('collapsed'); t.setAttribute('aria-expanded', 'true'); } }
