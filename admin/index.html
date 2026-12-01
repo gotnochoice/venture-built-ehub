@@ -368,6 +368,13 @@
   .vol-card ul { margin: 2px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
   .vol-note { font-size: 13px; color: var(--text-secondary); margin-top: 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .vol-move { margin-top: 10px; width: 100%; padding: 8px 10px; border: 1px solid var(--border-subtle, #d9dfd7); border-radius: 8px; font-family: inherit; font-size: 14px; background: var(--bg-card, #fff); }
+  .wk-notes { border: 1px solid var(--border-subtle); border-radius: 12px; padding: 14px; margin-bottom: 18px; background: var(--bg-page); }
+  .wk-notes-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 8px; }
+  .wk-notes-head span { font-size: 12.5px; color: var(--text-secondary); }
+  .wk-notes-text { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1.5px solid var(--border-subtle); border-radius: 10px; font: inherit; font-size: 14px; line-height: 1.6; background: var(--bg-card, #fff); color: inherit; resize: vertical; min-height: 120px; }
+  .wk-notes-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
+  .wk-notes-saved { font-size: 12.5px; color: var(--text-secondary); }
+  .wk-note-dot { font-size: 11px; font-weight: 700; background: #e8f5ee; color: #14633a; border-radius: 99px; padding: 2px 8px; margin-left: 6px; vertical-align: middle; }
   .sc-table { width: 100%; border-collapse: collapse; font-size: 14px; }
   .sc-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
   .sc-table td { padding: 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
@@ -2980,6 +2987,11 @@
             <span class="fmt">${WEEK_FORMAT_LABEL[week.format] || week.format}</span>
           </div>
           <div class="week-item-body">
+            <div class="wk-notes" data-week-id="${week.id}">
+              <div class="wk-notes-head"><b>Notes for this week</b><span>Private: only the team can see this. Everything you type saves by itself.</span></div>
+              <textarea class="wk-notes-text" rows="6" placeholder="Jot down everything: who pitched and how it went, what the speaker said, what went wrong, who was missing, follow-ups..."></textarea>
+              <div class="wk-notes-bar"><button type="button" class="btn btn-sm btn-outline wk-notes-tpl">Insert a template</button><span class="wk-notes-saved"></span></div>
+            </div>
             <details class="add-new wk-edit" style="margin-bottom:16px;"><summary>Edit this week (number, name, type) or remove it</summary>
               <form class="inline-form wk-edit-form" data-week-id="${week.id}" style="margin-top:10px;">
                 <div class="field"><label>Week number</label><input type="number" class="we-number" min="1" max="99" required value="${week.week_number}"></div>
@@ -3053,6 +3065,28 @@
         </div>
       `).join('');
 
+      // Notes for each week: loaded after the list, saved a moment after you stop typing.
+      (async () => {
+        let notes = {}, ready = true;
+        try { notes = (await apiFetch(`/v1/weeks?notes=1&cohortId=${encodeURIComponent(cohortId)}`)).data || {}; }
+        catch (e) { ready = false; container.querySelectorAll('.wk-notes-saved').forEach(x => { x.textContent = /not switched on/i.test(e.message) ? e.message : ''; }); }
+        const TEMPLATE = 'Date and place:\nSpeaker or guest:\nWho was there / who was missing:\nWho pitched, and how it went:\nWhat we covered:\nWhat went well:\nWhat to fix next time:\nFollow-ups (who does what, by when):\n';
+        container.querySelectorAll('.wk-notes').forEach(box => {
+          const id = box.dataset.weekId, ta = box.querySelector('.wk-notes-text'), state = box.querySelector('.wk-notes-saved'), n = notes[id];
+          if (n) { ta.value = n.body; state.textContent = `Last saved ${new Date(n.updatedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${n.by ? ' by ' + n.by : ''}`; const h = box.closest('.week-item').querySelector('.week-item-head h3'); if (h && n.body.trim()) h.insertAdjacentHTML('beforeend', ' <span class="wk-note-dot" title="This week has notes">notes</span>'); }
+          if (!ready) { ta.disabled = true; return; }
+          let timer = null, last = ta.value;
+          const save = async () => {
+            clearTimeout(timer); if (ta.value === last) return;
+            const text = ta.value; state.style.color = ''; state.textContent = 'Saving...';
+            try { await apiFetch('/v1/weeks', { method: 'POST', body: JSON.stringify({ action: 'save-notes', weekId: id, body: text }) }); last = text; state.textContent = 'Saved just now'; }
+            catch (e) { state.style.color = '#b42318'; state.textContent = 'Not saved: ' + e.message; }
+          };
+          ta.addEventListener('input', () => { state.style.color = ''; state.textContent = 'Typing...'; clearTimeout(timer); timer = setTimeout(save, 1200); });
+          ta.addEventListener('blur', save);
+          box.querySelector('.wk-notes-tpl').addEventListener('click', () => { ta.value = ta.value.trim() ? ta.value.replace(/\s*$/, '') + '\n\n' + TEMPLATE : TEMPLATE; ta.focus(); ta.dispatchEvent(new Event('input')); });
+        });
+      })();
       container.querySelectorAll('.week-item-head').forEach(head => {
         head.addEventListener('click', () => {
           const item = head.closest('.week-item');
