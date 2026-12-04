@@ -394,6 +394,8 @@
   .mn-focus { display: block; font-weight: 600; font-size: 12.5px; color: #14633a; margin-top: 2px; }
   .mn-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 4px 0 12px; }
   .mn-cg b { display: block; font-size: 13px; margin-bottom: 6px; }
+  .mn-chev { display: inline-block; width: 8px; height: 8px; margin-left: 10px; border-right: 2px solid var(--text-secondary); border-bottom: 2px solid var(--text-secondary); transform: rotate(45deg) translateY(-2px); transition: transform .15s; }
+  .mn-card[open] .mn-chev { transform: rotate(-135deg) translateY(-2px); }
   .mn-weekfocus { margin: 0 0 6px; padding: 10px 14px; border-radius: 10px; background: #e8f5ee; color: #14633a; font-size: 13.5px; }
   .mn-cr { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; padding: 4px 0; }
   .mn-cr select { width: 56px; padding: 5px 6px; border: 1px solid var(--border-subtle); border-radius: 8px; font: inherit; background: var(--bg-card, #fff); color: inherit; }
@@ -1744,7 +1746,7 @@
   function mnCardHtml(weekId, userId, cardsOn, pitch, qa, def) {
     def = def || mnCardDef; if (!cardsOn || !def || !mnCardDef) return '';
     const group = (kind, title, arr) => `<div class="mn-cg"><b>${title}</b>${def[kind].map((label, i) => `<label class="mn-cr"><span>${escapeHtml(label)}</span><select class="mn-sc" data-kind="${kind}" data-i="${i}"><option value="">-</option>${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${arr && arr[i] === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}<div class="mn-cs" data-kind="${kind}">${mnCardTotal(arr, kind)}</div></div>`;
-    return `<details class="mn-card" data-week="${escapeHtml(weekId)}" data-user="${escapeHtml(userId)}"><summary><span>Scoring card <span class="mn-focus">Focus: ${escapeHtml(def.focus || '')}</span></span><span class="mn-cardsum">${mnCardSummary(pitch, qa)}</span></summary><div class="mn-card-grid">${group('pitch', 'Pitch (score each 1 to 5)', pitch)}${group('qa', 'Q&amp;A (score each 1 to 5)', qa)}</div></details>`;
+    return `<details class="mn-card" open data-week="${escapeHtml(weekId)}" data-user="${escapeHtml(userId)}"><summary><span>Scoring card <span class="mn-focus">Focus: ${escapeHtml(def.focus || '')}</span></span><span class="mn-cardsum">${mnCardSummary(pitch, qa)}<i class="mn-chev" aria-hidden="true"></i></span></summary><div class="mn-card-grid">${group('pitch', 'Pitch (score each 1 to 5)', pitch)}${group('qa', 'Q&amp;A (score each 1 to 5)', qa)}</div></details>`;
   }
   const mnCardTotal = (arr, kind) => arr ? `${mnSum(arr)} out of 20 = ${(mnSum(arr) / 20 * mnCardDef.weights[kind]).toFixed(1).replace(/\.0$/, '')} points` : 'Fill all four to save';
   const mnCardSummary = (pitch, qa) => `Pitch ${pitch ? mnSum(pitch) + '/20' : '-'} &middot; Q&amp;A ${qa ? mnSum(qa) + '/20' : '-'}`;
@@ -1805,14 +1807,17 @@
       if (mnMode === 'week') {
         const weekId = document.getElementById('mnWeekSelect').value; if (!weekId) { box.innerHTML = '<p class="sub">This cohort has no weeks yet.</p>'; return; }
         const { data } = await apiFetch(`/v1/weeks?membernotes=1&cohortId=${encodeURIComponent(cohortId)}&weekId=${encodeURIComponent(weekId)}`); mnCardDef = data.card;
+        const toggleAll = data.week.cards ? `<button type="button" class="btn btn-outline btn-sm" id="mnToggleCards" style="margin:0 0 10px;">Hide all scoring cards</button>` : '';
         const focusNote = data.week.cards && data.card && data.card.focus ? `<p class="mn-weekfocus">This week&rsquo;s scoring cards are about <b>${escapeHtml(data.card.focus)}</b>: score each person on that week&rsquo;s work.</p>` : '';
-        box.innerHTML = focusNote + data.people.map(x => `<div class="mn-row" data-name="${escapeHtml(x.name.toLowerCase())}"><div class="mn-who"><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.email)}</small>${att(x.attended, data.week.sessions)}${mnTicks(weekId, x.userId, x.strategy)}</div>${mnBox(weekId, x.userId, x.note)}${mnCardHtml(weekId, x.userId, data.week.cards, x.pitch, x.qa, data.card)}</div>`).join('') || '<p class="sub">Nobody is in this cohort yet.</p>';
+        box.innerHTML = focusNote + toggleAll + data.people.map(x => `<div class="mn-row" data-name="${escapeHtml(x.name.toLowerCase())}"><div class="mn-who"><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.email)}</small>${att(x.attended, data.week.sessions)}${mnTicks(weekId, x.userId, x.strategy)}</div>${mnBox(weekId, x.userId, x.note)}${mnCardHtml(weekId, x.userId, data.week.cards, x.pitch, x.qa, data.card)}</div>`).join('') || '<p class="sub">Nobody is in this cohort yet.</p>';
       } else {
         const userId = document.getElementById('mnPersonSelect').value; if (!userId) { box.innerHTML = '<p class="sub">Nobody is in this cohort yet.</p>'; return; }
         const { data } = await apiFetch(`/v1/weeks?membernotes=1&cohortId=${encodeURIComponent(cohortId)}&userId=${encodeURIComponent(userId)}`); mnCardDef = data.card;
         box.innerHTML = `<h3 style="margin:0 0 10px;">${escapeHtml(data.person.name)} <small style="font-weight:400;color:var(--text-secondary);">${escapeHtml(data.person.email)}</small></h3>` + data.weeks.map(w => `<div class="mn-row" data-name=""><div class="mn-who"><b>${w.weekNumber === 99 ? 'Final' : 'Week ' + w.weekNumber}</b><small>${escapeHtml(w.title)}</small>${att(w.attended, w.sessions)}${mnTicks(w.weekId, userId, w.strategy)}</div>${mnBox(w.weekId, userId, w.note)}${mnCardHtml(w.weekId, userId, w.cards, w.pitch, w.qa, w.def)}</div>`).join('');
       }
       mnBind(box); mnCount(); mnFilter();
+      const tg = document.getElementById('mnToggleCards');
+      if (tg) tg.addEventListener('click', () => { const cards = [...box.querySelectorAll('.mn-card')], anyOpen = cards.some(c => c.open); cards.forEach(c => { c.open = !anyOpen; }); tg.textContent = anyOpen ? 'Show all scoring cards' : 'Hide all scoring cards'; });
     } catch (e) { box.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
   }
   document.getElementById('mnChapterSelect').addEventListener('change', loadMnCohorts);
