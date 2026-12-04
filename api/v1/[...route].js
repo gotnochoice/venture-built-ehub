@@ -87,6 +87,16 @@ const resourceHandlers = {
   members, announcements, messages, learn, investors, problems, reports, projects, opportunities, tools, cofounders, 'cofounder-team': cofounderTeam, forum, notifications, analytics, search, badges, privacy: privacyApi, activity, partners, weekly, engagement, pulse, growth, roster, feedback, cohortob,
 };
 
+const _existsCache = new Map();    // user id -> { ok, at }
+async function userStillExists(pool, id) {
+  const hit = _existsCache.get(id);
+  if (hit && Date.now() - hit.at < 60000) return hit.ok;
+  let ok = true;
+  try { ok = (await pool.query('SELECT 1 FROM users WHERE id = $1', [id])).rows.length > 0; } catch (e) { return true; }
+  _existsCache.set(id, { ok, at: Date.now() });
+  return ok;
+}
+
 module.exports = async (req, res) => {
   if (applyCors(req, res)) return;
 
@@ -98,6 +108,13 @@ module.exports = async (req, res) => {
   const tokenUser = verifyToken(req);
   if (tokenUser && await isSuspended(getPool(), tokenUser.id)) {
     return res.status(403).json({ error: SUSPENDED_MESSAGE, suspended: true });
+  }
+
+  // A saved login for an account that no longer exists (deleted, or removed in a clean-up) must not keep working: saving
+  // anything would fail halfway with a database error. Answer 401 so the app sends the person back to sign in.
+  // If the database cannot be asked right now, let the request through rather than sign everyone out.
+  if (tokenUser && !(await userStillExists(getPool(), tokenUser.id))) {
+    return res.status(401).json({ error: 'Your saved login is no longer valid. Please sign in again.', signedOut: true });
   }
 
   // Parsed straight from req.url rather than relying on Vercel's
