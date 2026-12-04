@@ -391,8 +391,10 @@
   .mn-card > summary { cursor: pointer; padding: 9px 0; font-size: 13.5px; font-weight: 700; list-style: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; }
   .mn-card > summary::-webkit-details-marker { display: none; }
   .mn-cardsum { font-weight: 600; font-size: 12.5px; color: var(--text-secondary); }
+  .mn-focus { display: block; font-weight: 600; font-size: 12.5px; color: #14633a; margin-top: 2px; }
   .mn-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 4px 0 12px; }
   .mn-cg b { display: block; font-size: 13px; margin-bottom: 6px; }
+  .mn-weekfocus { margin: 0 0 6px; padding: 10px 14px; border-radius: 10px; background: #e8f5ee; color: #14633a; font-size: 13.5px; }
   .mn-cr { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; padding: 4px 0; }
   .mn-cr select { width: 56px; padding: 5px 6px; border: 1px solid var(--border-subtle); border-radius: 8px; font: inherit; background: var(--bg-card, #fff); color: inherit; }
   .mn-cs { margin-top: 6px; font-size: 12.5px; font-weight: 700; color: #14633a; }
@@ -400,6 +402,21 @@
   .mn-text { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid var(--border-subtle); border-radius: 10px; font: inherit; font-size: 14px; line-height: 1.55; background: var(--bg-card, #fff); color: inherit; resize: vertical; min-height: 76px; }
   .mn-state { font-size: 12px; color: var(--text-secondary); margin-top: 4px; min-height: 16px; }
   @media (max-width: 700px) { .mn-row { grid-template-columns: 1fr; gap: 8px; } }
+  /* Tables turn into stacked cards on phones: each row is a card. Long cells (a name and email, buttons) take the full width;
+     short ones (numbers, status) sit two to a line, each with its column name. */
+  @media (max-width: 700px) {
+    table.rt, table.rt tbody { display: block; width: 100%; }
+    table.rt thead { display: none; }
+    table.rt tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; border: 1px solid var(--border-subtle); border-radius: 12px; padding: 8px 14px; margin-bottom: 10px; background: var(--bg-card, #fff); }
+    table.rt td { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-width: 0; border: 0; padding: 6px 0; text-align: right; word-break: break-word; }
+    table.rt td::before { content: attr(data-label); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); text-align: left; flex: 0 0 auto; }
+    table.rt td.rt-wide { grid-column: 1 / -1; flex-direction: column; align-items: stretch; text-align: left; gap: 2px; }
+    table.rt td.rt-wide small { display: block; }
+    table.rt td[data-label=""]::before, table.rt td:not([data-label])::before { display: none; }
+    table.rt td[colspan] { grid-column: 1 / -1; display: block; text-align: center; }
+    table.rt td > * { max-width: 100%; }
+    table.rt tr.sc-cut { padding: 0; border: 0; background: transparent; }
+  }
   .sc-table { width: 100%; border-collapse: collapse; font-size: 14px; }
   .sc-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
   .sc-table td { padding: 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
@@ -1724,10 +1741,10 @@
     return `<div class="mn-ticks"><label class="mn-tick-l"><input type="checkbox" class="mn-tick" data-field="strategy" data-week="${escapeHtml(weekId)}" data-user="${escapeHtml(userId)}"${strategy ? ' checked' : ''}> Strategy session done</label></div>`;
   }
   // The scoring card spans the whole row, under the name and the note.
-  function mnCardHtml(weekId, userId, cardsOn, pitch, qa) {
-    if (!cardsOn || !mnCardDef) return '';
-    const group = (kind, title, arr) => `<div class="mn-cg"><b>${title}</b>${mnCardDef[kind].map((label, i) => `<label class="mn-cr"><span>${escapeHtml(label)}</span><select class="mn-sc" data-kind="${kind}" data-i="${i}"><option value="">-</option>${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${arr && arr[i] === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}<div class="mn-cs" data-kind="${kind}">${mnCardTotal(arr, kind)}</div></div>`;
-    return `<details class="mn-card" data-week="${escapeHtml(weekId)}" data-user="${escapeHtml(userId)}"><summary>Scoring card <span class="mn-cardsum">${mnCardSummary(pitch, qa)}</span></summary><div class="mn-card-grid">${group('pitch', 'Pitch (score each 1 to 5)', pitch)}${group('qa', 'Q&amp;A (score each 1 to 5)', qa)}</div></details>`;
+  function mnCardHtml(weekId, userId, cardsOn, pitch, qa, def) {
+    def = def || mnCardDef; if (!cardsOn || !def || !mnCardDef) return '';
+    const group = (kind, title, arr) => `<div class="mn-cg"><b>${title}</b>${def[kind].map((label, i) => `<label class="mn-cr"><span>${escapeHtml(label)}</span><select class="mn-sc" data-kind="${kind}" data-i="${i}"><option value="">-</option>${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${arr && arr[i] === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}<div class="mn-cs" data-kind="${kind}">${mnCardTotal(arr, kind)}</div></div>`;
+    return `<details class="mn-card" data-week="${escapeHtml(weekId)}" data-user="${escapeHtml(userId)}"><summary><span>Scoring card <span class="mn-focus">Focus: ${escapeHtml(def.focus || '')}</span></span><span class="mn-cardsum">${mnCardSummary(pitch, qa)}</span></summary><div class="mn-card-grid">${group('pitch', 'Pitch (score each 1 to 5)', pitch)}${group('qa', 'Q&amp;A (score each 1 to 5)', qa)}</div></details>`;
   }
   const mnCardTotal = (arr, kind) => arr ? `${mnSum(arr)} out of 20 = ${(mnSum(arr) / 20 * mnCardDef.weights[kind]).toFixed(1).replace(/\.0$/, '')} points` : 'Fill all four to save';
   const mnCardSummary = (pitch, qa) => `Pitch ${pitch ? mnSum(pitch) + '/20' : '-'} &middot; Q&amp;A ${qa ? mnSum(qa) + '/20' : '-'}`;
@@ -1788,11 +1805,12 @@
       if (mnMode === 'week') {
         const weekId = document.getElementById('mnWeekSelect').value; if (!weekId) { box.innerHTML = '<p class="sub">This cohort has no weeks yet.</p>'; return; }
         const { data } = await apiFetch(`/v1/weeks?membernotes=1&cohortId=${encodeURIComponent(cohortId)}&weekId=${encodeURIComponent(weekId)}`); mnCardDef = data.card;
-        box.innerHTML = data.people.map(x => `<div class="mn-row" data-name="${escapeHtml(x.name.toLowerCase())}"><div class="mn-who"><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.email)}</small>${att(x.attended, data.week.sessions)}${mnTicks(weekId, x.userId, x.strategy)}</div>${mnBox(weekId, x.userId, x.note)}${mnCardHtml(weekId, x.userId, data.week.cards, x.pitch, x.qa)}</div>`).join('') || '<p class="sub">Nobody is in this cohort yet.</p>';
+        const focusNote = data.week.cards && data.card && data.card.focus ? `<p class="mn-weekfocus">This week&rsquo;s scoring cards are about <b>${escapeHtml(data.card.focus)}</b>: score each person on that week&rsquo;s work.</p>` : '';
+        box.innerHTML = focusNote + data.people.map(x => `<div class="mn-row" data-name="${escapeHtml(x.name.toLowerCase())}"><div class="mn-who"><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.email)}</small>${att(x.attended, data.week.sessions)}${mnTicks(weekId, x.userId, x.strategy)}</div>${mnBox(weekId, x.userId, x.note)}${mnCardHtml(weekId, x.userId, data.week.cards, x.pitch, x.qa, data.card)}</div>`).join('') || '<p class="sub">Nobody is in this cohort yet.</p>';
       } else {
         const userId = document.getElementById('mnPersonSelect').value; if (!userId) { box.innerHTML = '<p class="sub">Nobody is in this cohort yet.</p>'; return; }
         const { data } = await apiFetch(`/v1/weeks?membernotes=1&cohortId=${encodeURIComponent(cohortId)}&userId=${encodeURIComponent(userId)}`); mnCardDef = data.card;
-        box.innerHTML = `<h3 style="margin:0 0 10px;">${escapeHtml(data.person.name)} <small style="font-weight:400;color:var(--text-secondary);">${escapeHtml(data.person.email)}</small></h3>` + data.weeks.map(w => `<div class="mn-row" data-name=""><div class="mn-who"><b>${w.weekNumber === 99 ? 'Final' : 'Week ' + w.weekNumber}</b><small>${escapeHtml(w.title)}</small>${att(w.attended, w.sessions)}${mnTicks(w.weekId, userId, w.strategy)}</div>${mnBox(w.weekId, userId, w.note)}${mnCardHtml(w.weekId, userId, w.cards, w.pitch, w.qa)}</div>`).join('');
+        box.innerHTML = `<h3 style="margin:0 0 10px;">${escapeHtml(data.person.name)} <small style="font-weight:400;color:var(--text-secondary);">${escapeHtml(data.person.email)}</small></h3>` + data.weeks.map(w => `<div class="mn-row" data-name=""><div class="mn-who"><b>${w.weekNumber === 99 ? 'Final' : 'Week ' + w.weekNumber}</b><small>${escapeHtml(w.title)}</small>${att(w.attended, w.sessions)}${mnTicks(w.weekId, userId, w.strategy)}</div>${mnBox(w.weekId, userId, w.note)}${mnCardHtml(w.weekId, userId, w.cards, w.pitch, w.qa, w.def)}</div>`).join('');
       }
       mnBind(box); mnCount(); mnFilter();
     } catch (e) { box.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
@@ -2437,6 +2455,18 @@
       L.innerHTML = msg; A.innerHTML = ''; I.innerHTML = '';
     }
   }
+
+  // Give every table the labels it needs to turn into cards on a phone (each cell gets its column's name).
+  (function () {
+    const label = (root) => (root.querySelectorAll ? root : document).querySelectorAll('table').forEach(t => {
+      const heads = [...t.querySelectorAll('thead th')].map(h => h.textContent.replace(/\s+/g, ' ').trim()); if (!heads.length) return;
+      t.classList.add('rt');
+      t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (td.tagName === 'TD' && td.colSpan <= 1) { if (td.getAttribute('data-label') !== (heads[i] || '')) td.setAttribute('data-label', heads[i] || ''); td.classList.toggle('rt-wide', td.textContent.trim().length > 22 || !!td.querySelector('button, a, select, input, textarea, br, small')); } }));
+    });
+    let timer = null;
+    new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(() => label(document), 80); }).observe(document.body, { childList: true, subtree: true });
+    label(document);
+  })();
 
   // Phone menu: open and close the drawer, and show the current page in the top bar.
   (function () {
