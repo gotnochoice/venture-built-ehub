@@ -387,6 +387,16 @@
   .mn-ticks { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .mn-tick-l { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
   .mn-tick { width: 18px; height: 18px; accent-color: #1f8a52; cursor: pointer; }
+  .mn-card { grid-column: 1 / -1; margin-top: 2px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-page); padding: 0 12px; }
+  .mn-card > summary { cursor: pointer; padding: 9px 0; font-size: 13.5px; font-weight: 700; list-style: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; }
+  .mn-card > summary::-webkit-details-marker { display: none; }
+  .mn-cardsum { font-weight: 600; font-size: 12.5px; color: var(--text-secondary); }
+  .mn-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 4px 0 12px; }
+  .mn-cg b { display: block; font-size: 13px; margin-bottom: 6px; }
+  .mn-cr { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; padding: 4px 0; }
+  .mn-cr select { width: 56px; padding: 5px 6px; border: 1px solid var(--border-subtle); border-radius: 8px; font: inherit; background: var(--bg-card, #fff); color: inherit; }
+  .mn-cs { margin-top: 6px; font-size: 12.5px; font-weight: 700; color: #14633a; }
+  @media (max-width: 700px) { .mn-card-grid { grid-template-columns: 1fr; } }
   .mn-text { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid var(--border-subtle); border-radius: 10px; font: inherit; font-size: 14px; line-height: 1.55; background: var(--bg-card, #fff); color: inherit; resize: vertical; min-height: 76px; }
   .mn-state { font-size: 12px; color: var(--text-secondary); margin-top: 4px; min-height: 16px; }
   @media (max-width: 700px) { .mn-row { grid-template-columns: 1fr; gap: 8px; } }
@@ -1276,7 +1286,7 @@
         </div>
         <div class="card" id="scAwardCard" style="margin-top:16px;">
           <h3 style="margin:0 0 4px;">Give points</h3>
-          <p class="sub" style="margin:0 0 12px;">For anything extra: a bonus, or a penalty (use a negative number). The strategy session and pitching are ticked in <b>Member notes</b>, so you don't need to add those here. Everything you add is listed below and can be removed.</p>
+          <p class="sub" style="margin:0 0 12px;">For anything extra: a bonus, or a penalty (use a negative number). The strategy session, pitch and Q&A are done in <b>Member notes</b>, so you don't need to add those here. Everything you add is listed below and can be removed.</p>
           <div class="inline-form" style="align-items:flex-end;">
             <div class="field" style="min-width:220px;"><label>Member</label><select id="scAwardUser"></select></div>
             <div class="field" style="max-width:200px;"><label>For</label><select id="scAwardKind"></select></div>
@@ -1291,7 +1301,7 @@
       <div id="view-mnotes" class="view hidden">
         <div class="view-head">
           <h1>Member notes</h1>
-          <p class="view-sub">For each person and each weekly session: tick whether they did their <b>strategy session</b> and whether they <b>pitched</b> (these give points on the leaderboard), and write a private note about how they did. Only the team can see this page. Ticks and notes save by themselves.</p>
+          <p class="view-sub">For each person and each weekly session: tick their <b>strategy session</b>, fill in their <b>pitch</b> and <b>Q&amp;A scoring cards</b> (from week 2), and write a private note about how they did. These give points on the leaderboard. Only the team can see this page. Everything saves by itself.</p>
         </div>
         <div class="card">
           <div class="inline-form" style="margin-bottom:12px;">
@@ -1707,16 +1717,38 @@
       renderMn();
     } catch (e) { box.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
   }
-  // The two ticks for a person and a week: strategy session done, pitched 3 minutes.
-  function mnTicks(weekId, userId, strategy, pitched) {
-    const t = (field, label, on) => `<label class="mn-tick-l"><input type="checkbox" class="mn-tick" data-field="${field}" data-week="${escapeHtml(weekId)}" data-user="${escapeHtml(userId)}"${on ? ' checked' : ''}> ${label}</label>`;
-    return `<div class="mn-ticks">${t('strategy', 'Strategy session done', strategy)}${t('pitched', 'Pitched 3 minutes', pitched)}</div>`;
+  // The strategy-session tick, and (from week 2) the pitch and Q&A scoring cards for a person and a week.
+  let mnCardDef = null;
+  const mnSum = (arr) => Array.isArray(arr) ? arr.reduce((x, y) => x + y, 0) : null;
+  function mnTicks(weekId, userId, strategy) {
+    return `<div class="mn-ticks"><label class="mn-tick-l"><input type="checkbox" class="mn-tick" data-field="strategy" data-week="${escapeHtml(weekId)}" data-user="${escapeHtml(userId)}"${strategy ? ' checked' : ''}> Strategy session done</label></div>`;
   }
+  // The scoring card spans the whole row, under the name and the note.
+  function mnCardHtml(weekId, userId, cardsOn, pitch, qa) {
+    if (!cardsOn || !mnCardDef) return '';
+    const group = (kind, title, arr) => `<div class="mn-cg"><b>${title}</b>${mnCardDef[kind].map((label, i) => `<label class="mn-cr"><span>${escapeHtml(label)}</span><select class="mn-sc" data-kind="${kind}" data-i="${i}"><option value="">-</option>${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${arr && arr[i] === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}<div class="mn-cs" data-kind="${kind}">${mnCardTotal(arr, kind)}</div></div>`;
+    return `<details class="mn-card" data-week="${escapeHtml(weekId)}" data-user="${escapeHtml(userId)}"><summary>Scoring card <span class="mn-cardsum">${mnCardSummary(pitch, qa)}</span></summary><div class="mn-card-grid">${group('pitch', 'Pitch (score each 1 to 5)', pitch)}${group('qa', 'Q&amp;A (score each 1 to 5)', qa)}</div></details>`;
+  }
+  const mnCardTotal = (arr, kind) => arr ? `${mnSum(arr)} out of 20 = ${(mnSum(arr) / 20 * mnCardDef.weights[kind]).toFixed(1).replace(/\.0$/, '')} points` : 'Fill all four to save';
+  const mnCardSummary = (pitch, qa) => `Pitch ${pitch ? mnSum(pitch) + '/20' : '-'} &middot; Q&amp;A ${qa ? mnSum(qa) + '/20' : '-'}`;
   // One note box that saves itself a moment after you stop typing.
   function mnBox(weekId, userId, note) {
     return `<div class="mn-box" data-week="${escapeHtml(weekId)}" data-user="${escapeHtml(userId)}"><textarea class="mn-text" rows="3" placeholder="Write about how they did...">${escapeHtml(note ? note.body : '')}</textarea><div class="mn-state">${note ? 'Last saved ' + new Date(note.updatedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (note.by ? ' by ' + escapeHtml(note.by) : '') : ''}</div></div>`;
   }
   function mnBind(root) {
+    root.querySelectorAll('.mn-card').forEach(card => card.addEventListener('change', async (e) => {
+      const sel = e.target.closest('.mn-sc'); if (!sel) return;
+      const kind = sel.dataset.kind, vals = [...card.querySelectorAll(`.mn-sc[data-kind="${kind}"]`)].map(x => x.value === '' ? null : Number(x.value));
+      const total = card.querySelector(`.mn-cs[data-kind="${kind}"]`), full = vals.every(v => v !== null), none = vals.every(v => v === null);
+      if (!full && !none) { total.textContent = 'Fill all four to save'; return; }
+      total.textContent = 'Saving...';
+      try {
+        await apiFetch('/v1/weeks', { method: 'POST', body: JSON.stringify({ action: 'score-card', weekId: card.dataset.week, userId: card.dataset.user, kind, scores: full ? vals : null }) });
+        total.textContent = full ? mnCardTotal(vals, kind) : 'Cleared';
+        const get = (k) => { const v = [...card.querySelectorAll(`.mn-sc[data-kind="${k}"]`)].map(x => x.value === '' ? null : Number(x.value)); return v.every(n => n !== null) ? v : null; };
+        card.querySelector('.mn-cardsum').innerHTML = mnCardSummary(get('pitch'), get('qa')); mnCount();
+      } catch (err) { total.style.color = '#b42318'; total.textContent = 'Not saved: ' + err.message; }
+    }));
     root.querySelectorAll('.mn-tick').forEach(cb => cb.addEventListener('change', async () => {
       const want = cb.checked; cb.disabled = true;
       try { await apiFetch('/v1/weeks', { method: 'POST', body: JSON.stringify({ action: 'tick-member', weekId: cb.dataset.week, userId: cb.dataset.user, field: cb.dataset.field, value: want }) }); mnCount(); }
@@ -1736,9 +1768,11 @@
   }
   function mnCount() {
     const boxes = [...document.querySelectorAll('#mnList .mn-text')], filled = boxes.filter(t => t.value.trim()).length;
-    const strat = document.querySelectorAll('#mnList .mn-tick[data-field="strategy"]:checked').length, pitch = document.querySelectorAll('#mnList .mn-tick[data-field="pitched"]:checked').length;
+    const strat = document.querySelectorAll('#mnList .mn-tick[data-field="strategy"]:checked').length;
+    const cards = [...document.querySelectorAll('#mnList .mn-card')], full = (c, k) => [...c.querySelectorAll(`.mn-sc[data-kind="${k}"]`)].every(x => x.value !== '');
+    const pc = cards.filter(c => full(c, 'pitch')).length, qc = cards.filter(c => full(c, 'qa')).length;
     document.getElementById('mnSummary').textContent = (mnMode === 'week' ? `${filled} of ${boxes.length} people have a note for this week.` : `${filled} of ${boxes.length} weeks have a note for this person.`)
-      + ` Strategy session ticked: ${strat} of ${boxes.length}. Pitched: ${pitch} of ${boxes.length}.`;
+      + ` Strategy session ticked: ${strat} of ${boxes.length}.` + (cards.length ? ` Pitch cards done: ${pc} of ${cards.length}. Q&A cards done: ${qc} of ${cards.length}.` : '');
   }
   function mnFilter() {
     const q = document.getElementById('mnSearch').value.trim().toLowerCase();
@@ -1753,12 +1787,12 @@
     try {
       if (mnMode === 'week') {
         const weekId = document.getElementById('mnWeekSelect').value; if (!weekId) { box.innerHTML = '<p class="sub">This cohort has no weeks yet.</p>'; return; }
-        const { data } = await apiFetch(`/v1/weeks?membernotes=1&cohortId=${encodeURIComponent(cohortId)}&weekId=${encodeURIComponent(weekId)}`);
-        box.innerHTML = data.people.map(x => `<div class="mn-row" data-name="${escapeHtml(x.name.toLowerCase())}"><div class="mn-who"><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.email)}</small>${att(x.attended, data.week.sessions)}${mnTicks(weekId, x.userId, x.strategy, x.pitched)}</div>${mnBox(weekId, x.userId, x.note)}</div>`).join('') || '<p class="sub">Nobody is in this cohort yet.</p>';
+        const { data } = await apiFetch(`/v1/weeks?membernotes=1&cohortId=${encodeURIComponent(cohortId)}&weekId=${encodeURIComponent(weekId)}`); mnCardDef = data.card;
+        box.innerHTML = data.people.map(x => `<div class="mn-row" data-name="${escapeHtml(x.name.toLowerCase())}"><div class="mn-who"><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.email)}</small>${att(x.attended, data.week.sessions)}${mnTicks(weekId, x.userId, x.strategy)}</div>${mnBox(weekId, x.userId, x.note)}${mnCardHtml(weekId, x.userId, data.week.cards, x.pitch, x.qa)}</div>`).join('') || '<p class="sub">Nobody is in this cohort yet.</p>';
       } else {
         const userId = document.getElementById('mnPersonSelect').value; if (!userId) { box.innerHTML = '<p class="sub">Nobody is in this cohort yet.</p>'; return; }
-        const { data } = await apiFetch(`/v1/weeks?membernotes=1&cohortId=${encodeURIComponent(cohortId)}&userId=${encodeURIComponent(userId)}`);
-        box.innerHTML = `<h3 style="margin:0 0 10px;">${escapeHtml(data.person.name)} <small style="font-weight:400;color:var(--text-secondary);">${escapeHtml(data.person.email)}</small></h3>` + data.weeks.map(w => `<div class="mn-row" data-name=""><div class="mn-who"><b>${w.weekNumber === 99 ? 'Final' : 'Week ' + w.weekNumber}</b><small>${escapeHtml(w.title)}</small>${att(w.attended, w.sessions)}${mnTicks(w.weekId, userId, w.strategy, w.pitched)}</div>${mnBox(w.weekId, userId, w.note)}</div>`).join('');
+        const { data } = await apiFetch(`/v1/weeks?membernotes=1&cohortId=${encodeURIComponent(cohortId)}&userId=${encodeURIComponent(userId)}`); mnCardDef = data.card;
+        box.innerHTML = `<h3 style="margin:0 0 10px;">${escapeHtml(data.person.name)} <small style="font-weight:400;color:var(--text-secondary);">${escapeHtml(data.person.email)}</small></h3>` + data.weeks.map(w => `<div class="mn-row" data-name=""><div class="mn-who"><b>${w.weekNumber === 99 ? 'Final' : 'Week ' + w.weekNumber}</b><small>${escapeHtml(w.title)}</small>${att(w.attended, w.sessions)}${mnTicks(w.weekId, userId, w.strategy)}</div>${mnBox(w.weekId, userId, w.note)}${mnCardHtml(w.weekId, userId, w.cards, w.pitch, w.qa)}</div>`).join('');
       }
       mnBind(box); mnCount(); mnFilter();
     } catch (e) { box.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
@@ -1795,15 +1829,16 @@
     document.getElementById('scHowBody').innerHTML = `<ul class="sc-how-list">
       <li><b>${w.masterclass}</b> points for each masterclass attended, <b>${w.webinar}</b> for each webinar.</li>
       <li>Each week is worth <b>${w.assignmentWeek}</b> points. You mark each assignment out of 10; the week's score is the average of all its assignments, and one left undone counts as 0. A hand-in after its deadline loses <b>${w.lateMarks}</b> marks. The deadline is the assignment's own due date, or ${w.dueDays} days after the week's last live session.</li>
-      <li><b>${w.strategy}</b> points for each weekly strategy session and <b>${w.pitch}</b> for pitching 3 minutes: you tick these for each person in <b>Member notes</b>.</li>
+      <li><b>${w.strategy}</b> points for each weekly strategy session you tick in <b>Member notes</b>.</li>
+      <li>From week 2, a <b>pitch card</b> and a <b>Q&amp;A card</b> for each person, filled in on <b>Member notes</b>: four criteria scored 1 to 5 (out of 20), worth up to <b>${w.pitchCard}</b> points each per week.</li>
       <li><b>${w.logEntry}</b> point for each Builder Log entry the member writes, at most <b>${w.logPerWeekMax}</b> a week.</li>
       <li>Ties share a rank. Anything else you give or take off by hand shows under "Other".</li></ul>`;
     const cut = Number(document.getElementById('scCut').value) || 0;
     const rows = d.rows.map((r, i) => {
       const next = d.rows[i + 1], line = cut && r.rank <= cut && (!next || next.rank > cut);
-      return `<tr><td><b>${r.rank}</b></td><td>${escapeHtml(r.name)}<br><small>${escapeHtml(r.email)}</small></td><td>${r.sessions}</td><td>${r.assignments}</td><td>${r.strategy}</td><td>${r.pitches}</td><td>${r.log + r.bonus}</td><td><b>${r.total}</b></td></tr>${line ? '<tr class="sc-cut"><td colspan="8">Cut-off line: everyone above it continues</td></tr>' : ''}`;
+      return `<tr><td><b>${r.rank}</b></td><td>${escapeHtml(r.name)}<br><small>${escapeHtml(r.email)}</small></td><td>${r.sessions}</td><td>${r.assignments}</td><td>${r.strategy}</td><td>${r.pitches}</td><td>${r.qa}</td><td>${r.log + r.bonus}</td><td><b>${r.total}</b></td></tr>${line ? '<tr class="sc-cut"><td colspan="9">Cut-off line: everyone above it continues</td></tr>' : ''}`;
     }).join('');
-    box.innerHTML = d.rows.length ? `<div style="overflow-x:auto;"><table class="sc-table"><thead><tr><th>Rank</th><th>Member</th><th>Sessions</th><th>Assignments</th><th>Strategy</th><th>Pitched</th><th>Other</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="sub">Nobody is in this cohort yet.</p>';
+    box.innerHTML = d.rows.length ? `<div style="overflow-x:auto;"><table class="sc-table"><thead><tr><th>Rank</th><th>Member</th><th>Sessions</th><th>Assignments</th><th>Strategy</th><th>Pitch</th><th>Q&amp;A</th><th>Other</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="sub">Nobody is in this cohort yet.</p>';
     document.getElementById('scAwardUser').innerHTML = d.rows.map(r => `<option value="${escapeHtml(r.userId)}">${escapeHtml(r.name)}</option>`).join('');
     document.getElementById('scAwardKind').innerHTML = Object.entries(d.kinds).map(([k, v]) => `<option value="${k}">${escapeHtml(v)}</option>`).join('');
     document.getElementById('scAwardCard').style.opacity = d.awardsOn ? '' : '.6';
@@ -1829,8 +1864,8 @@
   });
   document.getElementById('scCsv').addEventListener('click', () => {
     if (!scData) return; const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const head = ['Rank', 'Name', 'Email', 'Sessions', 'Assignments', 'Strategy session', 'Pitched', 'Builder Log', 'Other (given by hand)', 'Total'];
-    const rows = scData.rows.map(r => [r.rank, r.name, r.email, r.sessions, r.assignments, r.strategy, r.pitches, r.log, r.bonus, r.total]);
+    const head = ['Rank', 'Name', 'Email', 'Sessions', 'Assignments', 'Strategy session', 'Pitch card', 'Q&A card', 'Builder Log', 'Other (given by hand)', 'Total'];
+    const rows = scData.rows.map(r => [r.rank, r.name, r.email, r.sessions, r.assignments, r.strategy, r.pitches, r.qa, r.log, r.bonus, r.total]);
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([[head, ...rows].map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = `cohort-leaderboard-${(scData.cohort || 'cohort').replace(/\W+/g, '-')}.csv`; a.click();
   });
 

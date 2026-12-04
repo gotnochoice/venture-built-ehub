@@ -5006,7 +5006,7 @@
           : '<div class="module-row"><div><h3>No one on the board yet</h3></div></div>';
         return;
       }
-      if (subEl) subEl.textContent = data.scoring === 'cohort' ? 'Points from the start of the cohort: sessions you attend, assignments, your weekly strategy session, pitching and your Builder Log. Effort only, never the size of your startup.' : 'Points over the last 90 days: Journey entries, approved assignments and sessions attended.';
+      if (subEl) subEl.textContent = data.scoring === 'cohort' ? 'Points from the start of the cohort: sessions you attend, assignments, your weekly strategy session, your pitch and Q&A and your Builder Log. Effort only, never the size of your startup.' : 'Points over the last 90 days: Journey entries, approved assignments and sessions attended.';
       if (asMentor) mineEl.style.display = 'none';
       else if (data.mine) {
         mineEl.style.display = 'block';
@@ -5015,7 +5015,7 @@
             <div class="module-icon current">#${data.mine.rank}</div>
             <div><h3>Your rank${data.mine.of ? ` <small style="font-weight:400;color:var(--text-secondary);">of ${data.mine.of}</small>` : ''}</h3><p>${data.mine.score} point${data.mine.score === 1 ? '' : 's'}${data.scoring === 'cohort' ? '' : ' in the last 90 days'}</p></div>
           </div>
-          ${data.mine.breakdown ? `<div class="lb-break">${[['Sessions', data.mine.breakdown.sessions], ['Assignments', data.mine.breakdown.assignments], ['Strategy', data.mine.breakdown.strategy], ['Pitching', data.mine.breakdown.pitched], ['Builder Log', data.mine.breakdown.log], ['Extras', data.mine.breakdown.extras]].map(([l, n]) => `<span><b>${n}</b>${l}</span>`).join('')}</div>` : ''}
+          ${data.mine.breakdown ? `<div class="lb-break">${[['Sessions', data.mine.breakdown.sessions], ['Assignments', data.mine.breakdown.assignments], ['Strategy', data.mine.breakdown.strategy], ['Pitch', data.mine.breakdown.pitched], ['Q&A', data.mine.breakdown.qa], ['Builder Log', data.mine.breakdown.log], ['Extras', data.mine.breakdown.extras]].map(([l, n]) => `<span><b>${n}</b>${l}</span>`).join('')}</div>` : ''}
         `;
       } else {
         mineEl.style.display = 'block';
