@@ -1713,6 +1713,23 @@
   .assignment-due { font-size: 12.5px; color: var(--text-secondary); margin: 2px 0 6px; }
   .assignment-mark { display: inline-block; margin: 4px 0 8px; padding: 6px 12px; border-radius: 999px; background: rgba(62,189,121,.15); font-size: 13.5px; }
   .assignment-mark b { font-size: 16px; }
+  .wd-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #e8f5ee; color: #14633a; }
+  .wd-score b { font-size: 26px; }
+  .wd-score small { font-size: 12.5px; flex: 1 1 220px; }
+  .assignment-doc { cursor: default; }
+  .doc-act { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .doc-read { border: 0; border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 13.5px; font-weight: 700; background: var(--color-bright, #3ebd79); color: var(--color-black, #0b1a10); cursor: pointer; }
+  .doc-dl { font-size: 13.5px; font-weight: 700; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-subtle); color: var(--color-forest); text-decoration: none; background: var(--bg-card, #fff); }
+  .docv { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; background: var(--bg-card, #fff); }
+  .docv-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); }
+  .docv-bar b { font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .docv-bar span { display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+  .docv-bar a { font-size: 13.5px; font-weight: 700; color: var(--color-forest); text-decoration: none; }
+  .docv-x { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border-subtle); background: var(--bg-page); font-size: 24px; line-height: 1; cursor: pointer; color: inherit; }
+  .docv-body { flex: 1; min-height: 0; background: #f2f4f1; }
+  .docv-body iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .docv-foot { padding: 8px 14px; font-size: 12.5px; color: var(--text-secondary); border-top: 1px solid var(--border-subtle); }
+  @media (max-width: 640px) { .doc-act { width: 100%; grid-column: 1 / -1; } .doc-act > * { flex: 1; text-align: center; } }
   .assignment-builds { font-size: 12.5px; color: var(--text-secondary); margin: 2px 0 10px; }
   .assignment-builds b { color: var(--color-forest); }
   [data-theme="dark"] .assignment-builds b { color: var(--color-bright); }
@@ -6186,6 +6203,8 @@
         : '<p class="wd-empty">Nothing to read or watch before this week.</p>';
       const sessionsOver = week.sessions.length > 0 && week.sessions.every(x => new Date(x.ends_at || x.starts_at) < new Date());
       const defTab = sessionsOver ? 'assignment' : (prepN && prepDone < prepN) ? 'prep' : week.sessions.length ? 'session' : (week.assignments || []).length ? 'assignment' : 'prep';
+      const wsc = week.my_week_score;
+      const weekScoreHtml = wsc ? `<div class="wd-score"><div><b>${wsc.score}</b><span> out of ${wsc.outOf}</span></div><small>Your score for this week. Each week is worth ${wsc.outOf}, shared between its ${wsc.total === 1 ? 'assignment' : wsc.total + ' assignments'}: ${wsc.marked} of ${wsc.total} marked so far${wsc.total > 1 ? ', and one you do not hand in counts as 0' : ''}.</small></div>` : '';
       const heroHtml = `<div class="wd-hero"><div class="wd-kicker">${escapeHtml(weekLabel(week))}${['webinar', ''].includes(week.format) ? '' : ' &middot; ' + escapeHtml(WEEK_FORMAT_LABEL[week.format] || week.format)}</div>
         <h3>${escapeHtml(week.title)}</h3>
         <div class="wd-stats">${wmeta.items_total ? `<span>${wmeta.items_done || 0} of ${wmeta.items_total} assignments done</span>` : ''}</div></div>`;
@@ -6215,7 +6234,7 @@
         </div>
         <div class="wd-pane" data-pane="prep"${defTab === 'prep' ? '' : ' hidden'}>${prepBlock}</div>
         <div class="wd-pane" data-pane="session"${defTab === 'session' ? '' : ' hidden'}>${sessionsHtml}</div>
-        <div class="wd-pane" data-pane="assignment"${defTab === 'assignment' ? '' : ' hidden'}><p class="wd-lead">Practical work that builds your pitch. Hand it in after the class.</p>${assignmentsHtml}</div>
+        <div class="wd-pane" data-pane="assignment"${defTab === 'assignment' ? '' : ' hidden'}><p class="wd-lead">Practical work that builds your pitch. Hand it in after the class.</p>${weekScoreHtml}${assignmentsHtml}</div>
       `;
       detailEl.querySelectorAll('.wk-open').forEach(btn => btn.addEventListener('click', () => {
         pendingClassLesson = { weekId, id: btn.dataset.id };
@@ -6231,6 +6250,7 @@
         form.addEventListener('submit', (e) => { e.preventDefault(); submitAssignment(form); });
       });
       detailEl.querySelectorAll('.lesson-form').forEach(bindLessonForm);
+      detailEl.querySelectorAll('.doc-read').forEach(b => b.addEventListener('click', () => openDocViewer(b.dataset.url, b.dataset.title)));
       detailEl.querySelectorAll('.wd-tab').forEach(t => t.addEventListener('click', () => {
         detailEl.querySelectorAll('.wd-tab').forEach(x => x.classList.toggle('active', x === t));
         detailEl.querySelectorAll('.wd-pane').forEach(x => { x.hidden = x.dataset.pane !== t.dataset.pane; });
@@ -6404,6 +6424,30 @@
   }
 
   const ASSIGNMENT_STATUS_LABEL = { submitted: 'Submitted ✓', in_review: 'In review', needs_revision: 'Needs revision', approved: 'Approved ✓' };
+  // Reading an attached document inside the hub instead of downloading it. Google files, PDFs and Word / Excel / PowerPoint
+  // files open in a full-screen reader; anything else just opens in a new tab.
+  function docEmbedUrl(u) {
+    const url = String(u || ''); let m;
+    if ((m = url.match(/drive\.google\.com\/file\/d\/([\w-]+)/i))) return `https://drive.google.com/file/d/${m[1]}/preview`;
+    if ((m = url.match(/docs\.google\.com\/(document|spreadsheet|presentation)\/d\/([\w-]+)/i))) return `https://docs.google.com/${m[1]}/d/${m[2]}/preview`;
+    const ext = ((url.split('?')[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1] || '').toLowerCase();
+    if (!/^https:\/\//i.test(url)) return null;
+    if (ext === 'pdf') return window.innerWidth > 800 ? url : `https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(url)}`;
+    if (['docx', 'xlsx', 'pptx'].includes(ext)) return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`;
+    if (['doc', 'xls', 'ppt'].includes(ext)) return `https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(url)}`;
+    return null;
+  }
+  function openDocViewer(url, title) {
+    const src = docEmbedUrl(url); if (!src) { window.open(safeHref(url), '_blank', 'noopener'); return; }
+    const o = document.createElement('div'); o.className = 'docv'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', title || 'Document');
+    o.innerHTML = `<div class="docv-bar"><b>${escapeHtml(title || 'Document')}</b><span><a href="${safeHref(url)}" target="_blank" rel="noopener noreferrer">Open or download</a><button type="button" class="docv-x" aria-label="Close">&times;</button></span></div>
+      <div class="docv-body"><iframe src="${escapeHtml(src)}" title="${escapeHtml(title || 'Document')}" referrerpolicy="no-referrer" allow="fullscreen"></iframe></div>
+      <div class="docv-foot">Not showing? Tap &ldquo;Open or download&rdquo; at the top to open it in a new tab.</div>`;
+    const close = () => { o.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', onKey); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    o.querySelector('.docv-x').addEventListener('click', close); document.addEventListener('keydown', onKey);
+    document.body.appendChild(o); document.body.style.overflow = 'hidden';
+  }
   function renderAssignmentBlock(a) {
     if (a.kind === 'lesson') return renderLessonBlock(a);
     const status = a.my_submission_status;
@@ -6425,7 +6469,8 @@
         ${dueHtml}${markHtml}
         ${a.pitch_section ? `<div class="assignment-builds">Builds your pitch &middot; <b>${escapeHtml(a.pitch_section)}</b></div>` : ''}
         ${a.template_url ? (() => { const u = String(a.template_url), ext = ((u.split('?')[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1] || '').toLowerCase(), kind = { pdf: 'PDF', doc: 'Word', docx: 'Word', xls: 'Excel', xlsx: 'Excel', ppt: 'PowerPoint', pptx: 'PowerPoint' }[ext] || (/docs\.google|drive\.google/i.test(u) ? 'Google file' : 'Link');
-          return `<a class="assignment-doc" href="${safeHref(u)}" target="_blank" rel="noopener noreferrer"><span class="doc-ic" aria-hidden="true">&#128206;</span><span class="doc-t"><b>Document attached</b><small>${kind === 'Link' ? 'Open the template for this assignment' : kind + ' file for this assignment'}</small></span><em>${kind === 'Link' ? 'Open' : 'Download'} &rarr;</em></a>`; })() : ''}
+          const embed = docEmbedUrl(u);
+          return `<div class="assignment-doc"><span class="doc-ic" aria-hidden="true">&#128206;</span><span class="doc-t"><b>Document attached</b><small>${kind === 'Link' ? 'The template for this assignment' : kind + ' file for this assignment'}</small></span><span class="doc-act">${embed ? `<button type="button" class="doc-read" data-url="${escapeHtml(u)}" data-title="${escapeHtml(a.title)}">Read here</button>` : ''}<a class="doc-dl" href="${safeHref(u)}" target="_blank" rel="noopener noreferrer">${embed ? 'Download' : 'Open'}</a></span></div>`; })() : ''}
         ${a.brief ? `<div class="brief-wrap"><div class="assignment-brief${String(a.brief).length > 320 ? ' clamp' : ''}">${escapeHtml(a.brief)}</div>${String(a.brief).length > 320 ? '<button type="button" class="brief-more">Read the full brief</button>' : ''}</div>` : ''}
         ${feedbackHtml}
         <details class="assignment-handin"${status === 'needs_revision' ? ' open' : ''}><summary>${status === 'needs_revision' ? 'Fix and hand in again' : status ? 'Your hand-in' : 'Hand in your work'}</summary>
