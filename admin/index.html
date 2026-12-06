@@ -1601,9 +1601,19 @@
     return `<div class="alert alert-${kind}">${message}</div>`;
   }
 
+  // A dropped connection says so in plain words (the browser's own message is just "Failed to fetch"), and a read that
+  // fails once is tried again quietly before giving up. Saving is never repeated automatically.
+  const netFetch = async (url, opts = {}) => {
+    const reading = !opts.method || String(opts.method).toUpperCase() === 'GET';
+    for (let attempt = 0; attempt < (reading ? 2 : 1); attempt++) {
+      try { return await fetch(url, opts); } catch (e) { if (reading && attempt === 0) await new Promise(r => setTimeout(r, 900)); }
+    }
+    const err = new Error('Could not reach the server. Please check your internet and try again.');
+    err.network = true; throw err;
+  };
   async function apiFetch(path, options = {}) {
     const token = localStorage.getItem('adminToken');
-    const response = await fetch(`${API_URL}${path}`, {
+    const response = await netFetch(`${API_URL}${path}`, {
       ...options,
       headers: {
         'Content-Type': 'application/json',
