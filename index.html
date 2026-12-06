@@ -10702,6 +10702,14 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
     openOverlay('forgotOverlay');
     document.getElementById('forgotEmail').focus();
   });
+  // Arriving from the admin sign-in page ("/?forgot=<email>"): open this same reset window, email filled in.
+  try {
+    const qs = new URLSearchParams(location.search);
+    if (qs.has('forgot')) {
+      const em = qs.get('forgot'); history.replaceState(null, '', location.pathname + location.hash);
+      setTimeout(() => { document.getElementById('forgotLink').click(); if (em && em !== '1') document.getElementById('forgotEmail').value = em; }, 400);
+    }
+  } catch (e) { /* ignore */ }
   document.getElementById('forgotForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const note = document.getElementById('forgotNote'), btn = document.getElementById('forgotSubmit');

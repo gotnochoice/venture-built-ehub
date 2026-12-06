@@ -84,6 +84,8 @@
   [data-theme="dark"] .theme-toggle .icon-sun { display: block; }
   [data-theme="dark"] .theme-toggle .icon-moon { display: none; }
 
+  .forgot-admin { text-align: center; margin: 14px 0 0; font-size: 14px; }
+  .forgot-admin a { color: var(--text-secondary); text-decoration: underline; }
   .theme-toggle-page { border-color: var(--border-subtle); color: var(--text-secondary); position: absolute; top: 24px; right: 24px; }
   .theme-toggle-page:hover { color: var(--text-primary); }
 
@@ -453,6 +455,7 @@
           <input type="password" id="password" required>
         </div>
         <button type="submit" class="btn btn-block">Sign In</button>
+        <p class="forgot-admin"><a href="/?forgot=1" id="adminForgot">Forgot password?</a></p>
       </form>
     </div>
   </div>
@@ -2482,6 +2485,8 @@
     new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(() => label(document), 80); }).observe(document.body, { childList: true, subtree: true });
     label(document);
   })();
+
+  document.getElementById('adminForgot').addEventListener('click', () => { const em = document.getElementById('email').value.trim(); if (em) document.getElementById('adminForgot').href = '/?forgot=' + encodeURIComponent(em); });
 
   // Phone menu: open and close the drawer, and show the current page in the top bar.
   (function () {
