@@ -545,6 +545,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
         All members
       </button>
+      <button type="button" class="nav-item" data-view="emaillist">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        Email list
+      </button>
       <button type="button" class="nav-item" data-view="cohorts">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
         Cohorts
@@ -1014,6 +1018,52 @@
           <table>
             <thead><tr><th>Name</th><th>Email</th><th>Left</th><th>When</th><th>By</th><th>Reason</th><th></th></tr></thead>
             <tbody id="withdrawnBody"><tr class="empty-row"><td colspan="7">Select a chapter above.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- EMAIL LIST -->
+      <div id="view-emaillist" class="view hidden">
+        <div class="view-head">
+          <h1>Email list</h1>
+          <p class="view-sub">Pick who you want to reach, then copy their emails or download the list. Admins are never included.</p>
+        </div>
+        <div class="card">
+          <div class="inline-form" style="margin-bottom:6px;">
+            <div class="field"><label>Chapter</label><select id="elChapter"></select></div>
+            <div class="field"><label>Group</label>
+              <select id="elPathway"><option value="">Everyone</option><option value="community_member">Community</option><option value="club_member">Club</option><option value="cohort_member">Cohort</option></select></div>
+            <div class="field"><label>Which Cohort</label><select id="elCohort"><option value="">Any</option></select></div>
+            <div class="field"><label>Last active</label>
+              <select id="elActivity"><option value="">Any time</option><option value="active7">In the last 7 days</option><option value="active30">In the last 30 days</option><option value="quiet30">Not in 30 days</option><option value="never">Never opened the hub</option></select></div>
+          </div>
+          <div class="inline-form" style="margin-bottom:6px;">
+            <div class="field"><label>Department</label><input type="text" id="elDept" placeholder="e.g. Mathematics"></div>
+            <div class="field"><label>Level</label>
+              <select id="elLevel"><option value="">Any</option><option>100l</option><option>200l</option><option>300l</option><option>400l</option><option>500l</option><option>graduate</option></select></div>
+            <div class="field"><label>School</label><input type="text" id="elSchool" placeholder="e.g. UNILAG"></div>
+            <div class="field"><label>Email confirmed</label>
+              <select id="elVerified"><option value="">Any</option><option value="yes">Yes</option><option value="no">Not yet</option></select></div>
+          </div>
+          <div class="inline-form" style="margin-bottom:12px;">
+            <div class="field"><label>Joined from</label><input type="date" id="elFrom"></div>
+            <div class="field"><label>Joined to</label><input type="date" id="elTo"></div>
+            <div class="field"><label>Name or email contains</label><input type="text" id="elSearch" placeholder="optional"></div>
+            <label style="display:flex; gap:7px; align-items:center; font-size:13px; padding-bottom:9px;"><input type="checkbox" id="elSusp"> Include suspended</label>
+            <button type="button" class="btn btn-sm" id="elGo">Show list</button>
+          </div>
+          <div id="elAlert"></div>
+          <div id="elSummary" style="display:none; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 14px; background:var(--bg-page); border-radius:9px; margin-bottom:14px;">
+            <div style="font-weight:700; margin-right:auto;" id="elCount">0 people</div>
+            <button type="button" class="btn btn-sm" id="elCopy">Copy emails</button>
+            <button type="button" class="btn btn-outline btn-sm" id="elCopyNames">Copy names + emails</button>
+            <button type="button" class="btn btn-outline btn-sm" id="elCsv">Download CSV</button>
+          </div>
+          <div class="sub" id="elTip" style="display:none; margin-bottom:12px;">Tip: paste the copied emails into the <b>Bcc</b> box so people cannot see each other. Gmail allows about 500 a day, so for a big list send in groups. For a long list, use the group buttons below to copy 90 at a time.</div>
+          <div id="elChunks" style="display:none; margin-bottom:14px;"></div>
+          <table>
+            <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Group</th><th>Department</th><th>Level</th><th>School</th><th>Joined</th><th>Last active</th></tr></thead>
+            <tbody id="elBody"><tr class="empty-row"><td colspan="9">Choose your filters and press <b>Show list</b>.</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -2793,6 +2843,7 @@
     document.getElementById('reportsChapterSelect').innerHTML = options;
     document.getElementById('spotlightsChapterSelect').innerHTML = options;
     document.getElementById('membersChapterSelect').innerHTML = options;
+    document.getElementById('elChapter').innerHTML = options;
     document.getElementById('engChapterSelect').innerHTML = options;
     document.getElementById('fbChapterSelect').innerHTML = options;
     document.getElementById('attChapterSelect').innerHTML = options;
@@ -4322,6 +4373,80 @@
 
   // MEMBERS
   let currentMembers = [];
+
+
+  // ---- Email list ----
+  let elRows = [];
+  const elGroupName = { community_member: 'Community', member: 'Community', club_member: 'Club', cohort_member: 'Cohort' };
+  async function elLoadCohorts() {
+    const chapterId = document.getElementById('elChapter').value;
+    const sel = document.getElementById('elCohort');
+    if (!chapterId) return;
+    try {
+      const { data } = await apiFetch(`/v1/cohorts?chapterId=${encodeURIComponent(chapterId)}`);
+      sel.innerHTML = '<option value="">Any</option>' + (data || []).map(c => `<option value="${c.id}">${escapeHtml(c.name)}${c.kind === 'club_track' ? ' (Club)' : ''}</option>`).join('');
+    } catch (e) { sel.innerHTML = '<option value="">Any</option>'; }
+  }
+  async function elLoad() {
+    const chapterId = document.getElementById('elChapter').value;
+    const al = document.getElementById('elAlert'); al.innerHTML = '';
+    if (!chapterId) { al.innerHTML = '<div class="alert alert-error">Pick a chapter first.</div>'; return; }
+    const body = document.getElementById('elBody');
+    body.innerHTML = '<tr class="empty-row"><td colspan="9"><div class="skel-row"><span class="skel-bar" style="width:70%"></span></div></td></tr>';
+    const v = id => document.getElementById(id).value.trim();
+    const p = new URLSearchParams({ chapterId, emails: '1' });
+    [['pathway', 'elPathway'], ['cohortId', 'elCohort'], ['activity', 'elActivity'], ['department', 'elDept'], ['yearLevel', 'elLevel'], ['school', 'elSchool'], ['verified', 'elVerified'], ['joinedFrom', 'elFrom'], ['joinedTo', 'elTo'], ['search', 'elSearch']].forEach(([k, id]) => { if (v(id)) p.set(k, v(id)); });
+    if (document.getElementById('elSusp').checked) p.set('includeSuspended', '1');
+    try {
+      const r = await apiFetch(`/v1/members?${p.toString()}`);
+      elRows = r.data || [];
+      if (r.activityKnown === false && v('elActivity')) al.innerHTML = '<div class="alert alert-error">The "last active" filter is not switched on yet. Run Home > Setup check > "Fix it for me", then try again.</div>';
+      elRender();
+    } catch (e) {
+      elRows = []; elRender();
+      al.innerHTML = `<div class="alert alert-error">${escapeHtml(e.message || 'Could not load the list.')}</div>`;
+    }
+  }
+  function elRender() {
+    const body = document.getElementById('elBody');
+    document.getElementById('elSummary').style.display = elRows.length ? 'flex' : 'none';
+    document.getElementById('elTip').style.display = elRows.length ? 'block' : 'none';
+    document.getElementById('elCount').textContent = `${elRows.length} ${elRows.length === 1 ? 'person' : 'people'}`;
+    const ch = document.getElementById('elChunks');
+    if (elRows.length > 90) {
+      const size = 90, n = Math.ceil(elRows.length / size);
+      ch.style.display = 'block';
+      ch.innerHTML = `<div style="font-size:13px; margin-bottom:6px;"><b>Copy in groups of ${size}</b> (${n} groups)</div><div style="display:flex; gap:6px; flex-wrap:wrap;">` +
+        Array.from({ length: n }, (_, i) => `<button type="button" class="btn btn-outline btn-sm" data-elchunk="${i}">${i * size + 1}-${Math.min((i + 1) * size, elRows.length)}</button>`).join('') + '</div>';
+      ch.querySelectorAll('[data-elchunk]').forEach(b => b.addEventListener('click', () => {
+        const i = +b.dataset.elchunk; elCopy(elRows.slice(i * size, (i + 1) * size).map(r => r.email).join(', '), `Copied group ${i + 1} of ${n}`);
+      }));
+    } else { ch.style.display = 'none'; ch.innerHTML = ''; }
+    if (!elRows.length) { body.innerHTML = '<tr class="empty-row"><td colspan="9">Nobody matches these filters.</td></tr>'; return; }
+    const d = x => x ? new Date(x).toISOString().slice(0, 10) : '-';
+    body.innerHTML = elRows.slice(0, 500).map((r, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(r.firstName + ' ' + r.lastName)}</td><td>${escapeHtml(r.email)}</td><td>${elGroupName[r.role] || r.role}</td><td>${escapeHtml(r.department || '-')}</td><td>${escapeHtml(r.yearLevel || '-')}</td><td>${escapeHtml(r.school || '-')}</td><td>${d(r.joined)}</td><td>${d(r.lastSeen)}</td></tr>`).join('')
+      + (elRows.length > 500 ? `<tr class="empty-row"><td colspan="9">Showing the first 500. Copy and Download include all ${elRows.length}.</td></tr>` : '');
+  }
+  async function elCopy(text, msg) {
+    const al = document.getElementById('elAlert');
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (_) {} t.remove(); }
+    al.innerHTML = `<div class="alert alert-success">${escapeHtml(msg)}</div>`;
+    setTimeout(() => { if (al.textContent.includes(msg)) al.innerHTML = ''; }, 3500);
+  }
+  document.getElementById('elGo').addEventListener('click', elLoad);
+  document.getElementById('elChapter').addEventListener('change', () => { elLoadCohorts(); });
+  document.getElementById('elCopy').addEventListener('click', () => elCopy(elRows.map(r => r.email).join(', '), `Copied ${elRows.length} emails`));
+  document.getElementById('elCopyNames').addEventListener('click', () => elCopy(elRows.map(r => `${r.firstName} ${r.lastName} <${r.email}>`).join(', '), `Copied ${elRows.length} names and emails`));
+  document.getElementById('elCsv').addEventListener('click', () => {
+    if (!elRows.length) return;
+    const q = c => `"${String(c == null ? '' : c).replace(/"/g, '""')}"`;
+    const head = ['First Name', 'Last Name', 'Email', 'Group', 'Department', 'Level', 'School', 'Joined', 'Last active'];
+    const d = x => x ? new Date(x).toISOString().slice(0, 10) : '';
+    const csv = [head, ...elRows.map(r => [r.firstName, r.lastName, r.email, elGroupName[r.role] || r.role, r.department, r.yearLevel, r.school, d(r.joined), d(r.lastSeen)])].map(r => r.map(q).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `email-list-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  });
+  document.querySelector('[data-view="emaillist"]').addEventListener('click', () => { elLoadCohorts(); });
 
   document.getElementById('membersChapterSelect').addEventListener('change', (e) => {
     if (e.target.value) loadMembers(e.target.value);
