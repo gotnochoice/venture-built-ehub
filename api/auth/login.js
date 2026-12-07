@@ -55,6 +55,7 @@ module.exports = async (req, res) => {
 
     // Best-effort "last seen" bump (column added by backend/messaging_v1.sql).
     pool.query('UPDATE users SET last_seen_at = NOW() WHERE id = $1', [user.id]).catch(() => {});
+    require('../../lib/ehub/streak').recordVisit(pool, user.id).catch(() => {});
 
     const token = generateToken({ id: user.id, email: user.email, role: user.role, chapterId: user.chapter_id });
 

@@ -2652,6 +2652,20 @@ ALTER TABLE member_week_notes ADD COLUMN IF NOT EXISTS pitch_card JSONB;
 ALTER TABLE member_week_notes ADD COLUMN IF NOT EXISTS qa_card JSONB;
 CREATE INDEX IF NOT EXISTS idx_member_week_notes_user ON member_week_notes (user_id);
 
+
+-- =====================================================================
+-- 60. member_days_v1.sql: the days each member opened the hub (keeps the day streak going)
+-- =====================================================================
+-- Day streak v1: remember each day a member opened the hub, so simply showing up keeps a streak alive.
+-- One row per member per day (Lagos date). Safe to run again.
+-- Until it runs, streaks still work from what members do (Builder Log, lessons, check-ins, hand-ins); opening the hub just doesn't count yet.
+
+CREATE TABLE IF NOT EXISTS member_days (
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day DATE NOT NULL,
+  PRIMARY KEY (user_id, day)
+);
+
 -- Done. Quick check:
 SELECT 'users' AS what, count(*)::int AS n FROM users
 UNION ALL SELECT 'cohorts', count(*)::int FROM cohorts
