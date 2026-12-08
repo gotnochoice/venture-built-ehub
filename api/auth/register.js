@@ -1,14 +1,14 @@
-const { getPool } = require('../../lib/db');
-const { generateToken, hashPassword, respondError, respondSuccess, applyCors } = require('../../lib/auth');
-const { admitIfAcceptedOnMarketingSite } = require('../../lib/ehub/memberships');
-const { hasColumns } = require('../../lib/ehub/schemaCheck');
-const rl = require('../../lib/ratelimit');
-const { clean, cleanLink } = require('../../lib/ehub/partners');
+const { getPool } = require('../../backend/db');
+const { generateToken, hashPassword, respondError, respondSuccess, applyCors } = require('../../backend/auth');
+const { admitIfAcceptedOnMarketingSite } = require('../../backend/ehub/memberships');
+const { hasColumns } = require('../../backend/ehub/schemaCheck');
+const rl = require('../../backend/ratelimit');
+const { clean, cleanLink } = require('../../backend/ehub/partners');
 
 // At most 10 new accounts an hour from one address.
 const SIGNUP_LIMITS = { perIp: 10, windowMinutes: 60, onlyFailed: false };
 const EMAIL_RE = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/;
-const { sendVerificationEmail } = require('../../lib/ehub/verification');
+const { sendVerificationEmail } = require('../../backend/ehub/verification');
 const { randomUUID: uuidv4 } = require('crypto');   // Node's built-in
 
 // Bump when the Privacy Notice changes in a way people should agree to again.

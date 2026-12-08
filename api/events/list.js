@@ -1,5 +1,5 @@
-const { getPool } = require('../../lib/db');
-const { respondError, respondSuccess, applyCors } = require('../../lib/auth');
+const { getPool } = require('../../backend/db');
+const { respondError, respondSuccess, applyCors } = require('../../backend/auth');
 
 module.exports = async (req, res) => {
   if (applyCors(req, res)) return;

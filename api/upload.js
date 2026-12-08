@@ -1,7 +1,7 @@
 const { put } = require('@vercel/blob');
-const { getPool } = require('../lib/db');
-const { isSuspended, SUSPENDED_MESSAGE } = require('../lib/ehub/suspension');
-const { respondError, respondSuccess, applyCors, verifyToken } = require('../lib/auth');
+const { getPool } = require('../backend/db');
+const { isSuspended, SUSPENDED_MESSAGE } = require('../backend/ehub/suspension');
+const { respondError, respondSuccess, applyCors, verifyToken } = require('../backend/auth');
 
 const MAX_SIZE_BYTES = 3 * 1024 * 1024; // 3MB - the file travels as base64 (a third bigger), and Vercel's request body limit is 4.5MB
 

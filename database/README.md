@@ -13,8 +13,8 @@ Every file is safe to run again; nothing here deletes member data unless it is i
 ## Adding a migration
 
 1. Create `migrations/<feature>_v1.sql`. Use `CREATE TABLE IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS` so it can run twice.
-2. Add the new tables and columns to `EXPECTED` in `lib/ehub/schemaHealth.js`, and the file name to `FILE_ORDER` (order matters: a file must come after the files it depends on).
+2. Add the new tables and columns to `EXPECTED` in `backend/ehub/schemaHealth.js`, and the file name to `FILE_ORDER` (order matters: a file must come after the files it depends on).
 3. Paste the same SQL as a new numbered section at the end of `setup/FULL_DATABASE_SETUP.sql`.
-4. In the code that uses it, check the table or column exists first (`hasColumns` in `lib/ehub/schemaCheck.js`), so the hub keeps working before the migration has been run.
+4. In the code that uses it, check the table or column exists first (`hasColumns` in `backend/ehub/schemaCheck.js`), so the hub keeps working before the migration has been run.
 
 The API reads `migrations/` from disk when an admin clicks "Fix it for me" (`vercel.json` includes `database/migrations/*.sql` in the function bundle), so keep file names and the folder stable.

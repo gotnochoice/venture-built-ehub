@@ -1,6 +1,6 @@
-const { getPool } = require('../../lib/db');
-const { generateToken, verifyPassword, respondError, respondSuccess, applyCors } = require('../../lib/auth');
-const rl = require('../../lib/ratelimit');
+const { getPool } = require('../../backend/db');
+const { generateToken, verifyPassword, respondError, respondSuccess, applyCors } = require('../../backend/auth');
+const rl = require('../../backend/ratelimit');
 
 // 5 wrong passwords for one email, or 20 from one address, locks sign-in for 15 minutes.
 const LIMITS = { perEmail: 5, perIp: 20, windowMinutes: 15, onlyFailed: true };
@@ -55,7 +55,7 @@ module.exports = async (req, res) => {
 
     // Best-effort "last seen" bump (column added by database/migrations/messaging_v1.sql).
     pool.query('UPDATE users SET last_seen_at = NOW() WHERE id = $1', [user.id]).catch(() => {});
-    require('../../lib/ehub/streak').recordVisit(pool, user.id).catch(() => {});
+    require('../../backend/ehub/streak').recordVisit(pool, user.id).catch(() => {});
 
     const token = generateToken({ id: user.id, email: user.email, role: user.role, chapterId: user.chapter_id });
 

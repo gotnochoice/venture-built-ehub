@@ -1,6 +1,6 @@
 # Review of EHUB_SPEC.md against the existing codebase
 
-*Written before this repo existed, against the `venture-built-club` marketing-site repo where the eHub baseline (`/portal`) and shared backend (`lib/`, `api/`) originally lived. Kept here because both blockers below still apply verbatim to this repo.*
+*Written before this repo existed, against the `venture-built-club` marketing-site repo where the eHub baseline (`/portal`) and shared backend (`backend/`, `api/`) originally lived. Kept here because both blockers below still apply verbatim to this repo.*
 
 Victor's spec is well-structured — the principles, ERD, and phasing are genuinely good — but there's one hard blocker and one scope-honesty issue that need resolving before Phase 1 starts.
 
@@ -9,7 +9,7 @@ Victor's spec is well-structured — the principles, ERD, and phasing are genuin
 The shared Vercel project this started on was already at **11 of 12** serverless functions used by the marketing site alone. Phase 1 as scoped — chapters, cohorts, curriculum cloning, weeks, sessions, RSVP, QR attendance, assignments, submissions, admin review queue with rubric, dashboard aggregation — is naturally 20-40+ REST endpoints under normal conventions. That cannot fit in a 12-function budget, Hobby or otherwise, without an explicit architectural decision.
 
 This repo being split out from the marketing site resets the function count to 0, which buys room, but the ceiling still exists (12 on Hobby) and will be hit again fast once Phase 1 actually lands chapters/cohorts/weeks/sessions/assignments/submissions/reviews as separate endpoints. Decide **before** schema work starts:
-- Consolidate aggressively into resource-router functions — one file handling GET/POST/PATCH/DELETE for a whole resource type, dispatching on `req.method` — the `lib/adminResource.js` factory pattern in the marketing-site repo is a working example of this.
+- Consolidate aggressively into resource-router functions — one file handling GET/POST/PATCH/DELETE for a whole resource type, dispatching on `req.method` — the `backend/adminResource.js` factory pattern in the marketing-site repo is a working example of this.
 - Or a single catch-all `api/[...route].js` with internal routing (Express-style), which sidesteps the per-file function count entirely.
 - Or upgrade off the Hobby plan.
 

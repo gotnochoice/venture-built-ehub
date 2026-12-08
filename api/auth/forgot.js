@@ -1,9 +1,9 @@
 const crypto = require('crypto');
-const { getPool } = require('../../lib/db');
-const { respondError, respondSuccess, applyCors } = require('../../lib/auth');
-const { hasColumns } = require('../../lib/ehub/schemaCheck');
-const { sendEmail, emailConfigured, layout, esc, SITE_URL } = require('../../lib/email');
-const rl = require('../../lib/ratelimit');
+const { getPool } = require('../../backend/db');
+const { respondError, respondSuccess, applyCors } = require('../../backend/auth');
+const { hasColumns } = require('../../backend/ehub/schemaCheck');
+const { sendEmail, emailConfigured, layout, esc, SITE_URL } = require('../../backend/email');
+const rl = require('../../backend/ratelimit');
 
 // At most 10 reset requests an hour from one address.
 const FORGOT_LIMITS = { perIp: 10, windowMinutes: 60, onlyFailed: false };

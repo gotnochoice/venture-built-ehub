@@ -1,8 +1,8 @@
 const crypto = require('crypto');
-const { getPool } = require('../../lib/db');
-const { hashPassword, respondError, respondSuccess, applyCors } = require('../../lib/auth');
-const { hasColumns } = require('../../lib/ehub/schemaCheck');
-const { markVerified } = require('../../lib/ehub/verification');
+const { getPool } = require('../../backend/db');
+const { hashPassword, respondError, respondSuccess, applyCors } = require('../../backend/auth');
+const { hasColumns } = require('../../backend/ehub/schemaCheck');
+const { markVerified } = require('../../backend/ehub/verification');
 
 // POST /api/auth/reset {token, password}
 // Sets a new password from the emailed link. A link works once and only for an hour.

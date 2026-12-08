@@ -1,7 +1,7 @@
-// Claude connector (MCP server + sign-in). See lib/mcp/server.js and docs/CLAUDE_CONNECTOR.md.
+// Claude connector (MCP server + sign-in). See backend/mcp/server.js and docs/CLAUDE_CONNECTOR.md.
 // vercel.json rewrites /mcp, /oauth/* and /.well-known/oauth-* to this one function (?r=<what>).
-const { applyCors } = require('../lib/auth');
-const { route } = require('../lib/mcp/server');
+const { applyCors } = require('../backend/auth');
+const { route } = require('../backend/mcp/server');
 
 module.exports = async (req, res) => {
   if (applyCors(req, res)) return;

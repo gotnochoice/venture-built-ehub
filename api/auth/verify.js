@@ -1,7 +1,7 @@
-const { getPool } = require('../../lib/db');
-const { respondError, respondSuccess, applyCors, verifyToken } = require('../../lib/auth');
-const { emailConfigured } = require('../../lib/email');
-const v = require('../../lib/ehub/verification');
+const { getPool } = require('../../backend/db');
+const { respondError, respondSuccess, applyCors, verifyToken } = require('../../backend/auth');
+const { emailConfigured } = require('../../backend/email');
+const v = require('../../backend/ehub/verification');
 
 // GET  /api/auth/verify                    (signed in) - {available, verified}
 // POST /api/auth/verify {action:'send'}    (signed in) - email me a fresh confirmation link

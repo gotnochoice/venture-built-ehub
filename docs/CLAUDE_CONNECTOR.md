@@ -56,4 +56,4 @@ A chapter admin only sees their own chapter. A super admin can choose any chapte
 - Every tool runs the hub's own admin endpoints as the signed-in admin, so the same chapter rules apply.
 - Tools are marked read-only. There is no tool that writes, sends or deletes anything.
 
-Code: `api/mcp.js`, `lib/mcp/server.js` (sign-in + protocol), `lib/mcp/tools.js` (the tools), `lib/mcp/sign.js`.
+Code: `api/mcp.js`, `backend/mcp/server.js` (sign-in + protocol), `backend/mcp/tools.js` (the tools), `backend/mcp/sign.js`.

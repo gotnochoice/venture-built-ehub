@@ -25,4 +25,4 @@ Do not make new keys later unless you must: replacing them switches everyone's a
 - Until the keys are set, nothing is sent and members just see "Phone alerts are not switched on yet".
 - A member can have up to 5 devices. Phones that no longer exist are removed automatically.
 - Alerts never block the thing that caused them: a message, connection or post always goes through even if an alert fails.
-- Code: `lib/push.js`, `lib/ehub/growth.js`, `sw.js`, the "PHONE ALERTS" block in `index.html`.
+- Code: `backend/push.js`, `backend/ehub/growth.js`, `frontend/sw.js`, the "PHONE ALERTS" block in `index.html`.

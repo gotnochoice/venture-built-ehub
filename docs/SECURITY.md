@@ -5,11 +5,11 @@ penetration test. Get one before opening the hub to the public at scale or to un
 
 ## What is in place
 - **Sign-in:** passwords hashed with bcrypt; 5 wrong tries per email (or 20 per address) locks sign-in for
-  15 minutes; emails are case-insensitive; logins last 7 days (`lib/auth.js`); suspended accounts are refused on
+  15 minutes; emails are case-insensitive; logins last 7 days (`backend/auth.js`); suspended accounts are refused on
   every request. Sign-up is checked on the server (email format, password length, consent) and limited to
   10 accounts an hour per address.
 - **Password reset / email confirmation:** one-use links that expire (1 hour / 48 hours), only a hash of the
-  secret is stored, the answer never reveals whether an email has an account (`api/auth/*`, `lib/email.js`).
+  secret is stored, the answer never reveals whether an email has an account (`api/auth/*`, `backend/email.js`).
 - **Every API route refuses strangers (401)**; admin-only routes refuse members (403); admins are limited to their
   own chapter; cohort sessions and meeting links need cohort membership; a member's journal is private to them
   and their admins.

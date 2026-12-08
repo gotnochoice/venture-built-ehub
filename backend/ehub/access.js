@@ -6,7 +6,7 @@ const { verifyToken, respondError } = require('../auth');
 // each carry their own `memberships` row pointing at a different kind
 // of cohort (kind='club_track' vs kind='program'), which is what
 // actually gives them different curriculum/assignments/progress
-// content - see lib/ehub/memberships.js.
+// content - see backend/ehub/memberships.js.
 function requireAuth(req, res) {
   const user = verifyToken(req);
   if (!user) {

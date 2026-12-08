@@ -1,6 +1,6 @@
-const { getPool } = require('../../lib/db');
-const { sendDigestBatch } = require('../../lib/ehub/engagement');
-const { flushAnnouncementEmails } = require('../../lib/ehub/updates');
+const { getPool } = require('../../backend/db');
+const { sendDigestBatch } = require('../../backend/ehub/engagement');
+const { flushAnnouncementEmails } = require('../../backend/ehub/updates');
 
 // Weekly digest, run by Vercel Cron (see vercel.json). Vercel sends "Authorization: Bearer <CRON_SECRET>"
 // when the CRON_SECRET environment variable is set; without that variable this refuses every call.
