@@ -20,7 +20,8 @@ BEGIN
     ('resource_progress', 'user_id', 'completed_at'), ('weekly_checkins', 'user_id', 'created_at'),
     ('forum_messages', 'sender_id', 'created_at'), ('users', 'id', 'last_seen_at')
   ) AS s(t, u, c) LOOP
-    IF to_regclass('public.' || r.t) IS NOT NULL THEN
+    IF to_regclass('public.' || r.t) IS NOT NULL
+       AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = r.t AND column_name = r.c) THEN
       EXECUTE format(
         'INSERT INTO member_days (user_id, day) SELECT DISTINCT %I, ((%I AT TIME ZONE ''UTC'') AT TIME ZONE ''Africa/Lagos'')::date FROM %I WHERE %I IS NOT NULL AND %I IN (SELECT id FROM users) ON CONFLICT DO NOTHING',
         r.u, r.c, r.t, r.c, r.u);

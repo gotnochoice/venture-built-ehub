@@ -15,7 +15,7 @@ This repo being split out from the marketing site resets the function count to 0
 
 ## 🟡 The spec didn't actually inspect the codebase
 
-Section 15 says "inspect the existing codebase before proposing changes... match existing conventions and do not assume." It didn't happen before the spec was written. There's a live `backend/schema.sql` (copied into this repo for reference) with tables the spec never mentions:
+Section 15 says "inspect the existing codebase before proposing changes... match existing conventions and do not assume." It didn't happen before the spec was written. There's a live `database/migrations/schema.sql` (copied into this repo for reference) with tables the spec never mentions:
 - `events` / `event_rsvps` — already has a `pillar` field (`knowledge_gap`, `co_builders`, `events`, `grants`, `alumni`) and a real, working endpoint (`api/events/list.js`)
 - `progress_items` / `user_progress` — a flat progress-tracking system, not week-based
 - `grants`, `alumni_profiles`, `co_builder_requests` — an entire existing "5 pillars" model

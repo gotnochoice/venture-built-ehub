@@ -104,12 +104,12 @@ module.exports = async (req, res) => {
       [userId, email, passwordHash, firstName || '', lastName || '']
     );
 
-    // Record when they agreed, and to which version (needs backend/consent_v1.sql).
+    // Record when they agreed, and to which version (needs database/migrations/consent_v1.sql).
     if (await hasColumns(pool, 'users', ['privacy_accepted_at', 'privacy_version'])) {
       await pool.query('UPDATE users SET privacy_accepted_at = NOW(), privacy_version = $1 WHERE id = $2', [PRIVACY_VERSION, userId]);
     }
 
-    // Who invited them (from a friend's invite link, ?ref=<code>). Best-effort; needs backend/growth_v1.sql.
+    // Who invited them (from a friend's invite link, ?ref=<code>). Best-effort; needs database/migrations/growth_v1.sql.
     try {
       const ref = String(body.ref || '').toLowerCase();
       if (/^[0-9a-f]{12}$/.test(ref) && await hasColumns(pool, 'users', ['referred_by'])) {

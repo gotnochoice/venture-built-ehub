@@ -3877,7 +3877,7 @@
 
   // The welcome questions can't be skipped: whenever someone signs in or
   // refreshes, check whether they've finished them (profiles.onboarded_at) and
-  // send them back to the questions if not. Until backend/onboarding_v1.sql
+  // send them back to the questions if not. Until database/migrations/onboarding_v1.sql
   // runs there's nothing to check, so only new sign-ups see them.
   function showOnboarding() {
     document.getElementById('loginScreen').classList.add('hidden');

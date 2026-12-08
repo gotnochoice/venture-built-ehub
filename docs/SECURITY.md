@@ -26,11 +26,11 @@ penetration test. Get one before opening the hub to the public at scale or to un
   (zod, undici); they sit in Vercel's library and affect features we don't use.
 
 ## Things only the site owner can check
-1. **Demo accounts.** `backend/seed_demo.sql` creates `admin@venturebuilt.club` / `student@venturebuilt.club`
-   with passwords printed in the file. They must not exist on the live site. `backend/reset_members_v1.sql`
+1. **Demo accounts.** `database/seeds/seed_demo.sql` creates `admin@venturebuilt.club` / `student@venturebuilt.club`
+   with passwords printed in the file. They must not exist on the live site. `database/one-off/reset_members_v1.sql`
    removes them (and refuses to keep them).
 2. **`JWT_SECRET`** in Vercel should be a long random value (32+ characters). Changing it signs everyone out.
-3. **Row-level security** on the database: run `backend/rls_v1.sql` (the hub is unaffected).
+3. **Row-level security** on the database: run `database/migrations/rls_v1.sql` (the hub is unaffected).
 4. **Backups.** Confirm Supabase backups are on; the reset scripts also copy data to a backup schema first.
 5. **Admin accounts** are protected by a password only (no two-step sign-in yet). Use strong, unique passwords.
 

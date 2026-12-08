@@ -45,7 +45,7 @@ module.exports = async (req, res) => {
     }
     await rl.clearFailures(pool, 'login', who.emailKey);
 
-    // Suspended accounts can't sign in (column added by backend/safety_v1.sql).
+    // Suspended accounts can't sign in (column added by database/migrations/safety_v1.sql).
     try {
       const s = await pool.query('SELECT suspended_at FROM users WHERE id = $1', [user.id]);
       if (s.rows[0] && s.rows[0].suspended_at) {
@@ -53,7 +53,7 @@ module.exports = async (req, res) => {
       }
     } catch (e) { /* column not there yet */ }
 
-    // Best-effort "last seen" bump (column added by backend/messaging_v1.sql).
+    // Best-effort "last seen" bump (column added by database/migrations/messaging_v1.sql).
     pool.query('UPDATE users SET last_seen_at = NOW() WHERE id = $1', [user.id]).catch(() => {});
     require('../../lib/ehub/streak').recordVisit(pool, user.id).catch(() => {});
 

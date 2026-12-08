@@ -1,4 +1,4 @@
--- Starter list of 46 build tools for the Build tools page. Run backend/tools_v1.sql first.
+-- Starter list of 46 build tools for the Build tools page. Run database/migrations/tools_v1.sql first.
 -- Safe to run again: a tool that is already on the page (same name) is skipped, so nothing is doubled
 -- and nothing you edited is overwritten. It adds them to the first chapter, which is where new sign-ups go.
 -- Student deals are only marked where the offer could be confirmed: GitHub, JetBrains, Figma and Notion.

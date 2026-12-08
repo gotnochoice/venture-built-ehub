@@ -8,7 +8,7 @@ Three things to get students back into the hub:
 
 ## Switch it on (once)
 
-1. Run `backend/ALL_NEW_MIGRATIONS.sql` (or just `backend/growth_v1.sql`) in Supabase.
+1. Run `database/setup/ALL_NEW_MIGRATIONS.sql` (or just `database/migrations/growth_v1.sql`) in Supabase.
 2. In the **admin panel -> Overview -> "Phone alerts setup"** (super admin) click **Make my keys**. Copy the three values into
    Vercel -> Settings -> Environment Variables with the same names, then redeploy:
    - `VAPID_PUBLIC_KEY`

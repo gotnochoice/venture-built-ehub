@@ -1,7 +1,7 @@
 -- Demo accounts for trying out the eHub end to end: one admin login
 -- and one student login, already admitted into a demo cohort with
--- the 12-week curriculum cloned in. Run this AFTER backend/schema.sql
--- and backend/ehub_schema.sql. Safe to re-run - every insert is
+-- the 12-week curriculum cloned in. Run this AFTER database/migrations/schema.sql
+-- and database/migrations/ehub_schema.sql. Safe to re-run - every insert is
 -- guarded, so running it twice won't create duplicates or reset
 -- passwords.
 --

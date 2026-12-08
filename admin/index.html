@@ -1757,7 +1757,7 @@
       rankingState = data;
       btn.disabled = currentUser.role !== 'super_admin';
       btn.textContent = data.on ? 'Turn ranking off' : 'Turn ranking on';
-      msg.innerHTML = `<p class="sub" style="margin:0;">Ranking is <b>${data.on ? 'ON' : 'OFF'}</b>.${data.ready ? '' : ' To be able to change this, run backend/settings_v1.sql in Supabase first.'}${currentUser.role !== 'super_admin' ? ' Only a super admin can change it.' : ''}</p>`;
+      msg.innerHTML = `<p class="sub" style="margin:0;">Ranking is <b>${data.on ? 'ON' : 'OFF'}</b>.${data.ready ? '' : ' To be able to change this, run database/migrations/settings_v1.sql in Supabase first.'}${currentUser.role !== 'super_admin' ? ' Only a super admin can change it.' : ''}</p>`;
     } catch (e) { btn.textContent = 'Unavailable'; msg.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
   }
   document.getElementById('rankingToggle').addEventListener('click', async () => {
@@ -1928,7 +1928,7 @@
     document.getElementById('scAwardUser').innerHTML = d.rows.map(r => `<option value="${escapeHtml(r.userId)}">${escapeHtml(r.name)}</option>`).join('');
     document.getElementById('scAwardKind').innerHTML = Object.entries(d.kinds).map(([k, v]) => `<option value="${k}">${escapeHtml(v)}</option>`).join('');
     document.getElementById('scAwardCard').style.opacity = d.awardsOn ? '' : '.6';
-    document.getElementById('scAwardMsg').textContent = d.awardsOn ? '' : 'Adding points is not switched on yet. Run backend/score_adjustments_v1.sql in Supabase (Home, Setup check, Fix it for me).';
+    document.getElementById('scAwardMsg').textContent = d.awardsOn ? '' : 'Adding points is not switched on yet. Run database/migrations/score_adjustments_v1.sql in Supabase (Home, Setup check, Fix it for me).';
     document.getElementById('scAwards').innerHTML = d.awards.length ? `<table class="sc-table"><thead><tr><th>Who</th><th>For</th><th>Points</th><th>Reason</th><th></th></tr></thead><tbody>${d.awards.map(a =>
       `<tr><td>${escapeHtml(a.name)}</td><td>${escapeHtml(d.kinds[a.kind] || a.kind)}</td><td>${a.points > 0 ? '+' : ''}${a.points}</td><td>${escapeHtml(a.reason || '')}</td><td><button type="button" class="btn btn-outline btn-sm sc-del" data-id="${escapeHtml(a.id)}">Remove</button></td></tr>`).join('')}</tbody></table>` : '';
     document.querySelectorAll('.sc-del').forEach(b => b.addEventListener('click', async () => {
@@ -1994,7 +1994,7 @@
     const f = sel.value;
     if (f === 'all' || f === 'none') { if (unassigned.length) sections.push(['Not in a group yet', unassigned]); }
     if (f === 'all' || f.startsWith('g:')) names.forEach(g => { if (f !== 'all' && f !== 'g:' + g) return; const m = d.people.filter(p => p.group === g); if (m.length || f !== 'all') sections.push([g, m]); });
-    board.innerHTML = (d.groupsReady ? '' : '<p class="sub" style="color:#b42318;">Groups are not switched on yet. Run backend/cohort_groups_v1.sql in Supabase to assign people.</p>')
+    board.innerHTML = (d.groupsReady ? '' : '<p class="sub" style="color:#b42318;">Groups are not switched on yet. Run database/migrations/cohort_groups_v1.sql in Supabase to assign people.</p>')
       + (sections.length ? sections.map(([title, list]) => { const hrs = list.reduce((n, p) => n + (V_HOURS_GUESS[p.hours] || 0), 0);
         return `<h3 class="vol-title">${escapeHtml(title)} <span>${list.length} ${list.length === 1 ? 'person' : 'people'}${hrs ? ', about ' + Math.round(hrs) + ' hrs a week' : ''}</span>
           ${list.length ? `<button type="button" class="btn btn-outline btn-sm vol-copy" data-g="${escapeHtml(title)}" data-mode="n" style="margin-left:10px;">Copy numbers</button><button type="button" class="btn btn-outline btn-sm vol-copy" data-g="${escapeHtml(title)}" data-mode="nn" style="margin-left:6px;">Copy names and numbers</button>` : ''}</h3><div class="vol-grid">${list.map(personCard).join('') || '<p class="sub">Nobody yet.</p>'}</div>`; }).join('') : '<p class="sub">Nobody here.</p>');
@@ -2421,7 +2421,7 @@
         b.disabled = true;
         try { await apiFetch('/v1/feedback', { method: 'POST', body: JSON.stringify({ action: 'set-status', id: b.dataset.id, status: b.dataset.status, note }) }); loadFeedback(); } catch (e) { alert(e.message); b.disabled = false; }
       }));
-    } catch (e) { list.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}${/not switched on/i.test(e.message) ? ' Run backend/feedback_v1.sql in Supabase.' : ''}</p>`; }
+    } catch (e) { list.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}${/not switched on/i.test(e.message) ? ' Run database/migrations/feedback_v1.sql in Supabase.' : ''}</p>`; }
   }
   document.getElementById('fbChapterSelect').addEventListener('change', loadFeedback);
   document.getElementById('fbStatusSelect').addEventListener('change', loadFeedback);
@@ -2519,7 +2519,7 @@
         try { await apiFetch('/v1/partners', { method: 'POST', body: JSON.stringify(body) }); loadInvestors(); } catch (e) { alert(e.message); b.disabled = false; }
       }));
     } catch (e) {
-      const msg = `<p class="sub" style="color:var(--danger,#b42318);">${escapeHtml(e.message)}${/not switched on/i.test(e.message) ? ' Run backend/partners_v1.sql in Supabase, then reload.' : ''}</p>`;
+      const msg = `<p class="sub" style="color:var(--danger,#b42318);">${escapeHtml(e.message)}${/not switched on/i.test(e.message) ? ' Run database/migrations/partners_v1.sql in Supabase, then reload.' : ''}</p>`;
       L.innerHTML = msg; A.innerHTML = ''; I.innerHTML = '';
     }
   }
@@ -4355,7 +4355,7 @@
         + `<details style="margin-top:10px;"><summary style="cursor:pointer;">What is missing</summary>`
         + (d.missingTables.length ? `<div style="margin-top:8px;">Missing tables:${list(d.missingTables)}</div>` : '')
         + (d.missingColumns.length ? `<div style="margin-top:8px;">Missing columns:${list(d.missingColumns)}</div>` : '')
-        + `<div style="margin-top:8px;">Or run these SQL files by hand, in this order: ${d.runFiles.map(f => `<code>backend/${escapeHtml(f)}</code>`).join(', ')}</div></details>`);
+        + `<div style="margin-top:8px;">Or run these SQL files by hand, in this order: ${d.runFiles.map(f => `<code>database/migrations/${escapeHtml(f)}</code>`).join(', ')}</div></details>`);
       document.getElementById('setupFixBtn').addEventListener('click', async (ev) => {
         const fb = ev.target, out = document.getElementById('setupFixOut'); fb.disabled = true; fb.textContent = 'Working...';
         try {
@@ -4942,7 +4942,7 @@ Video transcript (or title and link):
     list.innerHTML = '<div class="skel-row"><span class="skel-bar" style="width:70%"></span></div>';
     try {
       const { data, setup } = await apiFetch(`/v1/opportunities?jobs=1&chapterId=${encodeURIComponent(chapterId)}&status=${status}`);
-      if (setup === false) { list.innerHTML = '<p class="sub">Run <b>backend/employers_v1.sql</b> in Supabase first (Home, Settings and health checks, Run setup check says how).</p>'; return; }
+      if (setup === false) { list.innerHTML = '<p class="sub">Run <b>database/migrations/employers_v1.sql</b> in Supabase first (Home, Settings and health checks, Run setup check says how).</p>'; return; }
       jobsData = data;
       if (status === 'pending') setJobsBadge(data.length);
       if (!data.length) { list.innerHTML = `<p class="sub">${status === 'pending' ? 'Nothing is waiting for approval.' : 'Nothing here.'}</p>`; return; }

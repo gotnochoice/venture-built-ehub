@@ -10,14 +10,14 @@ The hub sends email through Resend (https://resend.com). Nothing sends until the
    - `RESEND_API_KEY`  the key (starts with `re_`)
    - `EMAIL_FROM`      e.g. `Venture Built <hello@venturebuiltclub.com>` (must be on the verified domain)
    - `SITE_URL`        optional, defaults to `https://hub.venturebuiltclub.com`
-4. Run `backend/email_v1.sql` (password reset) and `backend/email_v2.sql` (email confirmation) in Supabase (both are also in `backend/ALL_NEW_MIGRATIONS.sql`).
+4. Run `database/migrations/email_v1.sql` (password reset) and `database/migrations/email_v2.sql` (email confirmation) in Supabase (both are also in `database/setup/ALL_NEW_MIGRATIONS.sql`).
 5. Redeploy.
 
 ## What uses it
 - Forgot password: `api/auth/forgot.js` and `api/auth/reset.js` (links work once, for one hour, max 3 per hour).
 - Email confirmation: `api/auth/verify.js` and `lib/ehub/verification.js`. New sign-ups are emailed a 48-hour link; existing members see a dashboard banner. It never blocks anyone. Opening a password-reset link also confirms the address. Later emails (e.g. a digest) should only go to confirmed addresses.
 - The confirmation email also carries a short "Happening on the hub" block (up to 3 upcoming events, 3 new opportunities, the latest all-member announcement; titles only, no names or message text). Built in `lib/ehub/hubHighlights.js`; it is left out if there is nothing to show. Password-reset emails stay plain on purpose.
-- Weekly digest and nudges: `lib/ehub/engagement.js` (admin page: Engagement). One email a week with the weekly question and the "Happening on the hub" block, only to members with a confirmed email who have not switched off "Weekly email" in Notifications. Nobody gets it twice in a week (log in `engagement_emails`, needs `backend/engage_v1.sql`). It goes out on its own on Mondays and Tuesdays through Vercel Cron (`vercel.json` -> `api/cron/digest.js`, 80 emails per run to stay under the daily limit). **For the automatic send, add an environment variable `CRON_SECRET` in Vercel (any long random string) and redeploy.** Without it the automatic run refuses to do anything; the "Send now" button in the admin still works.
+- Weekly digest and nudges: `lib/ehub/engagement.js` (admin page: Engagement). One email a week with the weekly question and the "Happening on the hub" block, only to members with a confirmed email who have not switched off "Weekly email" in Notifications. Nobody gets it twice in a week (log in `engagement_emails`, needs `database/migrations/engage_v1.sql`). It goes out on its own on Mondays and Tuesdays through Vercel Cron (`vercel.json` -> `api/cron/digest.js`, 80 emails per run to stay under the daily limit). **For the automatic send, add an environment variable `CRON_SECRET` in Vercel (any long random string) and redeploy.** Without it the automatic run refuses to do anything; the "Send now" button in the admin still works.
 - `lib/email.js` is the single place that talks to Resend. It never throws; if email isn't set up or
   Resend is down, callers get `{ok:false}` and the hub carries on.
 
@@ -27,7 +27,7 @@ would outgrow it, so the digest should only email people who have something new.
 
 ## Announcements by email
 
-Every announcement can also be emailed (the "Also email this to members" box is ticked by default). It goes only to members in the right audience who have a confirmed email and have not turned off "Announcements" in Notifications. Each click sends to at most 40 people so the free Resend limit (100 a day) is not blown: if more are left, the Announcements list shows "Email the rest (N)". Nobody is emailed the same announcement twice. Needs `backend/announce_v2.sql` run in Supabase (Setup check says so). An announcement can also ask a multiple-choice question, such as T-shirt size, with answers shown in the list under "Answers" and downloadable as CSV.
+Every announcement can also be emailed (the "Also email this to members" box is ticked by default). It goes only to members in the right audience who have a confirmed email and have not turned off "Announcements" in Notifications. Each click sends to at most 40 people so the free Resend limit (100 a day) is not blown: if more are left, the Announcements list shows "Email the rest (N)". Nobody is emailed the same announcement twice. Needs `database/migrations/announce_v2.sql` run in Supabase (Setup check says so). An announcement can also ask a multiple-choice question, such as T-shirt size, with answers shown in the list under "Answers" and downloadable as CSV.
 
 ## Automatic update emails
 

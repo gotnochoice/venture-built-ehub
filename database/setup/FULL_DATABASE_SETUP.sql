@@ -23,7 +23,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 -- 1. ehub_schema.sql: Core hub: chapters, cohorts, weeks, sessions, assignments, memberships, connections, pitches
 -- =====================================================================
 -- eHub schema (Phase 1+). Additive only — does not touch or replace any
--- table in backend/schema.sql (events, progress_items, grants, etc. are
+-- table in database/migrations/schema.sql (events, progress_items, grants, etc. are
 -- left alone; see docs/EHUB_REVIEW.md for why).
 --
 -- Run this against the same database as the marketing site (shared
@@ -1924,7 +1924,7 @@ END $$;
 -- =====================================================================
 -- 51. tools_seed_v1.sql: Build tools starter list (46 tools)
 -- =====================================================================
--- Starter list of 46 build tools for the Build tools page. Run backend/tools_v1.sql first.
+-- Starter list of 46 build tools for the Build tools page. Run database/migrations/tools_v1.sql first.
 -- Safe to run again: a tool that is already on the page (same name) is skipped, so nothing is doubled
 -- and nothing you edited is overwritten. It adds them to the first chapter, which is where new sign-ups go.
 -- Student deals are only marked where the offer could be confirmed: GitHub, JetBrains, Figma and Notion.
@@ -2678,7 +2678,8 @@ BEGIN
     ('resource_progress', 'user_id', 'completed_at'), ('weekly_checkins', 'user_id', 'created_at'),
     ('forum_messages', 'sender_id', 'created_at'), ('users', 'id', 'last_seen_at')
   ) AS s(t, u, c) LOOP
-    IF to_regclass('public.' || r.t) IS NOT NULL THEN
+    IF to_regclass('public.' || r.t) IS NOT NULL
+       AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = r.t AND column_name = r.c) THEN
       EXECUTE format(
         'INSERT INTO member_days (user_id, day) SELECT DISTINCT %I, ((%I AT TIME ZONE ''UTC'') AT TIME ZONE ''Africa/Lagos'')::date FROM %I WHERE %I IS NOT NULL AND %I IN (SELECT id FROM users) ON CONFLICT DO NOTHING',
         r.u, r.c, r.t, r.c, r.u);

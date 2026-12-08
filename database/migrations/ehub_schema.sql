@@ -1,5 +1,5 @@
 -- eHub schema (Phase 1+). Additive only — does not touch or replace any
--- table in backend/schema.sql (events, progress_items, grants, etc. are
+-- table in database/migrations/schema.sql (events, progress_items, grants, etc. are
 -- left alone; see docs/EHUB_REVIEW.md for why).
 --
 -- Run this against the same database as the marketing site (shared
