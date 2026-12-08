@@ -2,7 +2,7 @@
 
 The members-only learning hub for Venture Built: the Cohort programme (12 weeks, sessions, assignments, scoring), the open Club learning path, and the community around them. Live at hub.venturebuiltclub.com.
 
-**Stack:** static front end (`index.html`, `admin/`) + one Vercel serverless API (`api/`, `lib/`) + Postgres on Supabase. No build step.
+**Stack:** static front end (`frontend/`) + one Vercel serverless API (`api/`, `lib/`) + Postgres on Supabase. No build step.
 
 ## Start here
 | I want to... | Read |
@@ -16,7 +16,7 @@ The members-only learning hub for Venture Built: the Cohort programme (12 weeks,
 
 ## Folders
 ```
-index.html, admin/   the member app and the admin app
+frontend/            the member app (index.html) and the admin app (admin/), plus icons, manifest and service worker
 api/                 serverless entry points (one catch-all router at api/v1)
 lib/                 all server code
 database/            all SQL: setup/, migrations/, seeds/, one-off/

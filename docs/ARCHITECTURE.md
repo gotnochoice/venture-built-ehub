@@ -4,9 +4,10 @@ The eHub is a members-only learning hub for Venture Built (hub.venturebuiltclub.
 
 ```
 venture-built-ehub/
-├── index.html            The member app (single page, inline CSS and JS)
-├── admin/                The admin app (single page: index.html, qrcode.js)
-├── sw.js, site.webmanifest, favicon.ico, 404.html, images/   Static assets for the member app
+├── frontend/             Everything the browser loads (no build step)
+│   ├── index.html        The member app (single page, inline CSS and JS)
+│   ├── admin/            The admin app (index.html, qrcode.js)
+│   └── sw.js, site.webmanifest, favicon.ico, 404.html, images/
 ├── api/                  Vercel serverless entry points (see below)
 ├── lib/                  All server code (auth, db, email, push, and the feature modules in lib/ehub/)
 ├── database/             All SQL (see database/README.md)
@@ -15,8 +16,8 @@ venture-built-ehub/
 └── package.json          Five runtime dependencies, no build
 ```
 
-## Why some things are at the top level
-Vercel serves static files from the project root and treats a root `api/` folder as serverless functions. Moving `index.html`, `admin/` or `api/` into sub-folders needs matching `outputDirectory` / routing changes in `vercel.json`, and should be verified on a Vercel **preview** deploy before it touches production.
+## Frontend and API are separate
+`vercel.json` has `"outputDirectory": "frontend"`, so Vercel serves that folder as the website, while the root `api/` folder is still deployed as serverless functions. All links inside the pages are site-root paths (`/images/...`, `/admin/qrcode.js`), so they work unchanged. `api/` must stay at the project root: Vercel only looks for functions there.
 
 ## The API: one function, many modules
 `api/v1/[...route].js` is the **only** eHub function (the free plan caps a project at 12). It reads `/api/v1/<resource>/<id>/<action>` and hands the request to a module in `lib/ehub/`. To add an endpoint: write `lib/ehub/<thing>.js` that exports `handle(req, res)`, then register it in the router's resource map. Other entry points: `api/auth/*` (login, register, forgot/reset password, verify email), `api/cron/digest.js` (daily email, scheduled in `vercel.json`), `api/upload.js` (file upload to Vercel Blob), `api/mcp.js` (the Claude connector, `lib/mcp/`).
