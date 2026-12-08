@@ -4,6 +4,24 @@ The members-only learning hub for Venture Built: the Cohort programme (12 weeks,
 
 **Stack:** static front end (`frontend/`) + one Vercel serverless API (`api/`, `lib/`) + Postgres on Supabase. No build step.
 
+## How it fits together
+```
+   FRONT END                     BACK END                          DATA
+   (what people see)             (the server, no screens)          (where it is stored)
+
+ ┌───────────────┐          ┌─────────┐       ┌──────────┐       ┌────────────────┐
+ │  frontend/    │  asks    │  api/   │ hands │  lib/    │ reads │  database/     │
+ │  member app   │ ───────► │ front   │ over  │ the real │ and   │  SQL for       │
+ │  admin panel  │          │ door    │ ────► │ logic    │ writes│  Supabase      │
+ │               │ ◄─────── │         │ ◄──── │          │ ────► │  (Postgres)    │
+ └───────────────┘  answer  └─────────┘       └──────────┘       └────────────────┘
+        │                         └─────── together = the BACK END ──────┘
+        └─ docs/ explains all of it (guides, spec, security, set-up)
+```
+- **Front end** = `frontend/`. Pages and buttons; no secrets, no database access.
+- **Back end** = `api/` + `lib/`. Checks who you are, applies the rules, scores, emails, talks to the database.
+- **Data** = `database/` (the SQL) running on Supabase.
+
 ## Start here
 | I want to... | Read |
 |---|---|
