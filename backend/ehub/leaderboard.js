@@ -31,10 +31,31 @@ async function rankingOn(pool) {
   catch (e) { return false; }
 }
 
+// The Club board is a choice for people moved across from the Community: they start hidden and switch themselves on.
+// Anyone with no row in leaderboard_optin (or before community_merge_v1.sql has run) is shown, as before.
+async function optInReady(pool) { return hasColumns(pool, 'leaderboard_optin', ['user_id', 'opted_in']); }
+async function optedOutSet(pool) {
+  if (!(await optInReady(pool))) return new Set();
+  const r = await pool.query('SELECT user_id FROM leaderboard_optin WHERE opted_in = false');
+  return new Set(r.rows.map(x => x.user_id));
+}
+
 async function handle(req, res) {
   const pool = getPool();
   const user = requireAuth(req, res);
   if (!user) return;
+
+  // A Club member chooses whether to appear on the Club leaderboard.
+  if (req.method === 'POST' && (req.body || {}).action === 'board-optin') {
+    if (!(await optInReady(pool))) return respondError(res, 503, 'This is not switched on yet. Ask an admin to run the Setup check.');
+    const me = (await pool.query('SELECT role FROM users WHERE id = $1', [user.id])).rows[0];
+    if (!me || me.role !== 'club_member') return respondError(res, 400, 'Only Club members have a Club leaderboard to join.');
+    const on = req.body.on === true;
+    await pool.query(
+      `INSERT INTO leaderboard_optin (user_id, opted_in) VALUES ($1, $2)
+       ON CONFLICT (user_id) DO UPDATE SET opted_in = EXCLUDED.opted_in, updated_at = CURRENT_TIMESTAMP`, [user.id, on]);
+    return respondSuccess(res, 200, { data: { optedIn: on } });
+  }
 
   // Admin switch for ranking (super admin: it applies to every chapter).
   if (req.method === 'POST' && (req.body || {}).action === 'set-ranking') {
@@ -110,6 +131,16 @@ async function handle(req, res) {
     [user.chapterId, boardRole]
   );
 
+  // Club board: leave out people who have chosen (or been moved across as) not shown.
+  let optedIn = true, optInOn = false;
+  if (boardRole === 'club_member') {
+    optInOn = await optInReady(pool);
+    const out = await optedOutSet(pool);
+    optedIn = !out.has(user.id);
+    scored.rows = scored.rows.filter(r => !out.has(r.id));
+  }
+  const boardFlags = boardRole === 'club_member' ? { optedIn, optInReady: optInOn } : {};
+
   if (!ranking) {
     // Everyone, alphabetical, no positions and no points.
     const hide = new Set();
@@ -119,7 +150,7 @@ async function handle(req, res) {
       hide.delete(user.id);
     }
     const everyone = scored.rows.filter(r => !hide.has(r.id)).sort((a, b) => `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`));
-    return respondSuccess(res, 200, { data: { ranking: false, mine: null, count: everyone.length, top: everyone.slice(0, 300).map(r => ({ userId: r.id, firstName: r.first_name, lastName: r.last_name })) } });
+    return respondSuccess(res, 200, { data: { ...boardFlags, ranking: false, mine: null, count: everyone.length, top: everyone.slice(0, 300).map(r => ({ userId: r.id, firstName: r.first_name, lastName: r.last_name })) } });
   }
 
   // The Cohort board is scored from the cohort start (see scoring.js); the Club board keeps the simple 90-day count.
@@ -161,7 +192,7 @@ async function handle(req, res) {
     hidden.delete(user.id);
   }
 
-  return respondSuccess(res, 200, { data: { ranking: true, top: ranked.filter(r => !hidden.has(r.userId)).slice(0, 10), mine } });
+  return respondSuccess(res, 200, { data: { ...boardFlags, ranking: true, top: ranked.filter(r => !hidden.has(r.userId)).slice(0, 10), mine } });
 }
 
 module.exports = { handle };

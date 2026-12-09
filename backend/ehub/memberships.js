@@ -48,6 +48,20 @@ async function promoteToClub(pool, userId, chapterId) {
   await reconcileTiers(pool, userId);   // already in a Cohort? Then the Club membership is not kept
 }
 
+// The Club is open to everyone: no application to review. Puts the person on the Club Track as an admitted member and
+// makes them a club_member (someone already in a Cohort stays a Cohort member: reconcileTiers keeps that rule).
+async function joinClub(pool, userId, chapterId) {
+  const clubId = await getOrCreateClubCohort(pool, chapterId);
+  const prev = (await pool.query('SELECT id, status FROM memberships WHERE cohort_id = $1 AND user_id = $2', [clubId, userId])).rows[0];
+  if (!prev) {
+    await pool.query(`INSERT INTO memberships (id, cohort_id, user_id, status, decided_at) VALUES ($1, $2, $3, 'admitted', CURRENT_TIMESTAMP) ON CONFLICT (cohort_id, user_id) DO NOTHING`, [uuidv4(), clubId, userId]);
+  } else if (!['admitted', 'graduated'].includes(prev.status)) {
+    await pool.query(`UPDATE memberships SET status = 'admitted', decided_at = CURRENT_TIMESTAMP WHERE id = $1`, [prev.id]);
+  }
+  await promoteToClub(pool, userId, chapterId);
+  return { clubId };
+}
+
 // Every chapter has exactly one standing "Club Track" cohort (kind =
 // 'club_track') - this is what Club members' memberships point at,
 // giving Club its own curriculum/weeks/assignments separate from the
@@ -281,6 +295,16 @@ async function handle(req, res) {
       return respondError(res, 409, 'This cohort is not accepting applications right now');
     }
 
+    // The Club is open to all: joining is instant, with nothing to review. (Cohorts still go through applications.)
+    if (cohort.kind === 'club_track') {
+      const me = (await pool.query('SELECT role, chapter_id FROM users WHERE id = $1', [user.id])).rows[0];
+      if (!me || !['member', 'community_member', 'club_member'].includes(me.role)) return respondError(res, 409, 'You are already in a Cohort, so you do not need to join the Club.');
+      const chapterId = me.chapter_id || user.chapterId;
+      if (!chapterId) return respondError(res, 400, 'Your account is not linked to a chapter yet.');
+      const joined = await joinClub(pool, user.id, chapterId);
+      return respondSuccess(res, 201, { cohortId: joined.clubId, status: 'admitted' });
+    }
+
     // Someone who withdrew earlier can apply again: their old row is brought back as a fresh application.
     const prev = (await pool.query('SELECT id, status FROM memberships WHERE cohort_id = $1 AND user_id = $2', [cohortId, user.id])).rows[0];
     if (prev && prev.status === 'withdrawn') {
@@ -436,4 +460,4 @@ async function handle(req, res) {
   return respondError(res, 404, 'Not found');
 }
 
-module.exports = { handle, admitIfAcceptedOnMarketingSite, getOrCreateClubCohort, promoteToChapter, promoteToClub, reconcileTiers };
+module.exports = { handle, admitIfAcceptedOnMarketingSite, getOrCreateClubCohort, joinClub, promoteToChapter, promoteToClub, reconcileTiers };

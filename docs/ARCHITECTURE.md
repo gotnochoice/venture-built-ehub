@@ -38,7 +38,7 @@ venture-built-ehub/
 | `backend/ehub/schemaHealth.js`, `schemaCheck.js` | The admin "Setup check" and "Fix it for me": which tables and columns should exist, and which SQL file adds them |
 
 ## Roles
-`super_admin`, `chapter_admin` (own chapter only), `cohort_member`, `club_member`, `community_member`, plus `investor` and `mentor` (limited view). Cohort members whose cohort requires the checklist can only reach the checklist until it is done.
+`super_admin`, `chapter_admin` (own chapter only), `cohort_member`, `club_member`, `community_member`, plus `investor` and `mentor` (limited view). The Club is open to everyone and new sign-ups join it automatically; `community_member` now only means someone who left the Club (see `docs/COMMUNITY_CLUB_MERGE.md`). Cohort members whose cohort requires the checklist can only reach the checklist until it is done.
 
 ## Conventions worth keeping
 - **Graceful before migration.** New features check that their table or column exists and quietly do nothing until the SQL has run, so a deploy never breaks the live hub.

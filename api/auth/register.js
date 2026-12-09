@@ -1,6 +1,6 @@
 const { getPool } = require('../../backend/db');
 const { generateToken, hashPassword, respondError, respondSuccess, applyCors } = require('../../backend/auth');
-const { admitIfAcceptedOnMarketingSite } = require('../../backend/ehub/memberships');
+const { admitIfAcceptedOnMarketingSite, joinClub } = require('../../backend/ehub/memberships');
 const { hasColumns } = require('../../backend/ehub/schemaCheck');
 const rl = require('../../backend/ratelimit');
 const { clean, cleanLink } = require('../../backend/ehub/partners');
@@ -142,6 +142,12 @@ module.exports = async (req, res) => {
       const admitResult = await admitIfAcceptedOnMarketingSite(pool, { id: userId, email, chapterId });
       // admitResult.kind says which pathway they were admitted to: a Club applicant is a Club member.
       if (admitResult) role = admitResult.kind === 'club_track' ? 'club_member' : 'cohort_member';
+    }
+
+    // The Club is open to everyone: a new member joins it straight away (no application). Mentors, employers and
+    // co-founder invitees keep their own roles. If this fails, they simply stay a Community member and can join with one tap.
+    if (role === 'community_member' && chapterId && !mentor && !employer && !invite) {
+      try { await joinClub(pool, userId, chapterId); role = 'club_member'; } catch (e) { console.error('[join-club]', e && e.message); }
     }
 
     if (mentor) {

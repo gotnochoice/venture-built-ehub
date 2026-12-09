@@ -2687,6 +2687,22 @@ BEGIN
   END LOOP;
 END $$;
 
+-- 61. community_merge_v1.sql: the Community + Club merge (who was moved, and each member's choice to show on the Club leaderboard)
+CREATE TABLE IF NOT EXISTS community_merge_log (
+  user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  chapter_id UUID,
+  previous_role VARCHAR(30),
+  made_membership BOOLEAN NOT NULL DEFAULT false,
+  moved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  moved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS leaderboard_optin (
+  user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  opted_in BOOLEAN NOT NULL DEFAULT false,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Done. Quick check:
 SELECT 'users' AS what, count(*)::int AS n FROM users
 UNION ALL SELECT 'cohorts', count(*)::int FROM cohorts

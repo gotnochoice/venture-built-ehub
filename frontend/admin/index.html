@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin - Venture Built Club eHub</title>
+<title>Admin - Venture Built eHub</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -987,6 +987,12 @@
             <button type="button" class="btn btn-sm" id="membersExportBtn">Export CSV</button>
           </div>
           <div id="membersAlert"></div>
+          <div id="mergeCard" style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:12px 14px; border:1px solid var(--border-subtle, #e3e8e5); border-radius:9px; margin-bottom:14px;">
+            <div style="flex:1 1 320px;"><b>The Club is now the one open track.</b>
+              <div class="sub" style="margin:2px 0 0;" id="mergeInfo">Move everyone who is still in the Community into the Club in one go. Their profiles, connections and messages are kept. They skip the Club checklist, and start hidden on the Club leaderboard until they choose to join it.</div></div>
+            <button type="button" class="btn btn-outline btn-sm" id="mergeCheckBtn">Count them</button>
+            <button type="button" class="btn btn-sm" id="mergeBtn">Move Community into the Club</button>
+          </div>
           <div id="moveBar" style="display:none; align-items:flex-end; gap:12px; flex-wrap:wrap; padding:12px 14px; background:var(--bg-page); border-radius:9px; margin-bottom:14px;">
             <div style="font-weight:700; padding-bottom:9px;" id="moveCount">0 selected</div>
             <div class="field" style="margin:0;"><label>Move to</label>
@@ -4548,6 +4554,46 @@
     visibleMembers().filter(m => !isAdminRole(m.role)).forEach(m => e.target.checked ? selectedMembers.add(m.id) : selectedMembers.delete(m.id));
     renderMembersTable(visibleMembers());
   });
+
+  // ---- Move everyone from the Community into the Club ----
+  async function mergeCall(dryRun) {
+    const chapterId = document.getElementById('membersChapterSelect').value;
+    return apiFetch('/v1/members', { method: 'POST', body: JSON.stringify({ action: 'merge-community', chapterId, dryRun: !!dryRun }) });
+  }
+  document.getElementById('mergeCheckBtn').addEventListener('click', async () => {
+    const alertBox = document.getElementById('membersAlert'); alertBox.innerHTML = '';
+    try {
+      const r = await mergeCall(true);
+      alertBox.innerHTML = alertHtml(r.ready ? 'success' : 'error', r.ready
+        ? `${r.remaining} Community member${r.remaining === 1 ? '' : 's'} would move into the Club. Suspended accounts and admins are never moved.`
+        : 'The move is not switched on yet. Go to Home, Setup check, "Fix it for me", then try again.');
+    } catch (e) { alertBox.innerHTML = alertHtml('error', e.message || 'Could not count them.'); }
+  });
+  document.getElementById('mergeBtn').addEventListener('click', async () => {
+    const alertBox = document.getElementById('membersAlert'); alertBox.innerHTML = '';
+    const btn = document.getElementById('mergeBtn');
+    let total;
+    try {
+      const r = await mergeCall(true);
+      if (!r.ready) { alertBox.innerHTML = alertHtml('error', 'The move is not switched on yet. Go to Home, Setup check, "Fix it for me", then try again.'); return; }
+      total = r.remaining;
+    } catch (e) { alertBox.innerHTML = alertHtml('error', e.message || 'Could not check.'); return; }
+    if (!total) { alertBox.innerHTML = alertHtml('success', 'Nobody is left in the Community. Everyone is already in the Club.'); return; }
+    if (!confirm(`Move ${total} Community member${total === 1 ? '' : 's'} into the Club?\n\nHave you sent the announcement email first?\n\nTheir profiles, connections and messages are kept. They can still be moved back (the undo script is database/one-off/undo_community_merge.sql).`)) return;
+    btn.disabled = true; let moved = 0;
+    try {
+      for (let guard = 0; guard < 60; guard++) {
+        const r = await mergeCall(false);
+        moved += r.moved || 0;
+        btn.textContent = `Moving... ${moved} of ${total}`;
+        if (!r.remaining || !r.moved) break;
+      }
+      alertBox.innerHTML = alertHtml('success', `Moved ${moved} member${moved === 1 ? '' : 's'} into the Club. They will see it the next time they open the hub.`);
+      await loadMembers(document.getElementById('membersChapterSelect').value);
+    } catch (e) { alertBox.innerHTML = alertHtml('error', `${e.message || 'Something went wrong.'} (${moved} moved before it stopped. It is safe to press the button again.)`); }
+    finally { btn.disabled = false; btn.textContent = 'Move Community into the Club'; }
+  });
+
   document.getElementById('moveBtn').addEventListener('click', async () => {
     const to = document.getElementById('moveTo').value;
     const cohortId = document.getElementById('moveCohort').value;

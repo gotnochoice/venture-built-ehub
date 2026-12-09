@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#04140E">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Venture Built Club</title>
+<title>Venture Built</title>
 <meta name="description" content="The Venture Built member hub: learn, find opportunities, meet co-builders and grow your startup.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Venture Built Club">
-<meta property="og:title" content="Venture Built Club: member hub">
+<meta property="og:site_name" content="Venture Built">
+<meta property="og:title" content="Venture Built: member hub">
 <meta property="og:description" content="Opportunities, learning, co-builders and a community for student founders. Sign in or join free.">
 <meta property="og:image" content="https://hub.venturebuiltclub.com/images/favicon/apple-touch-icon.png">
 <meta name="twitter:card" content="summary">
@@ -2314,7 +2314,7 @@
   <div class="cover-page">
     <div class="cover-topbar cover-anim" style="animation-delay:0s">
       <div class="cover-topbar-left">
-        <div class="cover-brand">Venture Built <span>Club</span></div>
+        <div class="cover-brand">Venture Built <span>Hub</span></div>
         <div class="cover-topbar-divider"></div>
         <div class="cover-tagline">Where Africa's next <span class="accent">unicorn founders</span> are built</div>
       </div>
@@ -2328,7 +2328,7 @@
               <div class="cover-mock-titlebar"><i></i><i></i><i></i></div>
               <div class="cover-mock-body">
                 <div class="cover-mock-sidebar">
-                  <div class="cover-mock-side-brand">Venture Built <span>Club</span></div>
+                  <div class="cover-mock-side-brand">Venture Built <span>Hub</span></div>
                   <div class="cover-mock-nav-item active"><span class="dot"></span>Dashboard</div>
                   <div class="cover-mock-nav-item"><span class="dot"></span>Curriculum</div>
                   <div class="cover-mock-nav-item"><span class="dot"></span>Leaderboard</div>
@@ -2467,7 +2467,7 @@
   <div class="cover-page">
     <div class="cover-topbar cover-anim" style="animation-delay:0s">
       <div class="cover-topbar-left">
-        <div class="cover-brand">Venture Built <span>Club</span></div>
+        <div class="cover-brand">Venture Built <span>Hub</span></div>
         <div class="cover-topbar-divider"></div>
         <div class="cover-tagline">One last step before you're in</div>
       </div>
@@ -2481,7 +2481,7 @@
               <div class="cover-mock-titlebar"><i></i><i></i><i></i></div>
               <div class="cover-mock-body">
                 <div class="cover-mock-sidebar">
-                  <div class="cover-mock-side-brand">Venture Built <span>Club</span></div>
+                  <div class="cover-mock-side-brand">Venture Built <span>Hub</span></div>
                   <div class="cover-mock-nav-item active"><span class="dot"></span>Dashboard</div>
                   <div class="cover-mock-nav-item"><span class="dot"></span>Curriculum</div>
                   <div class="cover-mock-nav-item"><span class="dot"></span>Leaderboard</div>
@@ -2553,7 +2553,7 @@
   <div class="portal-layout">
     <!-- SIDEBAR -->
     <div class="sidebar" id="sidebar">
-      <div class="sidebar-header">Venture Built <span>Club</span></div>
+      <div class="sidebar-header">Venture Built <span>Hub</span></div>
       <button type="button" class="gs-btn" id="openSearch" aria-label="Search the hub">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         Search <kbd>/</kbd>
@@ -2713,7 +2713,7 @@
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
           <span class="nav-count hidden" id="menuBadge"></span>
         </button>
-        <div class="mobile-topbar-brand">Venture Built <span>Club</span></div>
+        <div class="mobile-topbar-brand">Venture Built <span>Hub</span></div>
         <div style="display:flex; align-items:center; gap:10px;">
           <button class="mobile-menu-btn" id="openSearchMobile" aria-label="Search the hub">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
@@ -4481,7 +4481,7 @@
     el.innerHTML = '';
     if (typeof isPartnerRole === 'function' && isPartnerRole(currentUser.role)) return;
     const g = await loadGrowth(); if (!g || !g.invite) return;
-    const text = `Join me on Venture Built Club, the community for student founders and builders: ${g.invite.link}`;
+    const text = `Join me on Venture Built, the community for student founders and builders: ${g.invite.link}`;
     el.innerHTML = `<div class="gs-card" style="margin-bottom:16px;"><div class="gs-head"><div class="gs-title">Invite a friend</div>${g.invite.invited ? `<div class="gs-count">${g.invite.invited} joined</div>` : ''}</div>
       <div class="gs-sub">Builders do better together. Share your link and earn the <b>Inviter</b> badge when a friend joins.</div>
       <div class="gs-foot" style="flex-wrap:wrap; gap:10px;">
@@ -4490,7 +4490,7 @@
         ${g.whatsappUrl ? `<a class="opp-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="${safeHref(g.whatsappUrl)}">Join our WhatsApp community</a>` : ''}
       </div></div>`;
     document.getElementById('invCopy').addEventListener('click', async () => {
-      try { if (navigator.share && isPhone()) { await navigator.share({ title: 'Venture Built Club', text: 'Join me on Venture Built Club', url: g.invite.link }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      try { if (navigator.share && isPhone()) { await navigator.share({ title: 'Venture Built', text: 'Join me on Venture Built', url: g.invite.link }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
       try { await navigator.clipboard.writeText(g.invite.link); showToast('Link copied', 'Your invite link', 'Paste it anywhere to invite a friend.', () => {}); } catch (e) { window.prompt('Copy your invite link', g.invite.link); }
     });
   }
@@ -5017,6 +5017,21 @@
     try {
       const { data } = await apiFetch('/v1/leaderboard' + (asMentor ? `?board=${window.mentorBoard}` : ''));
       const subEl = document.getElementById('leaderboardSub');
+      // Club members choose whether they appear on the Club board (people moved across from the Community start hidden).
+      let optEl = document.getElementById('lbOptin');
+      if (!optEl) { optEl = document.createElement('div'); optEl.id = 'lbOptin'; listEl.before(optEl); }
+      if (!asMentor && boardRole === 'club_member' && data.optInReady) {
+        optEl.style.display = 'block';
+        optEl.innerHTML = data.optedIn
+          ? `<div class="gs-sub" style="margin:0 0 12px;">You appear on the Club leaderboard. <button type="button" class="btn-link" id="lbOptBtn" data-on="0" style="background:none;border:0;padding:0;color:var(--accent,#1f8a52);font-weight:700;cursor:pointer;text-decoration:underline;">Hide me</button></div>`
+          : `<div class="gs-card" style="margin:0 0 14px;"><div class="gs-head"><div class="gs-title">You are not on the Club leaderboard</div></div><div class="gs-sub">It is your choice. If you join in, other Club members can see your name and your points. You can hide again any time.</div><button type="button" class="btn-pill" id="lbOptBtn" data-on="1" style="margin-top:10px;">Show me on the leaderboard</button></div>`;
+        const ob = document.getElementById('lbOptBtn');
+        if (ob) ob.addEventListener('click', async () => {
+          ob.disabled = true;
+          try { await apiFetch('/v1/leaderboard', { method: 'POST', body: JSON.stringify({ action: 'board-optin', on: ob.dataset.on === '1' }) }); loadLeaderboard(); }
+          catch (e) { ob.disabled = false; showToast('Could not change that', 'Leaderboard', e.message || 'Please try again.', () => {}); }
+        });
+      } else { optEl.style.display = 'none'; optEl.innerHTML = ''; }
       if (data.ranking === false) {
         // Before ranking starts: everyone is listed, with no positions or points.
         if (subEl) subEl.textContent = 'Everyone in the programme. Rankings start once sessions begin.';
@@ -5039,6 +5054,8 @@
           </div>
           ${data.mine.breakdown ? `<div class="lb-break">${[['Sessions', data.mine.breakdown.sessions], ['Assignments', data.mine.breakdown.assignments], ['Strategy', data.mine.breakdown.strategy], ['Pitch', data.mine.breakdown.pitched], ['Q&A', data.mine.breakdown.qa], ['Builder Log', data.mine.breakdown.log], ['Extras', data.mine.breakdown.extras]].map(([l, n]) => `<span><b>${n}</b>${l}</span>`).join('')}</div>` : ''}
         `;
+      } else if (data.optedIn === false) {
+        mineEl.style.display = 'none';
       } else {
         mineEl.style.display = 'block';
         mineEl.innerHTML = '<div class="module-row"><div><h3>Not ranked yet</h3><p>You&rsquo;ll appear here as soon as the board updates. Log some entries and check in to sessions to climb.</p></div></div>';
@@ -7119,16 +7136,25 @@
       const o = d[key]; if (!o) continue;
       if (key === 'club' && currentUser.role === 'club_member') continue;     // already in the Club
       if (o.state === 'member') continue;
-      const action = o.state === 'open' ? `<button type="button" class="btn-pill join-apply" data-kind="${key}">Join waiting list</button>`
+      const action = key === 'club' ? `<button type="button" class="btn-pill join-club" data-kind="club">Join the Club</button>`
+        : o.state === 'open' ? `<button type="button" class="btn-pill join-apply" data-kind="${key}">Join waiting list</button>`
         : `<span class="gs-count">${({ applied: 'On the waiting list', waitlisted: 'On the waiting list', declined: 'Not accepted this round' })[o.state] || ''}</span>`;
-      rows.push(`<div class="join-row"><div><div class="join-name">${joinLabel(key)}</div><div class="gs-sub" style="margin:2px 0 0;">${JOIN_BLURB[key]}</div></div>${action}</div>`);
+      rows.push(`<div class="join-row"><div><div class="join-name">${key === 'club' ? 'The Club' : joinLabel(key)}</div><div class="gs-sub" style="margin:2px 0 0;">${JOIN_BLURB[key]}</div></div>${action}</div>`);
     }
     if (!d.cohort && currentUser.role !== 'club_member') rows.unshift(`<div class="join-row"><div><div class="join-name">Cohort ${joinNo}</div><div class="gs-sub" style="margin:2px 0 0;">The waiting list is not open yet. We will announce it here.</div></div></div>`);
     if (!rows.length) return;
-    const title = currentUser.role === 'club_member' ? `Join the waiting list for Cohort ${joinNo}` : `Join the waiting list for Cohort ${joinNo} and Club ${joinNo}`;
+    const title = currentUser.role === 'club_member' ? `Join the waiting list for Cohort ${joinNo}` : `Join the Club, and the waiting list for Cohort ${joinNo}`;
     el.innerHTML = `<div class="gs-card" style="margin-top:16px;"><div class="gs-head"><div class="gs-title">${title}</div></div>
-      <div class="gs-sub">Cohort ${joinNo - 1} and Club ${joinNo - 1} are full and under way. Add your name now and we will contact you when places open.</div>${rows.join('')}</div>`;
+      <div class="gs-sub">The Club is open to everyone, free, and you can join right now. Cohort ${joinNo - 1} is full and under way: add your name to the waiting list and we will contact you when places open.</div>${rows.join('')}</div>`;
     el.querySelectorAll('.join-apply').forEach(b => b.addEventListener('click', () => openJoin(b.dataset.kind)));
+    el.querySelectorAll('.join-club').forEach(b => b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        await apiFetch('/v1/memberships', { method: 'POST', body: JSON.stringify({ action: 'apply', cohortId: joinOptions.club.cohortId }) });
+        showToast('Welcome to the Club', 'You are in', 'Opening your Club now.', () => {});
+        setTimeout(() => location.reload(), 900);
+      } catch (e) { b.disabled = false; showToast('Could not join', 'The Club', e.message || 'Please try again.', () => {}); }
+    }));
   }
   let joinKind = null;
   function openJoin(kind) {
@@ -7237,11 +7263,11 @@
     const commitList = (club ? COB_CLUB_COMMIT : COB_COMMIT).map((t, i) => `<label class="consent-row"><input type="checkbox" class="cob-commit" data-k="c${i + 1}" ${cm['c' + (i + 1)] === true ? 'checked' : ''}><span>${cobEsc(t)}${!club && i === 7 ? ` &nbsp;<a href="${COB_WHATSAPP}" target="_blank" rel="noopener noreferrer">Join the group &#8599;</a>` : ''}${club && i === 3 && COB_CLUB_WHATSAPP ? ` &nbsp;<a href="${COB_CLUB_WHATSAPP}" target="_blank" rel="noopener noreferrer">Join the group &#8599;</a>` : ''}</span></label>`).join('');
     const tapRow = (id, label, list, on, single, hint) => `<div class="dir-field" style="margin-top:18px;"><span>${label}</span>${hint ? `<p class="cob-note" style="margin:2px 0 6px;">${hint}</p>` : ''}<div class="pf-chips" id="${id}"${single ? ' data-single' : ''}>${list.map(([k, l]) => { const sel = single ? on === k : (on || []).includes(k); return `<button type="button" class="pf-chip${sel ? ' on' : ''}" data-chip="${k}" aria-pressed="${sel}">${l}</button>`; }).join('')}</div></div>`;
     scr.innerHTML = `<div class="cob-wrap${cobIdeaMode ? ' cob-idea-only' : ''}">
-      <div class="cob-top"><div class="cover-brand" style="color:var(--text-primary);">Venture Built <span>Club</span></div>
+      <div class="cob-top"><div class="cover-brand" style="color:var(--text-primary);">Venture Built <span>Hub</span></div>
         <div><a href="#" id="cobFeedback">Need help?</a> &nbsp;&middot;&nbsp; <a href="#" id="cobLogout">Sign out</a></div></div>
       <h1 class="cob-title">${cobIdeaMode ? 'Lock in your idea' : cobEditMode ? 'Your venture details' : cobEsc(d.cohort.name) + ': onboarding checklist'}</h1>
       ${cobIdeaMode ? `<p class="cob-lead">Pick the idea you want to work on for the rest of the programme. Nothing here is final, and you can change it later. It saves as you go.</p><div style="margin:0 0 12px;"><button type="button" class="btn-pill" id="cobBack" style="width:auto;">Back to my dashboard</button></div>` : cobEditMode ? `<p class="cob-lead">Update anything, any time: ${club ? 'what you are building or when you study' : 'your product, traction, deck or class times'}. It saves as you go, and your dashboard card updates.</p><div style="margin:0 0 12px;"><button type="button" class="btn-pill" id="cobBack" style="width:auto;">Back to my dashboard</button></div>` : `<p class="cob-lead">${club ? 'Every Club member must complete the two short parts below within 24 hours of receiving the onboarding mail. Your lessons and the rest of the hub open as soon as you finish.' : 'Every cohort member must complete all three parts below within 24 hours of receiving the onboarding mail. The rest of the hub opens as soon as you finish.'}</p>`}
-      ${cobEditMode || cobIdeaMode ? '<ul class="cob-notes" hidden>' : '<ul class="cob-notes">'}<li>Sign up with the same email you used to apply, so we can match your account to your application.</li><li>Fill in each part. Your answers save by themselves as you go, so you can leave and come back to finish the rest. Nothing you saved is lost.</li><li>Questions about any item go to the Venture Built Club team before the 24 hours run out.</li></ul>
+      ${cobEditMode || cobIdeaMode ? '<ul class="cob-notes" hidden>' : '<ul class="cob-notes">'}<li>Sign up with the same email you used to apply, so we can match your account to your application.</li><li>Fill in each part. Your answers save by themselves as you go, so you can leave and come back to finish the rest. Nothing you saved is lost.</li><li>Questions about any item go to the Venture Built team before the 24 hours run out.</li></ul>
       <div class="cob-status"${cobEditMode || cobIdeaMode ? ' hidden' : ''}><span id="cobDue" class="cob-due"></span><span id="cobCount"><b>${done} of ${total}</b> parts done</span></div>
       <div class="cob-bar"><i id="cobBar" style="width:${Math.round(done / total * 100)}%"></i></div>
       <p class="cob-saved" id="cobSaved" aria-live="polite">Your answers save automatically.</p>
@@ -10546,7 +10572,7 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-share]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
-    shareLink(b.dataset.share, b.dataset.shareTitle || 'Venture Built Club');
+    shareLink(b.dataset.share, b.dataset.shareTitle || 'Venture Built');
   });
 
   // PAGE ADDRESSES: each section has its own web address (/opportunities, /community ...), so a section can
@@ -10583,7 +10609,7 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
         const path = sectionPath(section);
         if (!navFromHistory && location.pathname !== path) history.pushState({ section }, '', path);
         const label = (item.textContent || '').replace(/\s+\d+\s*$/, '').trim();
-        if (label) { BASE_TITLE = `${label} - Venture Built Club`; document.title = BASE_TITLE; if (document.getElementById('menuBadge')) renderBadges(); }
+        if (label) { BASE_TITLE = `${label} - Venture Built`; document.title = BASE_TITLE; if (document.getElementById('menuBadge')) renderBadges(); }
       } catch (e) {}
       document.querySelectorAll('.main-content > div[id$="Section"]').forEach(s => s.classList.add('hidden'));
       document.getElementById(section + 'Section').classList.remove('hidden');

@@ -130,6 +130,73 @@ async function handle(req, res) {
 }
 
 
+// POST /api/v1/members {action:'merge-community', chapterId, dryRun?:true}
+//
+// Admin: moves EVERY Community member of a chapter into the Club (the Club is the one open track). Keeps profiles,
+// connections and messages. Works in batches of up to MERGE_BATCH people: send the same request again until `remaining`
+// is 0. With dryRun it only counts. Moved people:
+//   * get an admitted membership on the chapter's Club Track and the club_member role;
+//   * are let past the Club checklist (a light start: just the profile and the first lessons);
+//   * start hidden on the Club leaderboard (they can switch themselves on);
+//   * are written to community_merge_log, so the move can be undone (database/one-off/undo_community_merge.sql).
+// Suspended accounts and admins are left alone. Safe to run again: it only picks people still in the Community.
+const MERGE_BATCH = 400;
+async function mergeCommunity(req, res, admin) {
+  const body = req.body || {};
+  if (!body.chapterId) return respondError(res, 400, 'Pick a chapter.');
+  if (!canActOnChapter(admin, body.chapterId)) return respondError(res, 403, 'You can only do this for your own chapter.');
+  const pool = getPool();
+  const hasSusp = await hasColumns(pool, 'users', ['suspended_at']);
+  const hasLog = await hasColumns(pool, 'community_merge_log', ['user_id', 'previous_role', 'made_membership']);
+  const hasOpt = await hasColumns(pool, 'leaderboard_optin', ['user_id', 'opted_in']);
+  const hasOb = await hasColumns(pool, 'cohort_onboarding', ['user_id', 'cohort_id', 'waived_at']);
+  const where = `chapter_id = $1 AND role IN ('member', 'community_member')${hasSusp ? ' AND suspended_at IS NULL' : ''}`;
+  const total = (await pool.query(`SELECT COUNT(*)::int AS n FROM users WHERE ${where}`, [body.chapterId])).rows[0].n;
+  if (body.dryRun) return respondSuccess(res, 200, { dryRun: true, remaining: total, ready: hasLog && hasOpt });
+  // The undo log and the opt-in table must exist first, otherwise the move could not be undone.
+  if (!hasLog || !hasOpt) return respondError(res, 503, 'The merge is not switched on yet. Go to Home, Setup check, "Fix it for me", then try again.');
+  if (total === 0) return respondSuccess(res, 200, { moved: 0, remaining: 0 });
+
+  const clubId = await getOrCreateClubCohort(pool, body.chapterId);
+  const client = await pool.connect();
+  let moved = 0;
+  try {
+    await client.query('BEGIN');
+    const ids = (await client.query(`SELECT id FROM users WHERE ${where} ORDER BY created_at LIMIT ${MERGE_BATCH}`, [body.chapterId])).rows.map(r => r.id);
+    if (ids.length) {
+      // Who already has a Club row (so the undo knows whether the merge created it).
+      await client.query(
+        `INSERT INTO community_merge_log (user_id, chapter_id, previous_role, made_membership, moved_by)
+         SELECT u.id, u.chapter_id, u.role, NOT EXISTS (SELECT 1 FROM memberships m WHERE m.cohort_id = $2 AND m.user_id = u.id), $3
+           FROM users u WHERE u.id = ANY($1::uuid[])
+         ON CONFLICT (user_id) DO UPDATE SET previous_role = EXCLUDED.previous_role, made_membership = EXCLUDED.made_membership, moved_by = EXCLUDED.moved_by, moved_at = CURRENT_TIMESTAMP`,
+        [ids, clubId, admin.id]);
+      await client.query(
+        `INSERT INTO memberships (id, cohort_id, user_id, status, decided_at)
+         SELECT gen_random_uuid(), $2, x, 'admitted', CURRENT_TIMESTAMP FROM unnest($1::uuid[]) AS x
+         ON CONFLICT (cohort_id, user_id) DO UPDATE SET status = 'admitted', decided_at = CURRENT_TIMESTAMP`,
+        [ids, clubId]);
+      if (hasOb) {
+        await client.query(
+          `INSERT INTO cohort_onboarding (user_id, cohort_id, waived_at, waived_by)
+           SELECT x, $2, CURRENT_TIMESTAMP, $3 FROM unnest($1::uuid[]) AS x
+           ON CONFLICT (user_id, cohort_id) DO UPDATE SET waived_at = COALESCE(cohort_onboarding.waived_at, CURRENT_TIMESTAMP)`,
+          [ids, clubId, admin.id]);
+      }
+      await client.query(
+        `INSERT INTO leaderboard_optin (user_id, opted_in) SELECT x, false FROM unnest($1::uuid[]) AS x ON CONFLICT (user_id) DO NOTHING`, [ids]);
+      const upd = await client.query(`UPDATE users SET role = 'club_member' WHERE id = ANY($1::uuid[]) AND role IN ('member', 'community_member')`, [ids]);
+      moved = upd.rowCount;
+    }
+    await client.query('COMMIT');
+  } catch (e) {
+    try { await client.query('ROLLBACK'); } catch (e2) { /* nothing open */ }
+    throw e;
+  } finally { client.release(); }
+  const remaining = (await pool.query(`SELECT COUNT(*)::int AS n FROM users WHERE ${where}`, [body.chapterId])).rows[0].n;
+  return respondSuccess(res, 200, { moved, remaining });
+}
+
 // POST /api/v1/members {action:'move', userIds:[...], to:'community'|'club'|'cohort', cohortId?}
 //
 // Admin: move members between pathways (Community, Club, Cohort), one or many at once.
@@ -146,6 +213,7 @@ const MAX_MOVE = 200;
 
 async function moveMembers(req, res, admin) {
   const body = req.body || {};
+  if (body.action === 'merge-community') return mergeCommunity(req, res, admin);
   if (body.action !== 'move') return respondError(res, 404, 'Not found');
   const to = body.to;
   if (!ROLE_FOR[to]) return respondError(res, 400, 'Choose where to move them: Community, Club or Cohort.');
