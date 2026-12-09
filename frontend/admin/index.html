@@ -989,7 +989,7 @@
           <div id="membersAlert"></div>
           <div id="mergeCard" style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:12px 14px; border:1px solid var(--border-subtle, #e3e8e5); border-radius:9px; margin-bottom:14px;">
             <div style="flex:1 1 320px;"><b>The Club is now the one open track.</b>
-              <div class="sub" style="margin:2px 0 0;" id="mergeInfo">Move everyone who is still in the Community into the Club in one go. Their profiles, connections and messages are kept. They skip the Club checklist, and start hidden on the Club leaderboard until they choose to join it.</div></div>
+              <div class="sub" style="margin:2px 0 0;" id="mergeInfo">Move everyone who is still in the Community into the Club in one go. Their profiles, connections and messages are kept. The Club checklist (profile plus a few quick taps) is switched on, so everyone finishes it the next time they open the hub. They start hidden on the Club leaderboard until they choose to join it.</div></div>
             <button type="button" class="btn btn-outline btn-sm" id="mergeCheckBtn">Count them</button>
             <button type="button" class="btn btn-sm" id="mergeBtn">Move Community into the Club</button>
           </div>
@@ -2044,6 +2044,7 @@
   const OB_COMMIT_CLUB = ['Finish every weekly lesson by its due date', 'Write answers and summaries in their own words', 'Understands late work is marked late and progress is visible', 'Joined the Club WhatsApp group', 'Agrees photo and idea may be shown'];
   const OB_Q_CLUB = [['q2', 'Wants to have learned or built by the summit'], ['q4', 'Why they want to pitch, or why not yet'], ['q3', 'How they will handle what might slow them down'], ['q8', 'Anything else'], ['q5', 'Where they are now (earlier written answer)'], ['q1', 'Expects from the Club class (earlier answer)']];
   const OB_WHERE = { curious: 'Just curious', idea: 'Has an idea', building: 'Already building' }, OB_PITCH = { yes: 'Yes', maybe: 'Maybe', not_yet: 'Not yet' }, OB_SLOW = { data: 'Data or wifi', time: 'Time', work: 'Work or school', other: 'Other' };
+  const OB_GOALS = { learn: 'Learn how startups work', idea: 'Build and test their idea', cofounder: 'Find a co-founder or team', network: 'Meet founders and mentors', pitch: 'Get ready to pitch', jobs: 'Internships and jobs' }, OB_HEARD = { instagram: 'Instagram', whatsapp: 'WhatsApp', friend: 'A friend', campus: 'On campus or an event', linkedin: 'LinkedIn', other: 'Somewhere else' };
   const OB_FIT = { curious: 'Curious about startups and venture capital', idea: 'Has an idea to test', prototype: 'Already building something', team: 'Wants to join a team and help build' };
   const OB_STUDY = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Late night' }, OB_NET = { yes: 'Yes', sometimes: 'Sometimes', no: 'Not really' };
   const OB_Q = ['Expects from the 12 weeks', 'Achieved by week 4 and week 12', 'Will give back as a volunteer', 'Where they are with an idea', 'Free times and clashes', 'Can commit to all 12 sessions?', 'Aiming for a summit exhibit place, and why', 'Anything else'];
@@ -2165,7 +2166,7 @@
     const follows = [cm.f_linkedin && 'LinkedIn', cm.f_instagram && 'Instagram', cm.f_x && 'X'].filter(Boolean);
     const skills = (ex.vol_skills || []).map(k => V_SKILLS[k] || k), res = (ex.vol_resources || []).map(k => V_RES[k] || k), hours = V_HOURS[ex.vol_hours] || '';
     const times = (ex.times || []).map(obTimeLabel);
-    const clubTaps = club ? [['Where they are with building', OB_WHERE[ex.where]], ['Wants a shot at pitching', OB_PITCH[ex.pitch]], ['What might slow them down', (ex.slow || []).map(k => OB_SLOW[k] || k).join(', ')]] : [];
+    const clubTaps = club ? [['Wants from the Club', (ex.goals || []).map(k => OB_GOALS[k] || k).join(', ')], ['Hours a week', ex.study_hours], ['Heard about us', OB_HEARD[ex.heard]], ['Where they are with building', OB_WHERE[ex.where]], ['Wants a shot at pitching', OB_PITCH[ex.pitch]], ['What might slow them down', (ex.slow || []).map(k => OB_SLOW[k] || k).join(', ')]] : [];
     const answered = [...clubTaps, ...(club ? OB_Q_CLUB.map(([k, q]) => [q, ex[k]]) : QS.map((q, i) => [q, ex['q' + (i + 1)]]))].filter(x => x[1] && String(x[1]).trim());
     return `<div class="obp">
       <div class="obp-head">
@@ -2310,9 +2311,9 @@
     const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     if (obData.variant === 'club') {
       const qc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-      const headC = ['Name', 'Email', 'Status', 'Phone', 'School', 'Department', 'Level', 'LinkedIn', 'Idea', 'One line', 'Problem', 'Who it is for', 'Stage', 'Follows LinkedIn', 'Follows Instagram', 'Follows X', 'Studies', 'Can watch videos online', ...OB_Q_CLUB.map(x => x[1])];
+      const headC = ['Name', 'Email', 'Status', 'Phone', 'School', 'Department', 'Level', 'LinkedIn', 'Idea', 'One line', 'Problem', 'Who it is for', 'Stage', 'Follows LinkedIn', 'Follows Instagram', 'Follows X', 'Studies', 'Can watch videos online', 'Wants from the Club', 'Hours a week', 'Heard about us', ...OB_Q_CLUB.map(x => x[1])];
       const rowsC = obData.people.map(p => [p.name, p.email, p.completed ? 'Done' : p.waived ? 'Let in' : 'Not finished', p.profile.phone, p.profile.school, p.profile.department, p.profile.level, p.profile.linkedin, p.product.product_name, p.product.one_liner, p.product.problem, p.product.target_market, p.product.stage,
-        p.commitments.f_linkedin ? 'yes' : 'no', p.commitments.f_instagram ? 'yes' : 'no', p.commitments.f_x ? 'yes' : 'no', (p.expectations.study || []).map(x => OB_STUDY[x] || x).join('; '), OB_NET[p.expectations.net] || '', ...OB_Q_CLUB.map(([k]) => p.expectations[k])]);
+        p.commitments.f_linkedin ? 'yes' : 'no', p.commitments.f_instagram ? 'yes' : 'no', p.commitments.f_x ? 'yes' : 'no', (p.expectations.study || []).map(x => OB_STUDY[x] || x).join('; '), OB_NET[p.expectations.net] || '', (p.expectations.goals || []).map(x => OB_GOALS[x] || x).join('; '), p.expectations.study_hours || '', OB_HEARD[p.expectations.heard] || '', ...OB_Q_CLUB.map(([k]) => p.expectations[k])]);
       const aC = document.createElement('a'); aC.href = URL.createObjectURL(new Blob([[headC, ...rowsC].map(r => r.map(qc).join(',')).join('\n')], { type: 'text/csv' })); aC.download = `club-checklist-${(obData.cohort || 'club').replace(/\W+/g, '-')}.csv`; aC.click();
       return;
     }

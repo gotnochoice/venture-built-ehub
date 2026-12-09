@@ -7,12 +7,12 @@
 2. **Admin > Home > Setup check > "Fix it for me".** This creates two small tables the move needs. Until it has run, the Move button refuses politely and nothing changes.
 3. **Admin > All members > "Count them"** to see how many people will move, then **"Move Community into the Club"**. It works in batches of 400 and shows progress; if it stops, press it again (it only picks people still in the Community).
 4. Check a few people in All members (Pathway filter: Club). Moved people appear as Club members the next time they open the hub.
-5. Turn the **Club onboarding checklist OFF** (Admin > Onboarding checklist > Club) if it is on. It was written for the old application-based Club, and with open sign-up it would stop every new member at the checklist. People moved across are already let past it.
+5. The **Club checklist is switched ON by the move** (Admin > Onboarding checklist > Club shows who has finished). It is the real sign-up for the open Club: profile, a few quick taps, and two short answers, about three minutes. New sign-ups and moved members all do it, and cannot reach the rest of the hub until it is done. If it ever blocks people you want in, tick "let in" for them or switch the checklist off from that page.
 
 ## What the move does to each person
 - Role becomes Club member, with an admitted membership on the chapter's Club Track.
 - Profile, connections, messages, streak and everything else are kept.
-- They skip the Club checklist.
+- They finish the Club checklist next time they open the hub (it is switched on by the move).
 - They start **hidden on the Club leaderboard**; a card on the Leaderboard page lets them show themselves (and hide again) any time. Everyone else on the board is unaffected.
 - Suspended accounts and admins are not moved.
 
@@ -36,7 +36,7 @@ Until now the Community and the Club were separate. From today you are in the Cl
 
 What stays the same: your profile, your connections, your messages and your streak. Nothing is lost.
 
-What you may notice: a new Club menu when you next open the hub. The Club leaderboard is your choice: you are hidden by default and can switch yourself on from the Leaderboard page whenever you like.
+What you may notice: a new Club menu when you next open the hub, and a short setup (about three minutes: your profile, a few taps and two short answers) so we can point you to the right lessons and people. The Club leaderboard is your choice: you are hidden by default and can switch yourself on from the Leaderboard page whenever you like.
 
 The Cohort remains our selective 12-week programme. If you want a place in the next one, you can join the waiting list from your dashboard.
 

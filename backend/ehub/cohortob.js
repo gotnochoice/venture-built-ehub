@@ -31,6 +31,11 @@ const CLUB_STAGES = ['curious', 'idea', 'prototype', 'team'];
 const CLUB_Q_ORDER = [['q2', 20, 4], ['q4', 15, 3]];
 const WHERE_ANSWERS = ['curious', 'idea', 'building'];
 const PITCH_ANSWERS = ['yes', 'maybe', 'not_yet'];
+// Asked of every Club member now that the Club is open to everyone: what they want from it, the hours a week they can give it, and how
+// they found us. One-tap answers. Older Club members who finished before these existed are not asked again.
+const GOAL_ANSWERS = ['learn', 'idea', 'cofounder', 'network', 'pitch', 'jobs'];
+const HOURS_WEEK = ['1-2', '3-5', '6-10', '10+'];
+const HEARD_ANSWERS = ['instagram', 'whatsapp', 'friend', 'campus', 'linkedin', 'other'];
 const SLOW_ANSWERS = ['data', 'time', 'work', 'other'];
 // "I follow you" ticks (we cannot check them, so they are self-reported). Stored beside the commitments.
 const FOLLOW_KEYS = ['f_linkedin', 'f_instagram', 'f_x'];
@@ -116,6 +121,13 @@ function evaluate({ u, p, o }, variant = 'cohort') {
     // A tap, or (for people who answered before the taps existed) the older written answer.
     if (!WHERE_ANSWERS.includes(exp.where) && judge(exp.q5, 15, 3) !== 'ok') miss4.push('where you are with building');
     if (!PITCH_ANSWERS.includes(exp.pitch)) miss4.push('whether you want a shot at pitching');
+    // New in the open Club. Someone who already finished the checklist is not sent back to answer these.
+    if (!(o && o.completed_at)) {
+      const goals = Array.isArray(exp.goals) ? exp.goals.filter(k => GOAL_ANSWERS.includes(k)) : [];
+      if (!goals.length) miss4.push('what you want from the Club (pick at least one)');
+      if (!HOURS_WEEK.includes(exp.study_hours)) miss4.push('how many hours a week you can give');
+      if (!HEARD_ANSWERS.includes(exp.heard)) miss4.push('how you heard about us');
+    }
     const slow = Array.isArray(exp.slow) ? exp.slow.filter(k => SLOW_ANSWERS.includes(k)) : [];
     if (!slow.length && judge(exp.q3, 20, 4) !== 'ok') miss4.push('what might slow you down');
     const LABELS = { q2: "what you want to have learned or built by next year's summit", q4: 'why you want to pitch (or why not yet)' };
@@ -126,7 +138,7 @@ function evaluate({ u, p, o }, variant = 'cohort') {
     return [
       { key: 'profile', title: 'Account and profile', done: !miss1.length, missing: miss1 },
       { key: 'product', title: 'What you are building', done: !miss2.length, missing: miss2, optional: true },
-      { key: 'expectations', title: 'About you and the class', done: !miss4.length, missing: miss4 },
+      { key: 'expectations', title: 'About you and the Club', done: !miss4.length, missing: miss4 },
     ];
   }
   const times = Array.isArray(exp.times) ? exp.times.filter(t => TIME_SLOTS.includes(t)) : [];
@@ -173,6 +185,9 @@ function cleanExpect(d) {
   if ('net' in d) out.net = NET_ANSWERS.includes(d.net) ? d.net : '';
   if ('where' in d) out.where = WHERE_ANSWERS.includes(d.where) ? d.where : '';
   if ('pitch' in d) out.pitch = PITCH_ANSWERS.includes(d.pitch) ? d.pitch : '';
+  if (Array.isArray(d.goals)) out.goals = [...new Set(d.goals.filter(k => GOAL_ANSWERS.includes(k)))];
+  if ('study_hours' in d) out.study_hours = HOURS_WEEK.includes(d.study_hours) ? d.study_hours : '';
+  if ('heard' in d) out.heard = HEARD_ANSWERS.includes(d.heard) ? d.heard : '';
   if (Array.isArray(d.slow)) out.slow = [...new Set(d.slow.filter(k => SLOW_ANSWERS.includes(k)))];
   EXPECT_KEYS.forEach(k => { if (!(k in d)) return; out[k] = k === 'q6' ? (['yes', 'no'].includes(d[k]) ? d[k] : '') : clean(d[k], 1500); });
   return out;

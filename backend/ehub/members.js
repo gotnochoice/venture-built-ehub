@@ -136,7 +136,7 @@ async function handle(req, res) {
 // connections and messages. Works in batches of up to MERGE_BATCH people: send the same request again until `remaining`
 // is 0. With dryRun it only counts. Moved people:
 //   * get an admitted membership on the chapter's Club Track and the club_member role;
-//   * are let past the Club checklist (a light start: just the profile and the first lessons);
+//   * switch the Club checklist ON (it applies to them like everyone else: profile plus a few quick taps);
 //   * start hidden on the Club leaderboard (they can switch themselves on);
 //   * are written to community_merge_log, so the move can be undone (database/one-off/undo_community_merge.sql).
 // Suspended accounts and admins are left alone. Safe to run again: it only picks people still in the Community.
@@ -149,7 +149,7 @@ async function mergeCommunity(req, res, admin) {
   const hasSusp = await hasColumns(pool, 'users', ['suspended_at']);
   const hasLog = await hasColumns(pool, 'community_merge_log', ['user_id', 'previous_role', 'made_membership']);
   const hasOpt = await hasColumns(pool, 'leaderboard_optin', ['user_id', 'opted_in']);
-  const hasOb = await hasColumns(pool, 'cohort_onboarding', ['user_id', 'cohort_id', 'waived_at']);
+  const hasOnb = await hasColumns(pool, 'cohorts', ['onboarding_required']);
   const where = `chapter_id = $1 AND role IN ('member', 'community_member')${hasSusp ? ' AND suspended_at IS NULL' : ''}`;
   const total = (await pool.query(`SELECT COUNT(*)::int AS n FROM users WHERE ${where}`, [body.chapterId])).rows[0].n;
   if (body.dryRun) return respondSuccess(res, 200, { dryRun: true, remaining: total, ready: hasLog && hasOpt });
@@ -158,6 +158,8 @@ async function mergeCommunity(req, res, admin) {
   if (total === 0) return respondSuccess(res, 200, { moved: 0, remaining: 0 });
 
   const clubId = await getOrCreateClubCohort(pool, body.chapterId);
+  // The Club checklist is real for everyone: switch it on, so moved members (and every new member) finish it before using the hub.
+  if (hasOnb) await pool.query('UPDATE cohorts SET onboarding_required = true WHERE id = $1', [clubId]);
   const client = await pool.connect();
   let moved = 0;
   try {
@@ -176,13 +178,6 @@ async function mergeCommunity(req, res, admin) {
          SELECT gen_random_uuid(), $2, x, 'admitted', CURRENT_TIMESTAMP FROM unnest($1::uuid[]) AS x
          ON CONFLICT (cohort_id, user_id) DO UPDATE SET status = 'admitted', decided_at = CURRENT_TIMESTAMP`,
         [ids, clubId]);
-      if (hasOb) {
-        await client.query(
-          `INSERT INTO cohort_onboarding (user_id, cohort_id, waived_at, waived_by)
-           SELECT x, $2, CURRENT_TIMESTAMP, $3 FROM unnest($1::uuid[]) AS x
-           ON CONFLICT (user_id, cohort_id) DO UPDATE SET waived_at = COALESCE(cohort_onboarding.waived_at, CURRENT_TIMESTAMP)`,
-          [ids, clubId, admin.id]);
-      }
       await client.query(
         `INSERT INTO leaderboard_optin (user_id, opted_in) SELECT x, false FROM unnest($1::uuid[]) AS x ON CONFLICT (user_id) DO NOTHING`, [ids]);
       const upd = await client.query(`UPDATE users SET role = 'club_member' WHERE id = ANY($1::uuid[]) AND role IN ('member', 'community_member')`, [ids]);
