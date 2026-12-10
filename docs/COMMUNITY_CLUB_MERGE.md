@@ -7,12 +7,12 @@
 2. **Admin > Home > Setup check > "Fix it for me".** This creates two small tables the move needs. Until it has run, the Move button refuses politely and nothing changes.
 3. **Admin > All members > "Count them"** to see how many people will move, then **"Move Community into the Club"**. It works in batches of 400 and shows progress; if it stops, press it again (it only picks people still in the Community).
 4. Check a few people in All members (Pathway filter: Club). Moved people appear as Club members the next time they open the hub.
-5. The **Club checklist is switched ON by the move** (Admin > Onboarding checklist > Club shows who has finished). It is the real sign-up for the open Club: profile, a few quick taps, and two short answers, about three minutes. New sign-ups and moved members all do it, and cannot reach the rest of the hub until it is done. If it ever blocks people you want in, tick "let in" for them or switch the checklist off from that page.
+5. **Nobody is locked out.** The move does not switch the Club checklist on. Moved members and new sign-ups go straight into the hub, and see a short "Finish your setup" card on their dashboard (profile basics, three quick taps and the Club commitments, about two minutes). The photo, LinkedIn, follow-us ticks and the longer answers are optional extras. Admin > Onboarding checklist > Club shows who has finished. If you ever want to hold people at the checklist, you can still switch it on from that page.
 
 ## What the move does to each person
 - Role becomes Club member, with an admitted membership on the chapter's Club Track.
 - Profile, connections, messages, streak and everything else are kept.
-- They finish the Club checklist next time they open the hub (it is switched on by the move).
+- On their dashboard they will see a short "Finish your setup" card. It takes about two minutes and unlocks learning, connecting with others and meeting mentors.
 - They start **hidden on the Club leaderboard**; a card on the Leaderboard page lets them show themselves (and hide again) any time. Everyone else on the board is unaffected.
 - Suspended accounts and admins are not moved.
 

@@ -149,7 +149,6 @@ async function mergeCommunity(req, res, admin) {
   const hasSusp = await hasColumns(pool, 'users', ['suspended_at']);
   const hasLog = await hasColumns(pool, 'community_merge_log', ['user_id', 'previous_role', 'made_membership']);
   const hasOpt = await hasColumns(pool, 'leaderboard_optin', ['user_id', 'opted_in']);
-  const hasOnb = await hasColumns(pool, 'cohorts', ['onboarding_required']);
   const where = `chapter_id = $1 AND role IN ('member', 'community_member')${hasSusp ? ' AND suspended_at IS NULL' : ''}`;
   const total = (await pool.query(`SELECT COUNT(*)::int AS n FROM users WHERE ${where}`, [body.chapterId])).rows[0].n;
   if (body.dryRun) return respondSuccess(res, 200, { dryRun: true, remaining: total, ready: hasLog && hasOpt });
@@ -158,8 +157,7 @@ async function mergeCommunity(req, res, admin) {
   if (total === 0) return respondSuccess(res, 200, { moved: 0, remaining: 0 });
 
   const clubId = await getOrCreateClubCohort(pool, body.chapterId);
-  // The Club checklist is real for everyone: switch it on, so moved members (and every new member) finish it before using the hub.
-  if (hasOnb) await pool.query('UPDATE cohorts SET onboarding_required = true WHERE id = $1', [clubId]);
+  // Entry stays open: the Club checklist does not block anyone. Members see a "Finish your setup" card on their dashboard instead.
   const client = await pool.connect();
   let moved = 0;
   try {

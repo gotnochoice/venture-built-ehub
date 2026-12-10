@@ -2774,6 +2774,7 @@
           </div>
           <div id="askCard"></div>
           <div id="weeklyCard"></div>
+          <div id="setupCard"></div>
           <div id="joinCard"></div>
           <div id="appCard"></div>
           <div id="questCard"></div>
@@ -4553,6 +4554,7 @@
     loadInviteCard();
     loadWeeklyCard();
     loadAskCard();
+    loadSetupCard();
     loadJoinCard();
     loadGroupCount();
     const sub = document.getElementById('dashboardSub');
@@ -7123,6 +7125,23 @@
   };
   let joinOptions = null, joinNo = 2;
   const joinLabel = (key) => `${key === 'club' ? 'Club' : 'Cohort'} ${joinNo}`;
+  // Open Club: nobody is held at a form. New members land on the dashboard and see this short card until the essentials are in.
+  const SETUP_WHY = {
+    profile: ['Your profile', 'So other members and mentors can find and connect with you.'],
+    expectations: ['Your goals', 'So we can point you to the right learning, match you with mentors and open your place on the leaderboard and the pitch shortlist.'],
+  };
+  async function loadSetupCard() {
+    const el = document.getElementById('setupCard'); if (!el) return;
+    el.innerHTML = '';
+    if (currentUser.role !== 'club_member') return;
+    let d; try { ({ data: d } = await apiFetch('/v1/cohortob?status=1')); } catch (e) { return; }
+    const s = d && d.setup; if (!s) return;
+    const rows = s.parts.map(x => { const w = SETUP_WHY[x.key] || [x.title, '']; return `<div class="join-row"><div><div class="join-name">${x.done ? '&#10003; ' : ''}${escapeHtml(w[0])}</div><div class="gs-sub" style="margin:2px 0 0;">${x.done ? 'Done.' : escapeHtml(w[1])}</div></div></div>`; }).join('');
+    el.innerHTML = `<div class="gs-card" style="margin-top:16px;"><div class="gs-head"><div class="gs-title">Finish your setup (${s.done} of ${s.total})</div></div>
+      <div class="gs-sub">You are in. Two quick steps, about two minutes, unlock the rest of the Club: learning, connecting with others and meeting mentors.</div>${rows}
+      <button type="button" class="btn-pill" id="setupGo" style="margin-top:10px;">Finish setup</button></div>`;
+    document.getElementById('setupGo').addEventListener('click', () => openCohortEdit());
+  }
   async function loadJoinCard() {
     const el = document.getElementById('joinCard'); if (!el) return;
     el.innerHTML = '';
@@ -7282,6 +7301,7 @@
           ${inp('cobSchool', 'School', pr.school, 'maxlength="120"')}
           ${inp('cobDept', 'Department', pr.department, 'maxlength="100"')}
           ${inp('cobLevel', 'Level (for example 300L)', pr.level, 'maxlength="50"')}
+          ${club ? '<details class="cob-opt"><summary>Stand out: add a photo, LinkedIn and follow us (optional, takes a minute)</summary>' : ''}
           <div class="dir-field"><span>A clear photo of your face</span>
             <div class="cob-photo"><div class="avatar" id="cobPhotoPrev" style="width:72px; height:72px;">${pr.photo ? `<img class="av-img" src="${safeSrc(pr.photo)}" alt="">` : ''}</div>
               <label class="btn-pill cob-file">Choose photo<input type="file" id="cobPhotoIn" accept="image/*" hidden></label><span id="cobPhotoNote" class="cob-note"></span></div></div>
@@ -7289,6 +7309,7 @@
           ${inp('cobOther', 'Any other social or website link (optional)', pr.other, 'inputmode="url" autocapitalize="none" maxlength="300"')}
           <div class="cob-followbox"><b>Follow Venture Built</b><p class="cob-note" style="margin:2px 0 8px;">Follow us on all three, then tick each box. Opportunities and news go out there first.</p>
             ${COB_SOCIALS.map(([k, name, url]) => `<label class="consent-row cob-follow"><input type="checkbox" class="cob-follow-box" data-k="${k}" ${cm[k] === true ? 'checked' : ''}><span>I follow Venture Built on ${name} &nbsp;<a href="${url}" target="_blank" rel="noopener noreferrer">Open ${name} &#8599;</a></span></label>`).join('')}</div>
+          ${club ? '</details>' : ''}
           <div id="cobErr-profile" class="auth-error hidden"></div><button type="button" class="btn-pill cob-save" data-save="profile">Save part 1</button></div></details>
 
 ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen === 'product' ? 'open' : ''}><summary><span class="cob-num">&#9733;</span> Your idea ${partBadge('product')}</summary>
@@ -7317,12 +7338,13 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
       <details class="cob-part" data-part="expectations" ${firstOpen === 'expectations' ? 'open' : ''}><summary><span class="cob-num">${club ? 2 : 3}</span> ${club ? 'About you and the Club' : 'Expectation sheet'} ${partBadge('expectations')}</summary>
         ${club ? `<div class="cob-body">${missing('expectations')}
           <div class="cob-timesbox"><b>Your commitments</b><div style="margin-top:8px;">${commitList}</div></div>
-          <p class="cob-note">A few quick taps, then two short answers. One-word or placeholder answers will not count.</p>
+          <p class="cob-note">Three quick taps and your commitments, and you are in. The rest is optional and you can do it any time.</p>
           ${tapRow('cobGoals', '<b>What do you want from the Club?</b>', COB_GOALS, ex.goals, false, 'Tap everything that matters to you. We use this to point you to the right lessons, people and opportunities.')}
           ${tapRow('cobHours', 'How many hours a week can you give it?', COB_HOURS, ex.study_hours, true)}
+          ${tapRow('cobWhere', 'Where are you with building?', COB_WHERE, ex.where, true)}
+          <details class="cob-opt"><summary>Tell us more (optional, helps us personalise your Club)</summary>
           ${tapRow('cobStudy', '<b>When do you usually study?</b>', COB_STUDY, ex.study, false, 'Tap every time that suits you. We use this to time your lesson reminders.')}
           ${tapRow('cobNet', 'Can you watch videos online with enough data or wifi?', COB_NET, ex.net, true)}
-          ${tapRow('cobWhere', 'Where are you with building?', COB_WHERE, ex.where, true)}
           ${tapRow('cobPitch', 'Do you want a shot at pitching at next year\'s summit?', COB_PITCH, ex.pitch, true, 'The 10 best Club members get to pitch.')}
           ${tapRow('cobSlow', 'What might slow you down?', COB_SLOW, ex.slow, false, 'Tap all that apply.')}
           ${tapRow('cobHeard', 'How did you hear about us?', COB_HEARD, ex.heard, true)}
@@ -7330,6 +7352,7 @@ ${showIdea ? `      <details class="cob-part" data-part="product" ${firstOpen ==
           ${area('cobQ4', 'Why do you want to pitch, or why not yet?', ex.q4, 1500)}
           ${inp('cobQ3', 'How will you handle what might slow you down? (optional, one line)', ex.q3, 'maxlength="300"')}
           ${area('cobQ8', 'Anything else you want us to know? (optional)', ex.q8, 1500)}
+          </details>
           ` : `<div class="cob-body">${missing('expectations')}<p class="cob-note">Honest answers in a sentence or two. One-word or placeholder answers will not count (for question 8, "No" is fine).</p>
           <div class="cob-timesbox"><b>Which Friday start times work for the physical classes at Opolo Hub?</b>
             <p class="cob-note" style="margin:2px 0 8px;">The physical classes are on Fridays and can start at 3pm, 4pm or 5pm. Tap every start time you can make. Pick at least 2 so we can find the time that suits most people.</p>

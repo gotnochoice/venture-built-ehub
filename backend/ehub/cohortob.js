@@ -98,9 +98,11 @@ function evaluate({ u, p, o }, variant = 'cohort') {
   need(miss1, judge(prof.department, 3, 1), 'your department');
   const lv = String(prof.year_level || '').trim();
   if (!lv) miss1.push('your level'); else if (!(/\d/.test(lv) || judge(lv, 3, 1) === 'ok')) miss1.push('your level (for example 300L)');
-  if (!has(prof.profile_image_url, 8)) miss1.push('a profile photo');
-  if (!has(prof.linkedin_url, 8)) miss1.push('your LinkedIn');
-  FOLLOW_KEYS.forEach(k => { if (com[k] !== true) miss1.push('tick that you follow us on ' + ({ f_linkedin: 'LinkedIn', f_instagram: 'Instagram', f_x: 'X' })[k]); });
+  // The Club asks for these later, as optional "stand out" items; a cohort needs them before it can start.
+  const x1 = [], x4 = [], sink1 = club ? x1 : miss1;
+  if (!has(prof.profile_image_url, 8)) sink1.push('a profile photo');
+  if (!has(prof.linkedin_url, 8)) sink1.push('your LinkedIn');
+  FOLLOW_KEYS.forEach(k => { if (com[k] !== true) sink1.push('tick that you follow us on ' + ({ f_linkedin: 'LinkedIn', f_instagram: 'Instagram', f_x: 'X' })[k]); });
   const miss2 = [];
   // The Club only needs the basics of what they are building; the rest (solution, competitors, money, traction, team, deck) is optional.
   const productRules = club
@@ -116,29 +118,29 @@ function evaluate({ u, p, o }, variant = 'cohort') {
     // One merged part for the Club: the commitments plus a few quick taps and two short answers.
     if (unticked) miss4.push(`${unticked} commitment${unticked === 1 ? '' : 's'} not ticked`);
     const study = Array.isArray(exp.study) ? exp.study.filter(t => STUDY_TIMES.includes(t)) : [];
-    if (!study.length) miss4.push('pick when you usually study (so we can time your reminders)');
-    if (!NET_ANSWERS.includes(exp.net)) miss4.push('whether you can watch videos online with enough data');
+    if (!study.length) x4.push('pick when you usually study (so we can time your reminders)');
+    if (!NET_ANSWERS.includes(exp.net)) x4.push('whether you can watch videos online with enough data');
     // A tap, or (for people who answered before the taps existed) the older written answer.
     if (!WHERE_ANSWERS.includes(exp.where) && judge(exp.q5, 15, 3) !== 'ok') miss4.push('where you are with building');
-    if (!PITCH_ANSWERS.includes(exp.pitch)) miss4.push('whether you want a shot at pitching');
-    // New in the open Club. Someone who already finished the checklist is not sent back to answer these.
+    if (!PITCH_ANSWERS.includes(exp.pitch)) x4.push('whether you want a shot at pitching');
+    // Someone who already finished the checklist is not sent back to answer these.
     if (!(o && o.completed_at)) {
       const goals = Array.isArray(exp.goals) ? exp.goals.filter(k => GOAL_ANSWERS.includes(k)) : [];
       if (!goals.length) miss4.push('what you want from the Club (pick at least one)');
       if (!HOURS_WEEK.includes(exp.study_hours)) miss4.push('how many hours a week you can give');
-      if (!HEARD_ANSWERS.includes(exp.heard)) miss4.push('how you heard about us');
+      if (!HEARD_ANSWERS.includes(exp.heard)) x4.push('how you heard about us');
     }
     const slow = Array.isArray(exp.slow) ? exp.slow.filter(k => SLOW_ANSWERS.includes(k)) : [];
-    if (!slow.length && judge(exp.q3, 20, 4) !== 'ok') miss4.push('what might slow you down');
+    if (!slow.length && judge(exp.q3, 20, 4) !== 'ok') x4.push('what might slow you down');
     const LABELS = { q2: "what you want to have learned or built by next year's summit", q4: 'why you want to pitch (or why not yet)' };
     CLUB_Q_ORDER.forEach(([k, min, words]) => {
       const st = judge(exp[k], min, words);
-      if (st === 'empty') miss4.push(LABELS[k]); else if (st === 'weak') miss4.push(LABELS[k] + ' (a real answer, in your own words)');
+      if (st === 'empty') x4.push(LABELS[k]); else if (st === 'weak') x4.push(LABELS[k] + ' (a real answer, in your own words)');
     });
     return [
-      { key: 'profile', title: 'Account and profile', done: !miss1.length, missing: miss1 },
+      { key: 'profile', title: 'Account and profile', done: !miss1.length, missing: miss1, extras: x1 },
       { key: 'product', title: 'What you are building', done: !miss2.length, missing: miss2, optional: true },
-      { key: 'expectations', title: 'About you and the Club', done: !miss4.length, missing: miss4 },
+      { key: 'expectations', title: 'About you and the Club', done: !miss4.length, missing: miss4, extras: x4 },
     ];
   }
   const times = Array.isArray(exp.times) ? exp.times.filter(t => TIME_SLOTS.includes(t)) : [];
@@ -409,7 +411,18 @@ async function handle(req, res) {
 
     if (req.method === 'GET') {
       // ?edit=1: someone who already finished (or was let in) can open their answers and update them.
-      if (!gate && !(q.edit && mine)) return respondSuccess(res, 200, { data: { required: false } });
+      if (!gate && !(q.edit && mine)) {
+        // Open Club: nobody is held at the checklist. A Club member who has not finished the essentials gets a gentle "finish your setup" card.
+        if (mine && variantOf(mine.kind) === 'club') {
+          const { u, p, o } = await loadFor(pool, user.id, mine.id);
+          if (!(o && (o.completed_at || o.waived_at))) {
+            const parts = evaluate({ u, p, o }, 'club');
+            const core = parts.filter(x => !x.optional);
+            if (!core.every(x => x.done)) return respondSuccess(res, 200, { data: { required: false, setup: { done: core.filter(x => x.done).length, total: core.length, parts: core.map(x => ({ key: x.key, title: x.title, done: x.done, missing: x.missing })) } } });
+          }
+        }
+        return respondSuccess(res, 200, { data: { required: false } });
+      }
       const { u, p, o } = await loadFor(pool, user.id, mine.id);
       const variant = variantOf(mine.kind), parts = evaluate({ u, p, o }, variant);
       const since = new Date(mine.decided_at || mine.created_at).getTime();
@@ -433,7 +446,12 @@ async function handle(req, res) {
         `INSERT INTO cohort_onboarding (user_id, cohort_id, ${col}) VALUES ($1, $2, $3::jsonb)
          ON CONFLICT (user_id, cohort_id) DO UPDATE SET ${col} = cohort_onboarding.${col} || EXCLUDED.${col}, updated_at = NOW()`, [user.id, mine.id, JSON.stringify(data)]);
       const { u, p, o } = await loadFor(pool, user.id, mine.id);
-      return respondSuccess(res, 200, { data: { parts: evaluate({ u, p, o }, variantOf(mine.kind)) } });
+      const parts = evaluate({ u, p, o }, variantOf(mine.kind));
+      // Open Club: once the essentials are in, mark the setup finished so the dashboard card goes away.
+      if (!gate && variantOf(mine.kind) === 'club' && parts.filter(x => !x.optional).every(x => x.done)) {
+        await pool.query(`UPDATE cohort_onboarding SET completed_at = COALESCE(completed_at, NOW()) WHERE user_id = $1 AND cohort_id = $2`, [user.id, mine.id]);
+      }
+      return respondSuccess(res, 200, { data: { parts } });
     }
     if (body.action === 'submit') {
       if (!gate) return respondError(res, 409, 'There is nothing to submit.');
