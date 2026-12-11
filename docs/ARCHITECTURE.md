@@ -47,6 +47,7 @@ venture-built-ehub/
 - Admins see the real database reason in error messages; members see a plain message.
 
 ## Running it locally
+Full steps, including the `.env.local` values and a test database: [`LOCAL_SETUP.md`](LOCAL_SETUP.md). In short:
 1. `npm install`
 2. Copy `.env.local.example` to `.env.local` and fill it in (a Postgres URL and a JWT secret are the minimum).
 3. Create the database: run `database/migrations/schema.sql`, then `database/setup/FULL_DATABASE_SETUP.sql`.

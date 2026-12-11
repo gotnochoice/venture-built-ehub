@@ -27,7 +27,7 @@ The members-only learning hub for Venture Built: the Cohort programme (12 weeks,
 |---|---|
 | Understand how the repo is laid out and how the API works | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | Set up or change the database | [`database/README.md`](database/README.md) |
-| Run it on my machine | "Running it locally" in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| Run it on my machine (and what the `.env` file needs) | [`docs/LOCAL_SETUP.md`](docs/LOCAL_SETUP.md) |
 | Set up email / push alerts | [`docs/EMAIL_SETUP.md`](docs/EMAIL_SETUP.md), [`docs/PHONE_ALERTS.md`](docs/PHONE_ALERTS.md) |
 | Know the security rules | [`docs/SECURITY.md`](docs/SECURITY.md) |
 | See the product spec and roadmap | [`docs/EHUB_SPEC.md`](docs/EHUB_SPEC.md), [`docs/HUB_ROADMAP.md`](docs/HUB_ROADMAP.md), [`docs/EHUB_REVIEW.md`](docs/EHUB_REVIEW.md) |
