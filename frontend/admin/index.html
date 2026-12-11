@@ -1379,7 +1379,7 @@
       <div id="view-mnotes" class="view hidden">
         <div class="view-head">
           <h1>Member notes</h1>
-          <p class="view-sub">For each person and each weekly session: tick their <b>strategy session</b>, fill in their <b>pitch</b> and <b>Q&amp;A scoring cards</b> (from week 2), and write a private note about how they did. These give points on the leaderboard. Only the team can see this page. Everything saves by itself.</p>
+          <p class="view-sub">For each person and each weekly session: tick their <b>strategy session</b>, fill in their <b>pitch scoring card</b> (from week 2: pitch deck, presentation, keeping to time and answering questions, each 1 to 5, averaged out of 5), and write a private note about how they did. These give points on the leaderboard. Only the team can see this page. Everything saves by itself.</p>
         </div>
         <div class="card">
           <div class="inline-form" style="margin-bottom:12px;">
@@ -1815,10 +1815,10 @@
   function mnCardHtml(weekId, userId, cardsOn, pitch, qa, def) {
     def = def || mnCardDef; if (!cardsOn || !def || !mnCardDef) return '';
     const group = (kind, title, arr) => `<div class="mn-cg"><b>${title}</b>${def[kind].map((label, i) => `<label class="mn-cr"><span>${escapeHtml(label)}</span><select class="mn-sc" data-kind="${kind}" data-i="${i}"><option value="">-</option>${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${arr && arr[i] === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}<div class="mn-cs" data-kind="${kind}">${mnCardTotal(arr, kind)}</div></div>`;
-    return `<details class="mn-card" open data-week="${escapeHtml(weekId)}" data-user="${escapeHtml(userId)}"><summary><span>Scoring card <span class="mn-focus">Focus: ${escapeHtml(def.focus || '')}</span></span><span class="mn-cardsum">${mnCardSummary(pitch, qa)}<i class="mn-chev" aria-hidden="true"></i></span></summary><div class="mn-card-grid">${group('pitch', 'Pitch (score each 1 to 5)', pitch)}${group('qa', 'Q&amp;A (score each 1 to 5)', qa)}</div></details>`;
+    return `<details class="mn-card" open data-week="${escapeHtml(weekId)}" data-user="${escapeHtml(userId)}"><summary><span>Pitch scoring card</span><span class="mn-cardsum">${mnCardSummary(pitch, qa)}<i class="mn-chev" aria-hidden="true"></i></span></summary><div class="mn-card-grid">${group('pitch', 'Score each from 1 to 5. The average out of 5 is their pitch score.', pitch)}</div></details>`;
   }
-  const mnCardTotal = (arr, kind) => arr ? `${mnSum(arr)} out of 20 = ${(mnSum(arr) / 20 * mnCardDef.weights[kind]).toFixed(1).replace(/\.0$/, '')} points` : 'Fill all four to save';
-  const mnCardSummary = (pitch, qa) => `Pitch ${pitch ? mnSum(pitch) + '/20' : '-'} &middot; Q&amp;A ${qa ? mnSum(qa) + '/20' : '-'}`;
+  const mnCardTotal = (arr, kind) => arr ? `Average ${(mnSum(arr) / 4).toFixed(2).replace(/\.?0+$/, '')} out of 5 = ${(mnSum(arr) / 20 * mnCardDef.weights[kind]).toFixed(1).replace(/\.0$/, '')} points` : 'Fill all four to save';
+  const mnCardSummary = (pitch) => `Average ${pitch ? (mnSum(pitch) / 4).toFixed(2).replace(/\.?0+$/, '') + '/5' : '-'}`;
   // One note box that saves itself a moment after you stop typing.
   function mnBox(weekId, userId, note) {
     return `<div class="mn-box" data-week="${escapeHtml(weekId)}" data-user="${escapeHtml(userId)}"><textarea class="mn-text" rows="3" placeholder="Write about how they did...">${escapeHtml(note ? note.body : '')}</textarea><div class="mn-state">${note ? 'Last saved ' + new Date(note.updatedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (note.by ? ' by ' + escapeHtml(note.by) : '') : ''}</div></div>`;
@@ -1860,7 +1860,7 @@
     const cards = [...document.querySelectorAll('#mnList .mn-card')], full = (c, k) => [...c.querySelectorAll(`.mn-sc[data-kind="${k}"]`)].every(x => x.value !== '');
     const pc = cards.filter(c => full(c, 'pitch')).length, qc = cards.filter(c => full(c, 'qa')).length;
     document.getElementById('mnSummary').textContent = (mnMode === 'week' ? `${filled} of ${boxes.length} people have a note for this week.` : `${filled} of ${boxes.length} weeks have a note for this person.`)
-      + ` Strategy session ticked: ${strat} of ${boxes.length}.` + (cards.length ? ` Pitch cards done: ${pc} of ${cards.length}. Q&A cards done: ${qc} of ${cards.length}.` : '');
+      + ` Strategy session ticked: ${strat} of ${boxes.length}.` + (cards.length ? ` Pitch cards done: ${pc} of ${cards.length}.` : '');
   }
   function mnFilter() {
     const q = document.getElementById('mnSearch').value.trim().toLowerCase();
@@ -1922,7 +1922,7 @@
       <li><b>${w.masterclass}</b> points for each masterclass attended, <b>${w.webinar}</b> for each webinar.</li>
       <li>Each week is worth <b>${w.assignmentWeek}</b> points. You mark each assignment out of 10; the week's score is the average of all its assignments, and one left undone counts as 0. A hand-in after its deadline loses <b>${w.lateMarks}</b> marks. The deadline is the assignment's own due date, or ${w.dueDays} days after the week's last live session.</li>
       <li><b>${w.strategy}</b> points for each weekly strategy session you tick in <b>Member notes</b>.</li>
-      <li>From week 2, a <b>pitch card</b> and a <b>Q&amp;A card</b> for each person, filled in on <b>Member notes</b>: four criteria scored 1 to 5 (out of 20), worth up to <b>${w.pitchCard}</b> points each per week.</li>
+      <li>From week 2, a <b>pitch scoring card</b> for each person, filled in on <b>Member notes</b>: pitch deck, presentation, keeping to time and answering questions, each scored 1 to 5. The average out of 5 gives up to <b>${w.pitchCard}</b> points per week.</li>
       <li><b>${w.logEntry}</b> point for each Builder Log entry the member writes, at most <b>${w.logPerWeekMax}</b> a week.</li>
       <li>Ties share a rank. Anything else you give or take off by hand shows under "Other".</li></ul>`;
     const cut = Number(document.getElementById('scCut').value) || 0;

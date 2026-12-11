@@ -13,51 +13,18 @@
 //   Bonus or penalty             any      (an admin gives it by hand, with a reason)
 //
 // Counted from the cohort start date. Effort only: never the size or success of anyone's startup.
-const WEIGHTS = { masterclass: 10, webinar: 5, assignmentWeek: 10, lateMarks: 4, defaultMark: 10, dueDays: 7, logEntry: 1, logPerWeekMax: 3, pitch: 5, strategy: 5, pitchCard: 10, qaCard: 10 };
+const WEIGHTS = { masterclass: 10, webinar: 5, assignmentWeek: 10, lateMarks: 4, defaultMark: 10, dueDays: 7, logEntry: 1, logPerWeekMax: 3, pitch: 5, strategy: 5, pitchCard: 20, qaCard: 0 };
 // The scoring cards, filled in for each person each week from week 2: four criteria each, scored 1 to 5 (so out of 20),
 // worth WEIGHTS.pitchCard / WEIGHTS.qaCard leaderboard points.
 // Each week's card is about THAT week's work: the topic of the class and what the assignment asked for. Four criteria for the
 // pitch and four for Q&A, each scored 1 to 5. A week with no entry here falls back to the general criteria.
+// One pitch card, the same every week: four criteria scored 1 to 5, and the average out of 5 is what counts.
 const CARD_GENERAL = {
-  focus: 'The pitch',
-  pitch: ['Problem: clear, real and felt', 'Solution: what it is and why you', 'Delivery: clear, confident, on time', 'Evidence: numbers, customers, progress'],
-  qa: ['Knows their numbers and facts', 'Answers the question that was asked', 'Handles the tough questions', 'Calm, honest and open to feedback'],
+  focus: 'Pitch score',
+  pitch: ['Pitch deck: clear, simple and well designed', 'Presentation: confident, engaging, tells a story', 'Keeping to time: finished within the time given', 'Answering questions: direct, honest and informed'],
+  qa: [],
 };
-const CARD_WEEKS = {
-  2: { focus: 'Problem validation',
-    pitch: ['Problem stated clearly in one sentence', 'Who has it: a specific customer, not "everyone"', 'Evidence: people spoken to and what they said', 'How painful: what people do about it today and what it costs them'],
-    qa: ['Explains how they ran the interviews (the Mom Test)', 'Backs claims with real quotes and numbers', 'Says what surprised them or what they got wrong', 'Honest about how strong the problem really is'] },
-  3: { focus: 'Solution validation and the MVP',
-    pitch: ['The smallest version they built, and why that one', 'Who tested it and how many people', 'What testers did and said (finished the task, complaints)', 'What they will change next, and why'],
-    qa: ['Explains why this solution fits the problem', 'Shows commitment: paid, waitlist, introductions', 'Honest about what is missing or not built yet', 'Clear on the next test'] },
-  4: { focus: 'Market size, competition and business model',
-    pitch: ['Market size: TAM, SAM and SOM with the sums shown', 'Competitors compared fairly (direct, indirect, doing nothing)', 'How the money comes in: price, who pays, why this price', 'First 10 customers: who they are and how to reach them'],
-    qa: ['Defends the market numbers and where they come from', 'Names the competitor that could hurt them, and the response', 'Justifies the price', 'Has a real plan for the first customers'] },
-  5: { focus: 'Unit economics and the financial model',
-    pitch: ['Price and the cost to serve one customer (margin)', 'CAC, LTV and payback time', 'Burn, runway and the 12-month forecast', 'The riskiest assumptions and how they will test them'],
-    qa: ['Knows every number in the model', 'Can change an assumption and explain what happens', 'Honest about where the numbers could be wrong', 'Ties the model to the customers they spoke to'] },
-  6: { focus: 'Investor feedback on the model',
-    pitch: ['Shows what changed after the investor feedback', 'Updated model: effect on CAC, margin and runway', 'Says what they agree and disagree with, and why', 'Clear improvement since last time'],
-    qa: ['Takes tough feedback calmly', 'Explains the changes clearly', 'Defends what they kept with evidence', 'Asks good questions back'] },
-  7: { focus: 'The moat',
-    pitch: ['The moat in one clear sentence', 'Evidence it is real today, not just a plan', 'What happens when a bigger competitor copies them', 'How the moat gets stronger every month'],
-    qa: ['Names the kind of moat and why it fits', 'Answers the "competitor with 10 times your money" question', 'Gives proof: a customer, a contract, data', 'Honest about the weak spots'] },
-  8: { focus: 'Fundraising: cap table, the raise and legal basics',
-    pitch: ['Cap table today and after the raise', 'How much, and why that amount (runway and milestones)', 'Use of the money in percentages', 'Whether now is the right time to raise'],
-    qa: ['Understands SAFEs, caps and dilution', 'Explains the valuation or cap they chose', 'Knows the legal basics: registered, founder agreement', 'Answers "why this much, and why now"'] },
-  9: { focus: 'Traction',
-    pitch: ['Three progress numbers: last month and this month', 'What they did to move them, and what worked best', 'What failed and what they learned', 'A clear goal for the next two weeks'],
-    qa: ['Explains the growth honestly, no vanity numbers', 'Knows where their users come from', 'Says what they would do with more time or money', 'Next steps are specific'] },
-  10: { focus: 'Storytelling and the pitch deck',
-    pitch: ['The story runs in order: problem, solution, why now', 'Deck: one idea a slide, big text, their own numbers', 'The ask is clear: how much, and what it gets them to', 'Fits in 3 minutes and lands the one thing to remember'],
-    qa: ['Handles questions on any slide', 'Stays on message without reading', 'Quick, direct answers', 'Confident under pressure'] },
-  11: { focus: 'Selection pitch',
-    pitch: ['The deck is clearer after the teardown', 'Under 3 minutes and well rehearsed', 'A strong opening and a memorable close', 'Would an investor want a second meeting?'],
-    qa: ['Answers the panel clearly and honestly', 'Handles the hardest questions', 'Shows they know their business inside out', 'Composed in front of investors'] },
-  12: { focus: 'Rehearsal and the Grand Pitch',
-    pitch: ['The final deck, and the one number everyone remembers', 'Delivery: pace, eye contact, energy', 'Clear improvement since selection', 'Ready for the Summit stage'],
-    qa: ['Has prepared answers to the 10 hardest questions', 'Calm and natural', 'Short, direct and honest', 'Turns tough questions into strengths'] },
-};
+const CARD_WEEKS = {};
 const CARD = { firstWeek: 2, scale: 5 };
 const cardFor = (weekNumber) => CARD_WEEKS[weekNumber] || CARD_GENERAL;
 const validCard = (a) => Array.isArray(a) && a.length === 4 && a.every(n => Number.isInteger(n) && n >= 1 && n <= CARD.scale);
