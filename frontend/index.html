@@ -232,6 +232,9 @@
 
   .cover-scene { position: relative; z-index: 2; width: 100%; max-width: 2200px; margin: 0 auto; padding: 0 56px; display: flex; align-items: stretch; flex: 1; gap: 64px; }
   .cover-mock-zone { flex: 1.3; display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
+  /* The sign-up questions are tall. Keep the preview at the top of the screen beside them instead of centred in the empty space below. */
+  #onboardingScreen .cover-page { overflow: clip; }   /* 'hidden' would stop the preview from staying put while you scroll */
+  #onboardingScreen .cover-mock-zone { align-self: flex-start; align-items: flex-start; position: sticky; top: 20px; padding-top: 12px; }
 
   .cover-footer { position: relative; z-index: 2; width: 100%; padding: 0 56px 28px; display: flex; align-items: center; justify-content: center; }
   .cover-footer span { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: rgba(255,255,255,0.4); text-transform: uppercase; white-space: nowrap; }
