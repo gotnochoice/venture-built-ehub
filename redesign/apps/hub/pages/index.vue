@@ -6,6 +6,7 @@ const cohort = useCohort()
 const { data: c, upcoming, currentWeek, totalWeeks, done, inCohort, live, checkIn, nextTask } = cohort
 useReveal(root, () => cohort.status.value)
 
+const learning = useLearning()
 const weekly = useHubData('weekly', () => api('weekly').then(r => r.data), null as any)
 const news = useHubData('announcements', () => api('announcements').then(r => r.data), [] as any[])
 const cobuild = useHubData('cofounders', () => api('cofounders').then(r => r.data), [] as any[])
@@ -105,6 +106,11 @@ onMounted(async () => {
             <p class="mt-6 font-hand text-2xl text-brand-300">{{ c.membership?.chapter_name ?? 'Venture Built Club' }}</p>
             <h3 class="text-3xl font-medium tracking-tight">{{ c.membership?.cohort_name ?? 'Club member' }}</h3>
             <p class="mt-2 text-sm text-white/65">{{ week ? `This week: ${week.title}` : 'Learn at your own pace and meet people to build with.' }}</p>
+            <div class="mt-5 flex items-center gap-3 rounded-2xl bg-white/[.07] p-3">
+              <span v-if="learning.level.value" class="chip text-ink" :class="LEVEL_TONE[learning.level.value]">{{ LEVEL_LABEL[learning.level.value] }}</span>
+              <NuxtLink v-else to="/resources" class="chip bg-white/15 text-white hover:bg-white/25">Find my level</NuxtLink>
+              <span class="text-sm text-white/70"><span class="font-semibold text-white">{{ learning.points.value }}</span> learning points</span>
+            </div>
             <NuxtLink to="/progress" class="mt-auto pt-6 text-sm text-brand-300 hover:text-white">See your progress →</NuxtLink>
           </div>
         </section>

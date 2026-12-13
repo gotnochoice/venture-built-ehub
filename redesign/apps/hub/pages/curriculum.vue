@@ -163,7 +163,7 @@ const resIcon = (t: string) => (t === 'video' ? 'play' : 'doc')
                   <div class="flex items-start gap-2"><h3 class="flex-1 font-medium">{{ a.title }}</h3><span v-if="a.pitch_section" class="chip bg-white">{{ a.pitch_section }}</span></div>
                   <p class="mt-1 whitespace-pre-line text-sm text-ink/65">{{ a.brief }}</p>
                   <p class="mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium" :class="!open(a) ? 'bg-coral/30' : 'bg-white'"><HubIcon name="clock" :size="12" />{{ dueText(a) }}</p>
-                  <p v-if="a.kind === 'lesson'" class="mt-3 rounded-xl bg-white p-3 text-sm text-ink/60">This one is a lesson quiz. Quizzes are coming to the new Hub.</p>
+                  <HubLesson v-if="a.kind === 'lesson'" :lesson="a" @done="loadWeek(); cohort.refresh()" />
                   <template v-else>
                     <div v-if="isDone(a)" class="mt-3 rounded-xl bg-mint/70 p-3 text-sm">
                       <p class="flex flex-wrap items-center gap-2 font-medium"><HubIcon name="check" :size="15" /> {{ STATUS[a.my_submission_status] ?? 'Handed in' }}<span v-if="a.my_is_late" class="chip bg-coral/40">Late</span></p>

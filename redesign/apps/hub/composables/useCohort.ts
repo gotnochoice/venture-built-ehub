@@ -27,6 +27,6 @@ export function useCohort() {
     clearNuxtState('hub-attendance'); clearNuxtState('hub-attendance-status')
   }
   // The one "what next" rule, shared by the Dashboard and Curriculum: the earliest hand-in still open up to this week.
-  const nextTask = computed(() => data.value.assignments.filter(a => !done(a) && a.kind !== 'lesson' && a.week_number <= currentWeek.value).sort((x, y) => x.week_number - y.week_number)[0] ?? null)
+  const nextTask = computed(() => data.value.assignments.filter(a => !done(a) && a.week_number <= currentWeek.value).sort((x, y) => x.week_number - y.week_number)[0] ?? null)
   return { data, status, error, refresh, upcoming, currentWeek, totalWeeks, done, live, checkIn, nextTask, inCohort: computed(() => !!data.value.membership?.cohort_id) }
 }

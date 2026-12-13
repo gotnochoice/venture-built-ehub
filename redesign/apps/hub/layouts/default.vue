@@ -5,7 +5,8 @@ const route = useRoute()
 const { user, logout: signOut } = useAuth()
 const cohort = useCohort()
 const myName = computed(() => user.value ? fullName(user.value) : 'Member')
-const myLine = computed(() => cohort.data.value.membership?.cohort_name ?? (user.value ? roleLabel(user.value.role) : ''))
+const learning = useLearning()
+const myLine = computed(() => [learning.level.value && LEVEL_LABEL[learning.level.value], cohort.data.value.membership?.cohort_name ?? (user.value ? roleLabel(user.value.role) : '')].filter(Boolean).join(' · '))
 
 // Live unread counts from the API for the Community and Messages badges.
 const badges = useState<Record<string, number>>('hub-badges', () => ({}))

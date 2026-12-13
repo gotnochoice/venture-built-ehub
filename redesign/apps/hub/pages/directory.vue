@@ -11,8 +11,13 @@ const linkOf = (id: string) => links.data.value.find((c: any) => c.other_user_id
 const pending = computed(() => links.data.value.filter((c: any) => c.box === 'received' && c.status === 'pending'))
 const q = ref(''); const role = ref('all')
 const people = computed(() => dir.data.value.filter((p: any) => p.id !== user.value?.id))
-const chips = computed(() => [{ value: 'all', label: 'All', n: people.value.length }, { value: 'cobuild', label: 'Open to co-build', n: people.value.filter((p: any) => p.open_to_co_build).length }])
-const list = computed(() => people.value.filter((p: any) => (role.value === 'all' || p.open_to_co_build) && (!q.value || `${fullName(p)} ${p.department} ${p.what_building} ${(p.skills || []).join(' ')}`.toLowerCase().includes(q.value.toLowerCase()))))
+// Best matches first: people whose skills and interests line up with what you're building or looking for.
+const { score } = useMatch()
+const fit = (p: any) => score(`${(p.skills || []).join(' ')} ${(p.interests || []).join(' ')} ${p.what_building ?? ''} ${p.looking_for ?? ''} ${p.bio ?? ''}`)
+const helps = (p: any) => ['mentor', 'investor'].includes(p.role) || /\b(to mentor|can mentor|mentoring)\b/i.test(p.looking_for ?? '')
+const searched = computed(() => people.value.filter((p: any) => !q.value || `${fullName(p)} ${p.department} ${p.what_building} ${(p.skills || []).join(' ')} ${(p.interests || []).join(' ')}`.toLowerCase().includes(q.value.toLowerCase())))
+const chips = computed(() => [{ value: 'all', label: 'Best matches', n: searched.value.length }, { value: 'mentors', label: 'Mentors & alumni', n: searched.value.filter(helps).length }, { value: 'cobuild', label: 'Open to co-build', n: searched.value.filter((p: any) => p.open_to_co_build).length }])
+const list = computed(() => searched.value.filter((p: any) => role.value === 'all' || (role.value === 'mentors' ? helps(p) : p.open_to_co_build)).map((p: any) => ({ p, f: fit(p).score + (helps(p) ? 5 : 0) })).sort((a: any, b: any) => b.f - a.f).map((x: any) => x.p))
 const root = ref<HTMLElement>(); useReveal(root, () => dir.status.value)
 const target = ref<any>(null); const note = ref('')
 const viewing = ref<any>(null)
@@ -46,8 +51,10 @@ async function respond(c: any, status: 'accepted' | 'declined') {
           <div class="flex items-center gap-3">
             <HubAvatar :initials="initialsOf(fullName(p))" :hue="hueOf(p.id)" :src="p.profile_image_url" />
             <div class="min-w-0"><h2 class="truncate font-semibold">{{ fullName(p) }}</h2><p class="truncate text-xs text-ink/50">{{ [p.department, p.year_level && `Year ${p.year_level}`].filter(Boolean).join(' · ') || roleLabel(p.role) }}</p></div>
-            <span v-if="p.open_to_co_build" class="chip ml-auto shrink-0 bg-brand">Co-build</span>
+            <span v-if="helps(p)" class="chip ml-auto shrink-0 bg-sand">{{ p.role === 'investor' ? 'Investor' : 'Mentor' }}</span>
+            <span v-else-if="p.open_to_co_build" class="chip ml-auto shrink-0 bg-brand">Co-build</span>
           </div>
+          <p v-if="fit(p).score >= 30" class="mt-3 w-fit rounded-full bg-brand/30 px-3 py-1 text-xs font-medium">Good match: {{ fit(p).reasons.join(', ') }}</p>
           <p v-if="p.what_building" class="mt-3 text-sm"><span class="label-mono mr-1 text-ink/45">Building</span>{{ p.what_building }}</p>
           <p v-if="p.bio" class="mt-2 line-clamp-2 text-sm text-ink/60">{{ p.bio }}</p>
           <div class="mt-3 flex flex-1 flex-wrap content-start gap-1.5"><span v-for="s in (p.skills || []).slice(0, 5)" :key="s" class="chip">{{ s }}</span></div>

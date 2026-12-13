@@ -1,8 +1,8 @@
 <script setup lang="ts">
 const toast = useToast()
 const news = useHubData('announcements', () => api('announcements').then(r => r.data), [] as any[])
-const root = ref<HTMLElement>(); useReveal(root, () => [news.status.value, show.value])
 const show = ref<'all' | 'updates' | 'questions'>('all')
+const root = ref<HTMLElement>(); useReveal(root, () => [news.status.value, show.value])
 const list = computed(() => news.data.value.filter((a: any) => show.value === 'all' || (show.value === 'questions') === !!a.question))
 const openQuestions = computed(() => news.data.value.filter((a: any) => a.question && !a.my_choice).length)
 async function vote(a: any, choice: string) {
