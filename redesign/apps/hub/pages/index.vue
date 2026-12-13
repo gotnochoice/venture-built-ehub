@@ -3,6 +3,8 @@ const { user } = useAuth()
 const toast = useToast()
 const root = ref<HTMLElement>()
 const cohort = useCohort()
+const { gate } = useChecklist()
+const setup = computed(() => gate.value?.setup)
 const { data: c, upcoming, currentWeek, totalWeeks, done, inCohort, live, checkIn, nextTask } = cohort
 useReveal(root, () => cohort.status.value)
 
@@ -63,6 +65,14 @@ onMounted(async () => {
         </div>
       </template>
     </HubHead>
+
+    <!-- Club members who haven't finished setting up: a short card, never a lock (docs/COMMUNITY_CLUB_MERGE.md). -->
+    <NuxtLink v-if="setup" to="/checklist" class="mb-5 flex flex-wrap items-center gap-4 rounded-[22px] bg-sand p-5 transition hover:brightness-[.98]">
+      <span class="grid size-11 place-items-center rounded-2xl bg-white/70 font-mono text-sm">{{ setup.done }}/{{ setup.total }}</span>
+      <span class="min-w-0 flex-1"><span class="block font-semibold">Finish your setup (about two minutes)</span>
+        <span class="block truncate text-sm text-ink/60">Still to do: {{ setup.parts.filter((p: any) => !p.done).map((p: any) => p.title).join(', ') }}</span></span>
+      <span class="btn btn-sm btn-ink">Finish setup</span>
+    </NuxtLink>
 
     <div v-if="ticker.length" class="mb-5 overflow-hidden rounded-full bg-white py-3 shadow-[0_0_0_1px_rgb(10_31_20/.07)]" aria-label="Latest">
       <div class="marquee"><span v-for="(t, i) in [...ticker, ...ticker]" :key="i" class="flex items-center gap-6 pr-6 text-sm font-medium"><span class="size-1.5 rounded-full bg-brand" />{{ t }}</span></div>

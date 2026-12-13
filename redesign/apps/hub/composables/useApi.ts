@@ -35,6 +35,8 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   } catch (e: any) {
     const status = e?.response?.status, msg = e?.data?.error
     if (status === 401 && token.value) { logout(); throw new Error('Please sign in again.') }
+    // The server locks a member to the checklist until it is done: go there.
+    if (status === 403 && e?.data?.onboardingRequired) { useState('hub-cob-gate').value = null; navigateTo('/checklist'); throw new Error('Please finish your onboarding checklist first.') }
     throw new Error(msg || (status ? `Request failed (${status})` : 'Can’t reach the Hub right now. Check your connection.'))
   }
 }

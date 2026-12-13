@@ -65,7 +65,7 @@ export function navFor(role = ''): { home: NavItem | null; groups: NavGroup[] } 
 /** Where a role lands after signing in. */
 export const homeFor = (role = '') => role === 'employer' ? '/jobs' : role === 'cofounder' ? '/team' : isPartner(role) ? '/mentor' : '/'
 /** Pages anyone signed in may open, whatever their role. */
-const ALWAYS = ['/profile', '/members', '/settings', '/login']
+const ALWAYS = ['/profile', '/members', '/settings', '/login', '/checklist']
 export function canOpen(path: string, role = '') {
   if (ALWAYS.some(p => path === p || path.startsWith(p + '/'))) return true
   const { home: h, groups } = navFor(role)
@@ -79,7 +79,7 @@ export function sectionFor(path: string) {
   if (path === '/') return { group: null, item: home, tone: 'ink' as Tone, index: 0 }
   let n = 0
   for (const g of [...navGroups, ...PARTNER, ...EMPLOYER, ...COFOUNDER]) for (const i of g.items) { n++; if (match(i.to, path)) return { group: g, item: i, tone: g.tone, index: n } }
-  const extra: Record<string, string> = { '/profile': 'Your profile', '/members': 'Member profile', '/settings': 'Settings' }
+  const extra: Record<string, string> = { '/checklist': 'Onboarding checklist', '/profile': 'Your profile', '/members': 'Member profile', '/settings': 'Settings' }
   const k = Object.keys(extra).find(p => path.startsWith(p))
   return { group: null, item: k ? { to: k, label: extra[k], icon: 'users' } : null, tone: 'ink' as Tone, index: 0 }
 }

@@ -64,6 +64,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => me.status.value)
           <div class="mt-5 grid gap-2 text-left text-sm">
             <NuxtLink :to="`/members/${user?.id}`" class="btn btn-sm btn-line w-full">See it as others do</NuxtLink>
             <NuxtLink to="/settings" class="btn btn-sm btn-line w-full">Privacy & notifications</NuxtLink>
+            <NuxtLink v-if="['cohort_member', 'club_member'].includes(user?.role ?? '')" to="/checklist" class="btn btn-sm btn-line w-full">Onboarding answers</NuxtLink>
           </div>
         </aside>
 
