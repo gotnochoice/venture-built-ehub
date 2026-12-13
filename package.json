@@ -4,7 +4,8 @@
   "description": "Venture Built Club eHub - curriculum-first learning platform (cohorts, weeks, sessions, ventures, pitch pipeline)",
   "private": true,
   "scripts": {
-    "dev": "vercel dev"
+    "dev": "vercel dev",
+    "api": "node scripts/local-api.js"
   },
   "dependencies": {
     "@vercel/blob": "^2.8.0",
