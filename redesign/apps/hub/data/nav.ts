@@ -2,32 +2,32 @@ export interface NavItem { to: string; label: string; icon: string; badge?: numb
 export interface NavGroup { id: string; label: string; icon: string; tone: Tone; items: NavItem[] }
 export type Tone = 'ink' | 'brand' | 'sand' | 'sky' | 'coral'
 
-// Dashboard is pinned; the other 16 destinations of the live Hub sit in four drop-down sections.
+// Dashboard is pinned; the rest sit in four drop-down sections: Learning, Activities, Discover, Community.
 export const home: NavItem = { to: '/', label: 'Dashboard', icon: 'home' }
 
 export const navGroups: NavGroup[] = [
-  { id: 'build', label: 'Build', icon: 'book', tone: 'brand', items: [
+  { id: 'learning', label: 'Learning', icon: 'book', tone: 'brand', items: [
     { to: '/curriculum', label: 'Curriculum', icon: 'book' },
-    { to: '/progress', label: 'Progress', icon: 'chart' },
+    { to: '/progress', label: 'My progress', icon: 'chart' },
     { to: '/journey', label: 'My journey', icon: 'route' },
   ] },
-  { id: 'show-up', label: 'Show up', icon: 'calendar', tone: 'sand', items: [
+  { id: 'activities', label: 'Activities', icon: 'calendar', tone: 'sand', items: [
     { to: '/events', label: 'Events & sessions', icon: 'calendar' },
     { to: '/attendance', label: 'Attendance', icon: 'check' },
-    { to: '/announcements', label: 'Announcements', icon: 'megaphone', badge: 2 },
+    { to: '/announcements', label: 'Announcements', icon: 'megaphone' },
   ] },
-  { id: 'find', label: 'Find', icon: 'search', tone: 'sky', items: [
+  { id: 'discover', label: 'Discover', icon: 'search', tone: 'sky', items: [
     { to: '/resources', label: 'Resources', icon: 'library' },
     { to: '/problems', label: 'Problems to solve', icon: 'target' },
     { to: '/investors', label: 'Investor network', icon: 'briefcase' },
     { to: '/opportunities', label: 'Opportunities', icon: 'spark' },
     { to: '/tools', label: 'Build tools', icon: 'wrench' },
   ] },
-  { id: 'people', label: 'People', icon: 'users', tone: 'coral', items: [
+  { id: 'community', label: 'Community', icon: 'users', tone: 'coral', items: [
     { to: '/directory', label: 'Member directory', icon: 'users' },
-    { to: '/cofounders', label: 'Co-founders', icon: 'handshake' },
-    { to: '/community', label: 'Community', icon: 'chat', badge: 3 },
-    { to: '/messages', label: 'Messages', icon: 'mail', badge: 1 },
+    { to: '/cofounders', label: 'Find a co-founder', icon: 'handshake' },
+    { to: '/community', label: 'Community', icon: 'chat' },
+    { to: '/messages', label: 'Messages', icon: 'mail' },
     { to: '/leaderboard', label: 'Leaderboard', icon: 'trophy' },
   ] },
 ]

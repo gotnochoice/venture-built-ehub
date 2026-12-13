@@ -2,30 +2,27 @@
 import { gsap } from 'gsap'
 import { SplitText } from 'gsap/SplitText'
 import { sectionFor, type Tone } from '~/data/nav'
-import { me } from '~/data/people'
 
 /** Page hero in the marketing site's language: coloured panel per section, guide lines with corner dots,
  *  mono labels, masked line reveal and a giant outlined index number that drifts with the cursor. */
 const props = defineProps<{ eyebrow?: string; title: string; lede?: string; tone?: Tone }>()
 const route = useRoute()
+const { data: cohortData } = useCohort()
 const sec = computed(() => sectionFor(route.path))
 const tone = computed(() => props.tone ?? sec.value.tone)
 const dark = computed(() => tone.value === 'ink')
 const bg: Record<Tone, string> = { ink: 'bg-ink text-white', brand: 'bg-brand text-ink', sand: 'bg-sand text-ink', sky: 'bg-sky text-ink', coral: 'bg-coral text-ink' }
-const num = computed(() => String(sec.value.index).padStart(2, '0'))
-const labels = computed(() => ['Venture Built Hub', sec.value.group ? `${sec.value.group.label} / ${sec.value.item?.label}` : 'Dashboard', `Week ${String(currentWeek).padStart(2, '0')} / 12`, me.cohort])
+const labels = computed(() => ['Venture Built Hub', sec.value.group ? `${sec.value.group.label} / ${sec.value.item?.label}` : 'Dashboard', cohortData.value.membership?.cohort_name ?? 'Venture Built Club'])
+// The full entrance plays on the two places members return to most; elsewhere the page just settles in.
+const KEY = ['/', '/community']
 
-const root = ref<HTMLElement>(); const ghost = ref<HTMLElement>()
+const root = ref<HTMLElement>()
 let split: SplitText | undefined
-function move(e: PointerEvent) {
-  if (!ghost.value || !root.value) return
-  const r = root.value.getBoundingClientRect()
-  gsap.to(ghost.value, { x: ((e.clientX - r.left) / r.width - .5) * 40, y: ((e.clientY - r.top) / r.height - .5) * 24, duration: 1.2, ease: 'power3.out' })
-}
 onMounted(() => {
   const el = root.value!; const q = gsap.utils.selector(el)
   split = SplitText.create(q('.hh-title')[0], { type: 'lines', mask: 'lines' })
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!KEY.includes(route.path)) { gsap.from(q('.hh-title, .hh-sub, .hh-actions > *'), { y: 10, opacity: 0, duration: .35, ease: 'power2.out', stagger: .03, clearProps: 'all' }); return }
   gsap.timeline({ delay: .05 })
     .from(el, { clipPath: 'inset(6% 3% 6% 3% round 40px)', duration: 1.1, ease: 'expo.out' })
     .from(q('.hh-h'), { scaleX: 0, duration: 1.1, ease: 'expo.inOut' }, 0)
@@ -35,13 +32,12 @@ onMounted(() => {
     .from(q('.hh-eyebrow'), { y: 16, opacity: 0, duration: .6, ease: 'power3.out' }, .3)
     .from(split.lines, { yPercent: 110, duration: 1, ease: 'expo.out', stagger: .08 }, .35)
     .from(q('.hh-sub, .hh-actions > *'), { y: 16, opacity: 0, duration: .7, ease: 'power3.out', stagger: .06 }, .55)
-    .from(ghost.value ?? [], { yPercent: 40, opacity: 0, duration: 1.4, ease: 'expo.out' }, .2)
 })
 onBeforeUnmount(() => split?.revert())
 </script>
 
 <template>
-  <header ref="root" class="relative mb-5 overflow-hidden rounded-[28px]" :class="bg[tone]" @pointermove="move">
+  <header ref="root" class="relative mb-5 overflow-hidden rounded-[28px]" :class="bg[tone]">
     <div class="pointer-events-none absolute inset-0" :class="dark ? 'bg-grid-dark' : 'bg-grid'" />
     <!-- guides -->
     <span class="hh-h pointer-events-none absolute inset-x-0 top-12 h-px origin-left" :class="dark ? 'bg-white/15' : 'bg-ink/15'" />
@@ -53,9 +49,6 @@ onBeforeUnmount(() => split?.revert())
       <span v-for="(l, i) in labels" :key="l" class="hh-label label-mono truncate opacity-60" :class="i > 1 && 'hidden md:block'">{{ l }}</span>
     </div>
 
-    <!-- giant index -->
-    <div v-if="!$slots.aside && sec.index" ref="ghost" class="pointer-events-none absolute -bottom-[0.18em] right-[3%] select-none text-[clamp(9rem,19vw,19rem)] font-medium leading-none tracking-[-0.06em] text-transparent"
-      :style="{ WebkitTextStroke: dark ? '1.5px rgb(255 255 255 / .22)' : '1.5px rgb(10 31 20 / .22)' }" aria-hidden="true">{{ num }}</div>
 
     <div class="relative grid gap-8 px-6 pb-8 pt-10 md:px-[calc(5%+1.25rem)] md:pb-12 md:pt-14" :class="$slots.aside && 'lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end'">
       <div class="max-w-[52rem]">

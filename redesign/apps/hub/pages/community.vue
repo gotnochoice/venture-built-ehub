@@ -1,50 +1,78 @@
 <script setup lang="ts">
-import { rooms, seedChat, members } from '~/data/people'
-const { s } = useHub(); const toast = useToast()
-const room = ref(rooms[0].id); const text = ref(''); const pane = ref<HTMLElement>()
-const who = (id: string) => id === 'me' ? { name: 'You', initials: 'SM', hue: 'bg-brand-300' } : members.find(m => m.id === id)!
-const msgs = computed(() => [...seedChat, ...s.value.chat].filter(m => m.room === room.value))
-const unread = (id: string) => id === room.value ? 0 : seedChat.filter(m => m.room === id).length - 1
-async function scroll() { await nextTick(); pane.value?.scrollTo({ top: pane.value.scrollHeight, behavior: 'smooth' }) }
-watch(room, scroll); onMounted(scroll)
-function send() {
-  if (!text.value.trim()) return
-  s.value.chat.push({ id: `c${Date.now()}`, room: room.value, from: 'me', text: text.value.trim(), time: new Date().toTimeString().slice(0, 5) })
-  text.value = ''; scroll()
+const toast = useToast()
+const { user } = useAuth()
+const rooms = useHubData('forum', () => api('forum').then(r => r.data), [] as any[])
+const roomId = ref<string | null>(null)
+watch(() => rooms.data.value, r => { if (!roomId.value && r.length) roomId.value = r[0].id }, { immediate: true })
+const room = computed(() => rooms.data.value.find((r: any) => r.id === roomId.value))
+const posts = ref<any[]>([]); const loading = ref(false)
+async function load() {
+  if (!roomId.value) return
+  loading.value = true
+  try { posts.value = (await api('forum', { query: { roomId: roomId.value } })).data } catch (e: any) { toast(e.message) } finally { loading.value = false }
 }
+watch(roomId, async () => { posts.value = []; await load(); const r = room.value; if (r) r.unread = 0 })
+// This week's question lives in General only, so the other rooms stay on their own topic.
+const isGeneral = computed(() => /general/i.test(room.value?.name ?? ''))
+const weekly = useHubData('weekly', () => api('weekly').then(r => r.data), null as any)
+const answer = ref('')
+async function postWeekly() {
+  if (!answer.value.trim()) return
+  try { await api('weekly', { method: 'POST', body: { action: 'answer', body: answer.value.trim() } }); answer.value = ''; await weekly.refresh(); toast('Answer posted') } catch (e: any) { toast(e.message) }
+}
+const body = ref(''); const replyTo = ref<any>(null)
+async function send() {
+  if (!body.value.trim()) return
+  try { await api('forum', { method: 'POST', body: { roomId: roomId.value, body: body.value.trim(), replyToId: replyTo.value?.id } }); body.value = ''; replyTo.value = null; await load(); nextTick(() => feed.value?.scrollTo({ top: 1e9, behavior: 'smooth' })) } catch (e: any) { toast(e.message) }
+}
+const feed = ref<HTMLElement>()
+watch(posts, () => nextTick(() => feed.value?.scrollTo({ top: 1e9 })))
+let timer: ReturnType<typeof setInterval>
+onMounted(() => { timer = setInterval(load, 20000) }); onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
   <div>
-    <HubHead eyebrow="Community" title="Talk to the club" />
-    <div class="card grid h-[min(72vh,760px)] overflow-hidden md:grid-cols-[240px_1fr]">
-      <aside class="flex gap-1 overflow-x-auto border-b border-ink/[.07] p-3 md:flex-col md:border-b-0 md:border-r">
-        <button v-for="r in rooms" :key="r.id" class="flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition" :class="room === r.id ? 'bg-ink text-white' : 'hover:bg-paper'" @click="room = r.id">
-          <span class="text-ink/40" :class="room === r.id && 'text-white/50'">#</span><span class="flex-1">{{ r.name }}</span>
-          <span v-if="unread(r.id) > 0" class="grid min-w-5 place-items-center rounded-full bg-coral px-1 text-[10px] font-semibold text-ink">{{ unread(r.id) }}</span>
-        </button>
-      </aside>
-      <section class="flex min-h-0 flex-col">
-        <div class="border-b border-ink/[.07] px-5 py-3"><p class="font-semibold"># {{ rooms.find(r => r.id === room)!.name }}</p><p class="text-xs text-ink/50">{{ rooms.find(r => r.id === room)!.blurb }}</p></div>
-        <div ref="pane" class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-          <div class="rounded-2xl bg-sand/50 p-4"><p class="label-mono text-ink/50">Today’s question</p><p class="mt-1 font-hand text-2xl leading-tight">What’s one thing a user said this week that surprised you?</p></div>
-          <p class="text-center text-xs text-ink/40">Be kind. Report anything that breaks the community rules.</p>
-          <TransitionGroup enter-from-class="opacity-0 translate-y-3" enter-active-class="transition duration-500 ease-[cubic-bezier(.22,1,.36,1)]">
-            <div v-for="m in msgs" :key="m.id" class="group flex gap-3">
-              <HubAvatar :initials="who(m.from).initials" :hue="who(m.from).hue" size="sm" />
+    <HubHead eyebrow="Community" title="Talk to the whole Club" lede="Introduce yourself, ask for help, find people. Be kind, be specific." />
+    <HubState :status="rooms.status.value" :error="rooms.error.value" :empty="!rooms.data.value.length" empty-text="No rooms yet." :rows="2" @retry="rooms.refresh()">
+      <div class="grid gap-4 lg:grid-cols-[280px_1fr]">
+        <nav class="card h-fit p-2" aria-label="Rooms">
+          <button v-for="r in rooms.data.value" :key="r.id" class="flex w-full items-start gap-3 rounded-2xl p-3 text-left transition" :class="r.id === roomId ? 'bg-mint/60' : 'hover:bg-paper'" @click="roomId = r.id">
+            <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-paper font-semibold">#</span>
+            <span class="min-w-0 flex-1"><span class="block text-sm font-medium">{{ r.name }}</span><span class="block truncate text-xs text-ink/50">{{ r.last_body ? `${r.last_first}: ${r.last_body}` : r.description }}</span></span>
+            <span v-if="r.unread" class="grid min-w-5 place-items-center rounded-full bg-coral px-1.5 text-[10px] font-semibold">{{ r.unread }}</span>
+          </button>
+        </nav>
+        <section class="card flex h-[70vh] flex-col overflow-hidden">
+          <header class="border-b border-ink/[.07] px-5 py-4"><h2 class="font-semibold"># {{ room?.name }}</h2><p class="text-xs text-ink/50">{{ room?.description }}</p></header>
+          <div ref="feed" class="flex-1 space-y-4 overflow-y-auto p-5">
+            <section v-if="isGeneral && weekly.data.value" class="rounded-2xl bg-sand/60 p-4">
+              <p class="text-[11px] font-medium uppercase tracking-[.14em] text-ink/50">This week’s question</p>
+              <p class="mt-1 font-hand text-[1.9rem] leading-none text-deep">{{ weekly.data.value.prompt }}</p>
+              <p v-if="weekly.data.value.mine" class="mt-2 text-sm"><span class="font-medium">You:</span> {{ weekly.data.value.mine }}</p>
+              <form v-else class="mt-3 flex gap-2" @submit.prevent="postWeekly"><input v-model="answer" class="field bg-white" placeholder="One line is enough" maxlength="200"><button class="btn btn-ink shrink-0" :disabled="!answer.trim()">Answer</button></form>
+            </section>
+            <p v-if="loading && !posts.length" class="text-sm text-ink/45">Loading…</p>
+            <p v-else-if="!posts.length" class="text-sm text-ink/45">No posts yet. Start it off.</p>
+            <article v-for="p in posts" :key="p.id" class="group flex gap-3">
+              <HubAvatar :initials="initialsOf(fullName(p))" :hue="hueOf(p.sender_id)" size="sm" />
               <div class="min-w-0 flex-1">
-                <p class="text-sm"><span class="font-semibold">{{ who(m.from).name }}</span> <span class="text-xs text-ink/40">{{ m.time }}</span></p>
-                <p class="text-[15px] text-ink/80">{{ m.text }}</p>
-                <div class="mt-1 flex gap-3 text-xs text-ink/40 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100"><button class="hover:text-ink" @click="text = `@${who(m.from).name.split(' ')[0]} `">Reply</button><button v-if="m.from !== 'me'" class="hover:text-coral" @click="toast('Report sent to the team')">Report</button></div>
+                <p class="text-sm"><span class="font-medium">{{ fullName(p) }}</span><span class="ml-2 text-xs text-ink/40">{{ ago(p.created_at) }}</span></p>
+                <p v-if="p.reply_body" class="mt-1 border-l-2 border-brand pl-2 text-xs text-ink/50">{{ p.reply_first }}: {{ p.reply_body }}</p>
+                <p class="mt-0.5 whitespace-pre-line text-[15px]" :class="p.removed && 'italic text-ink/40'">{{ p.removed ? 'Removed' : p.body }}</p>
+                <button v-if="!p.removed" class="text-xs text-ink/40 opacity-0 transition hover:text-ink group-hover:opacity-100" @click="replyTo = p">Reply</button>
               </div>
+            </article>
+          </div>
+          <form class="border-t border-ink/[.07] p-3" @submit.prevent="send">
+            <p v-if="replyTo" class="mb-2 flex items-center gap-2 text-xs text-ink/55">Replying to {{ replyTo.first_name }} <button type="button" class="underline" @click="replyTo = null">cancel</button></p>
+            <div class="flex gap-2">
+              <input v-model="body" class="field" :placeholder="`Post in #${room?.name ?? ''}`" maxlength="2000">
+              <button class="btn btn-ink shrink-0" :disabled="!body.trim()">Post</button>
             </div>
-          </TransitionGroup>
-        </div>
-        <form class="flex gap-2 border-t border-ink/[.07] p-3" @submit.prevent="send">
-          <input v-model="text" class="field" :placeholder="`Message #${rooms.find(r => r.id === room)!.name}`">
-          <button class="btn btn-ink shrink-0" aria-label="Send"><HubIcon name="send" :size="16" /></button>
-        </form>
-      </section>
-    </div>
+          </form>
+        </section>
+      </div>
+    </HubState>
   </div>
 </template>

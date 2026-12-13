@@ -1,110 +1,196 @@
 <script setup lang="ts">
-import { weeks } from '~/data/curriculum'
+const route = useRoute(); const router = useRouter(); const toast = useToast()
+const cohort = useCohort()
+const { data: c, currentWeek, totalWeeks, done, inCohort, nextTask } = cohort
+const sel = ref(Number(route.query.week) || 0)
+const tab = ref<'prep' | 'assignment'>(route.query.tab === 'assignment' ? 'assignment' : 'prep')
+// Wait for the cohort to load before picking the current week, or it falls back to week 1.
+watch([currentWeek, () => cohort.status.value], ([w, st]) => { if (!sel.value && st === 'ready') sel.value = w }, { immediate: true })
+const weekRow = computed(() => c.value.weeks.find(w => w.week_number === sel.value))
+const root = ref<HTMLElement>(); const panel = ref<HTMLElement>()
+useReveal(root, () => cohort.status.value)
 
-const route = useRoute(); const router = useRouter()
-const { s, toggle } = useHub(); const toast = useToast()
-const sel = ref(Number(route.query.week) || currentWeek)
-const tab = ref<'prep' | 'session' | 'assignment'>((route.query.tab as any) || 'prep')
-const week = computed(() => weeks[sel.value - 1])
-const locked = (n: number) => n > currentWeek + 1
-const player = ref<string | null>(null)
-const file = ref<File | null>(null)
-const detail = ref<HTMLElement>(); const root = ref<HTMLElement>()
-useReveal(root)
-
-watch([sel, tab], ([w, t]) => router.replace({ query: { week: w, tab: t } }))
-watch(sel, async () => {
-  const { gsap } = await import('gsap')
-  gsap.fromTo(detail.value!, { opacity: 0, x: 16 }, { opacity: 1, x: 0, duration: .5, ease: 'expo.out' })
-  if (innerWidth < 1024) detail.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-})
-const prepDone = (n: number) => weeks[n - 1].prep.filter(p => s.value.watched.includes(`${n}:${p.title}`)).length
-function submit() {
-  if (!file.value) return
-  if (!s.value.submitted.includes(sel.value)) s.value.submitted.push(sel.value)
-  toast(`Week ${sel.value} handed in`); file.value = null
+// Week detail: prep resources, sessions and assignments with this member's hand-in.
+const detail = ref<any>(null); const loading = ref(false); const err = ref('')
+async function loadWeek() {
+  if (!weekRow.value) return
+  loading.value = true; err.value = ''
+  try { detail.value = (await api('weeks', { query: { id: weekRow.value.id } })).data } catch (e: any) { err.value = e.message } finally { loading.value = false }
 }
+watch(weekRow, async (w, old) => {
+  if (!w) return
+  router.replace({ query: { week: w.week_number, tab: tab.value } })
+  await loadWeek()
+  if (old) {
+    const { gsap } = await import('gsap')
+    gsap.fromTo(panel.value!, { opacity: 0, x: 16 }, { opacity: 1, x: 0, duration: .5, ease: 'expo.out' })
+    if (innerWidth < 1024) panel.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}, { immediate: true })
+watch(tab, t => router.replace({ query: { week: sel.value, tab: t } }))
+
+const isDone = (a: any) => !!a.my_submission_status && a.my_submission_status !== 'draft'
+
+// "Continue" goes to the earliest hand-in still open up to this week; with none left, to this week's prep.
+const nextUp = computed(() => {
+  const a = nextTask.value
+  return a ? { week: a.week_number, tab: 'assignment' as const, id: a.id, label: a.title, kind: `Week ${a.week_number} hand-in` } : { week: currentWeek.value, tab: 'prep' as const, id: '', label: c.value.weeks.find(w => w.week_number === currentWeek.value)?.title ?? '', kind: `Week ${currentWeek.value} prep` }
+})
+async function goNext() {
+  sel.value = nextUp.value.week; tab.value = nextUp.value.tab
+  await new Promise(r => setTimeout(r, 400))
+  document.getElementById(nextUp.value.id ? `a-${nextUp.value.id}` : 'week-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+const dueOf = (a: any) => a.due_at || a.due_effective || null
+const open = (a: any) => dueOf(a) ? +new Date(dueOf(a)) > Date.now() : true
+function dueText(a: any) {
+  const due = dueOf(a)
+  if (!due) return 'No deadline'
+  const ms = +new Date(due) - Date.now(), d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5)
+  return ms < 0 ? `Deadline passed (${fmtWhen(due)})` : `Due ${fmtWhen(due)} · ${d >= 1 ? `${d} day${d > 1 ? 's' : ''} left` : `${Math.max(h, 0)}h left`}`
+}
+const STATUS: Record<string, string> = { submitted: 'Handed in, waiting for review', in_review: 'Being reviewed', reviewed: 'Reviewed', approved: 'Approved', needs_changes: 'Changes requested' }
+const editing = reactive<Record<string, boolean>>({})
+async function retract(a: any) {
+  if (!confirm(`Take back your hand-in for “${a.title}”? You can hand in again before the deadline.`)) return
+  try { await api('submissions', { method: 'POST', body: { action: 'retract', assignmentId: a.id } }); toast('Hand-in taken back'); await Promise.all([loadWeek(), cohort.refresh()]) } catch (e: any) { toast(e.message) }
+}
+async function toggleRes(r: any) {
+  try { await api('resources', { method: 'POST', body: { action: 'progress', id: r.id, done: !r.my_done } }); r.my_done = !r.my_done; toast(r.my_done ? 'Marked as done' : 'Unmarked') } catch (e: any) { toast(e.message) }
+}
+async function rsvp(s: any) {
+  const going = s.my_rsvp_status !== 'going'
+  try { await api('rsvps', { method: 'POST', body: { sessionId: s.id, status: going ? 'going' : 'cancelled' } }); s.my_rsvp_status = going ? 'going' : 'cancelled'; toast(going ? 'You’re going' : 'RSVP removed') } catch (e: any) { toast(e.message) }
+}
+const drafts = reactive<Record<string, { content: string; link: string; busy: boolean }>>({})
+const draft = (id: string) => (drafts[id] ??= { content: '', link: '', busy: false })
+async function handIn(a: any) {
+  const d = draft(a.id)
+  if (!d.content.trim() && !d.link.trim()) return toast('Write something or add a link first')
+  d.busy = true
+  try {
+    // The API keeps fileUrl for files uploaded through the Hub, so a pasted link travels with the text.
+    const content = [d.content.trim(), d.link.trim() && `Link: ${d.link.trim()}`].filter(Boolean).join('\n\n')
+    const again = isDone(a)
+    await api('submissions', { method: 'POST', body: { assignmentId: a.id, content } })
+    toast(again ? `Resubmitted: ${a.title}` : `Handed in: ${a.title}`); d.content = ''; d.link = ''; editing[a.id] = false
+    await Promise.all([loadWeek(), cohort.refresh()])
+  } catch (e: any) { toast(e.message) } finally { d.busy = false }
+}
+const resIcon = (t: string) => (t === 'video' ? 'play' : 'doc')
 </script>
 
 <template>
   <div ref="root">
-    <HubHead eyebrow="Curriculum" :title="`Week ${currentWeek} of 12`" lede="Twelve weeks from a problem you care about to a pitch on stage. Prep before each session, hand in after.">
-      <button class="btn btn-ink" @click="sel = currentWeek; tab = 'prep'">Continue week {{ currentWeek }} <HubIcon name="arrow" :size="16" /></button>
+    <HubHead eyebrow="Curriculum" :title="inCohort ? `Week ${currentWeek} of ${totalWeeks}` : 'The Cohort curriculum'" lede="From a problem you care about to a pitch on stage. Prep before each session, hand in after.">
+      <button v-if="inCohort && nextUp.label" class="group flex max-w-sm items-center gap-3 rounded-2xl bg-ink py-2.5 pl-4 pr-3 text-left text-white transition hover:bg-deep" @click="goNext">
+        <span class="min-w-0"><span class="label-mono block text-white/50">Continue · {{ nextUp.kind }}</span><span class="block truncate text-sm font-medium">{{ nextUp.label }}</span></span>
+        <HubIcon name="arrow" :size="18" class="shrink-0 transition-transform group-hover:translate-x-1" />
+      </button>
     </HubHead>
 
-    <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <ol class="card divide-y divide-ink/[.06] overflow-hidden" aria-label="Roadmap">
-        <li v-for="w in weeks" :key="w.n" data-r>
-          <button class="group flex w-full items-center gap-4 px-5 py-4 text-left transition" :disabled="locked(w.n)"
-            :class="[sel === w.n ? 'bg-mint/60' : 'hover:bg-paper', locked(w.n) && 'cursor-not-allowed opacity-45']" @click="sel = w.n">
-            <span class="grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold"
-              :class="s.submitted.includes(w.n) ? 'bg-brand text-ink' : w.n === currentWeek ? 'bg-ink text-white' : 'bg-paper text-ink/60'">
-              <HubIcon v-if="s.submitted.includes(w.n)" name="check" :size="16" /><HubIcon v-else-if="locked(w.n)" name="lock" :size="15" /><template v-else>{{ w.n }}</template>
-            </span>
-            <span class="min-w-0 flex-1">
-              <span class="block text-[14px] font-medium leading-snug">{{ w.title }}</span>
-              <span class="mt-0.5 flex items-center gap-2 text-xs text-ink/50">
-                {{ w.date }}<template v-if="w.prep.length"> · {{ prepDone(w.n) }} of {{ w.prep.length }} prep done</template>
-                <span v-if="w.kind" class="chip !py-0 text-[10px]" :class="w.kind === 'Grand Pitch' ? 'bg-sand' : 'bg-sky'">{{ w.kind }}</span>
+    <HubState :status="cohort.status.value" :error="cohort.error.value" :empty="!inCohort" empty-text="The curriculum opens when you’re admitted to a Cohort. The Club library is open to everyone." @retry="cohort.refresh()">
+      <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <ol class="card divide-y divide-ink/[.06] overflow-hidden" aria-label="Roadmap">
+          <li v-for="w in c.weeks" :key="w.id" data-r>
+            <button class="group flex w-full items-center gap-4 px-5 py-4 text-left transition" :class="sel === w.week_number ? 'bg-mint/60' : 'hover:bg-paper'" @click="sel = w.week_number">
+              <span class="grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold"
+                :class="w.items_total && w.items_done >= w.items_total ? 'bg-brand text-ink' : w.week_number === currentWeek ? 'bg-ink text-white' : 'bg-paper text-ink/60'">
+                <HubIcon v-if="w.items_total && w.items_done >= w.items_total" name="check" :size="16" /><template v-else>{{ w.week_number }}</template>
               </span>
-            </span>
-          </button>
-        </li>
-      </ol>
+              <span class="min-w-0 flex-1">
+                <span class="block text-[14px] font-medium leading-snug">{{ w.title }}</span>
+                <span class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-ink/50">
+                  <template v-if="w.first_session_at">{{ fmtDate(w.first_session_at) }} · </template>{{ w.items_done }} of {{ w.items_total }} done
+                  <span v-if="w.format && w.format !== 'webinar'" class="chip !py-0 text-[10px]" :class="w.format === 'masterclass' ? 'bg-sky' : 'bg-sand'">{{ w.format }}</span>
+                </span>
+              </span>
+            </button>
+          </li>
+        </ol>
 
-      <section ref="detail" class="card scroll-mt-20 p-6 md:p-8 lg:sticky lg:top-8">
-        <p class="label-mono text-ink/45">Week {{ week.n }} · {{ week.date }}</p>
-        <h2 class="mt-2 text-2xl font-semibold leading-tight tracking-tight">{{ week.title }}</h2>
-        <p class="mt-2 text-[15px] text-ink/60">{{ week.summary }}</p>
+        <section id="week-panel" ref="panel" class="card scroll-mt-20 p-6 md:p-8 lg:sticky lg:top-8">
+          <template v-if="weekRow">
+            <p class="label-mono text-ink/45">Week {{ weekRow.week_number }}<template v-if="weekRow.first_session_at"> · {{ fmtDate(weekRow.first_session_at) }}</template></p>
+            <h2 class="mt-2 text-2xl font-medium leading-tight tracking-tight">{{ weekRow.title }}</h2>
+            <p v-if="detail?.description" class="mt-2 text-[15px] text-ink/60">{{ detail.description }}</p>
 
-        <div class="tabs mt-6" role="tablist">
-          <button v-for="t in (['prep', 'session', 'assignment'] as const)" :key="t" role="tab" class="tab capitalize" :aria-selected="tab === t" @click="tab = t">{{ t }}</button>
-        </div>
+            <!-- Sessions are shown up front, not behind a tab -->
+            <div v-if="detail?.sessions?.length" class="mt-5 space-y-2">
+              <div v-for="s in detail.sessions" :key="s.id" class="flex flex-wrap items-center gap-3 rounded-2xl p-4" :class="s.format === 'masterclass' ? 'bg-sand/60' : 'bg-sky/50'">
+                <div class="min-w-0 flex-1">
+                  <p class="label-mono text-ink/55">{{ s.format }} · {{ s.scope === 'network' ? 'open to everyone' : 'cohort only' }}</p>
+                  <p class="mt-0.5 font-medium leading-snug">{{ s.title }}</p>
+                  <p class="mt-1 flex flex-wrap gap-x-3 text-sm text-ink/60"><span class="inline-flex items-center gap-1"><HubIcon name="calendar" :size="13" />{{ fmtWhen(s.starts_at) }}</span><span class="inline-flex items-center gap-1"><HubIcon name="pin" :size="13" />{{ s.location || 'Online' }}</span></p>
+                  <p v-if="detail.prep_material || detail.resources?.length" class="mt-1 text-xs text-ink/55">Before you come: finish the prep below.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <template v-if="+new Date(s.starts_at) > Date.now()">
+                    <button class="btn btn-sm" :class="s.my_rsvp_status === 'going' ? 'btn-brand' : 'btn-ink'" @click="rsvp(s)">{{ s.my_rsvp_status === 'going' ? 'Going ✓' : 'RSVP' }}</button>
+                    <HubCalendar :event="{ ...s, week_number: weekRow.week_number }" small />
+                  </template>
+                  <a v-if="s.meeting_link" :href="s.meeting_link" target="_blank" rel="noopener" class="btn btn-sm btn-line">Join link</a>
+                  <a v-if="s.recording_url" :href="s.recording_url" target="_blank" rel="noopener" class="btn btn-sm btn-line"><HubIcon name="play" :size="13" /> Recording</a>
+                </div>
+              </div>
+            </div>
 
-        <Transition mode="out-in" enter-from-class="opacity-0 translate-y-2" leave-to-class="opacity-0" enter-active-class="transition duration-300" leave-active-class="transition duration-150">
-          <div v-if="tab === 'prep'" :key="`p${week.n}`" class="mt-5">
-            <p v-if="!week.prep.length" class="rounded-2xl bg-paper p-5 text-sm text-ink/55">No prep this week. Rest up.</p>
-            <ul class="grid gap-2 sm:grid-cols-2">
-              <li v-for="p in week.prep" :key="p.title">
-                <button class="group flex h-full w-full items-start gap-3 rounded-2xl bg-paper p-4 text-left transition hover:bg-mint/60" @click="player = p.title">
-                  <span class="grid size-9 shrink-0 place-items-center rounded-full transition group-hover:scale-110" :class="s.watched.includes(`${week.n}:${p.title}`) ? 'bg-brand' : 'bg-white'">
-                    <HubIcon :name="s.watched.includes(`${week.n}:${p.title}`) ? 'check' : p.kind === 'video' ? 'play' : 'doc'" :size="15" />
-                  </span>
-                  <span><span class="block text-sm font-medium leading-snug">{{ p.title }}</span><span class="text-xs text-ink/50">{{ p.kind === 'video' ? 'Video' : 'Read' }} · {{ p.length }}</span></span>
-                </button>
-              </li>
-            </ul>
-          </div>
-          <div v-else-if="tab === 'session'" :key="`s${week.n}`" class="mt-5 space-y-4">
-            <div class="flex flex-wrap gap-2"><span class="chip"><HubIcon name="calendar" :size="13" /> {{ week.date }}, {{ week.session.time }}</span><span class="chip"><HubIcon name="pin" :size="13" /> {{ week.session.place }}</span><span class="chip">{{ week.session.format }}</span></div>
-            <ol class="space-y-2"><li v-for="(o, i) in week.session.outline" :key="o" class="flex gap-3 text-sm"><span class="label-mono mt-0.5 text-brand">0{{ i + 1 }}</span>{{ o }}</li></ol>
-            <button class="btn btn-sm" :class="s.rsvp.includes(`w${week.n}`) ? 'btn-brand' : 'btn-ink'" @click="toast(toggle('rsvp', `w${week.n}`) ? 'You’re going' : 'RSVP removed')">{{ s.rsvp.includes(`w${week.n}`) ? 'Going ✓' : 'RSVP' }}</button>
-          </div>
-          <div v-else :key="`a${week.n}`" class="mt-5">
-            <h3 class="font-semibold">{{ week.assignment.title }}</h3>
-            <p class="mt-1 text-sm text-ink/60">{{ week.assignment.brief }}</p>
-            <p class="mt-3 text-xs text-ink/45">Due {{ week.assignment.due }}</p>
-            <div v-if="s.submitted.includes(week.n)" class="mt-5 flex items-center gap-3 rounded-2xl bg-mint/70 p-4 text-sm"><HubIcon name="check" /> Submitted. A mentor will review it before the next session.</div>
-            <form v-else class="mt-5 space-y-3" @submit.prevent="submit">
-              <label class="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-ink/20 p-4 text-sm transition hover:border-ink/50">
-                <HubIcon name="doc" /><span class="flex-1 truncate">{{ file?.name ?? 'Attach your work (PDF, doc or link file)' }}</span>
-                <input type="file" class="sr-only" @change="file = ($event.target as HTMLInputElement).files?.[0] ?? null">
-              </label>
-              <button class="btn btn-brand" :disabled="!file" :class="!file && 'opacity-40'">Hand in</button>
-            </form>
-          </div>
-        </Transition>
-      </section>
-    </div>
+            <div class="tabs mt-6" role="tablist">
+              <button v-for="t in (['prep', 'assignment'] as const)" :key="t" role="tab" class="tab" :aria-selected="tab === t" @click="tab = t">
+                {{ t === 'assignment' ? 'Hand-ins' : 'Prep' }}
+                <span v-if="t === 'assignment' && detail" class="opacity-50">{{ detail.assignments.filter(isDone).length }}/{{ detail.assignments.length }}</span>
+              </button>
+            </div>
 
-    <HubModal :model-value="!!player" :title="player ?? ''" wide @update:model-value="player = null">
-      <div class="grid aspect-video place-items-center rounded-2xl bg-ink text-white/60"><span class="flex items-center gap-2"><HubIcon name="play" /> Video player</span></div>
-      <div class="mt-5 flex justify-end">
-        <button class="btn" :class="s.watched.includes(`${week.n}:${player}`) ? 'btn-brand' : 'btn-ink'"
-          @click="toast(toggle('watched', `${week.n}:${player}`) ? 'Marked as watched' : 'Unmarked'); player = null">
-          {{ s.watched.includes(`${week.n}:${player}`) ? 'Watched ✓' : 'Mark as watched' }}
-        </button>
+            <p v-if="err" class="mt-5 rounded-2xl bg-coral/25 p-4 text-sm">{{ err }} <button class="underline" @click="loadWeek">Retry</button></p>
+            <div v-else-if="loading && !detail" class="mt-5 h-40 animate-pulse rounded-2xl bg-paper" />
+            <Transition v-else-if="detail" mode="out-in" enter-from-class="opacity-0 translate-y-2" leave-to-class="opacity-0" enter-active-class="transition duration-300" leave-active-class="transition duration-150">
+              <div v-if="tab === 'prep'" :key="`p${sel}`" class="mt-5">
+                <p v-if="!detail.resources?.length && !detail.prep_material" class="rounded-2xl bg-paper p-5 text-sm text-ink/55">No prep posted for this week yet.</p>
+                <p v-if="detail.prep_material" class="mb-3 whitespace-pre-line rounded-2xl bg-paper p-4 text-sm">{{ detail.prep_material }}</p>
+                <ul class="grid gap-2 sm:grid-cols-2">
+                  <li v-for="r in detail.resources" :key="r.id" class="flex items-start gap-3 rounded-2xl bg-paper p-4">
+                    <button class="grid size-9 shrink-0 place-items-center rounded-full transition hover:scale-110" :class="r.my_done ? 'bg-brand' : 'bg-white'" :aria-label="r.my_done ? 'Mark not done' : 'Mark done'" @click="toggleRes(r)">
+                      <HubIcon :name="r.my_done ? 'check' : resIcon(r.resource_type)" :size="15" />
+                    </button>
+                    <a :href="r.file_url" target="_blank" rel="noopener" class="min-w-0 flex-1 hover:underline"><span class="block text-sm font-medium leading-snug">{{ r.title }}</span><span class="text-xs capitalize text-ink/50">{{ r.resource_type || 'Resource' }}</span></a>
+                  </li>
+                </ul>
+              </div>
+              <div v-else :key="`a${sel}`" class="mt-5 space-y-4">
+                <p v-if="!detail.assignments.length" class="rounded-2xl bg-paper p-5 text-sm text-ink/55">Nothing to hand in this week.</p>
+                <article v-for="a in detail.assignments" :id="`a-${a.id}`" :key="a.id" class="scroll-mt-24 rounded-2xl bg-paper p-4">
+                  <div class="flex items-start gap-2"><h3 class="flex-1 font-medium">{{ a.title }}</h3><span v-if="a.pitch_section" class="chip bg-white">{{ a.pitch_section }}</span></div>
+                  <p class="mt-1 whitespace-pre-line text-sm text-ink/65">{{ a.brief }}</p>
+                  <p class="mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium" :class="!open(a) ? 'bg-coral/30' : 'bg-white'"><HubIcon name="clock" :size="12" />{{ dueText(a) }}</p>
+                  <p v-if="a.kind === 'lesson'" class="mt-3 rounded-xl bg-white p-3 text-sm text-ink/60">This one is a lesson quiz. Quizzes are coming to the new Hub.</p>
+                  <template v-else>
+                    <div v-if="isDone(a)" class="mt-3 rounded-xl bg-mint/70 p-3 text-sm">
+                      <p class="flex flex-wrap items-center gap-2 font-medium"><HubIcon name="check" :size="15" /> {{ STATUS[a.my_submission_status] ?? 'Handed in' }}<span v-if="a.my_is_late" class="chip bg-coral/40">Late</span></p>
+                      <p v-if="a.my_review_comment" class="mt-2 text-ink/70">“{{ a.my_review_comment }}”</p>
+                      <div v-if="open(a) && !editing[a.id]" class="mt-3 flex flex-wrap gap-2">
+                        <button class="btn btn-sm btn-ink" @click="draft(a.id).content = a.my_submission_content || ''; editing[a.id] = true">Hand in a new version</button>
+                        <button v-if="a.my_submission_status === 'submitted'" class="btn btn-sm btn-line" @click="retract(a)">Take back</button>
+                      </div>
+                      <p v-else-if="!open(a)" class="mt-2 text-xs text-ink/55">The deadline has passed, so this hand-in is final.</p>
+                    </div>
+                    <form v-if="(!isDone(a) && open(a)) || editing[a.id]" class="mt-3 space-y-2" @submit.prevent="handIn(a)">
+                      <p v-if="editing[a.id]" class="text-xs text-ink/55">Your new version replaces the one you handed in.</p>
+                      <textarea v-model="draft(a.id).content" rows="3" class="field resize-none bg-white" placeholder="Your answer, or a short note about what you’re handing in" />
+                      <input v-model="draft(a.id).link" type="url" class="field bg-white" placeholder="Link to your doc, deck or sheet (optional)">
+                      <div class="flex gap-2">
+                        <button class="btn btn-sm btn-brand" :disabled="draft(a.id).busy">{{ draft(a.id).busy ? 'Sending…' : editing[a.id] ? 'Resubmit' : 'Hand in' }}</button>
+                        <button v-if="editing[a.id]" type="button" class="btn btn-sm btn-line" @click="editing[a.id] = false">Cancel</button>
+                      </div>
+                    </form>
+                    <p v-else-if="!isDone(a) && !open(a)" class="mt-3 rounded-xl bg-white p-3 text-sm text-ink/60">The deadline has passed. Talk to your mentor if you still want to hand this in.</p>
+                  </template>
+                </article>
+              </div>
+            </Transition>
+          </template>
+        </section>
       </div>
-    </HubModal>
+    </HubState>
   </div>
 </template>

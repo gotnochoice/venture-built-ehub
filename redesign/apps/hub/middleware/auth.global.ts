@@ -1,6 +1,6 @@
-// Front-end gate until real auth exists: everything except /login needs a signed-in member.
+// Every Hub page needs a signed-in member; /login is the only open page.
 export default defineNuxtRouteMiddleware(to => {
-  const { s } = useHub()
-  if (to.path === '/login') { if (s.value.signedIn) return navigateTo((to.query.next as string) || '/') ; return }
-  if (!s.value.signedIn) return navigateTo({ path: '/login', query: to.path === '/' ? {} : { next: to.fullPath } })
+  const { token } = useAuth()
+  if (to.path === '/login') { if (token.value) return navigateTo((to.query.next as string) || '/'); return }
+  if (!token.value) return navigateTo({ path: '/login', query: to.path === '/' ? {} : { next: to.fullPath } })
 })

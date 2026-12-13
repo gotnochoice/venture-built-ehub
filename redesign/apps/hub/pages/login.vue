@@ -6,22 +6,26 @@ import { weeks } from '~/data/curriculum'
 definePageMeta({ layout: 'bare' })
 useHead({ title: 'Log in | Venture Built Hub' })
 
-const { s } = useHub()
+const { login } = useAuth()
 const route = useRoute()
 const siteUrl = useRuntimeConfig().public.siteUrl as string
 const email = ref(''); const password = ref(''); const show = ref(false); const busy = ref(false); const err = ref('')
 const root = ref<HTMLElement>()
 
-// No auth backend yet: any well-formed email and a password of 6+ characters opens the Hub on this device.
+// Signs in against the eHub API (/api/auth/login), the same account as the current Hub.
 async function submit() {
   err.value = ''
-  if (!/^\S+@\S+\.\S+$/.test(email.value)) return (err.value = 'Enter the email you applied with.')
-  if (password.value.length < 6) return (err.value = 'Password needs at least 6 characters.')
+  if (!/^\S+@\S+\.\S+$/.test(email.value)) return (err.value = 'Enter the email you signed up with.')
+  if (!password.value) return (err.value = 'Enter your password.')
   busy.value = true
-  await new Promise(r => setTimeout(r, 600))
-  s.value.signedIn = true
-  password.value = ''
-  await navigateTo((route.query.next as string) || '/')
+  try {
+    await login(email.value.trim(), password.value)
+    password.value = ''
+    await navigateTo((route.query.next as string) || '/')
+  } catch (e: any) {
+    const msg = e?.data?.error as string | undefined
+    err.value = msg === 'Invalid credentials' ? 'That email and password don’t match.' : msg || 'Can’t reach the Hub right now. Try again in a moment.'
+  } finally { busy.value = false }
 }
 
 let split: SplitText | undefined
@@ -78,11 +82,11 @@ onBeforeUnmount(() => split?.revert())
       <form class="relative w-full max-w-[400px]" novalidate @submit.prevent="submit">
         <p class="lg-f label-mono text-ink/45">Log in</p>
         <h2 class="lg-f mt-3 text-[2.4rem] font-medium leading-none tracking-[-0.04em]">Into the Hub</h2>
-        <p class="lg-f mt-3 text-[15px] text-ink/60">Use the email from your Venture Built application.</p>
+        <p class="lg-f mt-3 text-[15px] text-ink/60">Same email and password as your Venture Built Hub account.</p>
 
         <label class="lg-f mt-8 block"><span class="mb-1.5 block text-sm font-medium">Email</span>
-          <input v-model="email" type="email" autocomplete="email" class="field h-12" placeholder="you@student.oauife.edu.ng" required></label>
-        <label class="lg-f mt-4 block"><span class="mb-1.5 flex items-center justify-between text-sm font-medium">Password <button type="button" class="text-xs font-normal text-ink/50 hover:text-ink" @click="err = 'Password reset opens when Hub accounts go live.'">Forgot?</button></span>
+          <input v-model="email" type="email" autocomplete="email" class="field h-12" placeholder="you@example.com" required></label>
+        <label class="lg-f mt-4 block"><span class="mb-1.5 flex items-center justify-between text-sm font-medium">Password <button type="button" class="text-xs font-normal text-ink/50 hover:text-ink" @click="err = 'Password reset is coming to the new Hub. For now use “Forgot password?” on the current Hub.'">Forgot?</button></span>
           <span class="relative block">
             <input v-model="password" :type="show ? 'text' : 'password'" autocomplete="current-password" class="field h-12 pr-16" required>
             <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink/50 hover:text-ink" @click="show = !show">{{ show ? 'Hide' : 'Show' }}</button>

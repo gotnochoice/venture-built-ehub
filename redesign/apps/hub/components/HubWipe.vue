@@ -12,9 +12,10 @@ let covering: Promise<void> | null = null
 onMounted(() => {
   const el = panel.value!
   const off = router.beforeEach((to, from) => {
-    if (to.path === from.path || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // The full wipe is kept for the Dashboard and Community; every other page opens straight away.
+    if (to.path === from.path || !['/', '/community'].includes(to.path) || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const s = sectionFor(to.path)
-    label.value = s.item?.label ?? 'Hub'; section.value = s.group ? `${s.group.label} · ${String(s.index).padStart(2, '0')}` : 'Venture Built Hub'
+    label.value = s.item?.label ?? 'Hub'; section.value = s.group ? s.group.label : 'Venture Built Hub'
     ;[bg.value, dark.value] = tones[s.tone]
     covering = new Promise<void>(resolve => {
       setTimeout(resolve, 900) // never hold navigation hostage if frames are throttled

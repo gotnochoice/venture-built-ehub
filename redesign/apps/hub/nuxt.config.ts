@@ -9,7 +9,9 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   css: ['~/assets/css/main.css'],
   vite: { plugins: [tailwindcss()] },
-  runtimeConfig: { public: { siteUrl: 'http://localhost:3300', hubUrl: 'http://localhost:3301' } },
+  // /api/** is forwarded to the eHub API (api/ + backend/ at the repo root). Locally that is `npm run api` on :3010;
+  // live, set NUXT_EHUB_API to the deployed API, e.g. https://hub.venturebuiltclub.com/api.
+  runtimeConfig: { ehubApi: 'http://localhost:3010/api', public: { siteUrl: 'http://localhost:3300', hubUrl: 'http://localhost:3301' } },
   app: {
     head: {
       title: 'Venture Built Hub',

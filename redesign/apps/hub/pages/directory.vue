@@ -1,45 +1,91 @@
 <script setup lang="ts">
-import { members, me, type Member } from '~/data/people'
-const { s, toggle } = useHub(); const toast = useToast()
-const q = ref(''); const path = ref('all'); const onlyOpen = ref(false)
-const chips = ['all', 'Builder', 'Co-builder', 'Explorer'].map(v => ({ value: v, label: v === 'all' ? 'Everyone' : v, n: v === 'all' ? members.length : members.filter(m => m.pathway === v).length }))
-const list = computed(() => members.filter(m => (path.value === 'all' || m.pathway === path.value) && (!onlyOpen.value || m.openToCobuild) && (!q.value || `${m.name} ${m.dept} ${m.tags.join(' ')} ${m.building ?? ''}`.toLowerCase().includes(q.value.toLowerCase()))))
-const sel = ref<Member | null>(null)
-const root = ref<HTMLElement>(); useReveal(root)
-function connect(m: Member) { toast(toggle('connected', m.id) ? `Request sent to ${m.name.split(' ')[0]}` : 'Request withdrawn') }
+const toast = useToast()
+const { user } = useAuth()
+const dir = useHubData('directory', () => api('directory').then(r => r.data), [] as any[])
+// Connection state per member, from both boxes.
+const links = useHubData('connections', async () => {
+  const [rec, sent] = await Promise.all([api('connections', { query: { box: 'received' } }), api('connections', { query: { box: 'sent' } })])
+  return [...rec.data.map((c: any) => ({ ...c, box: 'received' })), ...sent.data.map((c: any) => ({ ...c, box: 'sent' }))]
+}, [] as any[])
+const linkOf = (id: string) => links.data.value.find((c: any) => c.other_user_id === id)
+const pending = computed(() => links.data.value.filter((c: any) => c.box === 'received' && c.status === 'pending'))
+const q = ref(''); const role = ref('all')
+const people = computed(() => dir.data.value.filter((p: any) => p.id !== user.value?.id))
+const chips = computed(() => [{ value: 'all', label: 'All', n: people.value.length }, { value: 'cobuild', label: 'Open to co-build', n: people.value.filter((p: any) => p.open_to_co_build).length }])
+const list = computed(() => people.value.filter((p: any) => (role.value === 'all' || p.open_to_co_build) && (!q.value || `${fullName(p)} ${p.department} ${p.what_building} ${(p.skills || []).join(' ')}`.toLowerCase().includes(q.value.toLowerCase()))))
+const root = ref<HTMLElement>(); useReveal(root, () => dir.status.value)
+const target = ref<any>(null); const note = ref('')
+const viewing = ref<any>(null)
+async function connect() {
+  try { await api('connections', { method: 'POST', body: { recipientId: target.value.id, message: note.value.trim() || undefined } }); toast(`Request sent to ${target.value.first_name}`); target.value = null; note.value = ''; links.refresh() } catch (e: any) { toast(e.message) }
+}
+async function respond(c: any, status: 'accepted' | 'declined') {
+  try { await api('connections', { method: 'POST', body: { action: 'respond', connectionId: c.id, status } }); toast(status === 'accepted' ? 'Connected' : 'Declined'); links.refresh() } catch (e: any) { toast(e.message) }
+}
 </script>
 
 <template>
   <div ref="root">
-    <HubHead eyebrow="Member directory" title="Find your people" lede="Builders, co-builders and explorers from across the club. Filter by what they need and what they bring." />
-    <section data-r class="card mb-6 flex flex-wrap items-center gap-5 p-5">
-      <HubAvatar :initials="me.initials" hue="bg-brand-300" size="lg" />
-      <div class="min-w-0 flex-1"><p class="font-semibold">{{ me.name }} <span class="font-normal text-ink/50">· {{ me.pathway }}</span></p>
-        <div class="mt-2 flex items-center gap-3"><div class="h-1.5 w-48 overflow-hidden rounded-full bg-paper"><div class="h-full rounded-full bg-brand" :style="{ width: me.profile + '%' }" /></div><span class="text-xs text-ink/50">Profile {{ me.profile }}% complete</span></div></div>
-      <button class="btn btn-line btn-sm"><HubIcon name="plus" :size="14" /> Add a project</button>
+    <HubHead eyebrow="Directory" title="The people building with you" lede="Find someone with the skill you’re missing. Connect first, then message." />
+    <section v-if="pending.length" data-r class="card mb-5 p-5">
+      <p class="label-mono text-ink/45">Requests for you</p>
+      <ul class="mt-2 divide-y divide-ink/[.07]">
+        <li v-for="c in pending" :key="c.id" class="flex flex-wrap items-center gap-3 py-3">
+          <HubAvatar :initials="initialsOf(fullName(c))" :hue="hueOf(c.other_user_id)" size="sm" />
+          <span class="min-w-0 flex-1 text-sm"><span class="font-medium">{{ fullName(c) }}</span><span v-if="c.message" class="text-ink/55"> · “{{ c.message }}”</span></span>
+          <button class="btn btn-sm btn-brand" @click="respond(c, 'accepted')">Accept</button>
+          <button class="btn btn-sm btn-line" @click="respond(c, 'declined')">Decline</button>
+        </li>
+      </ul>
     </section>
-    <HubFilterBar v-model:q="q" v-model:active="path" :chips="chips" placeholder="Name, department or skill" :count="list.length" noun="members">
-      <label class="flex h-10 cursor-pointer items-center gap-2 rounded-full bg-white px-4 text-sm shadow-[0_0_0_1px_rgb(10_31_20/.08)]"><input v-model="onlyOpen" type="checkbox" class="accent-[var(--color-brand)]"> Open to co-build</label>
-    </HubFilterBar>
-    <TransitionGroup tag="div" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" move-class="transition duration-500 ease-[cubic-bezier(.22,1,.36,1)]" enter-from-class="opacity-0 scale-95" enter-active-class="transition duration-500" leave-active-class="hidden">
-      <article v-for="m in list" :key="m.id" data-r class="card group flex cursor-pointer flex-col p-5 transition hover:shadow-[0_0_0_1px_rgb(10_31_20/.2)]" @click="sel = m">
-        <div class="flex items-center gap-3"><HubAvatar :initials="m.initials" :hue="m.hue" /><div class="min-w-0 flex-1"><h2 class="truncate font-semibold">{{ m.name }}</h2><p class="text-xs text-ink/50">{{ m.pathway }} · {{ m.dept }} · {{ m.level }}</p></div></div>
-        <p v-if="m.building" class="mt-3 text-sm"><span class="text-ink/50">Building</span> {{ m.building }}<template v-if="m.needs"> · <span class="text-ink/50">needs</span> {{ m.needs.toLowerCase() }}</template></p>
-        <div class="mt-3 flex flex-wrap gap-1.5"><span v-for="t in m.tags" :key="t" class="chip">{{ t }}</span><span v-if="m.openToCobuild" class="chip bg-mint">Open to co-build</span></div>
-        <button class="btn btn-sm mt-4 self-start" :class="s.connected.includes(m.id) ? 'btn-brand' : 'btn-line'" @click.stop="connect(m)">{{ s.connected.includes(m.id) ? 'Request sent' : 'Connect' }}</button>
-      </article>
-    </TransitionGroup>
-    <HubModal :model-value="!!sel" @update:model-value="sel = null">
-      <template v-if="sel">
-        <div class="flex items-center gap-4"><HubAvatar :initials="sel.initials" :hue="sel.hue" size="lg" /><div><h2 class="text-xl font-semibold">{{ sel.name }}</h2><p class="text-sm text-ink/55">{{ sel.pathway }} · {{ sel.dept }} {{ sel.level }}</p></div></div>
-        <p class="mt-5 text-[15px] text-ink/70">{{ sel.bio }}</p>
-        <div class="mt-5 grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-paper p-3"><p class="text-xl font-semibold">{{ sel.points }}</p><p class="text-xs text-ink/50">points</p></div><div class="rounded-xl bg-paper p-3"><p class="text-xl font-semibold">{{ sel.streak }}</p><p class="text-xs text-ink/50">week streak</p></div><div class="rounded-xl bg-paper p-3"><p class="text-xl font-semibold">{{ sel.tags.length }}</p><p class="text-xs text-ink/50">interests</p></div></div>
-        <div class="mt-6 flex flex-wrap gap-2">
-          <button class="btn" :class="s.connected.includes(sel.id) ? 'btn-brand' : 'btn-ink'" @click="connect(sel)">{{ s.connected.includes(sel.id) ? 'Request sent' : 'Connect' }}</button>
-          <NuxtLink :to="`/messages?to=${sel.id}`" class="btn btn-line">Message</NuxtLink>
-          <button class="btn btn-sm ml-auto self-center text-ink/50 hover:text-coral" @click="toast('Report sent to the team'); sel = null"><HubIcon name="flag" :size="14" /> Report</button>
+    <HubFilterBar v-model:q="q" v-model:active="role" :chips="chips" placeholder="Search names, skills, what they’re building" :count="list.length" noun="members" />
+    <HubState :status="dir.status.value" :error="dir.error.value" :empty="!list.length" empty-text="No members match." @retry="dir.refresh()">
+      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <article v-for="p in list" :key="p.id" data-r class="card relative flex flex-col p-5 transition hover:-translate-y-0.5">
+          <button class="absolute inset-0 rounded-[inherit]" :aria-label="`View ${fullName(p)}`" @click="viewing = p" />
+          <div class="flex items-center gap-3">
+            <HubAvatar :initials="initialsOf(fullName(p))" :hue="hueOf(p.id)" :src="p.profile_image_url" />
+            <div class="min-w-0"><h2 class="truncate font-semibold">{{ fullName(p) }}</h2><p class="truncate text-xs text-ink/50">{{ [p.department, p.year_level && `Year ${p.year_level}`].filter(Boolean).join(' · ') || roleLabel(p.role) }}</p></div>
+            <span v-if="p.open_to_co_build" class="chip ml-auto shrink-0 bg-brand">Co-build</span>
+          </div>
+          <p v-if="p.what_building" class="mt-3 text-sm"><span class="label-mono mr-1 text-ink/45">Building</span>{{ p.what_building }}</p>
+          <p v-if="p.bio" class="mt-2 line-clamp-2 text-sm text-ink/60">{{ p.bio }}</p>
+          <div class="mt-3 flex flex-1 flex-wrap content-start gap-1.5"><span v-for="s in (p.skills || []).slice(0, 5)" :key="s" class="chip">{{ s }}</span></div>
+          <div class="relative mt-4 flex gap-2">
+            <NuxtLink v-if="linkOf(p.id)?.status === 'accepted'" :to="`/messages?with=${p.id}`" class="btn btn-sm btn-ink">Message</NuxtLink>
+            <span v-else-if="linkOf(p.id)?.status === 'pending'" class="chip bg-sand">{{ linkOf(p.id).box === 'sent' ? 'Request sent' : 'Wants to connect' }}</span>
+            <button v-else class="btn btn-sm btn-line" @click="target = p">Connect</button>
+          </div>
+        </article>
+      </div>
+    </HubState>
+    <!-- Profile: what they're into, not how many things they listed -->
+    <HubModal :model-value="!!viewing" :title="viewing ? fullName(viewing) : ''" @update:model-value="viewing = null">
+      <template v-if="viewing">
+        <div class="flex items-center gap-4">
+          <HubAvatar :initials="initialsOf(fullName(viewing))" :hue="hueOf(viewing.id)" :src="viewing.profile_image_url" size="lg" />
+          <div><p class="text-sm text-ink/55">{{ [viewing.department, viewing.year_level && `Year ${viewing.year_level}`].filter(Boolean).join(' · ') || roleLabel(viewing.role) }}</p>
+            <span v-if="viewing.open_to_co_build" class="chip mt-1 bg-brand">Open to co-build</span></div>
+        </div>
+        <p v-if="viewing.bio" class="mt-4 text-[15px] text-ink/70">{{ viewing.bio }}</p>
+        <dl class="mt-4 space-y-3 text-sm">
+          <div v-if="viewing.what_building"><dt class="text-[11px] font-medium uppercase tracking-[.14em] text-ink/40">Building</dt><dd class="mt-1">{{ viewing.what_building }}</dd></div>
+          <div v-if="viewing.looking_for"><dt class="text-[11px] font-medium uppercase tracking-[.14em] text-ink/40">Looking for</dt><dd class="mt-1">{{ viewing.looking_for }}</dd></div>
+          <div v-if="viewing.interests?.length"><dt class="text-[11px] font-medium uppercase tracking-[.14em] text-ink/40">Interested in</dt><dd class="mt-1.5 flex flex-wrap gap-1.5"><span v-for="i in viewing.interests" :key="i" class="chip bg-mint">{{ i }}</span></dd></div>
+          <div v-if="viewing.skills?.length"><dt class="text-[11px] font-medium uppercase tracking-[.14em] text-ink/40">Skills</dt><dd class="mt-1.5 flex flex-wrap gap-1.5"><span v-for="i in viewing.skills" :key="i" class="chip">{{ i }}</span></dd></div>
+        </dl>
+        <div class="mt-6 flex gap-2">
+          <NuxtLink v-if="linkOf(viewing.id)?.status === 'accepted'" :to="`/messages?with=${viewing.id}`" class="btn btn-ink">Message</NuxtLink>
+          <span v-else-if="linkOf(viewing.id)?.status === 'pending'" class="chip bg-sand">{{ linkOf(viewing.id).box === 'sent' ? 'Request sent' : 'Wants to connect' }}</span>
+          <button v-else class="btn btn-ink" @click="target = viewing; viewing = null">Connect</button>
         </div>
       </template>
+    </HubModal>
+    <HubModal :model-value="!!target" :title="`Connect with ${target?.first_name}`" @update:model-value="target = null">
+      <form class="space-y-3" @submit.prevent="connect">
+        <textarea v-model="note" rows="3" class="field resize-none" placeholder="Say why you’d like to connect (optional)" />
+        <button class="btn btn-ink w-full">Send request</button>
+      </form>
     </HubModal>
   </div>
 </template>

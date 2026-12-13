@@ -1,31 +1,48 @@
 <script setup lang="ts">
-import { events } from '~/data/events'
-const { s, toggle } = useHub(); const toast = useToast()
+const toast = useToast()
+const cohort = useCohort()
 const tab = ref<'upcoming' | 'past'>('upcoming')
-const list = computed(() => events.filter(e => tab.value === 'past' ? e.past : !e.past).sort((a, b) => (a.week ?? 99) - (b.week ?? 99)))
-const root = ref<HTMLElement>(); useReveal(root, tab)
+const list = computed(() => {
+  const now = Date.now() - 3 * 3600e3
+  const all = cohort.data.value.sessions
+  return tab.value === 'past' ? all.filter(s => +new Date(s.starts_at) < now).reverse() : all.filter(s => +new Date(s.starts_at) >= now)
+})
+const root = ref<HTMLElement>(); useReveal(root, () => [tab.value, cohort.status.value])
+async function rsvp(s: any) {
+  const going = s.my_rsvp_status !== 'going'
+  try { await api('rsvps', { method: 'POST', body: { sessionId: s.id, status: going ? 'going' : 'cancelled' } }); s.my_rsvp_status = going ? 'going' : 'cancelled'; toast(going ? 'You’re going' : 'RSVP removed') } catch (e: any) { toast(e.message) }
+}
 </script>
 
 <template>
   <div ref="root">
-    <HubHead eyebrow="Events & sessions" title="Where to be, and when" lede="Weekly cohort sessions plus open events anyone in the community can join.">
+    <HubHead eyebrow="Events & sessions" title="Where to be, and when" lede="Masterclasses in person at Opolo Hub, webinars online. Times are Lagos time.">
       <div class="tabs" role="tablist">
         <button v-for="t in (['upcoming', 'past'] as const)" :key="t" role="tab" class="tab capitalize" :aria-selected="tab === t" @click="tab = t">{{ t }}</button>
       </div>
     </HubHead>
-    <ul class="space-y-3">
-      <li v-for="e in list" :key="e.id + tab" data-r class="card group flex flex-wrap items-center gap-5 p-4 pr-5 transition hover:shadow-[0_0_0_1px_rgb(10_31_20/.18)] md:flex-nowrap">
-        <div class="grid h-20 w-20 shrink-0 place-items-center rounded-2xl text-center transition-colors" :class="e.audience === 'Open to everyone' ? 'bg-sky' : 'bg-mint'">
-          <div><p class="label-mono">{{ e.month }}</p><p class="text-3xl font-semibold leading-none">{{ e.day }}</p></div>
-        </div>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap gap-1.5"><span v-if="e.week" class="chip">Week {{ e.week }}</span><span class="chip" :class="e.audience === 'Open to everyone' ? 'bg-sky/60' : 'bg-mint/70'">{{ e.audience }}</span></div>
-          <h3 class="mt-2 font-semibold leading-snug">{{ e.title }}</h3>
-          <p class="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-ink/55"><span class="inline-flex items-center gap-1"><HubIcon name="clock" :size="14" />{{ e.time }}</span><span class="inline-flex items-center gap-1"><HubIcon name="pin" :size="14" />{{ e.place }}</span></p>
-        </div>
-        <span v-if="e.past" class="chip">{{ s.checkins.includes(e.id) ? 'Attended ✓' : 'Ended' }}</span>
-        <button v-else class="btn shrink-0" :class="s.rsvp.includes(e.id) ? 'btn-brand' : 'btn-line'" @click="toast(toggle('rsvp', e.id) ? 'You’re going' : 'RSVP removed')">{{ s.rsvp.includes(e.id) ? 'Going ✓' : 'RSVP' }}</button>
-      </li>
-    </ul>
+    <HubState :status="cohort.status.value" :error="cohort.error.value" :empty="!list.length" :empty-text="tab === 'past' ? 'No past sessions yet.' : 'Nothing scheduled right now.'" :rows="3" @retry="cohort.refresh()">
+      <ul class="space-y-3">
+        <li v-for="e in list" :key="e.id + tab" data-r class="card flex flex-wrap items-center gap-5 p-4 pr-5 md:flex-nowrap">
+          <div class="grid h-20 w-20 shrink-0 place-items-center rounded-2xl text-center" :class="e.format === 'masterclass' ? 'bg-sand' : 'bg-sky'">
+            <div><p class="label-mono">{{ fmtMonth(e.starts_at) }}</p><p class="text-3xl font-semibold leading-none">{{ fmtDay(e.starts_at) }}</p></div>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap gap-1.5"><span v-if="e.week_number" class="chip">Week {{ e.week_number }}</span><span class="chip" :class="e.format === 'masterclass' ? 'bg-sand/60' : 'bg-sky/60'">{{ e.format }}</span><span class="chip">{{ e.scope === 'network' ? 'Open to everyone' : 'Cohort only' }}</span></div>
+            <h3 class="mt-2 font-semibold leading-snug">{{ e.title }}</h3>
+            <p class="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-ink/55"><span class="inline-flex items-center gap-1"><HubIcon name="clock" :size="14" />{{ fmtTime(e.starts_at) }}</span><span class="inline-flex items-center gap-1"><HubIcon name="pin" :size="14" />{{ e.location || 'Online' }}</span></p>
+          </div>
+          <template v-if="tab === 'past'">
+            <a v-if="e.recording_url" :href="e.recording_url" target="_blank" rel="noopener" class="btn btn-line shrink-0"><HubIcon name="play" :size="14" /> Recording</a>
+            <span class="chip">{{ e.my_checked_in ? 'Attended ✓' : 'Ended' }}</span>
+          </template>
+          <div v-else class="flex shrink-0 flex-wrap gap-2">
+            <HubCalendar :event="e" />
+            <a v-if="e.meeting_link" :href="e.meeting_link" target="_blank" rel="noopener" class="btn btn-line">Join</a>
+            <button class="btn" :class="e.my_rsvp_status === 'going' ? 'btn-brand' : 'btn-line'" @click="rsvp(e)">{{ e.my_rsvp_status === 'going' ? 'Going ✓' : 'RSVP' }}</button>
+          </div>
+        </li>
+      </ul>
+    </HubState>
   </div>
 </template>

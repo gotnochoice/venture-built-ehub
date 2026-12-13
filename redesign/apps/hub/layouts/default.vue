@@ -1,8 +1,20 @@
 <script setup lang="ts">
 import { navGroups, home, isActive, sectionFor } from '~/data/nav'
-import { me } from '~/data/people'
 
 const route = useRoute()
+const { user, logout: signOut } = useAuth()
+const cohort = useCohort()
+const myName = computed(() => user.value ? fullName(user.value) : 'Member')
+const myLine = computed(() => cohort.data.value.membership?.cohort_name ?? (user.value ? roleLabel(user.value.role) : ''))
+
+// Live unread counts from the API for the Community and Messages badges.
+const badges = useState<Record<string, number>>('hub-badges', () => ({}))
+async function loadBadges() {
+  try {
+    const [rooms, threads] = await Promise.all([api<{ data: { unread: number }[] }>('forum'), api<{ data: { dms: { unread: number }[] } }>('messages', { query: { threads: 1 } })])
+    badges.value = { '/community': rooms.data.reduce((a, r) => a + (r.unread || 0), 0), '/messages': threads.data.dms.reduce((a, d) => a + (d.unread || 0), 0) }
+  } catch {}
+}
 const siteUrl = useRuntimeConfig().public.siteUrl as string
 const collapsed = useState('nav-collapsed', () => false)
 const drawer = ref(false)
@@ -24,7 +36,8 @@ const results = computed(() => {
   const t = q.value.trim().toLowerCase(); if (!t) return []
   return [home, ...navGroups.flatMap(g => g.items)].filter(i => i.label.toLowerCase().includes(t))
 })
-const groupBadge = (g: typeof navGroups[number]) => g.items.reduce((a, i) => a + (i.badge ?? 0), 0)
+const badgeOf = (to: string) => badges.value[to] ?? 0
+const groupBadge = (g: typeof navGroups[number]) => g.items.reduce((a, i) => a + badgeOf(i.to), 0)
 const groupActive = (g: typeof navGroups[number]) => g.items.some(i => isActive(i.to, route.path))
 
 function onKey(e: KeyboardEvent) {
@@ -32,7 +45,7 @@ function onKey(e: KeyboardEvent) {
   if (e.key === '/' && !typing) { e.preventDefault(); collapsed.value = false; drawer.value = true; nextTick(() => search.value?.focus()) }
   if (e.key === 'Escape') { q.value = ''; search.value?.blur(); menu.value = false; flyout.value = null }
 }
-function logout() { useHub().s.value.signedIn = false; navigateTo('/login') }
+function logout() { signOut() }
 function go() { const r = results.value[0]; if (r) { navigateTo(r.to); q.value = ''; search.value?.blur() } }
 
 // Spotlight: cards light up under the cursor.
@@ -46,10 +59,12 @@ function spot(e: PointerEvent) {
 onMounted(async () => {
   addEventListener('keydown', onKey)
   addEventListener('pointermove', spot, { passive: true })
+  loadBadges(); badgeTimer = setInterval(loadBadges, 60000)
   const { gsap } = await import('gsap')
   gsap.from('.side-row', { opacity: 0, x: -16, duration: .7, ease: 'expo.out', stagger: .05, delay: .1, clearProps: 'all' })
 })
-onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListener('pointermove', spot) })
+let badgeTimer: ReturnType<typeof setInterval>
+onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListener('pointermove', spot); clearInterval(badgeTimer) })
 </script>
 
 <template>
@@ -110,7 +125,6 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
               <span v-if="collapsed && groupBadge(g)" class="absolute -right-1 -top-1 size-2.5 rounded-full bg-coral ring-2 ring-ink" />
             </span>
             <span v-show="!collapsed" class="flex-1 text-[14px] font-medium">{{ g.label }}</span>
-            <span v-show="!collapsed" class="label-mono text-white/35">0{{ gi + 1 }}</span>
             <span v-if="!collapsed && groupBadge(g) && open !== g.id" class="grid min-w-5 place-items-center rounded-full bg-coral px-1.5 text-[10px] font-semibold text-ink">{{ groupBadge(g) }}</span>
             <HubIcon v-show="!collapsed" name="chevron" :size="15" class="text-white/45 transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)]" :class="open === g.id && 'rotate-180'" />
           </button>
@@ -124,7 +138,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
                   :class="isActive(i.to, route.path) ? 'bg-white/10 font-medium text-white' : 'text-white/55 hover:bg-white/[.05] hover:text-white'">
                   <span class="absolute -left-[16.5px] size-[7px] rounded-[2px] transition" :class="isActive(i.to, route.path) ? [tone[g.tone], 'scale-100'] : 'scale-0 bg-white'" />
                   <span class="flex-1 truncate">{{ i.label }}</span>
-                  <span v-if="i.badge" class="grid min-w-5 place-items-center rounded-full bg-coral px-1.5 text-[10px] font-semibold text-ink">{{ i.badge }}</span>
+                  <span v-if="badgeOf(i.to)" class="grid min-w-5 place-items-center rounded-full bg-coral px-1.5 text-[10px] font-semibold text-ink">{{ badgeOf(i.to) }}</span>
                 </NuxtLink>
               </div>
             </div>
@@ -137,7 +151,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
                 <p class="label-mono px-3 pb-1 pt-2 text-ink/45">{{ g.label }}</p>
                 <NuxtLink v-for="i in g.items" :key="i.to" :to="i.to" class="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm transition" :class="isActive(i.to, route.path) ? 'bg-paper font-medium' : 'hover:bg-paper'">
                   <HubIcon :name="i.icon" :size="15" /><span class="flex-1">{{ i.label }}</span>
-                  <span v-if="i.badge" class="grid min-w-5 place-items-center rounded-full bg-coral px-1.5 text-[10px] font-semibold">{{ i.badge }}</span>
+                  <span v-if="badgeOf(i.to)" class="grid min-w-5 place-items-center rounded-full bg-coral px-1.5 text-[10px] font-semibold">{{ badgeOf(i.to) }}</span>
                 </NuxtLink>
               </div>
             </div>
@@ -157,10 +171,10 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
           </div>
         </Transition>
         <button class="flex w-full items-center gap-3 rounded-2xl bg-white/[.06] p-2 text-left ring-1 ring-white/10 transition hover:bg-white/[.1]" :aria-expanded="menu" @click="menu = !menu">
-          <HubAvatar :initials="me.initials" hue="bg-brand-300" size="sm" />
+          <HubAvatar :initials="initialsOf(myName)" hue="bg-brand-300" size="sm" />
           <span v-show="!collapsed" class="min-w-0 flex-1">
-            <span class="block truncate text-sm font-medium">{{ me.name }}</span>
-            <span class="block truncate text-[11px] text-white/45">{{ me.cohort }}</span>
+            <span class="block truncate text-sm font-medium">{{ myName }}</span>
+            <span class="block truncate text-[11px] text-white/45">{{ myLine }}</span>
           </span>
           <HubIcon v-show="!collapsed" name="chevron" :size="14" class="rotate-180 text-white/40" />
         </button>
