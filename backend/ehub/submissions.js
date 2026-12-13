@@ -3,6 +3,7 @@ const { respondError, respondSuccess } = require('../auth');
 const { requireAuth, requireRole, canActOnChapter } = require('./access');
 const { randomUUID: uuidv4 } = require('crypto');   // Node's built-in
 const L = require('./lessons');
+const docview = require('./docview');
 
 // Same chapter/cohort-membership rule as RSVPs: an admin scoped to
 // the assignment's chapter can act on it; otherwise you need to be
@@ -159,6 +160,19 @@ async function handle(req, res) {
       return { id: st.id, name: `${st.first_name} ${st.last_name}`.trim(), email: st.email, cells, done, overdue };
     });
     return respondSuccess(res, 200, { data: { cohort: co.name, items, students: rows } });
+  }
+
+  // GET /api/v1/submissions?preview=<submissionId> - admin: read the handed-in file inside the hub
+  if (req.method === 'GET' && req.query.preview) {
+    const admin = requireRole(req, res, ['super_admin', 'chapter_admin']);
+    if (!admin) return;
+    const row = (await pool.query(
+      `SELECT s.file_url, c.chapter_id FROM submissions s JOIN assignments a ON a.id = s.assignment_id
+         JOIN weeks w ON w.id = a.week_id JOIN cohorts c ON c.id = w.cohort_id WHERE s.id = $1`, [req.query.preview])).rows[0];
+    if (!row) return respondError(res, 404, 'Submission not found');
+    if (!canActOnChapter(admin, row.chapter_id)) return respondError(res, 403, 'You can only view submissions in your own chapter');
+    if (!row.file_url) return respondError(res, 404, 'No file was handed in');
+    return respondSuccess(res, 200, { data: await docview.preview(row.file_url) });
   }
 
   if (req.method === 'GET' && req.query.queue) {
