@@ -1,0 +1,178 @@
+<script setup lang="ts">
+import { navGroups, home, isActive, sectionFor } from '~/data/nav'
+import { me } from '~/data/people'
+
+const route = useRoute()
+const siteUrl = useRuntimeConfig().public.siteUrl as string
+const collapsed = useState('nav-collapsed', () => false)
+const drawer = ref(false)
+const menu = ref(false)
+const q = ref('')
+const search = ref<HTMLInputElement>()
+const flyout = ref<string | null>(null)
+
+// One section open at a time: the sidebar shows 5 rows instead of 17.
+const open = useState<string | null>('nav-open', () => sectionFor(route.path).group?.id ?? null)
+const toggle = (id: string) => { open.value = open.value === id ? null : id }
+watch(() => route.path, p => {
+  const g = sectionFor(p).group; if (g) open.value = g.id
+  drawer.value = false; menu.value = false; flyout.value = null
+})
+
+const tone: Record<string, string> = { brand: 'bg-brand', sand: 'bg-sand', sky: 'bg-sky', coral: 'bg-coral', ink: 'bg-white' }
+const results = computed(() => {
+  const t = q.value.trim().toLowerCase(); if (!t) return []
+  return [home, ...navGroups.flatMap(g => g.items)].filter(i => i.label.toLowerCase().includes(t))
+})
+const groupBadge = (g: typeof navGroups[number]) => g.items.reduce((a, i) => a + (i.badge ?? 0), 0)
+const groupActive = (g: typeof navGroups[number]) => g.items.some(i => isActive(i.to, route.path))
+
+function onKey(e: KeyboardEvent) {
+  const typing = /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)
+  if (e.key === '/' && !typing) { e.preventDefault(); collapsed.value = false; drawer.value = true; nextTick(() => search.value?.focus()) }
+  if (e.key === 'Escape') { q.value = ''; search.value?.blur(); menu.value = false; flyout.value = null }
+}
+function logout() { useHub().s.value.signedIn = false; navigateTo('/login') }
+function go() { const r = results.value[0]; if (r) { navigateTo(r.to); q.value = ''; search.value?.blur() } }
+
+// Spotlight: cards light up under the cursor.
+function spot(e: PointerEvent) {
+  const c = (e.target as HTMLElement).closest?.('.card') as HTMLElement | null
+  if (!c) return
+  const r = c.getBoundingClientRect()
+  c.style.setProperty('--mx', `${e.clientX - r.left}px`); c.style.setProperty('--my', `${e.clientY - r.top}px`)
+}
+
+onMounted(async () => {
+  addEventListener('keydown', onKey)
+  addEventListener('pointermove', spot, { passive: true })
+  const { gsap } = await import('gsap')
+  gsap.from('.side-row', { opacity: 0, x: -16, duration: .7, ease: 'expo.out', stagger: .05, delay: .1, clearProps: 'all' })
+})
+onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListener('pointermove', spot) })
+</script>
+
+<template>
+  <div class="min-h-dvh bg-paper text-ink" :style="{ '--side': collapsed ? '80px' : '264px' }">
+    <!-- Mobile top bar -->
+    <div class="sticky top-0 z-40 flex h-14 items-center justify-between bg-ink px-4 text-white lg:hidden">
+      <NuxtLink to="/" class="flex items-center gap-2 font-medium"><VbMark class="size-7" /> Venture Built <span class="font-hand text-xl text-brand-300">Hub</span></NuxtLink>
+      <button class="grid size-10 place-items-center rounded-full bg-white/10" :aria-expanded="drawer" aria-label="Menu" @click="drawer = !drawer"><HubIcon :name="drawer ? 'close' : 'menu'" /></button>
+    </div>
+    <div v-if="drawer" class="fixed inset-0 z-40 bg-ink/50 lg:hidden" @click="drawer = false" />
+
+    <aside class="fixed inset-y-0 left-0 z-50 flex flex-col overflow-visible bg-ink text-white transition-[width,transform] duration-500 ease-[cubic-bezier(.22,1,.36,1)]"
+      :class="[collapsed ? 'lg:w-[80px]' : 'lg:w-[264px]', drawer ? 'w-[284px] translate-x-0' : 'w-[284px] -translate-x-full lg:translate-x-0']">
+      <div class="bg-grid-dark pointer-events-none absolute inset-0 opacity-60" />
+      <span class="pointer-events-none absolute inset-y-0 right-0 w-px bg-white/10" />
+
+      <!-- Brand -->
+      <div class="side-row relative flex h-[72px] items-center gap-2.5 px-5">
+        <NuxtLink to="/" class="flex min-w-0 items-center gap-2.5">
+          <VbMark class="size-8 shrink-0" />
+          <span v-show="!collapsed" class="truncate text-[15px] font-medium tracking-tight">Venture Built <span class="font-hand text-[1.45rem] text-brand-300">Hub</span></span>
+        </NuxtLink>
+        <button class="ml-auto hidden size-8 place-items-center rounded-full text-white/50 transition hover:bg-white/10 hover:text-white lg:grid" :class="collapsed && 'absolute -right-4 bg-ink ring-1 ring-white/15'" :aria-label="collapsed ? 'Expand menu' : 'Collapse menu'" @click="collapsed = !collapsed">
+          <HubIcon name="collapse" :size="16" class="transition-transform duration-500" :class="collapsed && 'rotate-180'" />
+        </button>
+      </div>
+
+      <!-- Search -->
+      <div v-show="!collapsed" class="side-row relative mx-4 mb-3">
+        <label class="flex h-10 items-center gap-2 rounded-full bg-white/[.07] px-4 text-sm text-white/50 ring-1 ring-white/10 transition focus-within:bg-white/[.12] focus-within:text-white">
+          <HubIcon name="search" :size="15" />
+          <input ref="search" v-model="q" class="min-w-0 flex-1 bg-transparent text-white outline-none placeholder:text-white/40" placeholder="Jump to…" @keydown.enter="go">
+          <kbd class="rounded border border-white/15 px-1.5 font-mono text-[10px] text-white/40">/</kbd>
+        </label>
+        <div v-if="q" class="absolute inset-x-0 top-12 z-10 rounded-2xl bg-white p-1.5 text-ink shadow-2xl">
+          <NuxtLink v-for="r in results" :key="r.to" :to="r.to" class="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm hover:bg-paper" @click="q = ''"><HubIcon :name="r.icon" :size="15" />{{ r.label }}</NuxtLink>
+          <p v-if="!results.length" class="px-3 py-2 text-sm text-ink/50">Nothing called “{{ q }}”.</p>
+        </div>
+      </div>
+
+      <nav class="relative flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:none]" :class="collapsed && 'lg:overflow-visible'" aria-label="Hub">
+        <!-- Pinned -->
+        <div class="side-row"><NuxtLink :to="home.to" class="group mb-2 flex h-12 items-center gap-3 rounded-2xl px-3 transition"
+          :class="isActive('/', route.path) ? 'bg-white text-ink' : 'text-white/75 hover:bg-white/[.06] hover:text-white'" :title="collapsed ? home.label : undefined">
+          <span class="grid size-8 shrink-0 place-items-center rounded-xl transition" :class="isActive('/', route.path) ? 'bg-brand' : 'bg-white/10'"><HubIcon :name="home.icon" :size="16" /></span>
+          <span v-show="!collapsed" class="text-[14px] font-medium">{{ home.label }}</span>
+        </NuxtLink></div>
+
+        <p v-show="!collapsed" class="side-row label-mono mb-1 mt-4 px-3 text-white/35">Sections</p>
+
+        <div v-for="(g, gi) in navGroups" :key="g.id" class="side-row relative" @mouseleave="collapsed && (flyout = null)">
+          <button class="group flex h-12 w-full items-center gap-3 rounded-2xl px-3 text-left transition"
+            :class="open === g.id && !collapsed ? 'bg-white/[.07] text-white' : groupActive(g) ? 'text-white' : 'text-white/70 hover:bg-white/[.05] hover:text-white'"
+            :aria-expanded="collapsed ? flyout === g.id : open === g.id" :title="collapsed ? g.label : undefined"
+            @click="collapsed ? (flyout = flyout === g.id ? null : g.id) : toggle(g.id)" @mouseenter="collapsed && (flyout = g.id)">
+            <span class="relative grid size-8 shrink-0 place-items-center rounded-xl text-ink transition-transform duration-500 group-hover:rotate-[-6deg]" :class="tone[g.tone]">
+              <HubIcon :name="g.icon" :size="16" />
+              <span v-if="collapsed && groupBadge(g)" class="absolute -right-1 -top-1 size-2.5 rounded-full bg-coral ring-2 ring-ink" />
+            </span>
+            <span v-show="!collapsed" class="flex-1 text-[14px] font-medium">{{ g.label }}</span>
+            <span v-show="!collapsed" class="label-mono text-white/35">0{{ gi + 1 }}</span>
+            <span v-if="!collapsed && groupBadge(g) && open !== g.id" class="grid min-w-5 place-items-center rounded-full bg-coral px-1.5 text-[10px] font-semibold text-ink">{{ groupBadge(g) }}</span>
+            <HubIcon v-show="!collapsed" name="chevron" :size="15" class="text-white/45 transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)]" :class="open === g.id && 'rotate-180'" />
+          </button>
+
+          <!-- Drop-down (expanded sidebar) -->
+          <div v-if="!collapsed" class="grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(.22,1,.36,1)]" :class="open === g.id ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'">
+            <div class="overflow-hidden">
+              <div class="relative ml-[27px] border-l border-white/10 py-1 pl-3">
+                <NuxtLink v-for="i in g.items" :key="i.to" :to="i.to" :tabindex="open === g.id ? 0 : -1"
+                  class="relative flex h-9 items-center gap-2 rounded-xl px-3 text-[13.5px] transition"
+                  :class="isActive(i.to, route.path) ? 'bg-white/10 font-medium text-white' : 'text-white/55 hover:bg-white/[.05] hover:text-white'">
+                  <span class="absolute -left-[16.5px] size-[7px] rounded-[2px] transition" :class="isActive(i.to, route.path) ? [tone[g.tone], 'scale-100'] : 'scale-0 bg-white'" />
+                  <span class="flex-1 truncate">{{ i.label }}</span>
+                  <span v-if="i.badge" class="grid min-w-5 place-items-center rounded-full bg-coral px-1.5 text-[10px] font-semibold text-ink">{{ i.badge }}</span>
+                </NuxtLink>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fly-out (collapsed rail) -->
+          <Transition enter-from-class="opacity-0 -translate-x-2" leave-to-class="opacity-0 -translate-x-2" enter-active-class="transition duration-300" leave-active-class="transition duration-150">
+            <div v-if="collapsed && flyout === g.id" class="absolute left-full top-0 z-20 hidden w-60 pl-3 lg:block">
+              <div class="rounded-2xl bg-white p-1.5 text-ink shadow-2xl">
+                <p class="label-mono px-3 pb-1 pt-2 text-ink/45">{{ g.label }}</p>
+                <NuxtLink v-for="i in g.items" :key="i.to" :to="i.to" class="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm transition" :class="isActive(i.to, route.path) ? 'bg-paper font-medium' : 'hover:bg-paper'">
+                  <HubIcon :name="i.icon" :size="15" /><span class="flex-1">{{ i.label }}</span>
+                  <span v-if="i.badge" class="grid min-w-5 place-items-center rounded-full bg-coral px-1.5 text-[10px] font-semibold">{{ i.badge }}</span>
+                </NuxtLink>
+              </div>
+            </div>
+          </Transition>
+        </div>
+      </nav>
+
+      <!-- Account -->
+      <div class="side-row relative p-3">
+        <Transition enter-from-class="opacity-0 translate-y-2" leave-to-class="opacity-0 translate-y-2" enter-active-class="transition duration-300" leave-active-class="transition duration-200">
+          <div v-if="menu" class="absolute bottom-[calc(100%+4px)] left-3 z-20 w-[236px] rounded-2xl bg-white p-1.5 text-ink shadow-2xl">
+            <a :href="siteUrl" class="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm hover:bg-paper"><HubIcon name="arrow-up" :size="15" /> Main website</a>
+            <button class="flex h-9 w-full items-center gap-2.5 rounded-xl px-3 text-sm hover:bg-paper" @click="useToast()('Thanks, feedback form coming soon')"><HubIcon name="chat" :size="15" /> Share feedback</button>
+            <button class="flex h-9 w-full items-center gap-2.5 rounded-xl px-3 text-sm hover:bg-paper"><HubIcon name="bell" :size="15" /> Notifications</button>
+            <div class="my-1 h-px bg-ink/10" />
+            <button class="flex h-9 w-full items-center gap-2.5 rounded-xl px-3 text-sm text-[#c0492b] hover:bg-paper" @click="logout"><HubIcon name="logout" :size="15" /> Log out</button>
+          </div>
+        </Transition>
+        <button class="flex w-full items-center gap-3 rounded-2xl bg-white/[.06] p-2 text-left ring-1 ring-white/10 transition hover:bg-white/[.1]" :aria-expanded="menu" @click="menu = !menu">
+          <HubAvatar :initials="me.initials" hue="bg-brand-300" size="sm" />
+          <span v-show="!collapsed" class="min-w-0 flex-1">
+            <span class="block truncate text-sm font-medium">{{ me.name }}</span>
+            <span class="block truncate text-[11px] text-white/45">{{ me.cohort }}</span>
+          </span>
+          <HubIcon v-show="!collapsed" name="chevron" :size="14" class="rotate-180 text-white/40" />
+        </button>
+      </div>
+    </aside>
+
+    <main class="bg-grid relative min-h-dvh transition-[padding] duration-500 ease-[cubic-bezier(.22,1,.36,1)]" :class="collapsed ? 'lg:pl-[80px]' : 'lg:pl-[264px]'">
+      <HubWipe />
+      <div class="mx-auto max-w-[1320px] px-4 pb-16 pt-4 md:px-6 lg:px-8 lg:pt-6">
+        <slot />
+      </div>
+    </main>
+    <HubToast />
+  </div>
+</template>
