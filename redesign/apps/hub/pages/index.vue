@@ -90,7 +90,7 @@ onMounted(async () => {
             <template v-else>
               <h2 class="mt-3 text-2xl font-medium md:text-[30px]">Start with the Club path.</h2>
               <p class="mt-2 text-[15px] text-ink/70">You’re not in a Cohort yet. The library and the Club lessons are open to you.</p>
-              <CtaLink to="/resources" variant="ink" class="mt-6">Open the library</CtaLink>
+              <CtaLink to="/learn" variant="ink" class="mt-6">Open the library</CtaLink>
             </template>
             <template v-if="inCohort">
               <p class="mt-8 text-xs text-ink/60">{{ approved }} of {{ c.assignments.length }} assignments handed in</p>
@@ -108,7 +108,7 @@ onMounted(async () => {
             <p class="mt-2 text-sm text-white/65">{{ week ? `This week: ${week.title}` : 'Learn at your own pace and meet people to build with.' }}</p>
             <div class="mt-5 flex items-center gap-3 rounded-2xl bg-white/[.07] p-3">
               <span v-if="learning.level.value" class="chip text-ink" :class="LEVEL_TONE[learning.level.value]">{{ LEVEL_LABEL[learning.level.value] }}</span>
-              <NuxtLink v-else to="/resources" class="chip bg-white/15 text-white hover:bg-white/25">Find my level</NuxtLink>
+              <NuxtLink v-else to="/learn" class="chip bg-white/15 text-white hover:bg-white/25">Find my level</NuxtLink>
               <span class="text-sm text-white/70"><span class="font-semibold text-white">{{ learning.points.value }}</span> learning points</span>
             </div>
             <NuxtLink to="/progress" class="mt-auto pt-6 text-sm text-brand-300 hover:text-white">See your progress →</NuxtLink>

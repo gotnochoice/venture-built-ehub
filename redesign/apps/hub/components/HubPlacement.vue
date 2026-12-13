@@ -40,7 +40,7 @@ const blurb: Record<Level, string> = { beginner: 'New to startups. You want the 
       <p class="mt-1 text-sm text-ink/60">{{ score }} of {{ qs.length }} right{{ placed === chosen ? ` · +${POINTS.level} points` : '. You need ' + PASS + ' to confirm ' + LEVEL_LABEL[chosen] + '. You can try again any time.' }}</p>
       <p v-if="startMod" class="mt-4 rounded-2xl bg-paper p-4 text-sm">Your starting point: <span class="font-medium">Module {{ startMod.moduleNumber }}, {{ startMod.title }}</span></p>
       <div class="mt-5 flex justify-center gap-2">
-        <NuxtLink v-if="startMod" :to="`/resources/${startMod.id}`" class="btn btn-ink" @click="open = false">Start there</NuxtLink>
+        <NuxtLink v-if="startMod" :to="`/learn/${startMod.id}`" class="btn btn-ink" @click="open = false">Start there</NuxtLink>
         <button class="btn btn-line" @click="open = false">Close</button>
       </div>
     </div>

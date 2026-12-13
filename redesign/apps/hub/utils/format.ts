@@ -17,7 +17,7 @@ export const initialsOf = (name: string) => name.split(/\s+/).map(s => s[0]).sli
 const HUES = ['bg-brand', 'bg-sand', 'bg-coral', 'bg-sky', 'bg-lime', 'bg-sage', 'bg-steel', 'bg-mint']
 export const hueOf = (id = '') => HUES[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % HUES.length]
 export const pad2 = (n: number) => String(n).padStart(2, '0')
-export const roleLabel = (r: string) => ({ super_admin: 'Admin', chapter_admin: 'Chapter admin', cohort_member: 'Cohort member', club_member: 'Club member', community_member: 'Community', investor: 'Investor', mentor: 'Mentor' } as Record<string, string>)[r] ?? r
+export const roleLabel = (r = '') => ({ super_admin: 'Admin', chapter_admin: 'Chapter admin', cohort_member: 'Cohort member', club_member: 'Club member', community_member: 'Community', investor: 'Investor', mentor: 'Mentor', employer: 'Employer', cofounder: 'Co-founder' } as Record<string, string>)[r] ?? r
 
 // Add-to-calendar: a Google Calendar link, and an .ics file (Apple, Outlook) with reminders a day and an hour before.
 type CalEvent = { id: string; title: string; starts_at: string; ends_at?: string | null; location?: string | null; meeting_link?: string | null; week_number?: number }

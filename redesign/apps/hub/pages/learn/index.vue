@@ -12,7 +12,7 @@ const doneIn = (m: any) => required(m).filter((r: any) => r.my_done).length
 
 <template>
   <div ref="root">
-    <HubHead eyebrow="Resources" title="The Club track" lede="Step by step, from a problem worth solving to a pitch. Each module opens when you finish the one before.">
+    <HubHead eyebrow="Learn" title="The Club track" lede="Step by step, from a problem worth solving to a pitch. Each module opens when you finish the one before.">
       <button class="btn btn-ink" @click="placing = true">{{ level ? 'Retake level check' : 'Find my level' }}</button>
     </HubHead>
 
@@ -48,7 +48,7 @@ const doneIn = (m: any) => required(m).filter((r: any) => r.my_done).length
           <span class="absolute -left-10 top-6 grid size-8 place-items-center rounded-full ring-4 ring-paper" :class="m.completed ? 'bg-brand' : skipped(i) ? 'bg-sky' : unlocked(i) ? 'bg-ink text-white' : 'bg-white text-ink/35'">
             <HubIcon :name="m.completed ? 'check' : unlocked(i) ? 'arrow' : 'lock'" :size="14" />
           </span>
-          <component :is="unlocked(i) ? Link : 'div'" :to="unlocked(i) ? `/resources/${m.id}` : undefined" class="card group flex flex-wrap items-center gap-4 p-5 transition" :class="unlocked(i) ? 'hover:-translate-y-0.5' : 'opacity-60'">
+          <component :is="unlocked(i) ? Link : 'div'" :to="unlocked(i) ? `/learn/${m.id}` : undefined" class="card group flex flex-wrap items-center gap-4 p-5 transition" :class="unlocked(i) ? 'hover:-translate-y-0.5' : 'opacity-60'">
             <div class="min-w-0 flex-1">
               <p class="text-[11px] font-medium uppercase tracking-[.14em] text-ink/40">Module {{ m.moduleNumber }}<template v-if="i === nextIdx"> · Up next</template></p>
               <h3 class="mt-1 text-[22px] font-semibold leading-tight tracking-[-0.02em]">{{ m.title }}</h3>

@@ -31,7 +31,9 @@ async function respond(c: any, status: 'accepted' | 'declined') {
 
 <template>
   <div ref="root">
-    <HubHead eyebrow="Directory" title="The people building with you" lede="Find someone with the skill you’re missing. Connect first, then message." />
+    <HubHead eyebrow="Directory" title="The people building with you" lede="Find someone with the skill you’re missing. Connect first, then message.">
+      <NuxtLink to="/profile" class="btn btn-sm btn-brand">Edit your profile</NuxtLink>
+    </HubHead>
     <section v-if="pending.length" data-r class="card mb-5 p-5">
       <p class="label-mono text-ink/45">Requests for you</p>
       <ul class="mt-2 divide-y divide-ink/[.07]">
@@ -85,6 +87,7 @@ async function respond(c: any, status: 'accepted' | 'declined') {
           <NuxtLink v-if="linkOf(viewing.id)?.status === 'accepted'" :to="`/messages?with=${viewing.id}`" class="btn btn-ink">Message</NuxtLink>
           <span v-else-if="linkOf(viewing.id)?.status === 'pending'" class="chip bg-sand">{{ linkOf(viewing.id).box === 'sent' ? 'Request sent' : 'Wants to connect' }}</span>
           <button v-else class="btn btn-ink" @click="target = viewing; viewing = null">Connect</button>
+          <NuxtLink :to="`/members/${viewing.id}`" class="btn btn-line ml-auto">Full profile</NuxtLink>
         </div>
       </template>
     </HubModal>

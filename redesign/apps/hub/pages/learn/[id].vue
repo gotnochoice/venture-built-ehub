@@ -2,7 +2,7 @@
 const route = useRoute(); const toast = useToast()
 const { lib, required, extras, requiredDone, unlocked } = useLearning()
 const { verified } = useWatchLog()
-const idx = computed(() => lib.data.value.findIndex((x: any) => x.id === route.params.slug))
+const idx = computed(() => lib.data.value.findIndex((x: any) => x.id === route.params.id))
 const m = computed(() => lib.data.value[idx.value])
 const prev = computed(() => lib.data.value[idx.value - 1])
 const next = computed(() => lib.data.value[idx.value + 1])
@@ -47,14 +47,14 @@ const related = computed(() => {
 
 <template>
   <div ref="root">
-    <NuxtLink to="/resources" class="mb-4 inline-flex items-center gap-1 text-sm text-ink/55 hover:text-ink"><HubIcon name="arrow" :size="14" class="rotate-180" /> The Club track</NuxtLink>
+    <NuxtLink to="/learn" class="mb-4 inline-flex items-center gap-1 text-sm text-ink/55 hover:text-ink"><HubIcon name="arrow" :size="14" class="rotate-180" /> The Club track</NuxtLink>
     <HubState :status="lib.status.value" :error="lib.error.value" :rows="3" @retry="lib.refresh()">
       <template v-if="m && !unlocked(idx)">
         <div class="card p-10 text-center">
           <HubIcon name="lock" :size="28" class="mx-auto text-ink/40" />
           <h1 class="mt-3 text-2xl font-semibold">Module {{ m.moduleNumber }} opens after module {{ prev?.moduleNumber }}</h1>
           <p class="mt-2 text-ink/60">Finish “{{ prev?.title }}” first, or take the level check to start further along.</p>
-          <NuxtLink :to="`/resources/${prev?.id}`" class="btn btn-ink mt-5">Go to module {{ prev?.moduleNumber }}</NuxtLink>
+          <NuxtLink :to="`/learn/${prev?.id}`" class="btn btn-ink mt-5">Go to module {{ prev?.moduleNumber }}</NuxtLink>
         </div>
       </template>
       <template v-else-if="m">
@@ -119,11 +119,11 @@ const related = computed(() => {
         </section>
 
         <nav class="mt-6 grid gap-3 sm:grid-cols-2" aria-label="More modules">
-          <NuxtLink v-if="prev" :to="`/resources/${prev.id}`" class="card group p-5 transition hover:-translate-y-0.5"><span class="text-xs text-ink/45">← Previous</span><span class="mt-1 block font-semibold">{{ prev.title }}</span></NuxtLink>
+          <NuxtLink v-if="prev" :to="`/learn/${prev.id}`" class="card group p-5 transition hover:-translate-y-0.5"><span class="text-xs text-ink/45">← Previous</span><span class="mt-1 block font-semibold">{{ prev.title }}</span></NuxtLink>
           <span v-else />
-          <NuxtLink v-if="next && m.completed" :to="`/resources/${next.id}`" class="card group p-5 text-right transition hover:-translate-y-0.5"><span class="text-xs text-ink/45">Next →</span><span class="mt-1 block font-semibold">{{ next.title }}</span></NuxtLink>
+          <NuxtLink v-if="next && m.completed" :to="`/learn/${next.id}`" class="card group p-5 text-right transition hover:-translate-y-0.5"><span class="text-xs text-ink/45">Next →</span><span class="mt-1 block font-semibold">{{ next.title }}</span></NuxtLink>
           <div v-else-if="next" class="card p-5 text-right opacity-60"><span class="text-xs text-ink/45">Next · opens when you complete this one</span><span class="mt-1 block font-semibold">{{ next.title }}</span></div>
-          <NuxtLink v-else to="/resources" class="card p-5 text-right"><span class="text-xs text-ink/45">That’s the last one</span><span class="mt-1 block font-semibold">Back to the track</span></NuxtLink>
+          <NuxtLink v-else to="/learn" class="card p-5 text-right"><span class="text-xs text-ink/45">That’s the last one</span><span class="mt-1 block font-semibold">Back to the track</span></NuxtLink>
         </nav>
       </template>
     </HubState>

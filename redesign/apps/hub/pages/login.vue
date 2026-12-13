@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { homeFor } from '~/data/nav'
 import { gsap } from 'gsap'
 import { SplitText } from 'gsap/SplitText'
 import { weeks } from '~/data/curriculum'
@@ -19,9 +20,9 @@ async function submit() {
   if (!password.value) return (err.value = 'Enter your password.')
   busy.value = true
   try {
-    await login(email.value.trim(), password.value)
+    const u = await login(email.value.trim(), password.value)
     password.value = ''
-    await navigateTo((route.query.next as string) || '/')
+    await navigateTo((route.query.next as string) || homeFor(u.role))
   } catch (e: any) {
     const msg = e?.data?.error as string | undefined
     err.value = msg === 'Invalid credentials' ? 'That email and password don’t match.' : msg || 'Can’t reach the Hub right now. Try again in a moment.'

@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { navGroups, home, isActive, sectionFor } from '~/data/nav'
+import { navFor, isActive, sectionFor } from '~/data/nav'
 
 const route = useRoute()
 const { user, logout: signOut } = useAuth()
+// The sidebar follows the member's role: students, mentors and investors, employers and co-founders each see their own.
+const nav = computed(() => navFor(user.value?.role))
+const navGroups = computed(() => nav.value.groups)
+const home = computed(() => nav.value.home)
 const cohort = useCohort()
 const myName = computed(() => user.value ? fullName(user.value) : 'Member')
 const learning = useLearning()
@@ -35,15 +39,14 @@ watch(() => route.path, p => {
 const tone: Record<string, string> = { brand: 'bg-brand', sand: 'bg-sand', sky: 'bg-sky', coral: 'bg-coral', ink: 'bg-white' }
 const results = computed(() => {
   const t = q.value.trim().toLowerCase(); if (!t) return []
-  return [home, ...navGroups.flatMap(g => g.items)].filter(i => i.label.toLowerCase().includes(t))
+  return [...(home.value ? [home.value] : []), ...navGroups.value.flatMap(g => g.items)].filter(i => i.label.toLowerCase().includes(t))
 })
 const badgeOf = (to: string) => badges.value[to] ?? 0
-const groupBadge = (g: typeof navGroups[number]) => g.items.reduce((a, i) => a + badgeOf(i.to), 0)
-const groupActive = (g: typeof navGroups[number]) => g.items.some(i => isActive(i.to, route.path))
+const groupBadge = (g: typeof navGroups.value[number]) => g.items.reduce((a, i) => a + badgeOf(i.to), 0)
+const groupActive = (g: typeof navGroups.value[number]) => g.items.some(i => isActive(i.to, route.path))
 
 function onKey(e: KeyboardEvent) {
   const typing = /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)
-  if (e.key === '/' && !typing) { e.preventDefault(); collapsed.value = false; drawer.value = true; nextTick(() => search.value?.focus()) }
   if (e.key === 'Escape') { q.value = ''; search.value?.blur(); menu.value = false; flyout.value = null }
 }
 function logout() { signOut() }
@@ -93,22 +96,17 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
         </button>
       </div>
 
-      <!-- Search -->
-      <div v-show="!collapsed" class="side-row relative mx-4 mb-3">
-        <label class="flex h-10 items-center gap-2 rounded-full bg-white/[.07] px-4 text-sm text-white/50 ring-1 ring-white/10 transition focus-within:bg-white/[.12] focus-within:text-white">
-          <HubIcon name="search" :size="15" />
-          <input ref="search" v-model="q" class="min-w-0 flex-1 bg-transparent text-white outline-none placeholder:text-white/40" placeholder="Jump to…" @keydown.enter="go">
+      <!-- Search: opens the Hub-wide search (also "/" or Ctrl/Cmd+K) -->
+      <div v-show="!collapsed" class="side-row mx-4 mb-3">
+        <button class="flex h-10 w-full items-center gap-2 rounded-full bg-white/[.07] px-4 text-left text-sm text-white/45 ring-1 ring-white/10 transition hover:bg-white/[.12] hover:text-white" @click="useState('search-open').value = true">
+          <HubIcon name="search" :size="15" /><span class="flex-1">Search the Hub</span>
           <kbd class="rounded border border-white/15 px-1.5 font-mono text-[10px] text-white/40">/</kbd>
-        </label>
-        <div v-if="q" class="absolute inset-x-0 top-12 z-10 rounded-2xl bg-white p-1.5 text-ink shadow-2xl">
-          <NuxtLink v-for="r in results" :key="r.to" :to="r.to" class="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm hover:bg-paper" @click="q = ''"><HubIcon :name="r.icon" :size="15" />{{ r.label }}</NuxtLink>
-          <p v-if="!results.length" class="px-3 py-2 text-sm text-ink/50">Nothing called “{{ q }}”.</p>
-        </div>
+        </button>
       </div>
 
       <nav class="relative flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:none]" :class="collapsed && 'lg:overflow-visible'" aria-label="Hub">
         <!-- Pinned -->
-        <div class="side-row"><NuxtLink :to="home.to" class="group mb-2 flex h-12 items-center gap-3 rounded-2xl px-3 transition"
+        <div v-if="home" class="side-row"><NuxtLink :to="home.to" class="group mb-2 flex h-12 items-center gap-3 rounded-2xl px-3 transition"
           :class="isActive('/', route.path) ? 'bg-white text-ink' : 'text-white/75 hover:bg-white/[.06] hover:text-white'" :title="collapsed ? home.label : undefined">
           <span class="grid size-8 shrink-0 place-items-center rounded-xl transition" :class="isActive('/', route.path) ? 'bg-brand' : 'bg-white/10'"><HubIcon :name="home.icon" :size="16" /></span>
           <span v-show="!collapsed" class="text-[14px] font-medium">{{ home.label }}</span>
@@ -165,8 +163,9 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
         <Transition enter-from-class="opacity-0 translate-y-2" leave-to-class="opacity-0 translate-y-2" enter-active-class="transition duration-300" leave-active-class="transition duration-200">
           <div v-if="menu" class="absolute bottom-[calc(100%+4px)] left-3 z-20 w-[236px] rounded-2xl bg-white p-1.5 text-ink shadow-2xl">
             <a :href="siteUrl" class="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm hover:bg-paper"><HubIcon name="arrow-up" :size="15" /> Main website</a>
-            <button class="flex h-9 w-full items-center gap-2.5 rounded-xl px-3 text-sm hover:bg-paper" @click="useToast()('Thanks, feedback form coming soon')"><HubIcon name="chat" :size="15" /> Share feedback</button>
-            <button class="flex h-9 w-full items-center gap-2.5 rounded-xl px-3 text-sm hover:bg-paper"><HubIcon name="bell" :size="15" /> Notifications</button>
+            <NuxtLink to="/profile" class="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm hover:bg-paper" @click="menu = false"><HubIcon name="users" :size="15" /> Your profile</NuxtLink>
+            <NuxtLink to="/settings" class="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm hover:bg-paper" @click="menu = false"><HubIcon name="bell" :size="15" /> Notifications & privacy</NuxtLink>
+            <NuxtLink to="/settings#feedback" class="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm hover:bg-paper" @click="menu = false"><HubIcon name="chat" :size="15" /> Share feedback</NuxtLink>
             <div class="my-1 h-px bg-ink/10" />
             <button class="flex h-9 w-full items-center gap-2.5 rounded-xl px-3 text-sm text-[#c0492b] hover:bg-paper" @click="logout"><HubIcon name="logout" :size="15" /> Log out</button>
           </div>
@@ -189,5 +188,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
       </div>
     </main>
     <HubToast />
+    <HubSearch />
+    <HubWelcome />
   </div>
 </template>
