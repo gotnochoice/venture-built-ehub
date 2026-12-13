@@ -46,7 +46,8 @@ const root = ref<HTMLElement>(); useReveal(root, () => n.status.value)
 <template>
   <div ref="root">
     <HubHead eyebrow="Settings" title="Notifications & privacy" lede="Choose what the Hub tells you about, who can find you, and tell us what to fix." />
-    <div class="grid gap-4 lg:grid-cols-2">
+    <div v-if="n.status.value !== 'ready' && n.status.value !== 'error'" class="grid gap-4 lg:grid-cols-2"><HubSkeleton variant="form" :rows="7" /><HubSkeleton variant="form" :rows="4" /></div>
+    <div v-else class="grid gap-4 lg:grid-cols-2">
       <section v-if="!partner && user?.role !== 'employer'" data-r class="card p-6">
         <h2 class="text-lg font-semibold">Notifications</h2>
         <p class="mt-1 text-sm text-ink/55">These control the pop-ups and emails. Everything still shows on its page.</p>

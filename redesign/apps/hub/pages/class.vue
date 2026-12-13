@@ -48,11 +48,11 @@ const root = ref<HTMLElement>(); useReveal(root, () => cls.status.value)
     <HubHead eyebrow="Club class" :title="d?.cohort?.name ?? 'Club class'" lede="Six stages, from idea to pitch. Watch each lesson, answer the questions and hand in a short summary.">
       <NuxtLink to="/curriculum" class="btn btn-sm btn-line">Curriculum</NuxtLink>
     </HubHead>
-    <HubState :status="cls.status.value" :error="cls.error.value" :empty="!d" empty-text="The Club class is for Club members." :rows="3" @retry="cls.refresh()">
+    <HubState skeleton="list" :status="cls.status.value" :error="cls.error.value" :empty="!d" empty-text="The Club class is for Club members." :rows="3" @retry="cls.refresh()">
       <!-- One lesson open -->
       <div v-if="openId">
         <button class="mb-4 text-sm text-ink/55 hover:text-ink" @click="close">← All lessons</button>
-        <div v-if="loading" class="h-64 animate-pulse rounded-[22px] bg-white/70" />
+        <HubSkeleton v-if="loading" variant="form" :rows="4" />
         <HubLesson v-else-if="lesson" :key="lesson.id" :lesson="lesson" @done="cls.refresh().then(() => load(openId))" />
         <p v-else class="card p-6 text-ink/60">That lesson isn't available.</p>
       </div>

@@ -42,7 +42,7 @@ const doneIn = (m: any) => required(m).filter((r: any) => r.my_done).length
       </article>
     </div>
 
-    <HubState v-else :status="lib.status.value" :error="lib.error.value" :empty="!lib.data.value.length" empty-text="No modules yet." :rows="4" @retry="lib.refresh()">
+    <HubState skeleton="list" v-else :status="lib.status.value" :error="lib.error.value" :empty="!lib.data.value.length" empty-text="No modules yet." :rows="4" @retry="lib.refresh()">
       <ol class="relative space-y-3 pl-10 before:absolute before:inset-y-4 before:left-[15px] before:w-px before:bg-ink/15">
         <li v-for="(m, i) in lib.data.value" :key="m.id" data-r class="relative">
           <span class="absolute -left-10 top-6 grid size-8 place-items-center rounded-full ring-4 ring-paper" :class="m.completed ? 'bg-brand' : skipped(i) ? 'bg-sky' : unlocked(i) ? 'bg-ink text-white' : 'bg-white text-ink/35'">

@@ -18,7 +18,14 @@ const KEY = ['/', '/community']
 
 const root = ref<HTMLElement>()
 let split: SplitText | undefined
+const revealed = useState('vb-intro-done', () => false)
 onMounted(() => {
+  // On a full load, wait for the loader to wipe away so the entrance is seen.
+  if (!revealed.value) { const stop = watch(revealed, v => { if (v) { stop(); enter() } }); return }
+  enter()
+})
+function enter() {
+  if (!root.value) return
   const el = root.value!; const q = gsap.utils.selector(el)
   split = SplitText.create(q('.hh-title')[0], { type: 'lines', mask: 'lines' })
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -32,7 +39,7 @@ onMounted(() => {
     .from(q('.hh-eyebrow'), { y: 16, opacity: 0, duration: .6, ease: 'power3.out' }, .3)
     .from(split.lines, { yPercent: 110, duration: 1, ease: 'expo.out', stagger: .08 }, .35)
     .from(q('.hh-sub, .hh-actions > *'), { y: 16, opacity: 0, duration: .7, ease: 'power3.out', stagger: .06 }, .55)
-})
+}
 onBeforeUnmount(() => split?.revert())
 </script>
 

@@ -49,7 +49,7 @@ onMounted(() => addEventListener('keydown', key)); onBeforeUnmount(() => removeE
           <div class="max-h-[55vh] overflow-y-auto p-2">
             <p v-if="!q.trim()" class="p-4 text-sm text-ink/50">Type at least 2 letters. Tip: press <kbd class="rounded bg-paper px-1.5">/</kbd> anywhere to search.</p>
             <p v-else-if="q.trim().length < 2 && !rows.length" class="p-4 text-sm text-ink/50">Keep typing…</p>
-            <p v-else-if="busy && !rows.length" class="p-4 text-sm text-ink/50">Searching…</p>
+            <div v-else-if="busy && !rows.length" class="grid gap-1 p-1" aria-busy="true"><div v-for="i in 4" :key="i" class="flex items-center gap-3 p-3"><span class="skel h-3 w-20" /><span class="grid flex-1 gap-1.5"><span class="skel h-3.5" :style="{ width: `${60 - i * 8}%` }" /><span class="skel h-3 w-1/3" /></span></div></div>
             <p v-else-if="!rows.length" class="p-4 text-sm text-ink/50">Nothing found for “{{ q }}”.</p>
             <button v-for="(r, i) in rows" :key="r.kind + r.id" class="flex w-full items-center gap-3 rounded-2xl p-3 text-left transition" :class="i === sel ? 'bg-mint/60' : 'hover:bg-paper'" @mouseenter="sel = i" @click="go(r)">
               <span class="w-24 shrink-0 text-[11px] font-medium uppercase tracking-[.12em] text-ink/40">{{ r.kind }}</span>

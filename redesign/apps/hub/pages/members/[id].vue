@@ -18,7 +18,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => v.status.value)
 
 <template>
   <div ref="root">
-    <HubState :status="v.status.value" :error="v.error.value" :rows="2" @retry="v.refresh()">
+    <HubState skeleton="detail" :status="v.status.value" :error="v.error.value" :rows="2" @retry="v.refresh()">
       <NuxtLink to="/directory" class="mb-4 inline-flex text-sm text-ink/55 hover:text-ink">← Member directory</NuxtLink>
       <div class="grid gap-4 lg:grid-cols-[320px_1fr]">
         <aside data-r class="card h-fit p-6 text-center">

@@ -37,7 +37,7 @@ async function add() {
         <input v-model="link" class="field" type="url" placeholder="Link to proof (recommended)">
         <button class="btn btn-ink w-full" :disabled="!text.trim() || busy" :class="(!text.trim() || busy) && 'opacity-40'">{{ busy ? 'Saving…' : 'Add to journey' }}</button>
       </form>
-      <HubState :status="log.status.value" :error="log.error.value" :empty="!log.data.value.length" empty-text="Nothing logged yet. Your first entry can be tiny." :rows="3" @retry="log.refresh()">
+      <HubState skeleton="list" :status="log.status.value" :error="log.error.value" :empty="!log.data.value.length" empty-text="Nothing logged yet. Your first entry can be tiny." :rows="3" @retry="log.refresh()">
         <ol class="relative space-y-4 pl-8 before:absolute before:inset-y-2 before:left-[11px] before:w-px before:bg-ink/15">
           <li v-for="e in log.data.value" :key="e.id" data-r class="relative">
             <span class="absolute -left-8 top-4 grid size-6 place-items-center rounded-full bg-brand ring-4 ring-paper"><HubIcon name="star" :size="12" /></span>

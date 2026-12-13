@@ -25,7 +25,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => st.status.value)
 <template>
   <div ref="root">
     <HubHead :eyebrow="user?.role === 'investor' ? 'Investor home' : 'Mentor home'" :title="`Welcome, ${user?.firstName ?? ''}`" :lede="approved ? `${app.title ?? ''}${app.organisation ? ', ' + app.organisation : ''} · Approved ${user?.role}` : 'Thanks for offering your time to student founders.'" />
-    <HubState :status="st.status.value" :error="st.error.value" :rows="2" @retry="st.refresh()">
+    <HubState skeleton="list" :status="st.status.value" :error="st.error.value" :rows="2" @retry="st.refresh()">
       <!-- Not approved yet -->
       <div v-if="!approved" class="grid gap-4 md:grid-cols-2">
         <section data-r class="card p-6">
@@ -47,7 +47,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => st.status.value)
           <p class="mt-2 text-ink/70">Founders choose to be listed here. Request an intro with a short note; the team asks the founder, and if they say yes you're introduced by email. Up to 5 requests a week.</p></section>
 
         <h2 class="mb-3 text-lg font-semibold">Founders who want {{ user?.role === 'investor' ? 'funding' : 'a mentor' }}</h2>
-        <div v-if="loading" class="h-40 animate-pulse rounded-[22px] bg-white/70" />
+        <HubSkeleton v-if="loading" class="mb-6" :rows="3" />
         <p v-else-if="!founders.length" class="card mb-6 p-8 text-center text-ink/55">No founders are listed yet. Check back soon.</p>
         <div v-else class="mb-6 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           <article v-for="f in founders" :key="f.id" data-r class="card flex flex-col p-5">

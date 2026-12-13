@@ -6,6 +6,8 @@ export default defineNuxtConfig({
   extends: ['../../packages/ui'],
   compatibilityDate: '2026-12-01',
   ssr: false,
+  // The first frame of the shared loader, shown before the app starts (see spa-loading-template.html).
+  spaLoadingTemplate: 'spa-loading-template.html',
   devtools: { enabled: false },
   css: ['~/assets/css/main.css'],
   vite: { plugins: [tailwindcss()] },

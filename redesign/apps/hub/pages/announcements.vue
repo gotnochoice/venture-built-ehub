@@ -28,7 +28,7 @@ async function vote(a: any, choice: string) {
           <p class="mt-1">Replies and requests are in <NuxtLink to="/messages" class="underline">Messages</NuxtLink> and the <NuxtLink to="/directory" class="underline">Directory</NuxtLink>.</p>
         </div>
       </aside>
-      <HubState :status="news.status.value" :error="news.error.value" :empty="!list.length" :empty-text="show === 'questions' ? 'No questions from the team right now.' : 'No announcements yet.'" :rows="3" @retry="news.refresh()">
+      <HubState skeleton="list" :status="news.status.value" :error="news.error.value" :empty="!list.length" :empty-text="show === 'questions' ? 'No questions from the team right now.' : 'No announcements yet.'" :rows="3" @retry="news.refresh()">
         <ol class="space-y-3">
           <li v-for="a in list" :key="a.id" data-r>
             <article class="card grid gap-x-6 gap-y-3 p-6 sm:grid-cols-[96px_minmax(0,1fr)]">

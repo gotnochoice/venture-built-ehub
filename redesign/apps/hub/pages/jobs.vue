@@ -34,7 +34,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => jobs.status.value)
     <HubHead eyebrow="Hiring" :title="prof?.company || 'My job posts'" :lede="prof?.trusted ? 'You are verified, so your posts go live straight away.' : 'The team checks each post before students see it, usually within a day.'">
       <button class="btn btn-sm btn-brand" @click="edit()">+ Post a role</button>
     </HubHead>
-    <HubState :status="jobs.status.value" :error="jobs.error.value" :empty="!jobs.data.value?.posts?.length" empty-text="No roles yet. Post your first one and students will see it in Opportunities." :rows="3" @retry="jobs.refresh()">
+    <HubState skeleton="list" :status="jobs.status.value" :error="jobs.error.value" :empty="!jobs.data.value?.posts?.length" empty-text="No roles yet. Post your first one and students will see it in Opportunities." :rows="3" @retry="jobs.refresh()">
       <div class="grid gap-3">
         <article v-for="p in jobs.data.value.posts" :key="p.id" data-r class="card p-5">
           <div class="flex flex-wrap items-start gap-3">

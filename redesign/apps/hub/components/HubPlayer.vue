@@ -66,7 +66,7 @@ const kind = (r: any) => ytId(r.file_url) || /vimeo|drive\.google/.test(r.file_u
                 <iframe :key="item.id" :src="vimeo ? `https://player.vimeo.com/video/${vimeo}?dnt=1` : drive ? `https://drive.google.com/file/d/${drive}/preview` : url" class="size-full" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen :title="item.title" />
               </div>
               <template v-else>
-                <div v-if="reading" class="grid gap-3"><div v-for="i in 6" :key="i" class="h-4 animate-pulse rounded bg-paper" :style="{ width: `${90 - i * 7}%` }" /></div>
+                <div v-if="reading" class="grid gap-3"><span v-for="i in 8" :key="i" class="skel h-4" :style="{ width: `${96 - (i % 4) * 9}%` }" /></div>
                 <article v-else-if="reader?.blocks?.length" class="mx-auto max-w-2xl">
                   <h3 v-if="reader.title" class="mb-4 text-2xl font-semibold tracking-tight">{{ reader.title }}</h3>
                   <template v-for="(b, i) in reader.blocks" :key="i"><h4 v-if="b.h" class="mb-2 mt-6 text-lg font-semibold">{{ b.t }}</h4><p v-else class="mb-4 leading-relaxed text-ink/80">{{ b.t }}</p></template>

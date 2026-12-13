@@ -92,7 +92,7 @@ const resIcon = (t: string) => (t === 'video' ? 'play' : 'doc')
       </button>
     </HubHead>
 
-    <HubState :status="cohort.status.value" :error="cohort.error.value" :empty="!inCohort" empty-text="The curriculum opens when you’re admitted to a Cohort. The Club library is open to everyone." @retry="cohort.refresh()">
+    <HubState skeleton="list" :status="cohort.status.value" :error="cohort.error.value" :empty="!inCohort" empty-text="The curriculum opens when you’re admitted to a Cohort. The Club library is open to everyone." @retry="cohort.refresh()">
       <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <ol class="card divide-y divide-ink/[.06] overflow-hidden" aria-label="Roadmap">
           <li v-for="w in c.weeks" :key="w.id" data-r>
@@ -146,7 +146,7 @@ const resIcon = (t: string) => (t === 'video' ? 'play' : 'doc')
             </div>
 
             <p v-if="err" class="mt-5 rounded-2xl bg-coral/25 p-4 text-sm">{{ err }} <button class="underline" @click="loadWeek">Retry</button></p>
-            <div v-else-if="loading && !detail" class="mt-5 h-40 animate-pulse rounded-2xl bg-paper" />
+            <HubSkeleton v-else-if="loading && !detail" class="mt-5" variant="list" :rows="3" />
             <Transition v-else-if="detail" mode="out-in" enter-from-class="opacity-0 translate-y-2" leave-to-class="opacity-0" enter-active-class="transition duration-300" leave-active-class="transition duration-150">
               <div v-if="tab === 'prep'" :key="`p${sel}`" class="mt-5">
                 <p v-if="!detail.resources?.length && !detail.prep_material" class="rounded-2xl bg-paper p-5 text-sm text-ink/55">No prep posted for this week yet.</p>

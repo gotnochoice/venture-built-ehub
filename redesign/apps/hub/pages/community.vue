@@ -34,7 +34,7 @@ onMounted(() => { timer = setInterval(load, 20000) }); onBeforeUnmount(() => cle
 <template>
   <div>
     <HubHead eyebrow="Community" title="Talk to the whole Club" lede="Introduce yourself, ask for help, find people. Be kind, be specific." />
-    <HubState :status="rooms.status.value" :error="rooms.error.value" :empty="!rooms.data.value.length" empty-text="No rooms yet." :rows="2" @retry="rooms.refresh()">
+    <HubState skeleton="list" :status="rooms.status.value" :error="rooms.error.value" :empty="!rooms.data.value.length" empty-text="No rooms yet." :rows="2" @retry="rooms.refresh()">
       <div class="grid gap-4 lg:grid-cols-[280px_1fr]">
         <nav class="card h-fit p-2" aria-label="Rooms">
           <button v-for="r in rooms.data.value" :key="r.id" class="flex w-full items-start gap-3 rounded-2xl p-3 text-left transition" :class="r.id === roomId ? 'bg-mint/60' : 'hover:bg-paper'" @click="roomId = r.id">

@@ -51,7 +51,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => me.status.value)
 <template>
   <div ref="root">
     <HubHead eyebrow="Your profile" :title="name" lede="This is what other members see in the directory and when you connect. Keep it short and specific." />
-    <HubState :status="me.status.value" :error="me.error.value" :rows="2" @retry="me.refresh()">
+    <HubState skeleton="detail" :status="me.status.value" :error="me.error.value" :rows="2" @retry="me.refresh()">
       <div class="grid gap-4 lg:grid-cols-[320px_1fr]">
         <aside data-r class="card h-fit p-6 text-center">
           <div class="mx-auto w-fit"><HubAvatar :initials="initialsOf(name)" :src="p.profile_image_url" :hue="hueOf(name)" size="lg" /></div>

@@ -44,7 +44,7 @@ const rate = computed(() => rec.data.value?.rate ?? 0)
       </section>
       <section data-r class="card p-6 lg:col-span-12">
         <h3 class="font-semibold">Your record</h3>
-        <HubState :status="rec.status.value" :error="rec.error.value" :empty="!rec.data.value?.sessions.list.length" empty-text="No sessions held yet." :rows="1" @retry="rec.refresh()">
+        <HubState skeleton="list" :status="rec.status.value" :error="rec.error.value" :empty="!rec.data.value?.sessions.list.length" empty-text="No sessions held yet." :rows="1" @retry="rec.refresh()">
           <ul class="mt-3 divide-y divide-ink/[.07]">
             <li v-for="e in rec.data.value.sessions.list" :key="e.id" class="flex items-center gap-4 py-3 text-sm">
               <span class="label-mono w-24 text-ink/45">{{ e.format }}</span><span class="flex-1">{{ e.title }}</span><span class="text-ink/50">{{ fmtDate(e.starts_at) }}</span>

@@ -21,7 +21,7 @@ async function rsvp(s: any) {
         <button v-for="t in (['upcoming', 'past'] as const)" :key="t" role="tab" class="tab capitalize" :aria-selected="tab === t" @click="tab = t">{{ t }}</button>
       </div>
     </HubHead>
-    <HubState :status="cohort.status.value" :error="cohort.error.value" :empty="!list.length" :empty-text="tab === 'past' ? 'No past sessions yet.' : 'Nothing scheduled right now.'" :rows="3" @retry="cohort.refresh()">
+    <HubState skeleton="list" :status="cohort.status.value" :error="cohort.error.value" :empty="!list.length" :empty-text="tab === 'past' ? 'No past sessions yet.' : 'Nothing scheduled right now.'" :rows="3" @retry="cohort.refresh()">
       <ul class="space-y-3">
         <li v-for="e in list" :key="e.id + tab" data-r class="card flex flex-wrap items-center gap-5 p-4 pr-5 md:flex-nowrap">
           <div class="grid h-20 w-20 shrink-0 place-items-center rounded-2xl text-center" :class="e.format === 'masterclass' ? 'bg-sand' : 'bg-sky'">

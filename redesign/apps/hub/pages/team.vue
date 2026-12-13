@@ -26,7 +26,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => t.status.value)
 <template>
   <div ref="root">
     <HubHead eyebrow="Your team" title="My team" lede="The project you were invited to, and the people you're building it with." />
-    <HubState :status="t.status.value" :error="t.error.value" :empty="!t.data.value" empty-text="This page is for invited co-founders." :rows="2" @retry="t.refresh()">
+    <HubState skeleton="list" :status="t.status.value" :error="t.error.value" :empty="!t.data.value" empty-text="This page is for invited co-founders." :rows="2" @retry="t.refresh()">
       <section data-r class="card mb-4 p-6">
         <div v-if="!editing" class="flex flex-wrap items-center gap-4"><span class="grid size-10 place-items-center rounded-2xl bg-brand"><HubIcon name="check" :size="18" /></span>
           <div class="flex-1"><p class="font-semibold">You are all set</p><p class="text-sm text-ink/55">{{ ob?.role_title }} · {{ ob?.hours_per_week }} hours a week</p></div>

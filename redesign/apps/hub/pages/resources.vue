@@ -44,7 +44,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => lib.status.value)
       </article>
       <p v-if="!tests.length" class="card p-8 text-center text-ink/55 md:col-span-2">Nothing matches “{{ q }}”.</p>
     </div>
-    <HubState v-else :status="lib.status.value" :error="lib.error.value" :empty="!items.length" :empty-text="q ? `Nothing matches “${q}”.` : 'No resources here yet. Check back after the first session.'" :rows="4" @retry="lib.refresh()">
+    <HubState skeleton="list" v-else :status="lib.status.value" :error="lib.error.value" :empty="!items.length" :empty-text="q ? `Nothing matches “${q}”.` : 'No resources here yet. Check back after the first session.'" :rows="4" @retry="lib.refresh()">
       <div class="grid gap-3">
         <details v-for="(g, i) in groups" :key="g.title" data-r class="card group p-0" :open="!!q || tab !== 'all' || i === 0">
           <summary class="flex cursor-pointer list-none items-center gap-4 p-5">

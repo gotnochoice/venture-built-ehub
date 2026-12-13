@@ -26,7 +26,7 @@ onMounted(() => { timer = setInterval(() => { load(); threads.refresh() }, 15000
 <template>
   <div>
     <HubHead eyebrow="Messages" title="Your conversations" lede="Direct messages with members you’re connected to." />
-    <HubState :status="threads.status.value" :error="threads.error.value" :empty="!threads.data.value.dms.length && !withId" empty-text="No conversations yet. Connect with someone in the Directory, then message them." :rows="2" @retry="threads.refresh()">
+    <HubState skeleton="list" :status="threads.status.value" :error="threads.error.value" :empty="!threads.data.value.dms.length && !withId" empty-text="No conversations yet. Connect with someone in the Directory, then message them." :rows="2" @retry="threads.refresh()">
       <div class="grid gap-4 lg:grid-cols-[300px_1fr]">
         <nav class="card h-fit p-2" aria-label="Conversations">
           <button v-for="d in threads.data.value.dms" :key="d.other_user_id" class="flex w-full items-center gap-3 rounded-2xl p-3 text-left transition" :class="d.other_user_id === withId ? 'bg-mint/60' : 'hover:bg-paper'" @click="withId = d.other_user_id">

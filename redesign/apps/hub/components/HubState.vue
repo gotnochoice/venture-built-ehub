@@ -1,12 +1,10 @@
 <script setup lang="ts">
 // Loading skeleton, error with retry, or an empty message, for any API-backed list.
-defineProps<{ status: string; error?: string; empty?: boolean; emptyText?: string; rows?: number }>()
+defineProps<{ status: string; error?: string; empty?: boolean; emptyText?: string; rows?: number; skeleton?: 'cards' | 'list' | 'detail' | 'form' }>()
 defineEmits<{ retry: [] }>()
 </script>
 <template>
-  <div v-if="status === 'loading' || status === 'idle'" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
-    <div v-for="i in rows ?? 6" :key="i" class="h-40 animate-pulse rounded-[22px] bg-white/70" :style="{ animationDelay: `${i * 80}ms` }" />
-  </div>
+  <HubSkeleton v-if="status === 'loading' || status === 'idle'" :variant="skeleton ?? 'cards'" :rows="rows ?? 6" />
   <div v-else-if="status === 'error'" class="flex flex-wrap items-center gap-4 rounded-[22px] bg-coral/25 p-6">
     <p class="flex-1 text-sm">{{ error || 'Something went wrong.' }}</p>
     <button class="btn btn-sm btn-ink" @click="$emit('retry')">Try again</button>
