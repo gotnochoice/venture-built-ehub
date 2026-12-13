@@ -22,8 +22,9 @@ const tabs = computed(() => [
   { v: 'all', l: 'All', n: lib.data.value.length }, { v: 'videos', l: 'Videos', n: lib.data.value.filter(isVideo).length },
   { v: 'materials', l: 'Materials', n: lib.data.value.filter((r: any) => !isVideo(r)).length }, { v: 'tests', l: 'Founder tests', n: founderTests.length },
 ])
-const playing = ref<any>(null)
-const ext = (u: string) => window.open(u, '_blank', 'noopener')
+// Videos and readings open in the Hub's player; Next walks through the module.
+const list = ref<any[]>([]); const at = ref<number | null>(null)
+const play = (rows: any[], r: any) => { list.value = rows; at.value = rows.indexOf(r) }
 async function done(r: any) { const ok = !r.my_done; try { await api('resources', { method: 'POST', body: { action: 'progress', id: r.id, done: ok } }); r.my_done = ok } catch (e: any) { toast(e.message) } }
 const root = ref<HTMLElement>(); useReveal(root, () => lib.status.value)
 </script>
@@ -54,7 +55,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => lib.status.value)
           <div class="px-5 pb-5">
             <p v-if="g.desc" class="mb-3 text-sm text-ink/60">{{ g.desc }}</p>
             <div v-if="g.rows.some(isVideo)" class="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <button v-for="r in g.rows.filter(isVideo)" :key="r.id" class="overflow-hidden rounded-2xl bg-paper text-left transition hover:ring-2 hover:ring-brand" @click="ytId(r.file_url) ? playing = r : ext(r.file_url)">
+              <button v-for="r in g.rows.filter(isVideo)" :key="r.id" class="overflow-hidden rounded-2xl bg-paper text-left transition hover:ring-2 hover:ring-brand" @click="play(g.rows, r)">
                 <div class="relative aspect-video bg-ink/80"><img v-if="ytId(r.file_url)" :src="`https://i.ytimg.com/vi/${ytId(r.file_url)}/mqdefault.jpg`" alt="" class="size-full object-cover opacity-90" loading="lazy">
                   <span class="absolute inset-0 grid place-items-center"><span class="grid size-11 place-items-center rounded-full bg-white/90"><HubIcon name="play" :size="16" /></span></span>
                   <span v-if="r.my_done" class="chip absolute right-2 top-2 bg-brand">Done</span></div>
@@ -63,7 +64,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => lib.status.value)
             </div>
             <div v-for="r in g.rows.filter(r => !isVideo(r))" :key="r.id" class="flex items-center gap-3 border-t border-ink/[.06] py-2.5">
               <HubIcon name="doc" :size="15" class="text-ink/45" />
-              <a :href="r.file_url" target="_blank" rel="noopener" class="flex-1 text-sm hover:underline">{{ r.title }}</a>
+              <button class="flex-1 text-left text-sm hover:underline" @click="play(g.rows, r)">{{ r.title }}</button>
               <span class="chip">{{ LABEL[r.resource_type] ?? r.resource_type }}</span>
               <button class="chip" :class="r.my_done && 'chip-on'" @click="done(r)">{{ r.my_done ? 'Done ✓' : 'Mark done' }}</button>
             </div>
@@ -72,11 +73,6 @@ const root = ref<HTMLElement>(); useReveal(root, () => lib.status.value)
       </div>
     </HubState>
 
-    <HubModal :model-value="!!playing" :title="playing?.title" wide @update:model-value="playing = null">
-      <template v-if="playing">
-        <HubVideo :id="`res-${playing.id}`" :url="playing.file_url" />
-        <div class="mt-4 flex items-center gap-3"><p class="flex-1 text-sm text-ink/55">{{ playing.description }}</p><button class="btn btn-sm" :class="playing.my_done ? 'btn-line' : 'btn-ink'" @click="done(playing)">{{ playing.my_done ? 'Watched ✓' : 'Mark as watched' }}</button></div>
-      </template>
-    </HubModal>
+    <HubPlayer v-model="at" :items="list" title="Library" @toggle="done" />
   </div>
 </template>

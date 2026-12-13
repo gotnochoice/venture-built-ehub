@@ -55,6 +55,9 @@ async function retract(a: any) {
   if (!confirm(`Take back your hand-in for “${a.title}”? You can hand in again before the deadline.`)) return
   try { await api('submissions', { method: 'POST', body: { action: 'retract', assignmentId: a.id } }); toast('Hand-in taken back'); await Promise.all([loadWeek(), cohort.refresh()]) } catch (e: any) { toast(e.message) }
 }
+// The week's prep plays inside the Hub (HubPlayer), one item after another.
+const playing = ref<number | null>(null)
+watch(sel, () => { playing.value = null })
 async function toggleRes(r: any) {
   try { await api('resources', { method: 'POST', body: { action: 'progress', id: r.id, done: !r.my_done } }); r.my_done = !r.my_done; toast(r.my_done ? 'Marked as done' : 'Unmarked') } catch (e: any) { toast(e.message) }
 }
@@ -148,12 +151,14 @@ const resIcon = (t: string) => (t === 'video' ? 'play' : 'doc')
               <div v-if="tab === 'prep'" :key="`p${sel}`" class="mt-5">
                 <p v-if="!detail.resources?.length && !detail.prep_material" class="rounded-2xl bg-paper p-5 text-sm text-ink/55">No prep posted for this week yet.</p>
                 <p v-if="detail.prep_material" class="mb-3 whitespace-pre-line rounded-2xl bg-paper p-4 text-sm">{{ detail.prep_material }}</p>
+                <button v-if="detail.resources?.length" class="btn btn-ink mb-3" @click="playing = Math.max(0, detail.resources.findIndex((r: any) => !r.my_done))"><HubIcon name="play" :size="14" /> {{ detail.resources.some((r: any) => r.my_done) ? 'Continue prep' : 'Start prep' }} · {{ detail.resources.filter((r: any) => r.my_done).length }}/{{ detail.resources.length }}</button>
                 <ul class="grid gap-2 sm:grid-cols-2">
                   <li v-for="r in detail.resources" :key="r.id" class="flex items-start gap-3 rounded-2xl bg-paper p-4">
                     <button class="grid size-9 shrink-0 place-items-center rounded-full transition hover:scale-110" :class="r.my_done ? 'bg-brand' : 'bg-white'" :aria-label="r.my_done ? 'Mark not done' : 'Mark done'" @click="toggleRes(r)">
                       <HubIcon :name="r.my_done ? 'check' : resIcon(r.resource_type)" :size="15" />
                     </button>
-                    <a :href="r.file_url" target="_blank" rel="noopener" class="min-w-0 flex-1 hover:underline"><span class="block text-sm font-medium leading-snug">{{ r.title }}</span><span class="text-xs capitalize text-ink/50">{{ r.resource_type || 'Resource' }}</span></a>
+                    <button class="min-w-0 flex-1 text-left hover:underline" @click="playing = detail.resources.indexOf(r)"><span class="block text-sm font-medium leading-snug">{{ r.title }}</span><span class="text-xs capitalize text-ink/50">{{ r.resource_type || 'Resource' }}</span></button>
+                    <button class="grid size-9 shrink-0 place-items-center rounded-full bg-white transition hover:scale-110" :aria-label="`Open ${r.title}`" @click="playing = detail.resources.indexOf(r)"><HubIcon name="play" :size="14" /></button>
                   </li>
                 </ul>
               </div>
@@ -192,5 +197,6 @@ const resIcon = (t: string) => (t === 'video' ? 'play' : 'doc')
         </section>
       </div>
     </HubState>
+    <HubPlayer v-if="detail?.resources?.length" v-model="playing" :items="detail.resources" :title="`Week ${sel} prep`" @toggle="toggleRes" />
   </div>
 </template>

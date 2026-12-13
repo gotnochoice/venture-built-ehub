@@ -38,6 +38,8 @@ async function done(r: any) {
   const ok = !r.my_done
   try { await api('resources', { method: 'POST', body: { action: 'progress', id: r.id, done: ok } }); r.my_done = ok } catch (e: any) { toast(e.message) }
 }
+// Stage material plays in the Hub's player, with Next through the stage.
+const list = ref<any[]>([]); const at = ref<number | null>(null)
 const root = ref<HTMLElement>(); useReveal(root, () => cls.status.value)
 </script>
 
@@ -91,7 +93,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => cls.status.value)
                 <p class="lbl mt-2">{{ s.lessons.length ? 'Go deeper · optional' : 'Work through these' }}</p>
                 <div v-for="r in libFor(s.key)" :key="r.id" class="flex items-center gap-3 rounded-2xl p-2.5 ring-1 ring-ink/[.07]">
                   <HubIcon :name="r.resource_type === 'recording' || ytId(r.file_url) ? 'play' : 'doc'" :size="15" class="text-ink/45" />
-                  <a :href="r.file_url" target="_blank" rel="noopener" class="flex-1 text-sm hover:underline">{{ r.title }}</a>
+                  <button class="flex-1 text-left text-sm hover:underline" @click="list = libFor(s.key); at = list.indexOf(r)">{{ r.title }}</button>
                   <button class="chip" :class="r.my_done && 'chip-on'" @click="done(r)">{{ r.my_done ? 'Done ✓' : 'Mark done' }}</button>
                 </div>
               </template>
@@ -104,5 +106,6 @@ const root = ref<HTMLElement>(); useReveal(root, () => cls.status.value)
         </div>
       </template>
     </HubState>
+    <HubPlayer v-model="at" :items="list" title="Go deeper" @toggle="done" />
   </div>
 </template>
