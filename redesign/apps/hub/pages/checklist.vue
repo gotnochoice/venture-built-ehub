@@ -75,7 +75,7 @@ const TITLES = computed<Record<string, string>>(() => ({ profile: 'Account and p
 </script>
 
 <template>
-  <NuxtLayout :name="locked ? 'bare' : 'default'">
+  <NuxtLayout :name="locked ? 'locked' : 'default'">
     <div v-if="loading" class="h-64 animate-pulse rounded-[22px] bg-white/70" />
     <p v-else-if="err" class="card p-6">{{ err }} <button class="underline" @click="load">Try again</button></p>
     <p v-else-if="!hasList" class="card p-8 text-center text-ink/60">You have no onboarding checklist to fill in. <NuxtLink to="/" class="underline">Go to the dashboard</NuxtLink></p>
