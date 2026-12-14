@@ -5116,7 +5116,7 @@
             <div class="module-icon current">#${data.mine.rank}</div>
             <div><h3>Your rank${data.mine.of ? ` <small style="font-weight:400;color:var(--text-secondary);">of ${data.mine.of}</small>` : ''}</h3><p>${data.mine.score} point${data.mine.score === 1 ? '' : 's'}${data.scoring === 'cohort' ? '' : ' in the last 90 days'}</p></div>
           </div>
-          ${data.mine.breakdown ? `<div class="lb-break">${[['Sessions', data.mine.breakdown.sessions], ['Assignments', data.mine.breakdown.assignments], ['Strategy', data.mine.breakdown.strategy], ['Pitch', data.mine.breakdown.pitched], ['Q&A', data.mine.breakdown.qa], ['Builder Log', data.mine.breakdown.log], ['Extras', data.mine.breakdown.extras]].map(([l, n]) => `<span><b>${n}</b>${l}</span>`).join('')}</div>` : ''}
+          ${data.mine.breakdown ? `<div class="lb-break">${[['Sessions', data.mine.breakdown.sessions], ['Assignments', data.mine.breakdown.assignments], ['Strategy', data.mine.breakdown.strategy], ['Pitch', Math.round(((data.mine.breakdown.pitched || 0) + (data.mine.breakdown.qa || 0)) * 10) / 10], ['Builder Log', data.mine.breakdown.log], ['Extras', data.mine.breakdown.extras]].map(([l, n]) => `<span><b>${n}</b>${l}</span>`).join('')}</div>` : ''}
         `;
       } else if (data.optedIn === false) {
         mineEl.style.display = 'none';

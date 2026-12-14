@@ -1364,7 +1364,7 @@
         </div>
         <div class="card" id="scAwardCard" style="margin-top:16px;">
           <h3 style="margin:0 0 4px;">Give points</h3>
-          <p class="sub" style="margin:0 0 12px;">For anything extra: a bonus, or a penalty (use a negative number). The strategy session, pitch and Q&A are done in <b>Member notes</b>, so you don't need to add those here. Everything you add is listed below and can be removed.</p>
+          <p class="sub" style="margin:0 0 12px;">For anything extra: a bonus, or a penalty (use a negative number). The strategy session and pitch (questions included) are done in <b>Member notes</b>, so you don't need to add those here. Everything you add is listed below and can be removed.</p>
           <div class="inline-form" style="align-items:flex-end;">
             <div class="field" style="min-width:220px;"><label>Member</label><select id="scAwardUser"></select></div>
             <div class="field" style="max-width:200px;"><label>For</label><select id="scAwardKind"></select></div>
@@ -1940,9 +1940,9 @@
     const cut = Number(document.getElementById('scCut').value) || 0;
     const rows = d.rows.map((r, i) => {
       const next = d.rows[i + 1], line = cut && r.rank <= cut && (!next || next.rank > cut);
-      return `<tr><td><b>${r.rank}</b></td><td>${escapeHtml(r.name)}<br><small>${escapeHtml(r.email)}</small></td><td>${r.sessions}</td><td>${r.assignments}</td><td>${r.strategy}</td><td>${r.pitches}</td><td>${r.qa}</td><td>${r.log + r.bonus}</td><td><b>${r.total}</b></td></tr>${line ? '<tr class="sc-cut"><td colspan="9">Cut-off line: everyone above it continues</td></tr>' : ''}`;
+      return `<tr><td><b>${r.rank}</b></td><td>${escapeHtml(r.name)}<br><small>${escapeHtml(r.email)}</small></td><td>${r.sessions}</td><td>${r.assignments}</td><td>${r.strategy}</td><td>${r.pitches + r.qa}</td><td>${r.log + r.bonus}</td><td><b>${r.total}</b></td></tr>${line ? '<tr class="sc-cut"><td colspan="8">Cut-off line: everyone above it continues</td></tr>' : ''}`;
     }).join('');
-    box.innerHTML = d.rows.length ? `<div style="overflow-x:auto;"><table class="sc-table"><thead><tr><th>Rank</th><th>Member</th><th>Sessions</th><th>Assignments</th><th>Strategy</th><th>Pitch</th><th>Q&amp;A</th><th>Other</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="sub">Nobody is in this cohort yet.</p>';
+    box.innerHTML = d.rows.length ? `<div style="overflow-x:auto;"><table class="sc-table"><thead><tr><th>Rank</th><th>Member</th><th>Sessions</th><th>Assignments</th><th>Strategy</th><th>Pitch</th><th>Other</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="sub">Nobody is in this cohort yet.</p>';
     document.getElementById('scAwardUser').innerHTML = d.rows.map(r => `<option value="${escapeHtml(r.userId)}">${escapeHtml(r.name)}</option>`).join('');
     document.getElementById('scAwardKind').innerHTML = Object.entries(d.kinds).map(([k, v]) => `<option value="${k}">${escapeHtml(v)}</option>`).join('');
     document.getElementById('scAwardCard').style.opacity = d.awardsOn ? '' : '.6';
@@ -1970,8 +1970,8 @@
     if (!scData) return; const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     if (scData.club) { const hc = ['Rank', 'Name', 'Email', 'Sessions', 'Lessons and assignments', 'Builder Log', 'Total', 'On the board'], rc = scData.rows.map(r => [r.rank, r.name, r.email, r.sessions, r.lessons, r.log, r.total, r.shown ? 'Shown' : 'Hidden']);
       const ac = document.createElement('a'); ac.href = URL.createObjectURL(new Blob([[hc, ...rc].map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); ac.download = 'club-leaderboard.csv'; ac.click(); return; }
-    const head = ['Rank', 'Name', 'Email', 'Sessions', 'Assignments', 'Strategy session', 'Pitch card', 'Q&A card', 'Builder Log', 'Other (given by hand)', 'Total'];
-    const rows = scData.rows.map(r => [r.rank, r.name, r.email, r.sessions, r.assignments, r.strategy, r.pitches, r.qa, r.log, r.bonus, r.total]);
+    const head = ['Rank', 'Name', 'Email', 'Sessions', 'Assignments', 'Strategy session', 'Pitch (incl. questions)', 'Builder Log', 'Other (given by hand)', 'Total'];
+    const rows = scData.rows.map(r => [r.rank, r.name, r.email, r.sessions, r.assignments, r.strategy, r.pitches + r.qa, r.log, r.bonus, r.total]);
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([[head, ...rows].map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = `cohort-leaderboard-${(scData.cohort || 'cohort').replace(/\W+/g, '-')}.csv`; a.click();
   });
 
