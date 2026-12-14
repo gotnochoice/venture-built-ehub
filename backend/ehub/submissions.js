@@ -130,7 +130,7 @@ async function handle(req, res) {
     if (!(await L.ready(pool))) return respondSuccess(res, 200, { data: null, setup: false });
     if (req.query.detail) {
       const d = (await pool.query(
-        `SELECT s.id, s.status, s.content, s.answers, s.score, s.is_late, s.auto_marked, s.attempts, s.created_at, s.updated_at,
+        `SELECT s.id, s.status, s.content, s.file_url, s.answers, s.score, s.is_late, s.auto_marked, s.attempts, s.created_at, s.updated_at,
                 u.first_name, u.last_name, u.email, a.id AS assignment_id, a.title, a.questions, a.min_words, a.pass_mark, a.due_at, a.kind, c.chapter_id
            FROM submissions s JOIN users u ON u.id = s.submitted_by JOIN assignments a ON a.id = s.assignment_id
            JOIN weeks w ON w.id = a.week_id JOIN cohorts c ON c.id = w.cohort_id WHERE s.id = $1`, [req.query.detail])).rows[0];

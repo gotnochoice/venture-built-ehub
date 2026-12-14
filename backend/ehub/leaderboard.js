@@ -83,8 +83,24 @@ async function handle(req, res) {
     const admin = requireRole(req, res, ['super_admin', 'chapter_admin']); if (!admin) return;
     const cohortId = q.cohortId || body.cohortId;
     const co = (await pool.query('SELECT id, chapter_id, name, kind, starts_on, created_at FROM cohorts WHERE id = $1', [cohortId])).rows[0];
-    if (!co || co.kind === 'club_track') return respondError(res, 404, 'Cohort not found');
+    if (!co) return respondError(res, 404, 'Cohort not found');
     if (!canActOnChapter(admin, co.chapter_id)) return respondError(res, 403, 'You can only use your own chapter');
+    // The Club board: everyone in the Club (including people who chose to be hidden from other members), 90-day effort count.
+    if (co.kind === 'club_track') {
+      if (req.method === 'POST') return respondError(res, 400, 'Points are not given on the Club board. It counts what members do: Builder Log entries, approved lessons and sessions attended.');
+      const out = await optedOutSet(pool);
+      const r = await pool.query(
+        `SELECT u.id, u.first_name, u.last_name, u.email,
+           (SELECT COUNT(*)::int FROM builder_log_entries b WHERE b.user_id = u.id AND b.created_at >= NOW() - INTERVAL '90 days') AS log,
+           (SELECT COUNT(*)::int FROM submissions s WHERE s.submitted_by = u.id AND s.status = 'approved' AND s.created_at >= NOW() - INTERVAL '90 days') AS lessons,
+           (SELECT COUNT(*)::int FROM attendance a WHERE a.user_id = u.id AND a.checked_in_at >= NOW() - INTERVAL '90 days') AS sessions
+         FROM users u WHERE u.chapter_id = $1 AND u.role = 'club_member' ${(await hasColumns(pool, 'users', ['suspended_at'])) ? 'AND u.suspended_at IS NULL' : ''}`, [co.chapter_id]);
+      const list = r.rows.map(x => ({ userId: x.id, name: `${x.first_name} ${x.last_name}`.trim(), email: x.email, log: x.log, lessons: x.lessons, sessions: x.sessions, total: x.log + x.lessons + x.sessions, shown: !out.has(x.id) }))
+        .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+      let rank = 0, prev = null;
+      list.forEach((x, i) => { if (x.total !== prev) { rank = i + 1; prev = x.total; } x.rank = rank; });
+      return respondSuccess(res, 200, { data: { club: true, ranking: await rankingOn(pool), cohort: co.name, rows: list, shownCount: list.filter(x => x.shown).length, optInReady: await optInReady(pool) } });
+    }
     const awardsOn = await hasColumns(pool, 'score_adjustments', ['cohort_id', 'user_id', 'points']);
     if (req.method === 'POST') {
       if (!awardsOn) return respondError(res, 503, 'Adding points is not switched on yet. Run database/migrations/score_adjustments_v1.sql in Supabase.');

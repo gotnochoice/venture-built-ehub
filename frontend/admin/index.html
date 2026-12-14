@@ -1787,7 +1787,7 @@
     if (!chapterId) { sel.innerHTML = ''; return; }
     try {
       const { data } = await apiFetch(`/v1/cohorts?chapterId=${encodeURIComponent(chapterId)}`);
-      sel.innerHTML = data.filter(c => c.kind !== 'club_track').map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('') || '<option value="">No cohorts yet</option>';
+      sel.innerHTML = data.slice().sort((a, b) => (a.kind === 'club_track' ? 1 : 0) - (b.kind === 'club_track' ? 1 : 0)).map(c => `<option value="${c.id}">${c.kind === 'club_track' ? 'Club (all members)' : escapeHtml(c.name)}</option>`).join('') || '<option value="">No cohorts yet</option>';
       if (!document.getElementById('view-mnotes').classList.contains('hidden')) loadMn();
     } catch (e) { sel.innerHTML = ''; }
   }
@@ -1914,7 +1914,19 @@
     try { const { data } = await apiFetch(`/v1/leaderboard?admin=1&cohortId=${encodeURIComponent(cohortId)}`); scData = data; renderScores(); }
     catch (e) { box.innerHTML = `<p class="sub" style="color:#b42318;">${escapeHtml(e.message)}</p>`; }
   }
+  function renderClubScores() {
+    const d = scData, box = document.getElementById('scTable');
+    document.getElementById('scAwardCard').classList.add('hidden');
+    document.getElementById('scStatus').innerHTML = `<b>Club board.</b> ${d.rows.length} Club member${d.rows.length === 1 ? '' : 's'}, <b>${d.shownCount}</b> shown to other members and <b>${d.rows.length - d.shownCount}</b> hidden by choice. ${d.ranking ? '<b style="color:#1f8a52;">Ranking is ON.</b>' : '<b>Ranking is OFF</b>: members see a plain list with no points. Turn it on from Home.'} Hidden members are listed here for you, but other members never see them.`;
+    document.getElementById('scHowBody').innerHTML = '<ul class="sc-how-list"><li>The Club board counts the <b>last 90 days</b>: 1 point for each Builder Log entry, 1 for each approved lesson or assignment, and 1 for each session attended.</li><li>Members move up by doing the work, not by giving or taking points, so there is no "Give points" here. Cohort points work differently (pick a Cohort above).</li><li>Members start <b>hidden</b> if they were moved from the Community, and can switch themselves on from their Leaderboard page.</li></ul>';
+    const cut = Number(document.getElementById('scCut').value) || 0;
+    const rows = d.rows.map((r, i) => { const next = d.rows[i + 1], line = cut && r.rank <= cut && (!next || next.rank > cut);
+      return `<tr${r.shown ? '' : ' style="opacity:.6;"'}><td><b>${r.rank}</b></td><td>${escapeHtml(r.name)}<br><small>${escapeHtml(r.email)}</small></td><td>${r.sessions}</td><td>${r.lessons}</td><td>${r.log}</td><td><b>${r.total}</b></td><td>${r.shown ? 'Shown' : 'Hidden'}</td></tr>${line ? '<tr class="sc-cut"><td colspan="7">Cut-off line</td></tr>' : ''}`; }).join('');
+    box.innerHTML = d.rows.length ? `<div style="overflow-x:auto;"><table class="sc-table"><thead><tr><th>Rank</th><th>Member</th><th>Sessions</th><th>Lessons &amp; assignments</th><th>Builder Log</th><th>Total</th><th>On the board</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="sub">No Club members yet.</p>';
+  }
   function renderScores() {
+    if (scData && scData.club) return renderClubScores();
+    document.getElementById('scAwardCard').classList.remove('hidden');
     const d = scData, w = d.weights, box = document.getElementById('scTable');
     const since = d.since ? new Date(d.since).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     document.getElementById('scStatus').innerHTML = `${d.ranking ? '<b style="color:#1f8a52;">Ranking is ON</b>: members see the top 10 and their own rank.' : '<b>Ranking is OFF</b>: members see a plain list with no points. Turn it on from Home.'} Points count from <b>${escapeHtml(since)}</b>.`;
@@ -1956,6 +1968,8 @@
   });
   document.getElementById('scCsv').addEventListener('click', () => {
     if (!scData) return; const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    if (scData.club) { const hc = ['Rank', 'Name', 'Email', 'Sessions', 'Lessons and assignments', 'Builder Log', 'Total', 'On the board'], rc = scData.rows.map(r => [r.rank, r.name, r.email, r.sessions, r.lessons, r.log, r.total, r.shown ? 'Shown' : 'Hidden']);
+      const ac = document.createElement('a'); ac.href = URL.createObjectURL(new Blob([[hc, ...rc].map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); ac.download = 'club-leaderboard.csv'; ac.click(); return; }
     const head = ['Rank', 'Name', 'Email', 'Sessions', 'Assignments', 'Strategy session', 'Pitch card', 'Q&A card', 'Builder Log', 'Other (given by hand)', 'Total'];
     const rows = scData.rows.map(r => [r.rank, r.name, r.email, r.sessions, r.assignments, r.strategy, r.pitches, r.qa, r.log, r.bonus, r.total]);
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([[head, ...rows].map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = `cohort-leaderboard-${(scData.cohort || 'cohort').replace(/\W+/g, '-')}.csv`; a.click();
@@ -4868,12 +4882,15 @@ Video transcript (or title and link):
       const chip = (t, c) => `<span class="badge" style="${c ? 'background:' + c + ';' : ''}">${t}</span>`;
       card.innerHTML = `<div style="display:flex; justify-content:space-between; gap:12px;"><div><h2 style="margin:0 0 4px; font-size:19px;">${escapeHtml(d.first_name)} ${escapeHtml(d.last_name)}</h2><p style="margin:0 0 10px; color:var(--text-secondary); font-size:13.5px;">${escapeHtml(d.title)} &middot; ${escapeHtml(d.email)}</p></div><button type="button" id="gbClose" style="border:0; background:none; font-size:28px; cursor:pointer; color:inherit;" aria-label="Close">&times;</button></div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">${chip(d.status === 'approved' ? 'Complete' : d.status === 'needs_revision' ? 'Sent back' : 'Waiting for you')}${d.is_late ? chip('Handed in late') : ''}${d.score != null ? chip(d.score + '% on the questions') : ''}${d.auto_marked ? chip('Marked by the hub') : ''}${d.attempts > 1 ? chip(d.attempts + ' attempts') : ''}</div>
-        <h3 style="font-size:14px; margin:0 0 6px;">Summary <span class="sub" style="font-weight:400;">(${(summary.match(/\S+/g) || []).length} words)</span></h3>
-        <div class="gb-q" style="white-space:pre-wrap; line-height:1.6;">${escapeHtml(summary) || '<span class="sub">No summary saved (this was not a video lesson).</span>'}</div>
+        ${d.kind === 'lesson' ? `<h3 style="font-size:14px; margin:0 0 6px;">Summary <span class="sub" style="font-weight:400;">(${(summary.match(/\S+/g) || []).length} words)</span></h3>
+        <div class="gb-q" style="white-space:pre-wrap; line-height:1.6;">${escapeHtml(summary) || '<span class="sub">No summary saved.</span>'}</div>` : `<h3 style="font-size:14px; margin:0 0 6px;">What they handed in</h3>
+        <div class="gb-q" style="white-space:pre-wrap; line-height:1.6;">${d.content ? escapeHtml(d.content) : '<span class="sub">No text, only a file (if any).</span>'}</div>
+        ${d.file_url ? `<p style="margin:8px 0;"><button type="button" class="btn btn-sm btn-outline read-file-btn" data-submission-id="${d.id}">Read the file here</button> <a href="${safeHref(d.file_url)}" target="_blank" rel="noopener" style="font-size:12.5px; margin-left:8px;">Open or download</a></p><div class="file-view" data-view-for="${d.id}"></div>` : ''}`}
         ${qs.map((q, i) => `<div class="gb-q"><div><b>${i + 1}. ${escapeHtml(q.text)}</b></div>${q.type === 'choice'
           ? `<div style="margin-top:6px;">Their answer: <b>${escapeHtml(q.options[ans[q.id]] || '(none)')}</b> <span class="${ans[q.id] === q.correct ? 'yes' : 'no'}">${ans[q.id] === q.correct ? '&#10003; correct' : '&#10007; the right answer is ' + escapeHtml(q.options[q.correct])}</span></div>`
           : `<div style="margin-top:6px; white-space:pre-wrap;">${escapeHtml(ans[q.id] || '(none)')}</div>`}</div>`).join('')}
         ${d.reviews && d.reviews.length ? `<h3 style="font-size:14px; margin:14px 0 6px;">Feedback so far</h3>${d.reviews.map(r => `<div class="gb-q"><b>${escapeHtml(r.first_name)}:</b> ${escapeHtml(r.comment || '')}</div>`).join('')}` : ''}
+        ${d.kind !== 'lesson' ? `<h3 style="font-size:14px; margin:14px 0 6px;">Mark out of 10 <span class="sub" style="font-weight:400;">(needed to approve)</span></h3><select id="gbMark" style="padding:8px 10px; border:1.5px solid var(--border-subtle); border-radius:10px; font:inherit; background:var(--bg-page); color:inherit;"><option value="">Choose a mark</option>${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(n => `<option value="${n}">${n} out of 10</option>`).join('')}</select>` : ''}
         <h3 style="font-size:14px; margin:14px 0 6px;">Your feedback</h3>
         <textarea id="gbComment" rows="3" style="width:100%; padding:10px 12px; border:1.5px solid var(--border-subtle); border-radius:10px; font:inherit; box-sizing:border-box; background:var(--bg-page); color:inherit;" placeholder="What should they fix or add? They will see this."></textarea>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"><button type="button" class="btn btn-sm" id="gbApprove">${d.status === 'approved' ? 'Keep it approved' : 'Approve'}</button><button type="button" class="btn btn-sm btn-outline" id="gbSendBack">Send back with feedback</button></div><div id="gbSheetMsg" style="margin-top:8px;"></div>`;
@@ -4881,7 +4898,9 @@ Video transcript (or title and link):
       const decide = async (status) => {
         const comment = card.querySelector('#gbComment').value.trim(), msg = card.querySelector('#gbSheetMsg');
         if (status === 'needs_revision' && !comment) { msg.innerHTML = alertHtml('error', 'Write what they should fix, so they know what to change.'); return; }
-        try { await apiFetch('/v1/reviews', { method: 'POST', body: JSON.stringify({ submissionId: subId, status, comment: comment || null }) }); close(); loadGradebook(); }
+        const markEl = card.querySelector('#gbMark'), mark = markEl && markEl.value !== '' ? Number(markEl.value) : undefined;
+        if (status === 'approved' && markEl && mark === undefined) { msg.innerHTML = alertHtml('error', 'Choose a mark out of 10 before you approve.'); return; }
+        try { await apiFetch('/v1/reviews', { method: 'POST', body: JSON.stringify({ submissionId: subId, status, comment: comment || null, mark }) }); close(); loadGradebook(); }
         catch (e) { msg.innerHTML = alertHtml('error', e.message); }
       };
       card.querySelector('#gbApprove').addEventListener('click', () => decide('approved'));
