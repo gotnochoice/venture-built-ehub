@@ -774,6 +774,14 @@
   .nav-count.hidden { display: none; }
   .dir-name-btn { display: block; width: 100%; background: none; border: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
   .dir-name-btn:focus-visible { outline: 2px solid var(--color-bright); outline-offset: 2px; border-radius: 4px; }
+  .g-or { display:flex; align-items:center; gap:12px; margin:16px 0 12px; font-size:12.5px; color: var(--text-secondary); }
+  .g-or::before, .g-or::after { content:''; flex:1; height:1px; background: currentColor; opacity:.25; }
+  .g-btn-wrap { display:flex; justify-content:center; min-height:44px; }
+  .g-consent { margin-top:12px; padding:14px; border:1px solid var(--border-subtle, rgba(128,128,128,.3)); border-radius:12px; }
+  .g-consent p { margin:0 0 10px; font-size:13.5px; }
+  .cover-auth-card .g-or, .cover-auth-card .g-note, .cover-auth-card .g-consent p, .cover-auth-card .g-consent .consent-row { color: rgba(255,255,255,0.75); }
+  .cover-auth-card .g-consent { border-color: rgba(255,255,255,0.22); }
+  .g-note { margin:10px 0 0; font-size:12px; text-align:center; opacity:.7; }
   .forgot-row { text-align: right; margin: -6px 0 14px; font-size: 13.5px; }
   .forgot-row a { color: var(--text-secondary); text-decoration: underline; }
   .cover-auth-card .forgot-row a { color: rgba(255,255,255,0.65); }
@@ -2392,6 +2400,16 @@
               <p class="forgot-row"><a href="#" id="forgotLink">Forgot password?</a></p>
               <button type="submit" class="btn-pill">Sign In</button>
             </form>
+            <div id="googleBlock" class="hidden">
+              <div class="g-or"><span>or</span></div>
+              <div id="googleBtn" class="g-btn-wrap"></div>
+              <div id="googleConsent" class="hidden g-consent">
+                <p id="googleConsentText"></p>
+                <label class="consent-row" for="googleConsentTick"><input type="checkbox" id="googleConsentTick"><span>I have read and agree to the <a href="#" data-open-privacy-notice>Privacy Notice</a> and the <a href="#" data-open-guidelines>Community Guidelines</a>.</span></label>
+                <button type="button" class="btn-pill" id="googleConsentGo" disabled>Create my account</button>
+              </div>
+              <p class="g-note">New here? Google creates a member account for you. Mentors and employers: use Sign Up.</p>
+            </div>
             <p class="auth-switch">Don't have an account? <a href="#" id="showRegister">Sign Up</a></p>
           </div>
 
@@ -3730,6 +3748,47 @@
       showError('loginError', 'Could not reach the server. Please try again.');
     }
   });
+
+  // GOOGLE SIGN-IN: shown only when the team has switched it on (GOOGLE_CLIENT_ID is set on the host).
+  (async function initGoogleSignIn() {
+    let clientId = null;
+    try { const r = await fetch(`${API_URL}/auth/google`); const j = await r.json(); clientId = j && j.clientId; } catch (e) {}
+    if (!clientId) return;
+    let pending = null;   // the Google credential waiting for the person to agree to the Privacy Notice
+    const refOf = () => { try { return localStorage.getItem('vb_ref') || undefined; } catch (e) { return undefined; } };
+    async function send(credential, accepted) {
+      hideError('loginError');
+      try {
+        const response = await fetch(`${API_URL}/auth/google`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential, privacyAccepted: accepted || undefined, ref: refOf() }) });
+        const data = await response.json();
+        if (!response.ok) { showError('loginError', data.error || 'Google sign-in failed'); return; }
+        if (data.needsConsent) {
+          pending = credential;
+          document.getElementById('googleConsentText').textContent = `There is no Venture Built account for ${data.email} yet. We can create one with your Google account.`;
+          document.getElementById('googleConsentTick').checked = false; document.getElementById('googleConsentGo').disabled = true;
+          document.getElementById('googleConsent').classList.remove('hidden'); return;
+        }
+        document.getElementById('googleConsent').classList.add('hidden'); pending = null;
+        currentUser = data.user; localStorage.setItem('token', data.token); localStorage.setItem('user', JSON.stringify(data.user));
+        if (data.isNew) {
+          document.getElementById('loginScreen').classList.add('hidden');
+          if (await checkCohortGate()) return;
+          renderOnboardingChips(); document.getElementById('onboardingScreen').classList.remove('hidden');
+        } else { enterHub(); }
+      } catch (e) { showError('loginError', 'Could not reach the server. Please try again.'); }
+    }
+    document.getElementById('googleConsentTick').addEventListener('change', (e) => { document.getElementById('googleConsentGo').disabled = !e.target.checked; });
+    document.getElementById('googleConsentGo').addEventListener('click', () => { if (pending && document.getElementById('googleConsentTick').checked) send(pending, true); });
+    const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.defer = true;
+    sc.onload = () => {
+      try {
+        google.accounts.id.initialize({ client_id: clientId, callback: (resp) => send(resp.credential, false), use_fedcm_for_prompt: true });
+        google.accounts.id.renderButton(document.getElementById('googleBtn'), { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width: 300 });
+        document.getElementById('googleBlock').classList.remove('hidden');
+      } catch (e) { /* the page works without it */ }
+    };
+    document.head.appendChild(sc);
+  })();
 
   // An invite link (?cofounder=<token>): the person lands on a sign-up page for that project, with their email filled in.
   let cofounderInvite = null;

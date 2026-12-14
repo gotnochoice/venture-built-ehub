@@ -22,6 +22,7 @@ cp .env.local.example .env.local
 | `JWT_SECRET` | A long random string used for logins. Make one with `openssl rand -hex 32` | Yes |
 | `SITE_URL` | `http://localhost:3000` locally (the live site is `https://hub.venturebuiltclub.com`). Used for links in emails | For email links |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_DAILY_CAP` | Sending email (see `docs/EMAIL_SETUP.md`) | Optional |
+| `GOOGLE_CLIENT_ID` | Shows "Continue with Google" (see `docs/GOOGLE_SIGNIN.md`) | Optional |
 | `CRON_SECRET` | Protects the daily digest job | Optional |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Phone push alerts (see `docs/PHONE_ALERTS.md`) | Optional |
 | `WHATSAPP_COMMUNITY_URL` | WhatsApp community link shown in the hub | Optional |
