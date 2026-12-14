@@ -13,7 +13,7 @@
 //   Bonus or penalty             any      (an admin gives it by hand, with a reason)
 //
 // Counted from the cohort start date. Effort only: never the size or success of anyone's startup.
-const WEIGHTS = { masterclass: 10, webinar: 5, assignmentWeek: 10, lateMarks: 4, defaultMark: 10, dueDays: 7, logEntry: 1, logPerWeekMax: 3, pitch: 5, strategy: 5, pitchCard: 20, qaCard: 0 };
+const WEIGHTS = { masterclass: 10, webinar: 5, assignmentWeek: 10, lateMarks: 4, defaultMark: 10, dueDays: 7, logEntry: 1, logPerWeekMax: 3, pitch: 5, strategy: 5, pitchCard: 5, qaCard: 0 };
 // The scoring cards, filled in for each person each week from week 2: four criteria each, scored 1 to 5 (so out of 20),
 // worth WEIGHTS.pitchCard / WEIGHTS.qaCard leaderboard points.
 // Each week's card is about THAT week's work: the topic of the class and what the assignment asked for. Four criteria for the
