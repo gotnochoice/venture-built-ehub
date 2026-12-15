@@ -11,6 +11,10 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   css: ['~/assets/css/main.css'],
   vite: { plugins: [tailwindcss()] },
+  // Static hosting (Vercel serves the generated files via vercel.json): always emit .output/public.
+  // Without this, Nitro auto-detects Vercel and switches to the vercel-static preset, which emits
+  // .vercel/output/static instead and the deploy can't find the output folder.
+  nitro: { preset: 'static' },
   // /api/** is forwarded to the eHub API (api/ + backend/ at the repo root). Locally that is `npm run api` on :3010;
   // live, set NUXT_EHUB_API to the deployed API, e.g. https://hub.venturebuiltclub.com/api.
   runtimeConfig: { ehubApi: 'http://localhost:3010/api', public: { siteUrl: 'http://localhost:3300', hubUrl: 'http://localhost:3301' } },
