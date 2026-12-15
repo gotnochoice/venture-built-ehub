@@ -12,7 +12,7 @@ const sec = computed(() => sectionFor(route.path))
 const tone = computed(() => props.tone ?? sec.value.tone)
 const dark = computed(() => tone.value === 'ink')
 const bg: Record<Tone, string> = { ink: 'bg-ink text-white', brand: 'bg-brand text-ink', sand: 'bg-sand text-ink', sky: 'bg-sky text-ink', coral: 'bg-coral text-ink' }
-const labels = computed(() => ['Venture Built Hub', sec.value.group ? `${sec.value.group.label} / ${sec.value.item?.label}` : 'Dashboard', cohortData.value.membership?.cohort_name ?? 'Venture Built Club'])
+const labels = computed(() => ['Venture Built Hub', sec.value.group ? `${sec.value.group.label} / ${sec.value.item?.label}` : (sec.value.item?.label ?? 'Dashboard'), cohortData.value.membership?.cohort_name ?? 'Venture Built Club'])
 // The full entrance plays on the two places members return to most; elsewhere the page just settles in.
 const KEY = ['/', '/community']
 
