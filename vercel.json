@@ -1,5 +1,6 @@
 {
-  "outputDirectory": "frontend",
+  "buildCommand": "npm ci --prefix redesign && npm run generate:hub --prefix redesign && cp -r frontend/admin redesign/apps/hub/.output/public/admin && mkdir -p redesign/apps/hub/.output/public/images && cp -r frontend/images/favicon redesign/apps/hub/.output/public/images/favicon",
+  "outputDirectory": "redesign/apps/hub/.output/public",
   "headers": [
     {
       "source": "/(.*)",
@@ -95,6 +96,10 @@
     {
       "source": "/.well-known/oauth-authorization-server",
       "destination": "/api/mcp?r=asm"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ],
   "functions": {

@@ -20,31 +20,16 @@ npm run dev:web   # http://localhost:3300
 npm run dev:hub   # http://localhost:3301
 ```
 
-## Deploy (Afribase)
+## Deploy (Vercel)
 
-Two Afribase apps from this one repo. Keep **Root directory empty** for both: the build must see `packages/ui`.
-Custom build commands run exactly as typed (no install step), so they start with `npm ci`.
+One Vercel project serves everything from this repo root (`vercel.json` drives it):
 
-| | web | hub |
-|---|---|---|
-| Domain | `www.venturebuiltclub.com` (apex redirects to www) | `hub.venturebuiltclub.com` |
-| Runtime | node | node |
-| Build | `npm ci && npm run build:web` | `npm ci && npm run build:hub` |
-| Start | `node apps/web/.output/server/index.mjs` | `node apps/hub/.output/server/index.mjs` |
-| Port / health check | 8080 / `/` | 8080 / `/` |
-| Build filters (optional) | `apps/web`, `packages/ui`, `package.json`, `package-lock.json` | `apps/hub`, `packages/ui`, `package.json`, `package-lock.json` |
-
-Runtime env vars on **both** apps (Afribase passes env vars at runtime only, which is all Nitro needs):
-
-```
-NUXT_PUBLIC_SITE_URL=https://www.venturebuiltclub.com
-NUXT_PUBLIC_HUB_URL=https://hub.venturebuiltclub.com
-```
-
-DNS per domain: a TXT `_afribase-verify.<host>` record (value from the dashboard) and a CNAME from `<host>` to the app's `*.afribase.dev` hostname. TLS is automatic; on Cloudflare keep the records "DNS only".
-Until `hub.venturebuiltclub.com` points at the new Hub, set `NUXT_PUBLIC_HUB_URL` to the hub app's `*.afribase.dev` address so "Log in" opens the redesign.
-
-`npm start` at the root starts the web app, as a fallback for a deployment that still uses it.
+- **Hub front-end**: `buildCommand` runs `npm ci --prefix redesign && npm run generate:hub --prefix redesign`, then copies `frontend/admin` (the admin app, which has no redesign yet) and `frontend/images/favicon` into the Hub's static output. `outputDirectory` is `redesign/apps/hub/.output/public`.
+- **API**: the serverless functions under `api/` keep deploying from the repo root, on the same origin as the Hub. The Hub calls `/api/...` directly (`useApi.ts`), so no CORS or `NUXT_EHUB_API` is needed.
+- **SPA fallback**: a catch-all rewrite (`/(.*)` → `/index.html`) keeps every route working on refresh; Vercel checks the filesystem first, so `/api/*`, `/admin/`, `/sw.js` and assets all still win.
+- **Build environment variables**: `NUXT_PUBLIC_SITE_URL=https://www.venturebuiltclub.com` (the "Main website" link in the sidebar reads it at build time). Without it the link points at localhost.
+- **Service worker**: `apps/hub/public/sw.js` is the phone-alert worker (copied from the old app); it caches no pages, so it cannot serve stale versions.
+- `apps/web` (the marketing-site redesign) is not deployed yet. Afribase is no longer part of the plan.
 
 ## Not wired yet
 
