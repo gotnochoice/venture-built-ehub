@@ -34,7 +34,7 @@ async function loadAdminBadges() {
   ])
   badges.value = { ...badges.value, '/admin/reports': reports, '/admin/tools': tools, '/admin/jobs': jobs }
 }
-// Club and Community members (not in a Cohort) get the Club's own accent: a calm blue in place of the Cohort green.
+// Club and Community members (not in a Cohort) get their own shade of the brand green (see .theme-club).
 // Set on <html> so pop-ups and toasts, which render outside this layout, match too.
 const clubSide = computed(() => ['club_member', 'community_member'].includes(user.value?.role ?? ''))
 useHead({ htmlAttrs: { class: computed(() => clubSide.value ? 'theme-club' : '') } })
