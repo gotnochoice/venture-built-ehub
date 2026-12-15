@@ -48,7 +48,29 @@ function downloadCsv() {
   const csv = [['Member', 'Email', 'Attended', 'Sessions held', 'Rate'], ...d.people.map((p: any) => [p.name, p.email, p.attended, p.held, p.held ? rate(p) + '%' : ''])].map(r => r.map(q).join(',')).join('\n')
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `attendance-${(d.cohort || 'cohort').replace(/\W+/g, '-')}.csv`; a.click(); URL.revokeObjectURL(a.href)
 }
-// TODO: full-screen check-in QR code for a session (old admin: showQrFull).
+
+// Full-screen check-in QR to put on a projector. The code inside changes every 90 seconds, so it only works when scanned from the screen.
+// Drawn in the browser with the classic admin's qrcode.js (global `qrcode`), no outside website.
+useHead({ script: [{ src: '/admin-classic/qrcode.js', defer: true }] })
+const qr = ref<{ id: string; title: string; svg: string; err: string } | null>(null); let qrTimer: any = 0
+function qrSvg(text: string) {
+  const make = (window as any).qrcode; if (typeof make !== 'function') return ''
+  const q = make(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 8, margin: 2, scalable: true })
+}
+async function qrTick() {
+  const cur = qr.value; if (!cur) return
+  try {
+    const d: any = (await api('attendance', { query: { sessionId: cur.id, code: 1 } })).data
+    if (qr.value !== cur) return
+    cur.svg = qrSvg(`${location.origin}/?checkin=${encodeURIComponent(cur.id)}&k=${encodeURIComponent(d.code)}`) || '<p>The QR could not be drawn.</p>'; cur.err = ''
+    qrTimer = setTimeout(qrTick, Math.max(5000, Math.min(d.refreshInMs - 5000, 60000)))
+  } catch (e: any) { if (qr.value === cur) { cur.err = e.message || 'Could not load the code.'; qrTimer = setTimeout(qrTick, 15000) } }
+}
+function showQr(s: any) { closeQr(); qr.value = reactive({ id: s.id, title: s.title, svg: '', err: '' }); qrTick() }
+function closeQr() { clearTimeout(qrTimer); qr.value = null }
+const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && qr.value) closeQr() }
+onMounted(() => document.addEventListener('keydown', onKey))
+onBeforeUnmount(() => { document.removeEventListener('keydown', onKey); clearTimeout(qrTimer) })
 </script>
 
 <template>
@@ -77,6 +99,7 @@ function downloadCsv() {
                 <p v-if="s.open_until" class="text-sm font-medium text-deep">Check-in open by hand until {{ lagos(s.open_until) }}</p>
               </div>
               <span class="chip"><b class="mr-1">{{ s.present }}</b> of {{ data.members }} there</span>
+              <button class="btn btn-sm btn-ink" @click="showQr(s)">Check-in QR</button>
               <button class="btn btn-sm btn-line" :disabled="busy === `g-${s.id}`" @click="gate(s)">{{ s.open_until ? 'Close check-in' : 'Open check-in' }}</button>
               <button class="btn btn-sm btn-line" @click="toggle(s.id)">{{ open === s.id ? 'Hide' : 'Details' }}</button>
             </div>
@@ -113,5 +136,19 @@ function downloadCsv() {
         </template>
       </template>
     </HubState>
+
+    <Teleport to="body">
+      <div v-if="qr" class="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-white p-6 text-center text-[#0a0a0a]" role="dialog" aria-modal="true">
+        <button class="absolute right-5 top-4 text-3xl" aria-label="Close" @click="closeQr">&times;</button>
+        <p class="mb-1.5 text-[26px] font-extrabold">{{ qr.title || 'Check in' }}</p>
+        <p class="mb-4 text-lg">Scan to check in</p>
+        <div class="size-[min(70vh,86vw)]">
+          <p v-if="qr.err" class="text-red-700">{{ qr.err }}</p>
+          <div v-else-if="qr.svg" class="size-full" v-html="qr.svg" />
+          <p v-else>Loading the code...</p>
+        </div>
+        <p class="mt-4 max-w-[90vw] text-[15px] text-[#555]">The code changes every minute or so, so it only works when scanned from this screen.</p>
+      </div>
+    </Teleport>
   </div>
 </template>

@@ -13,7 +13,10 @@ async function load() {
   try {
     const r = await api('feedback', { query: { chapterId: chapterId.value, status: tab.value } })
     rows.value = r.data ?? []; counts.value = Object.fromEntries((r.counts ?? []).map((x: any) => [x.status, x.n])); status.value = 'ready'; error.value = ''
-  } catch (e: any) { error.value = e.message; status.value = 'error' }
+  } catch (e: any) {
+    // Same setup hint as the classic admin when the feedback table is missing.
+    error.value = e.message + (/not switched on/i.test(e.message) ? ' Run database/migrations/feedback_v1.sql in Supabase.' : ''); status.value = 'error'
+  }
 }
 watch([chapterId, tab], load, { immediate: true })
 

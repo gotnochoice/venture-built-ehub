@@ -53,7 +53,7 @@ async function removeMember(m: any) {
     toast(`${fullName(m)} removed`); await Promise.all([loadMembers(), load()])
   } catch (e: any) { toast(e.message) } finally { busy.value = '' }
 }
-// TODO: rename or delete a pod (the old admin had no way to do this either).
+// Note: renaming or deleting a pod is not possible: the pods API (backend/ehub/pods.js) only creates pods and adds or removes members.
 </script>
 
 <template>

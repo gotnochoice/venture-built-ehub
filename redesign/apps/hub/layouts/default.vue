@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { navFor, isActive, sectionFor } from '~/data/nav'
+import { navFor, isActive, isAdmin, sectionFor } from '~/data/nav'
 
 const route = useRoute()
 const { user, logout: signOut } = useAuth()
@@ -17,8 +17,22 @@ const badges = useState<Record<string, number>>('hub-badges', () => ({}))
 async function loadBadges() {
   try {
     const [rooms, threads] = await Promise.all([api<{ data: { unread: number }[] }>('forum'), api<{ data: { dms: { unread: number }[] } }>('messages', { query: { threads: 1 } })])
-    badges.value = { '/community': rooms.data.reduce((a, r) => a + (r.unread || 0), 0), '/messages': threads.data.dms.reduce((a, d) => a + (d.unread || 0), 0) }
+    badges.value = { ...badges.value, '/community': rooms.data.reduce((a, r) => a + (r.unread || 0), 0), '/messages': threads.data.dms.reduce((a, d) => a + (d.unread || 0), 0) }
   } catch {}
+  if (isAdmin(user.value?.role)) loadAdminBadges()
+}
+// Admins: things waiting for them, as in the classic admin (open reports, suggested tools, job posts to check).
+async function loadAdminBadges() {
+  const chapterId = (import.meta.client && localStorage.getItem('vb-admin-chapter')) || user.value?.chapterId
+  if (!chapterId) return
+  const count = (path: string, query: Record<string, any>, keep = (_: any) => true) =>
+    api<any>(path, { query: { chapterId, ...query } }).then(r => r?.setup === false ? 0 : (r?.data ?? []).filter(keep).length).catch(() => 0)
+  const [reports, tools, jobs] = await Promise.all([
+    count('reports', { status: 'open' }, (r: any) => r.status === 'open'),
+    count('tools', { all: 1, status: 'pending' }),
+    count('opportunities', { jobs: 1, status: 'pending' }),
+  ])
+  badges.value = { ...badges.value, '/admin/reports': reports, '/admin/tools': tools, '/admin/jobs': jobs }
 }
 const siteUrl = useRuntimeConfig().public.siteUrl as string
 const collapsed = useState('nav-collapsed', () => false)

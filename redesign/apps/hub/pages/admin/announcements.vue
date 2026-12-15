@@ -43,7 +43,7 @@ function togglePopup(a: any) { const on = !popOn(a); run(a, { action: 'set-popup
 const open = ref(false); const saving = ref(false); const editing = ref<any>(null); const ask = ref(false)
 const blank = () => ({ title: '', body: '', audience: 'all', email: true, question: '', options: '', popup: true, popupRequired: true })
 const form = reactive(blank())
-function startNew() { Object.assign(form, blank()); editing.value = null; ask.value = false; open.value = true }
+function startNew() { Object.assign(form, blank()); tpl.value = ''; editing.value = null; ask.value = false; open.value = true }
 function startEdit(a: any) { Object.assign(form, blank(), { title: a.title, body: a.body || '', question: a.question || '' }); editing.value = a; open.value = true }
 async function save() {
   if (!form.title.trim() || !form.body.trim()) return toast('Add a title and a message.')
@@ -73,7 +73,26 @@ function csv() {
   const text = [['Name', 'Email', 'Pathway', 'Answer'].map(q).join(',')].concat(ans.value.answers.map((x: any) => [fullName(x), x.email, x.role, x.choice].map(q).join(','))).join('\n')
   const el = document.createElement('a'); el.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); el.download = 'announcement-answers.csv'; el.click(); URL.revokeObjectURL(el.href)
 }
-// TODO: ready-made templates (leaderboard, guidelines, privacy, welcome, T-shirt sizes) from the old admin's template picker.
+// Ready-made templates, word for word from the classic admin. Picking one fills the form.
+const TEMPLATES: Record<string, any> = {
+  leaderboard: { audience: 'cohort', title: 'The leaderboard is part of the programme',
+    body: 'Every Club and Cohort member now appears on their programme\'s leaderboard with their name and an effort score. It is part of taking part, so nobody needs to switch it on. Your score comes from your My Journey entries, session check-ins and approved work over the last 90 days. Only members of your own programme in your chapter can see the board. Log something in My Journey today to start climbing.' },
+  guidelines: { audience: 'all', title: 'A reminder of our Community Guidelines',
+    body: 'Venture Built is a place to learn and build together, and some members are under 18. Be respectful, no harassment or spam, keep it appropriate, protect other people\'s privacy, and be yourself. If anything feels off, use Report. You will not get in trouble for reporting in good faith. You can read the full guidelines from the Community page.' },
+  privacy: { audience: 'all', title: 'You control your privacy',
+    body: 'Open Privacy in the menu to choose who can see your profile: everyone in the hub, only your name and pathway, or hidden from the Directory and search. You can also choose who can send you connection requests, and block anyone from their profile, a chat or a Community message. Nobody ever sees your email address.' },
+  tshirt: { audience: 'all', title: 'What is your T-shirt size?', question: 'What is your T-shirt size?', options: 'S, M, L, XL, XXL',
+    body: 'We are getting Venture Built T-shirts made. Please pick your size below so we order the right one for you. You can change your answer any time before we place the order.' },
+  welcome: { audience: 'all', title: 'Welcome to Venture Built',
+    body: 'Welcome! Start with the Get started checklist on your dashboard. You do not need a startup or any skills to belong here. Say hi in Community, explore Problems to Solve and Opportunities, and connect with other members in the Directory. Use Search (or press /) to find people, projects and rooms.' },
+}
+const TEMPLATE_NAMES: [string, string][] = [['leaderboard', 'The leaderboard is part of the programme (Club and Cohort)'], ['guidelines', 'A reminder of our Community Guidelines'], ['privacy', 'You control your privacy'], ['welcome', 'Welcome to the hub'], ['tshirt', 'Ask for T-shirt sizes']]
+const tpl = ref('')
+function applyTemplate() {
+  const t = TEMPLATES[tpl.value]; if (!t) return
+  Object.assign(form, { title: t.title, body: t.body, audience: t.audience })
+  if (t.question) { ask.value = true; Object.assign(form, { question: t.question, options: t.options }) }
+}
 </script>
 
 <template>
@@ -118,6 +137,7 @@ function csv() {
 
     <HubModal v-model="open" :title="editing ? 'Edit announcement' : 'Write an announcement'" wide>
       <form class="grid gap-3" @submit.prevent="save">
+        <label v-if="!editing" class="fld max-w-md">Start from a template (optional)<select v-model="tpl" @change="applyTemplate"><option value="">Write my own</option><option v-for="[k, l] in TEMPLATE_NAMES" :key="k" :value="k">{{ l }}</option></select></label>
         <label class="fld">Title<input v-model="form.title" required></label>
         <label class="fld">Message<textarea v-model="form.body" rows="5" required /></label>
         <label v-if="editing && editing.question" class="fld">Question (the choices stay the same)<input v-model="form.question" maxlength="200"></label>

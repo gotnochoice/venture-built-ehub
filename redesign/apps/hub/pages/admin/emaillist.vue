@@ -64,7 +64,7 @@ const shown = computed(() => rows.value.slice(0, 500).map((r, i) => ({ ...r, n: 
 
     <p v-if="status === 'idle'" class="card p-8 text-center text-sm text-ink/55">Choose your filters and press <b>Show list</b>.</p>
     <HubState v-else skeleton="list" :status="status" :error="error" :rows="6" :empty="!rows.length" empty-text="Nobody matches these filters." @retry="load">
-      <p v-if="activityOff" class="mb-3 rounded-2xl bg-coral/25 p-4 text-sm">The "last active" filter is not switched on yet. Run the Setup check on the classic admin home, then try again.</p>
+      <p v-if="activityOff" class="mb-3 rounded-2xl bg-coral/25 p-4 text-sm">The "last active" filter is not switched on yet. Run Home &gt; Setup check &gt; "Fix it for me", then try again.</p>
       <div class="card mb-3 flex flex-wrap items-center gap-2 p-4">
         <b class="mr-auto">{{ rows.length }} {{ rows.length === 1 ? 'person' : 'people' }}</b>
         <button class="btn btn-sm btn-ink" @click="copyEmails">Copy emails</button>

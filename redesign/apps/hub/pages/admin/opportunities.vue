@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Admin: internships, competitions, perks and other opportunities for a chapter. Post, archive, restore or delete.
+// Admin: internships, competitions, perks and other opportunities for a chapter. Post, edit, archive, restore or delete.
 const toast = useToast()
 const { chapterId } = useAdminScope()
 const KINDS: Record<string, string> = { internship: 'Internship', fellowship: 'Fellowship', competition: 'Competition', hackathon: 'Hackathon', grant: 'Grant or programme', event: 'Event', workshop: 'Workshop', mentorship: 'Mentorship', collaboration: 'Looking for collaborators', credits: 'Cloud & hosting credits', perk: 'AI & software perks', other: 'Other' }
@@ -20,11 +20,25 @@ const today = new Date().toISOString().slice(0, 10)
 const day = (o: any) => o.deadline ? String(o.deadline).slice(0, 10) : ''
 const state = (o: any) => o.status === 'archived' ? 'Archived' : day(o) && day(o) < today ? 'Expired' : 'Live'
 
+// The same form adds a new one or edits an existing one (PATCH takes title, kind, organisation, description, location, link, deadline).
+const editing = ref<any>(null)
+function startNew() { editing.value = null; Object.assign(form, blank()); open.value = true }
+function startEdit(o: any) {
+  editing.value = o
+  Object.assign(form, { title: o.title ?? '', kind: o.kind, organisation: o.organisation ?? '', location: o.location ?? '', description: o.description ?? '', link: o.link ?? '', deadline: day(o) })
+  open.value = true
+}
 async function create() {
   busy.value = 'form'
   try {
-    await api('opportunities', { method: 'POST', body: { chapterId: chapterId.value, ...form } })
-    toast('Opportunity posted.'); Object.assign(form, blank()); open.value = false; load()
+    if (editing.value) {
+      await api(`opportunities/${editing.value.id}`, { method: 'PATCH', body: { ...form } })
+      toast('Saved.')
+    } else {
+      await api('opportunities', { method: 'POST', body: { chapterId: chapterId.value, ...form } })
+      toast('Opportunity posted.')
+    }
+    Object.assign(form, blank()); editing.value = null; open.value = false; load()
   } catch (e: any) { toast(e.message) } finally { busy.value = '' }
 }
 async function setStatus(o: any, to: 'archived' | 'published') {
@@ -38,13 +52,12 @@ async function remove(o: any) {
   try { await api(`opportunities/${o.id}`, { method: 'DELETE' }); rows.value = rows.value.filter(x => x.id !== o.id); toast('Deleted') }
   catch (e: any) { toast(e.message) } finally { busy.value = '' }
 }
-// TODO: edit an existing opportunity (PATCH supports it; the old admin had no edit form either)
 </script>
 
 <template>
   <div>
     <HubHead eyebrow="Admin" title="Opportunities" lede="Internships, competitions, hackathons, fellowships and calls for collaborators. Members see them until the deadline passes or you archive them." />
-    <AdminScope :cohort="false"><button class="btn btn-sm btn-ink" :disabled="!chapterId" @click="open = true">Add an opportunity</button></AdminScope>
+    <AdminScope :cohort="false"><button class="btn btn-sm btn-ink" :disabled="!chapterId" @click="startNew">Add an opportunity</button></AdminScope>
     <HubState skeleton="list" :status="status" :error="error" :rows="4" :empty="!chapterId" empty-text="Pick a chapter above first." @retry="load">
       <AdminTable :rows="rows" :search="(o: any) => `${o.title} ${o.organisation ?? ''} ${KINDS[o.kind] ?? o.kind}`" empty="No opportunities yet."
         :columns="[{ key: 'title', label: 'Title' }, { key: 'kind', label: 'Type' }, { key: 'deadline', label: 'Deadline' }, { key: 'status', label: 'Status' }, { key: 'act', label: '', class: 'text-right whitespace-nowrap' }]">
@@ -54,6 +67,7 @@ async function remove(o: any) {
         <template #cell-status="{ row }"><span class="chip" :class="{ 'chip-on': state(row) === 'Live' }">{{ state(row) }}</span></template>
         <template #cell-act="{ row }">
           <div class="flex justify-end gap-2">
+            <button class="btn btn-sm btn-line" :disabled="busy === row.id" @click="startEdit(row)">Edit</button>
             <button class="btn btn-sm btn-line" :disabled="busy === row.id" @click="setStatus(row, row.status === 'archived' ? 'published' : 'archived')">{{ row.status === 'archived' ? 'Restore' : 'Archive' }}</button>
             <button class="btn btn-sm btn-line" :disabled="busy === row.id" @click="remove(row)">Delete</button>
           </div>
@@ -61,11 +75,11 @@ async function remove(o: any) {
       </AdminTable>
     </HubState>
 
-    <HubModal v-model="open" title="Add an opportunity" wide>
+    <HubModal v-model="open" :title="editing ? 'Edit opportunity' : 'Add an opportunity'" wide>
       <form class="grid gap-3" @submit.prevent="create">
         <label class="fld">Title<input v-model="form.title" class="field" maxlength="200" required></label>
         <div class="grid gap-3 md:grid-cols-3">
-          <label class="fld">Type<select v-model="form.kind"><option v-for="(l, k) in KINDS" :key="k" :value="k">{{ l }}</option></select></label>
+          <label class="fld">Type<select v-model="form.kind"><option v-if="!KINDS[form.kind]" :value="form.kind">{{ form.kind.replace('_', ' ') }}</option><option v-for="(l, k) in KINDS" :key="k" :value="k">{{ l }}</option></select></label>
           <label class="fld">Organisation (optional)<input v-model="form.organisation" class="field" maxlength="200"></label>
           <label class="fld">Location (optional)<input v-model="form.location" class="field" maxlength="200" placeholder="Remote, Lagos, OAU campus..."></label>
         </div>
@@ -74,7 +88,7 @@ async function remove(o: any) {
           <label class="fld">Link to apply or read more (optional)<input v-model="form.link" type="url" class="field" placeholder="https://"></label>
           <label class="fld">Deadline (optional)<input v-model="form.deadline" type="date" class="field"></label>
         </div>
-        <button class="btn btn-ink" :disabled="busy === 'form'">Post opportunity</button>
+        <button class="btn btn-ink" :disabled="busy === 'form'">{{ editing ? 'Save changes' : 'Post opportunity' }}</button>
       </form>
     </HubModal>
   </div>

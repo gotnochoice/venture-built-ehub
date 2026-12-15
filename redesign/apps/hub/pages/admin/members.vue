@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // Admin: everyone in a chapter. Filter, export, tick people and move them between Community, Club and Cohort, and see who withdrew.
-// TODO: "Move Community into the Club" one-off merge (POST members {action:'merge-community'}) is only in the classic admin.
 const toast = useToast()
 const { chapterId, cohorts } = useAdminScope()
 const PATH: Record<string, string> = { investor: 'Investor', mentor: 'Mentor', community_member: 'Community', member: 'Community', club_member: 'Club', cohort_member: 'Cohort', chapter_admin: 'Admin', super_admin: 'Super admin' }
@@ -54,6 +53,35 @@ function csv() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = `members-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(a.href)
 }
 
+// One-off: move everyone still in the Community into the Club. The API works in batches, so we repeat until none are left.
+const merging = ref(''); const mergeMsg = ref<{ ok: boolean; text: string } | null>(null)
+const NOT_ON = 'The move is not switched on yet. Go to Home, Setup check, "Fix it for me", then try again.'
+const mergeCall = (dryRun: boolean): Promise<any> => api('members', { method: 'POST', body: { action: 'merge-community', chapterId: chapterId.value, dryRun } })
+async function countMerge() {
+  mergeMsg.value = null; merging.value = 'count'
+  try {
+    const r = await mergeCall(true)
+    mergeMsg.value = r.ready ? { ok: true, text: `${r.remaining} Community member${r.remaining === 1 ? '' : 's'} would move into the Club. Suspended accounts and admins are never moved.` } : { ok: false, text: NOT_ON }
+  } catch (e: any) { mergeMsg.value = { ok: false, text: e.message || 'Could not count them.' } } finally { merging.value = '' }
+}
+async function doMerge() {
+  mergeMsg.value = null; let total = 0
+  try { const r = await mergeCall(true); if (!r.ready) { mergeMsg.value = { ok: false, text: NOT_ON }; return } total = r.remaining }
+  catch (e: any) { mergeMsg.value = { ok: false, text: e.message || 'Could not check.' }; return }
+  if (!total) { mergeMsg.value = { ok: true, text: 'Nobody is left in the Community. Everyone is already in the Club.' }; return }
+  if (!confirm(`Move ${total} Community member${total === 1 ? '' : 's'} into the Club?\n\nHave you sent the announcement email first?\n\nTheir profiles, connections and messages are kept. They can still be moved back (the undo script is database/one-off/undo_community_merge.sql).`)) return
+  let moved = 0; merging.value = `Moving... 0 of ${total}`
+  try {
+    for (let guard = 0; guard < 60; guard++) {
+      const r = await mergeCall(false); moved += r.moved || 0; merging.value = `Moving... ${moved} of ${total}`
+      if (!r.remaining || !r.moved) break
+    }
+    mergeMsg.value = { ok: true, text: `Moved ${moved} member${moved === 1 ? '' : 's'} into the Club. They will see it the next time they open the hub.` }
+    await load()
+  } catch (e: any) { mergeMsg.value = { ok: false, text: `${e.message || 'Something went wrong.'} (${moved} moved before it stopped. It is safe to press the button again.)` } }
+  finally { merging.value = '' }
+}
+
 // Withdrawn members: who left the Club or a Cohort, when, and who did it.
 const gone = ref<any[]>([]); const tracked = ref(true); const goneBy = ref(''); const adding = ref('')
 async function loadWithdrawn() {
@@ -81,6 +109,14 @@ async function addBack(r: any) {
       <label class="fld w-36">Pathway<select v-model="pathway"><option value="">Everyone</option><option value="community_member">Community</option><option value="club_member">Club</option><option value="cohort_member">Cohort</option><option value="admin">Admins</option></select></label>
       <button class="btn btn-sm btn-ink" :disabled="!shown.length" @click="csv">Export CSV</button>
     </AdminScope>
+
+    <section class="card mb-4 flex flex-wrap items-center gap-3 p-4">
+      <div class="min-w-0 flex-[1_1_320px]"><b>The Club is now the one open track.</b>
+        <p class="text-sm text-ink/55">Move everyone who is still in the Community into the Club in one go. Their profiles, connections and messages are kept. Nobody is locked out: on their dashboard they see a short "Finish your setup" card (profile plus a few taps) and fill it in when they are ready. They start hidden on the Club leaderboard until they choose to join it.</p></div>
+      <button class="btn btn-sm btn-line" :disabled="!chapterId || !!merging" @click="countMerge">Count them</button>
+      <button class="btn btn-sm btn-ink" :disabled="!chapterId || !!merging" @click="doMerge">{{ merging.startsWith('Moving') ? merging : 'Move Community into the Club' }}</button>
+      <p v-if="mergeMsg" class="w-full text-sm" :class="mergeMsg.ok ? 'text-deep' : 'text-red-700'">{{ mergeMsg.text }}</p>
+    </section>
 
     <div v-if="picked.size" class="card mb-4 flex flex-wrap items-end gap-3 p-4">
       <b class="pb-2">{{ picked.size }} selected</b>

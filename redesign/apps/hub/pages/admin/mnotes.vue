@@ -75,6 +75,13 @@ async function scoreCard(r: any) {
     r.cardState = full ? `Average ${avgOf(vals)} out of 5 = ${pointsOf(vals, r.def)} points` : 'Cleared'
   } catch (e: any) { r.cardState = 'Not saved: ' + e.message }
 }
+// "Hide all scoring cards": folds or opens every card on the page at once.
+const list = ref<HTMLElement | null>(null); const anyCardOpen = ref(true)
+function toggleCards() {
+  const cards = Array.from(list.value?.querySelectorAll<HTMLDetailsElement>('details.mn-card') ?? [])
+  const open = cards.some(c => c.open); cards.forEach(c => { c.open = !open }); anyCardOpen.value = !open
+}
+watch(rows, () => { anyCardOpen.value = true })
 onBeforeUnmount(() => rows.value.forEach(r => { if (r.note !== r.last) saveNote(r) }))
 </script>
 
@@ -102,7 +109,8 @@ onBeforeUnmount(() => rows.value.forEach(r => { if (r.note !== r.last) saveNote(
         <p class="mb-3 text-sm text-ink/55">{{ summary }}</p>
         <h2 v-if="person" class="mb-3 font-semibold">{{ person.name }} <span class="font-normal text-ink/50">{{ person.email }}</span></h2>
         <p v-if="mode === 'week' && card?.focus && rows[0]?.cards" class="mb-3 rounded-2xl bg-mint p-3 text-sm">This week's scoring cards are about <b>{{ card.focus }}</b>: score each person on that week's work.</p>
-        <div class="grid gap-3">
+        <button v-if="mode === 'week' && rows[0]?.cards && rows[0]?.def" class="btn btn-sm btn-line mb-3" @click="toggleCards">{{ anyCardOpen ? 'Hide all scoring cards' : 'Show all scoring cards' }}</button>
+        <div ref="list" class="grid gap-3">
           <article v-for="r in shown" :key="r.key" class="card grid gap-4 p-5 md:grid-cols-[240px_1fr]">
             <div>
               <p class="font-semibold">{{ r.title }}</p><p class="text-xs text-ink/50">{{ r.sub }}</p>
@@ -113,7 +121,7 @@ onBeforeUnmount(() => rows.value.forEach(r => { if (r.note !== r.last) saveNote(
               <textarea v-model="r.note" class="field" rows="3" placeholder="Write about how they did..." @input="typed(r)" @blur="saveNote(r)" />
               <p class="mt-1 text-xs" :class="r.state.startsWith('Not saved') ? 'text-red-700' : 'text-ink/45'">{{ r.state }}</p>
             </div>
-            <details v-if="r.cards && r.def" open class="rounded-2xl bg-paper p-4 md:col-span-2">
+            <details v-if="r.cards && r.def" open class="mn-card rounded-2xl bg-paper p-4 md:col-span-2">
               <summary class="cursor-pointer text-sm font-semibold">Pitch scoring card <span class="font-normal text-ink/55">· score each from 1 to 5; the average out of 5 is their pitch score</span></summary>
               <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <label v-for="(label, i) in r.def.pitch" :key="i" class="fld">{{ label }}

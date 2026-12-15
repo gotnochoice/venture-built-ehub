@@ -38,7 +38,15 @@ async function setStatus(s: any, to: string) {
   try { await api('spotlights', { method: 'POST', body: { action: 'update-status', id: s.id, status: to } }); toast(`${fullName(s)}: ${to}`) }
   catch (e: any) { s.status = was; toast(e.message) } finally { busy.value = '' }
 }
-// TODO: edit a spotlight's note (the API accepts `note` with update-status, the old admin never used it).
+
+// Edit the note: update-status also takes `note` (sent with the current status). An empty note clears it.
+const editId = ref(''); const draft = ref('')
+function startNote(s: any) { editId.value = s.id; draft.value = s.note ?? '' }
+async function saveNote(s: any) {
+  const text = draft.value.trim(); busy.value = s.id
+  try { await api('spotlights', { method: 'POST', body: { action: 'update-status', id: s.id, status: s.status, note: text } }); s.note = text || null; editId.value = ''; toast('Note saved') }
+  catch (e: any) { toast(e.message) } finally { busy.value = '' }
+}
 </script>
 
 <template>
@@ -69,7 +77,13 @@ async function setStatus(s: any, to: string) {
       <AdminTable :rows="shown" :search="r => `${fullName(r)} ${r.email} ${r.note ?? ''}`" empty="No spotlights with this status."
         :columns="[{ key: 'name', label: 'Member' }, { key: 'note', label: 'Note' }, { key: 'created_at', label: 'Picked' }, { key: 'status', label: 'Status' }]">
         <template #cell-name="{ row }"><NuxtLink :to="`/members/${row.user_id}`" class="font-medium hover:underline">{{ fullName(row) }}</NuxtLink><p class="text-xs text-ink/55">{{ row.email }}</p></template>
-        <template #cell-note="{ row }"><span class="text-ink/70">{{ row.note || '—' }}</span></template>
+        <template #cell-note="{ row }">
+          <form v-if="editId === row.id" class="flex flex-wrap gap-2" @submit.prevent="saveNote(row)">
+            <input v-model="draft" class="field min-w-48 flex-1 py-1.5" maxlength="500" placeholder="Why this person" aria-label="Note">
+            <button class="btn btn-sm btn-ink" :disabled="busy === row.id">Save</button><button type="button" class="btn btn-sm btn-line" @click="editId = ''">Cancel</button>
+          </form>
+          <span v-else class="text-ink/70">{{ row.note || '—' }} <button class="ml-1 text-xs font-semibold text-deep underline" @click="startNote(row)">Edit</button></span>
+        </template>
         <template #cell-created_at="{ row }"><span class="whitespace-nowrap">{{ fmtDate(row.created_at) }}</span></template>
         <template #cell-status="{ row }">
           <select class="field py-1.5" :value="row.status" :disabled="busy === row.id" aria-label="Status" @change="setStatus(row, ($event.target as HTMLSelectElement).value)">
