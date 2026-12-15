@@ -53,3 +53,13 @@
   .marquee:hover { animation-play-state: paused; }
   @keyframes marquee { to { transform: translateX(-50%); } }
 }
+
+/* Club side: Club and Community members get their own shade of the brand green, mixed from the brand colours
+   themselves (green with a touch of the palette's sky, deepened with the palette's deep green), so it stays one
+   accent like the rest of the design. */
+html.theme-club {
+  --color-brand: color-mix(in oklab, #00B465 78%, #BFE3F2);
+  --color-brand-300: color-mix(in oklab, #5FD497 75%, #BFE3F2);
+  --color-mint: color-mix(in oklab, #CFF3DF 70%, #BFE3F2);
+  --color-deep: color-mix(in oklab, #014C2A 80%, #0A1F14);
+}

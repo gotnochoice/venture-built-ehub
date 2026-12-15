@@ -5,7 +5,7 @@ const tab = ref<'upcoming' | 'past'>('upcoming')
 const list = computed(() => {
   const now = Date.now() - 3 * 3600e3
   const all = cohort.data.value.sessions
-  return tab.value === 'past' ? all.filter(s => +new Date(s.starts_at) < now).reverse() : all.filter(s => +new Date(s.starts_at) >= now)
+  return tab.value === 'past' ? all.filter(s => +new Date(s.starts_at) < now) : all.filter(s => +new Date(s.starts_at) >= now)
 })
 const root = ref<HTMLElement>(); useReveal(root, () => [tab.value, cohort.status.value])
 async function rsvp(s: any) {

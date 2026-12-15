@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { navFor, isActive, sectionFor } from '~/data/nav'
+import { navFor, isActive, isAdmin, sectionFor } from '~/data/nav'
 
 const route = useRoute()
 const { user, logout: signOut } = useAuth()
 // The sidebar follows the member's role: students, mentors and investors, employers and co-founders each see their own.
-const nav = computed(() => navFor(user.value?.role))
+const nav = computed(() => navFor(user.value?.role, route.path))
 const navGroups = computed(() => nav.value.groups)
 const home = computed(() => nav.value.home)
 const cohort = useCohort()
@@ -17,9 +17,27 @@ const badges = useState<Record<string, number>>('hub-badges', () => ({}))
 async function loadBadges() {
   try {
     const [rooms, threads] = await Promise.all([api<{ data: { unread: number }[] }>('forum'), api<{ data: { dms: { unread: number }[] } }>('messages', { query: { threads: 1 } })])
-    badges.value = { '/community': rooms.data.reduce((a, r) => a + (r.unread || 0), 0), '/messages': threads.data.dms.reduce((a, d) => a + (d.unread || 0), 0) }
+    badges.value = { ...badges.value, '/community': rooms.data.reduce((a, r) => a + (r.unread || 0), 0), '/messages': threads.data.dms.reduce((a, d) => a + (d.unread || 0), 0) }
   } catch {}
+  if (isAdmin(user.value?.role)) loadAdminBadges()
 }
+// Admins: things waiting for them, as in the classic admin (open reports, suggested tools, job posts to check).
+async function loadAdminBadges() {
+  const chapterId = (import.meta.client && localStorage.getItem('vb-admin-chapter')) || user.value?.chapterId
+  if (!chapterId) return
+  const count = (path: string, query: Record<string, any>, keep = (_: any) => true) =>
+    api<any>(path, { query: { chapterId, ...query } }).then(r => r?.setup === false ? 0 : (r?.data ?? []).filter(keep).length).catch(() => 0)
+  const [reports, tools, jobs] = await Promise.all([
+    count('reports', { status: 'open' }, (r: any) => r.status === 'open'),
+    count('tools', { all: 1, status: 'pending' }),
+    count('opportunities', { jobs: 1, status: 'pending' }),
+  ])
+  badges.value = { ...badges.value, '/admin/reports': reports, '/admin/tools': tools, '/admin/jobs': jobs }
+}
+// Club and Community members (not in a Cohort) get their own shade of the brand green (see .theme-club).
+// Set on <html> so pop-ups and toasts, which render outside this layout, match too.
+const clubSide = computed(() => ['club_member', 'community_member'].includes(user.value?.role ?? ''))
+useHead({ htmlAttrs: { class: computed(() => clubSide.value ? 'theme-club' : '') } })
 const siteUrl = useRuntimeConfig().public.siteUrl as string
 const collapsed = useState('nav-collapsed', () => false)
 const drawer = ref(false)
@@ -107,8 +125,8 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
       <nav class="relative flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:none]" :class="collapsed && 'lg:overflow-visible'" aria-label="Hub">
         <!-- Pinned -->
         <div v-if="home" class="side-row"><NuxtLink :to="home.to" class="group mb-2 flex h-12 items-center gap-3 rounded-2xl px-3 transition"
-          :class="isActive('/', route.path) ? 'bg-white text-ink' : 'text-white/75 hover:bg-white/[.06] hover:text-white'" :title="collapsed ? home.label : undefined">
-          <span class="grid size-8 shrink-0 place-items-center rounded-xl transition" :class="isActive('/', route.path) ? 'bg-brand' : 'bg-white/10'"><HubIcon :name="home.icon" :size="16" /></span>
+          :class="(route.path === home.to) ? 'bg-white text-ink' : 'text-white/75 hover:bg-white/[.06] hover:text-white'" :title="collapsed ? home.label : undefined">
+          <span class="grid size-8 shrink-0 place-items-center rounded-xl transition" :class="(route.path === home.to) ? 'bg-brand' : 'bg-white/10'"><HubIcon :name="home.icon" :size="16" /></span>
           <span v-show="!collapsed" class="text-[14px] font-medium">{{ home.label }}</span>
         </NuxtLink></div>
 
@@ -132,7 +150,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
           <div v-if="!collapsed" class="grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(.22,1,.36,1)]" :class="open === g.id ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'">
             <div class="overflow-hidden">
               <div class="relative ml-[27px] border-l border-white/10 py-1 pl-3">
-                <NuxtLink v-for="i in g.items" :key="i.to" :to="i.to" :tabindex="open === g.id ? 0 : -1"
+                <NuxtLink v-for="i in g.items" :key="i.to" :to="i.to" :external="i.to.startsWith('/admin-classic')" :tabindex="open === g.id ? 0 : -1"
                   class="relative flex h-9 items-center gap-2 rounded-xl px-3 text-[13.5px] transition"
                   :class="isActive(i.to, route.path) ? 'bg-white/10 font-medium text-white' : 'text-white/55 hover:bg-white/[.05] hover:text-white'">
                   <span class="absolute -left-[16.5px] size-[7px] rounded-[2px] transition" :class="isActive(i.to, route.path) ? [tone[g.tone], 'scale-100'] : 'scale-0 bg-white'" />
@@ -148,7 +166,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
             <div v-if="collapsed && flyout === g.id" class="absolute left-full top-0 z-20 hidden w-60 pl-3 lg:block">
               <div class="rounded-2xl bg-white p-1.5 text-ink shadow-2xl">
                 <p class="label-mono px-3 pb-1 pt-2 text-ink/45">{{ g.label }}</p>
-                <NuxtLink v-for="i in g.items" :key="i.to" :to="i.to" class="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm transition" :class="isActive(i.to, route.path) ? 'bg-paper font-medium' : 'hover:bg-paper'">
+                <NuxtLink v-for="i in g.items" :key="i.to" :to="i.to" :external="i.to.startsWith('/admin-classic')" class="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm transition" :class="isActive(i.to, route.path) ? 'bg-paper font-medium' : 'hover:bg-paper'">
                   <HubIcon :name="i.icon" :size="15" /><span class="flex-1">{{ i.label }}</span>
                   <span v-if="badgeOf(i.to)" class="grid min-w-5 place-items-center rounded-full bg-coral px-1.5 text-[10px] font-semibold">{{ badgeOf(i.to) }}</span>
                 </NuxtLink>

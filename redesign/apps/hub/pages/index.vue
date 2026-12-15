@@ -45,7 +45,14 @@ async function cheer(r: any) {
 }
 
 const counter = ref<HTMLElement>()
+// A scanned session QR opens /?checkin=<sessionId>&k=<code>: check in straight away, then tidy the address bar.
+const route = useRoute()
 onMounted(async () => {
+  const sid = route.query.checkin as string | undefined
+  if (sid) {
+    navigateTo({ path: '/', query: {} }, { replace: true })
+    try { await checkIn({ id: sid } as any, route.query.k as string | undefined); toast('Checked in. See you inside.') } catch (e: any) { toast(e.message) }
+  }
   const { gsap } = await import('gsap')
   watch(() => cohort.status.value, s => { if (s === 'ready' && counter.value) gsap.from(counter.value, { duration: 1.4, scrambleText: { text: pad2(currentWeek.value), chars: '0123456789', speed: .6 } }) }, { immediate: true })
 })
