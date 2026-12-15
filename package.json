@@ -5,7 +5,8 @@
   "private": true,
   "scripts": {
     "dev": "vercel dev",
-    "api": "node scripts/local-api.js"
+    "api": "node scripts/local-api.js",
+    "start": "node scripts/local-api.js"
   },
   "dependencies": {
     "@vercel/blob": "^2.8.0",
