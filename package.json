@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vercel dev",
     "api": "node scripts/local-api.js",
-    "start": "node scripts/local-api.js"
+    "start": "node scripts/local-api.js",
+    "build:frontend": "bash scripts/build-frontend.sh"
   },
   "dependencies": {
     "@vercel/blob": "^2.8.0",

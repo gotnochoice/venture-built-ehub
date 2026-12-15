@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm ci --prefix redesign && npm run generate:hub --prefix redesign && cp -r frontend/admin redesign/apps/hub/.output/public/admin && mkdir -p redesign/apps/hub/.output/public/images && cp -r frontend/images/favicon redesign/apps/hub/.output/public/images/favicon",
+  "buildCommand": "npm run build:frontend",
   "outputDirectory": "redesign/apps/hub/.output/public",
   "headers": [
     {
