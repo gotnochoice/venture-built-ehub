@@ -53,3 +53,12 @@
   .marquee:hover { animation-play-state: paused; }
   @keyframes marquee { to { transform: translateX(-50%); } }
 }
+
+/* Club side: Club and Community members see a blue accent where the Cohort sees green. Same lightness steps, so
+   text on these colours keeps its contrast. */
+html.theme-club {
+  --color-brand: #3AA6DB;
+  --color-brand-300: #8CCDEB;
+  --color-mint: #D6EDF8;
+  --color-deep: #0B4766;
+}
