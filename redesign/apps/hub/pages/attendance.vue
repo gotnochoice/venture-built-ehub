@@ -1,7 +1,9 @@
 <script setup lang="ts">
 const toast = useToast()
 const cohort = useCohort()
-const rec = useHubData('attendance', () => api('attendance', { query: { mine: 1 } }).then(r => r.data), null as any)
+// The API lists sessions newest first; show them in course order, Week 1 at the top.
+const byStart = (a: any, b: any) => +new Date(a.starts_at) - +new Date(b.starts_at)
+const rec = useHubData('attendance', () => api('attendance', { query: { mine: 1 } }).then(r => { r.data?.sessions?.list?.sort(byStart); return r.data }), null as any)
 const root = ref<HTMLElement>(); useReveal(root, () => rec.status.value)
 const live = cohort.live
 const next = computed(() => live.value ?? cohort.upcoming.value[0])

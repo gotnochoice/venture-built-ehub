@@ -9,7 +9,11 @@ const data = ref<any>(null); const status = ref('idle'); const error = ref(''); 
 async function load() {
   if (!cohortId.value) { data.value = null; status.value = 'ready'; return }
   if (!data.value) status.value = 'loading'
-  try { data.value = (await api('attendance', { query: { cohortId: cohortId.value, summary: 1 } })).data; status.value = 'ready'; error.value = '' }
+  try {
+    // The API lists sessions newest first; show them in course order, Week 1 at the top.
+    const d = (await api('attendance', { query: { cohortId: cohortId.value, summary: 1 } })).data
+    d?.sessions?.sort((a: any, b: any) => +new Date(a.starts_at) - +new Date(b.starts_at))
+    data.value = d; status.value = 'ready'; error.value = '' }
   catch (e: any) { error.value = e.message; status.value = 'error' }
 }
 watch(cohortId, () => { data.value = null; open.value = ''; load() }, { immediate: true })
