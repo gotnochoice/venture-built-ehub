@@ -24,6 +24,8 @@ async function canSubmit(pool, user, assignment) {
 // GET  /api/v1/submissions?queue=1             - admin: the review queue - every submitted/
 //                                                 in_review submission in the admin's chapter(s),
 //                                                 oldest first, across every assignment and week
+// POST /api/v1/submissions {action:'retract', assignmentId} - take back your own hand-in while it
+//                                                 is still unreviewed and the deadline has not passed
 async function handle(req, res) {
   const pool = getPool();
 
@@ -72,6 +74,18 @@ async function handle(req, res) {
           [uuidv4(), les.id, user.id, m.content, stored, m.score, isLate, !!les.auto_mark, status]);
       }
       return respondSuccess(res, 200, { result: status === 'approved' ? 'complete' : 'submitted', score: m.score, late: isLate, review: L.review(les, m.answers) });
+    }
+
+    // Taking a hand-in back: only your own, only before anyone has reviewed it, only before the deadline.
+    if ((req.body || {}).action === 'retract') {
+      const mine = (await pool.query(
+        `SELECT s.id, s.status, a.due_at FROM submissions s JOIN assignments a ON a.id = s.assignment_id
+          WHERE s.assignment_id = $1 AND s.submitted_by = $2`, [req.body.assignmentId, user.id])).rows[0];
+      if (!mine) return respondError(res, 404, 'There is nothing to take back.');
+      if (mine.status !== 'submitted') return respondError(res, 409, 'This hand-in has already been reviewed, so it can no longer be taken back.');
+      if (mine.due_at && new Date(mine.due_at) < new Date()) return respondError(res, 409, 'The deadline has passed, so this hand-in can no longer be taken back.');
+      await pool.query('DELETE FROM submissions WHERE id = $1', [mine.id]);
+      return respondSuccess(res, 200, { retracted: true });
     }
 
     const { assignmentId, content, fileUrl } = req.body || {};

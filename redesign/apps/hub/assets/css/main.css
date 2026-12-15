@@ -1,0 +1,55 @@
+@import "tailwindcss";
+@import "../../../../packages/ui/assets/brand.css";
+@source "../../../../packages/ui";
+
+/* Hub surfaces */
+@layer components {
+  /* Cards: white tiles that light up under the cursor, with a brand glow tracing the border */
+  .card { position: relative; isolation: isolate; background: #fff; border-radius: 22px; box-shadow: 0 0 0 1px rgb(10 31 20 / 0.07), 0 1px 2px rgb(10 31 20 / .04); transition: box-shadow .4s var(--ease-out-soft), transform .4s var(--ease-out-soft); }
+  .card::before, .card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s; }
+  .card::before { z-index: -1; background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(0 180 101 / .09), transparent 45%); }
+  .card::after { padding: 1px; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), var(--color-brand), transparent 60%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .card:hover { box-shadow: 0 0 0 1px rgb(10 31 20 / 0.05), 0 24px 48px -28px rgb(1 76 42 / .35); }
+  .card:hover::before, .card:hover::after { opacity: 1; }
+
+  .chip { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .28rem .62rem; font-family: var(--font-mono); font-size: .64rem; letter-spacing: .06em; text-transform: uppercase; font-weight: 500; background: var(--color-paper); white-space: nowrap; }
+
+  /* Section index tag, e.g. 01 — used on card headings */
+  .idx { font-family: var(--font-mono); font-size: .68rem; letter-spacing: .08em; color: var(--color-brand); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; height: 2.5rem; padding-inline: 1.1rem; border-radius: 999px; font-size: .85rem; font-weight: 500; transition: background-color .2s, color .2s, transform .2s var(--ease-out-soft), box-shadow .2s; }
+  .btn:active { transform: scale(.97); }
+  /* Primary buttons grow a round arrow on hover, echoing the site's detached-arrow CTA */
+  .btn-ink, .btn-brand { position: relative; overflow: hidden; }
+  .btn-ink::after, .btn-brand::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / .28) 50%, transparent 70%); transform: translateX(-120%); transition: transform .7s var(--ease-out-soft); }
+  .btn-ink:hover::after, .btn-brand:hover::after { transform: translateX(120%); }
+  .btn-ink { background: var(--color-ink); color: #fff; }
+  .btn-ink:hover { background: var(--color-deep); }
+  .btn-brand { background: var(--color-brand); color: var(--color-ink); }
+  .btn-brand:hover { background: var(--color-brand-300); }
+  .btn-line { box-shadow: inset 0 0 0 1px rgb(10 31 20 / 0.2); }
+  .btn-line:hover { box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .btn-sm { height: 2rem; padding-inline: .85rem; font-size: .78rem; }
+  .field { width: 100%; border-radius: 14px; border: 1px solid rgb(10 31 20 / 0.14); background: #fff; padding: .7rem 1rem; font-size: .9rem; outline: none; transition: border-color .2s, box-shadow .2s; }
+  .field:focus { border-color: rgb(10 31 20 / 0.6); box-shadow: 0 0 0 4px rgb(0 180 101 / 0.15); }
+  /* Forms: a labelled field wraps its control; .lbl is the small mono label */
+  .lbl { font-family: var(--font-mono); font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: rgb(10 31 20 / .5); }
+  .fld { display: grid; gap: .35rem; font-size: .8rem; font-weight: 500; color: rgb(10 31 20 / .7); }
+  .fld input, .fld select, .fld textarea, fieldset > input { width: 100%; border-radius: 14px; border: 1px solid rgb(10 31 20 / 0.14); background: #fff; padding: .65rem .9rem; font-size: .9rem; font-weight: 400; color: var(--color-ink); outline: none; transition: border-color .2s, box-shadow .2s; }
+  .fld input:focus, .fld select:focus, .fld textarea:focus, fieldset > input:focus { border-color: rgb(10 31 20 / 0.6); box-shadow: 0 0 0 4px rgb(0 180 101 / 0.15); }
+  button.chip { cursor: pointer; transition: background-color .2s, color .2s; }
+  button.chip:hover { background: var(--color-mint); }
+  .chip-on, button.chip.chip-on { background: var(--color-ink); color: #fff; }
+  /* Skeleton placeholders (HubSkeleton): a soft light sweeps across while content loads */
+  .skel { display: block; border-radius: 8px; background: linear-gradient(100deg, rgb(10 31 20 / .055) 30%, rgb(10 31 20 / .1) 50%, rgb(10 31 20 / .055) 70%) 0 0 / 300% 100%; animation: skel 1.4s ease-in-out infinite; }
+  @keyframes skel { from { background-position: 100% 0 } to { background-position: 0 0 } }
+  @media (prefers-reduced-motion: reduce) { .skel { animation: none } }
+  .tabs { display: inline-flex; gap: 2px; border-radius: 999px; background: #fff; padding: 3px; box-shadow: 0 0 0 1px rgb(10 31 20 / 0.07); }
+  .tab { border-radius: 999px; padding: .4rem .9rem; font-size: .8rem; font-weight: 500; color: rgb(10 31 20 / .55); transition: background-color .25s, color .25s; }
+  .tab[aria-selected="true"] { background: var(--color-ink); color: #fff; }
+
+  /* Marquee strip */
+  .marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+  .marquee:hover { animation-play-state: paused; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+}

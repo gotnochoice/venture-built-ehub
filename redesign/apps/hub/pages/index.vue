@@ -1,0 +1,197 @@
+<script setup lang="ts">
+const { user } = useAuth()
+const toast = useToast()
+const root = ref<HTMLElement>()
+const cohort = useCohort()
+const { gate } = useChecklist()
+const setup = computed(() => gate.value?.setup)
+const { data: c, upcoming, currentWeek, totalWeeks, done, inCohort, live, checkIn, nextTask } = cohort
+useReveal(root, () => cohort.status.value)
+
+const learning = useLearning()
+const weekly = useHubData('weekly', () => api('weekly').then(r => r.data), null as any)
+const news = useHubData('announcements', () => api('announcements').then(r => r.data), [] as any[])
+const cobuild = useHubData('cofounders', () => api('cofounders').then(r => r.data), [] as any[])
+
+const week = computed(() => c.value.weeks.find(w => w.week_number === currentWeek.value))
+const approved = computed(() => c.value.assignments.filter(done).length)
+// Up next is the session happening now (check-in open) or the next one on the calendar.
+const masterclass = computed(() => live.value ?? upcoming.value[0])
+const code = ref(''); const checking = ref(false)
+async function doCheckIn() {
+  if (!live.value) return
+  checking.value = true
+  try { await checkIn(live.value, code.value); code.value = ''; toast('Checked in. See you inside.') } catch (e: any) { toast(e.message) } finally { checking.value = false }
+}
+const hour = new Date().getHours()
+const hello = computed(() => `${hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}${user.value?.firstName ? `, ${user.value.firstName}` : ''}`)
+const ticker = computed(() => [
+  ...(week.value ? [`This week: ${week.value.title}`] : []),
+  ...(masterclass.value ? [`Next: ${masterclass.value.title}, ${fmtWhen(masterclass.value.starts_at)}`] : []),
+  ...news.data.value.slice(0, 4).map((a: any) => a.title),
+])
+
+async function rsvp(s: { id: string; my_rsvp_status: string | null }) {
+  const going = s.my_rsvp_status !== 'going'
+  try { await api('rsvps', { method: 'POST', body: { sessionId: s.id, status: going ? 'going' : 'cancelled' } }); s.my_rsvp_status = going ? 'going' : 'cancelled'; toast(going ? 'You’re going' : 'RSVP removed') } catch (e: any) { toast(e.message) }
+}
+const answer = ref('')
+async function postWeekly() {
+  if (!answer.value.trim()) return
+  try { await api('weekly', { method: 'POST', body: { action: 'answer', body: answer.value.trim() } }); answer.value = ''; await weekly.refresh(); toast('Posted to this week') } catch (e: any) { toast(e.message) }
+}
+async function cheer(r: any) {
+  try { await api('weekly', { method: 'POST', body: { action: 'cheer', userId: r.userId } }); await weekly.refresh() } catch (e: any) { toast(e.message) }
+}
+
+const counter = ref<HTMLElement>()
+onMounted(async () => {
+  const { gsap } = await import('gsap')
+  watch(() => cohort.status.value, s => { if (s === 'ready' && counter.value) gsap.from(counter.value, { duration: 1.4, scrambleText: { text: pad2(currentWeek.value), chars: '0123456789', speed: .6 } }) }, { immediate: true })
+})
+</script>
+
+<template>
+  <div ref="root">
+    <HubHead :eyebrow="`${hello},`" title="Let’s build something people need." lede="Here’s what matters this week. Everything else can wait.">
+      <CtaLink to="/curriculum" variant="brand">Open curriculum</CtaLink>
+      <template v-if="inCohort" #aside>
+        <div class="text-right">
+          <p class="label-mono text-white/50">Week</p>
+          <p class="flex items-start justify-end font-medium leading-[.8] tracking-[-0.06em]"><span ref="counter" class="text-[clamp(6rem,11vw,11rem)] text-brand">{{ pad2(currentWeek) }}</span><span class="mt-2 text-[clamp(2rem,3vw,3rem)] text-white/35">/{{ totalWeeks }}</span></p>
+          <div class="mt-4 flex h-10 items-end justify-end gap-1">
+            <span v-for="w in totalWeeks" :key="w" class="w-2.5 rounded-sm transition-all duration-700" :class="w < currentWeek ? 'h-6 bg-brand' : w === currentWeek ? 'h-10 bg-white' : 'h-3 bg-white/15'" />
+          </div>
+        </div>
+      </template>
+    </HubHead>
+
+    <!-- Club members who haven't finished setting up: a short card, never a lock (docs/COMMUNITY_CLUB_MERGE.md). -->
+    <NuxtLink v-if="setup" to="/checklist" class="mb-5 flex flex-wrap items-center gap-4 rounded-[22px] bg-sand p-5 transition hover:brightness-[.98]">
+      <span class="grid size-11 place-items-center rounded-2xl bg-white/70 font-mono text-sm">{{ setup.done }}/{{ setup.total }}</span>
+      <span class="min-w-0 flex-1"><span class="block font-semibold">Finish your setup (about two minutes)</span>
+        <span class="block truncate text-sm text-ink/60">Still to do: {{ setup.parts.filter((p: any) => !p.done).map((p: any) => p.title).join(', ') }}</span></span>
+      <span class="btn btn-sm btn-ink">Finish setup</span>
+    </NuxtLink>
+
+    <div v-if="ticker.length" class="mb-5 overflow-hidden rounded-full bg-white py-3 shadow-[0_0_0_1px_rgb(10_31_20/.07)]" aria-label="Latest">
+      <div class="marquee"><span v-for="(t, i) in [...ticker, ...ticker]" :key="i" class="flex items-center gap-6 pr-6 text-sm font-medium"><span class="size-1.5 rounded-full bg-brand" />{{ t }}</span></div>
+    </div>
+
+    <HubState :status="cohort.status.value" :error="cohort.error.value" :rows="4" @retry="cohort.refresh()">
+      <div class="grid gap-4 lg:grid-cols-12">
+        <!-- Next step -->
+        <section data-r class="relative overflow-hidden rounded-[22px] bg-brand p-6 md:p-8 lg:col-span-8">
+          <div class="bg-grid pointer-events-none absolute inset-0" />
+          <div class="relative">
+            <p class="label-mono text-ink/60">Your next step</p>
+            <template v-if="nextTask">
+              <h2 class="mt-3 max-w-[30rem] text-2xl font-medium leading-tight tracking-tight md:text-[30px]">{{ nextTask.title }}</h2>
+              <p class="mt-2 line-clamp-3 max-w-[34rem] text-[15px] text-ink/70">{{ nextTask.brief }}</p>
+              <div class="mt-6 flex flex-wrap items-center gap-3">
+                <CtaLink :to="`/curriculum?week=${nextTask.week_number}&tab=assignment`" variant="ink">Start assignment</CtaLink>
+                                <span v-if="nextTask.due_at" class="chip bg-white/60"><HubIcon name="clock" :size="13" /> Due {{ fmtDate(nextTask.due_at) }}</span>
+              </div>
+            </template>
+            <template v-else-if="inCohort">
+              <h2 class="mt-3 text-2xl font-medium md:text-[30px]">All caught up.</h2>
+              <p class="mt-2 text-[15px] text-ink/70">Every assignment so far is handed in. Use the time to talk to users.</p>
+            </template>
+            <template v-else>
+              <h2 class="mt-3 text-2xl font-medium md:text-[30px]">Start with the Club path.</h2>
+              <p class="mt-2 text-[15px] text-ink/70">You’re not in a Cohort yet. The library and the Club lessons are open to you.</p>
+              <CtaLink to="/learn" variant="ink" class="mt-6">Open the library</CtaLink>
+            </template>
+            <template v-if="inCohort">
+              <p class="mt-8 text-xs text-ink/60">{{ approved }} of {{ c.assignments.length }} assignments handed in</p>
+            </template>
+          </div>
+        </section>
+
+        <!-- Membership -->
+        <section data-r class="relative overflow-hidden rounded-[22px] bg-deep p-6 text-white lg:col-span-4">
+          <div class="bg-grid-dark absolute inset-0 opacity-40" />
+          <div class="relative flex h-full flex-col">
+            <div class="flex items-center justify-between"><span class="label-mono text-white/50">You</span><span class="chip bg-white/10 text-white">{{ roleLabel(user?.role ?? '') }}</span></div>
+            <p class="mt-6 font-hand text-2xl text-brand-300">{{ c.membership?.chapter_name ?? 'Venture Built Club' }}</p>
+            <h3 class="text-3xl font-medium tracking-tight">{{ c.membership?.cohort_name ?? 'Club member' }}</h3>
+            <p class="mt-2 text-sm text-white/65">{{ week ? `This week: ${week.title}` : 'Learn at your own pace and meet people to build with.' }}</p>
+            <div class="mt-5 flex items-center gap-3 rounded-2xl bg-white/[.07] p-3">
+              <span v-if="learning.level.value" class="chip text-ink" :class="LEVEL_TONE[learning.level.value]">{{ LEVEL_LABEL[learning.level.value] }}</span>
+              <NuxtLink v-else to="/learn" class="chip bg-white/15 text-white hover:bg-white/25">Find my level</NuxtLink>
+              <span class="text-sm text-white/70"><span class="font-semibold text-white">{{ learning.points.value }}</span> learning points</span>
+            </div>
+            <NuxtLink to="/progress" class="mt-auto pt-6 text-sm text-brand-300 hover:text-white">See your progress →</NuxtLink>
+          </div>
+        </section>
+
+        <!-- Up next, with check-in during the attendance window -->
+        <section v-if="masterclass" data-r class="relative flex flex-wrap gap-5 overflow-hidden rounded-[22px] p-6 lg:col-span-5" :class="live ? 'bg-ink text-white' : 'bg-sand'">
+          <div class="grid h-24 w-20 shrink-0 rotate-[-4deg] place-items-center rounded-2xl bg-white text-center text-ink shadow-lg">
+            <div><p class="label-mono">{{ fmtMonth(masterclass.starts_at) }}</p><p class="text-3xl font-semibold leading-none">{{ fmtDay(masterclass.starts_at) }}</p></div>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="label-mono" :class="live ? 'text-brand-300' : 'text-ink/60'">{{ live ? 'Happening now' : 'Up next' }} · {{ masterclass.format }}</p>
+            <h3 class="mt-1 font-semibold leading-snug">{{ masterclass.title }}</h3>
+            <p class="mt-1 text-sm" :class="live ? 'text-white/60' : 'text-ink/60'">{{ fmtTime(masterclass.starts_at) }} · {{ masterclass.location || (masterclass.meeting_link ? 'Online' : 'TBC') }}</p>
+            <template v-if="live">
+              <p v-if="live.my_checked_in" class="mt-3 inline-flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm text-ink"><HubIcon name="check" :size="15" /> You’re checked in</p>
+              <form v-else class="mt-3 flex max-w-xs gap-2" @submit.prevent="doCheckIn">
+                <input v-if="live.scope !== 'network'" v-model="code" maxlength="12" aria-label="Check-in code" class="h-10 min-w-0 flex-1 rounded-full bg-white/10 px-4 font-mono uppercase tracking-[.25em] text-white outline-none placeholder:tracking-normal placeholder:text-white/40" placeholder="Code on screen">
+                <button class="btn btn-sm btn-brand" :disabled="checking">Check in</button>
+              </form>
+              <p v-if="!live.my_checked_in && live.scope !== 'network'" class="mt-2 text-xs text-white/45">Or scan the QR at the door.</p>
+            </template>
+            <div v-else class="mt-3 flex flex-wrap gap-2">
+              <button class="btn btn-sm" :class="masterclass.my_rsvp_status === 'going' ? 'btn-ink' : 'btn-line'" @click="rsvp(masterclass)">{{ masterclass.my_rsvp_status === 'going' ? 'Going ✓' : 'RSVP' }}</button>
+              <HubCalendar :event="masterclass" small />
+            </div>
+          </div>
+        </section>
+
+        <!-- Upcoming -->
+        <section v-if="upcoming.length" data-r class="card p-6" :class="masterclass ? 'lg:col-span-7' : 'lg:col-span-12'">
+          <div class="flex items-center justify-between"><h3 class="text-lg font-medium">Upcoming sessions</h3><NuxtLink to="/events" class="text-sm text-ink/55 hover:text-ink">All events →</NuxtLink></div>
+          <ul class="mt-3 divide-y divide-ink/[.07]">
+            <li v-for="s in upcoming.slice(0, 4)" :key="s.id" class="flex items-center gap-4 py-3">
+              <span class="w-12 shrink-0 text-center"><span class="label-mono block text-ink/40">{{ fmtMonth(s.starts_at) }}</span><span class="text-lg font-semibold">{{ fmtDay(s.starts_at) }}</span></span>
+              <span class="min-w-0 flex-1"><span class="block truncate text-[14px] font-medium">{{ s.title }}</span><span class="text-xs text-ink/50">{{ fmtTime(s.starts_at) }} · {{ s.location || 'Online' }}</span></span>
+              <button class="btn btn-sm shrink-0" :class="s.my_rsvp_status === 'going' ? 'btn-brand' : 'btn-line'" @click="rsvp(s)">{{ s.my_rsvp_status === 'going' ? 'Going ✓' : 'RSVP' }}</button>
+            </li>
+          </ul>
+        </section>
+
+        <!-- This week -->
+        <section v-if="weekly.data.value" data-r class="card p-6 lg:col-span-7">
+          <p class="label-mono text-ink/45">This week · {{ weekly.data.value.count }} answered</p>
+          <h3 class="mt-1 font-hand text-[2.4rem] leading-none text-deep">{{ weekly.data.value.prompt }}</h3>
+          <p v-if="weekly.data.value.mine" class="mt-4 rounded-2xl bg-mint/60 p-3 text-sm"><span class="font-medium">You:</span> {{ weekly.data.value.mine }}<span v-if="weekly.data.value.myCheers" class="ml-2 text-ink/50">· {{ weekly.data.value.myCheers }} cheers</span></p>
+          <form class="mt-4 flex gap-2" @submit.prevent="postWeekly">
+            <input v-model="answer" class="field" :placeholder="weekly.data.value.mine ? 'Change your answer' : 'One line is enough'" maxlength="200">
+            <button class="btn btn-ink shrink-0" :disabled="!answer.trim()" :class="!answer.trim() && 'opacity-40'">Post</button>
+          </form>
+          <ul class="mt-4 space-y-2">
+            <li v-for="r in weekly.data.value.recent" :key="r.userId" class="flex items-start gap-3 rounded-2xl bg-paper p-3">
+              <HubAvatar :initials="initialsOf(r.name)" :hue="hueOf(r.userId)" size="sm" />
+              <p class="flex-1 text-sm"><span class="font-medium">{{ r.name }}</span> · {{ r.body }}</p>
+              <button v-if="r.userId !== user?.id" class="chip shrink-0 transition hover:bg-mint" :class="r.cheered ? 'bg-brand' : 'bg-white'" :disabled="r.cheered" @click="cheer(r)"><HubIcon name="fire" :size="13" /> {{ r.cheers }}</button>
+              <span v-else class="chip shrink-0 bg-white"><HubIcon name="fire" :size="13" /> {{ r.cheers }}</span>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Co-builders -->
+        <section data-r class="card p-6 lg:col-span-5">
+          <div class="flex items-center justify-between"><h3 class="text-lg font-medium">Co-builder requests</h3><NuxtLink to="/cofounders" class="text-sm text-ink/55 hover:text-ink">All →</NuxtLink></div>
+          <p v-if="!cobuild.data.value.length" class="mt-4 text-sm text-ink/55">No open requests yet. <NuxtLink to="/cofounders" class="underline">Post one</NuxtLink>.</p>
+          <ul class="mt-3 space-y-3">
+            <li v-for="p in cobuild.data.value.slice(0, 3)" :key="p.id" class="flex items-center gap-3">
+              <HubAvatar :initials="initialsOf(fullName(p))" :hue="hueOf(p.user_id)" />
+              <span class="min-w-0 flex-1"><span class="block truncate text-sm font-medium">{{ p.headline }}</span><span class="text-xs text-ink/50">{{ fullName(p) }} · needs {{ p.looking_for.join(', ') }}</span></span>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </HubState>
+  </div>
+</template>
