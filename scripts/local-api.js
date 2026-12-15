@@ -27,7 +27,8 @@ if (!process.env.DATABASE_URL || !process.env.JWT_SECRET) {
   process.exit(1);
 }
 
-const PORT = Number(process.env.API_PORT || 3010);
+// API_PORT locally; PORT is what hosts such as Afribase set.
+const PORT = Number(process.env.API_PORT || process.env.PORT || 3010);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp' };
 
 /** Map /api/... to a handler file the way Vercel's file routing does. */
