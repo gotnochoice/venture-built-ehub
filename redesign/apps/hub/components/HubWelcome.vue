@@ -6,7 +6,7 @@ const { user, logout } = useAuth(); const toast = useToast()
 const me = useHubData('profile', () => api('profile').then(r => r.data), null as any)
 const show = computed(() => {
   const r = user.value?.role ?? ''
-  if (isPartner(r) || r === 'employer' || r === 'cofounder') return false
+  if (isPartner(r) || r === 'super_admin' || r === 'chapter_admin' || r === 'employer' || r === 'cofounder') return false
   const p = me.data.value
   return !!p && 'onboarded_at' in p && !p.onboarded_at
 })

@@ -20,6 +20,9 @@ function getPool() {
       ssl: /@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL || '') ? false : { rejectUnauthorized: false },
       max: 3,
     });
+    // An idle connection the network drops (e.g. ETIMEDOUT from the Supabase pooler) is just discarded and
+    // reconnected on the next query; without this listener it would crash the whole process.
+    pool.on('error', (e) => console.error('Database connection dropped:', e.code || e.message));
   }
   return pool;
 }
