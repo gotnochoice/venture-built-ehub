@@ -20,8 +20,10 @@ export function useAuth() {
     clearNuxtState(k => k.startsWith('hub-'))
     return r.user
   }
+  /** Store a sign-in that another endpoint already made (sign-up, Google). */
+  function signIn(t: string, u: HubUser) { set(t, u); clearNuxtState(k => k.startsWith('hub-')); return u }
   function logout() { set(null, null); clearNuxtState(k => k.startsWith('hub-')); return navigateTo('/login') }
-  return { token, user, login, logout }
+  return { token, user, login, signIn, logout }
 }
 
 /** Call /api/v1/<path>. Throws an Error carrying the API's own message. */

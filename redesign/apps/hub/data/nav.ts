@@ -102,7 +102,7 @@ export function navFor(role = '', path = ''): { home: NavItem | null; groups: Na
 /** Where a role lands after signing in. */
 export const homeFor = (role = '') => role === 'employer' ? '/jobs' : role === 'cofounder' ? '/team' : isPartner(role) ? '/mentor' : '/'
 /** Pages anyone signed in may open, whatever their role. */
-const ALWAYS = ['/profile', '/members', '/settings', '/login', '/checklist']
+const ALWAYS = ['/profile', '/members', '/settings', '/login', '/checklist', '/checkin']
 export function canOpen(path: string, role = '') {
   if (path === '/admin' || path.startsWith('/admin/')) return isAdmin(role)
   if (ALWAYS.some(p => path === p || path.startsWith(p + '/'))) return true

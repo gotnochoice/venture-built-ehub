@@ -87,7 +87,7 @@ onBeforeUnmount(() => split?.revert())
 
         <label class="lg-f mt-8 block"><span class="mb-1.5 block text-sm font-medium">Email</span>
           <input v-model="email" type="email" autocomplete="email" class="field h-12" placeholder="you@example.com" required></label>
-        <label class="lg-f mt-4 block"><span class="mb-1.5 flex items-center justify-between text-sm font-medium">Password <button type="button" class="text-xs font-normal text-ink/50 hover:text-ink" @click="err = 'Password reset is coming to the new Hub. For now use “Forgot password?” on the current Hub.'">Forgot?</button></span>
+        <label class="lg-f mt-4 block"><span class="mb-1.5 flex items-center justify-between text-sm font-medium">Password <NuxtLink to="/forgot" class="text-xs font-normal text-ink/50 hover:text-ink">Forgot password?</NuxtLink></span>
           <span class="relative block">
             <input v-model="password" :type="show ? 'text' : 'password'" autocomplete="current-password" class="field h-12 pr-16" required>
             <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink/50 hover:text-ink" @click="show = !show">{{ show ? 'Hide' : 'Show' }}</button>
@@ -102,7 +102,9 @@ onBeforeUnmount(() => split?.revert())
           <span v-else class="size-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
         </button>
 
-        <p class="lg-f mt-8 text-center text-sm text-ink/55">Not a member yet? <a :href="`${siteUrl}/apply`" class="font-medium text-deep underline underline-offset-4">Apply to the Club</a></p>
+        <GoogleSignIn class="lg-f" @done="u => navigateTo((route.query.next as string) || homeFor(u.role))" @error="m => (err = m)" />
+
+        <p class="lg-f mt-8 text-center text-sm text-ink/55">Not a member yet? <NuxtLink to="/join" class="font-medium text-deep underline underline-offset-4">Create an account</NuxtLink></p>
       </form>
     </section>
   </div>
