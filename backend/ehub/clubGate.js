@@ -7,14 +7,23 @@
 
 const ADMIN_ROLES = ['chapter_admin', 'super_admin'];
 
+// Course order: by module, lessons before assignments, lessons in the order of the starter course (clubLessonsSeed.js), then
+// anything the team added, oldest first. Rows need week_number, kind, title and created_at.
+function courseSort(rows) {
+  const { ORDER } = require('./clubLessonsSeed');
+  const pos = (r) => (r.kind === 'lesson' ? ORDER.get(String(r.title || '').trim().toLowerCase()) : undefined) ?? 100000;
+  return rows.slice().sort((a, b) => (a.week_number - b.week_number) || (Number(a.kind !== 'lesson') - Number(b.kind !== 'lesson'))
+    || (pos(a) - pos(b)) || (new Date(a.created_at) - new Date(b.created_at)));
+}
+
 // Every lesson and assignment of a Club class in course order, with this member's status and whether it is locked.
 // Returns { items: [{ id, kind, weekId, weekNumber, title, handedIn, status, locked, lockedBy }], byId: Map }.
 async function clubLocks(pool, cohortId, userId, role) {
-  const rows = (await pool.query(
-    `SELECT a.id, COALESCE(a.kind, 'task') AS kind, a.title, a.week_id, w.week_number,
+  const rows = courseSort((await pool.query(
+    `SELECT a.id, COALESCE(a.kind, 'task') AS kind, a.title, a.week_id, w.week_number, a.created_at,
             (SELECT x.status FROM submissions x WHERE x.assignment_id = a.id AND x.submitted_by = $2 ORDER BY x.created_at DESC LIMIT 1) AS my_status
        FROM assignments a JOIN weeks w ON w.id = a.week_id
-      WHERE w.cohort_id = $1 ORDER BY w.week_number, (COALESCE(a.kind, 'task') <> 'lesson'), a.created_at`, [cohortId, userId])).rows;
+      WHERE w.cohort_id = $1 ORDER BY w.week_number, (COALESCE(a.kind, 'task') <> 'lesson'), a.created_at`, [cohortId, userId])).rows);
   const admin = ADMIN_ROLES.includes(role);
   const items = rows.map(r => ({ id: r.id, kind: r.kind, weekId: r.week_id, weekNumber: r.week_number, title: r.title, handedIn: !!r.my_status,
     status: r.my_status === 'approved' ? 'done' : r.my_status === 'needs_revision' ? 'sent_back' : r.my_status ? 'submitted' : 'todo', locked: false, lockedBy: null }));
@@ -46,4 +55,4 @@ async function lockFor(pool, assignmentId, user) {
   return it && it.locked ? `Finish “${it.lockedBy}” first. This opens when that lesson is handed in.` : null;
 }
 
-module.exports = { clubLocks, lockFor };
+module.exports = { clubLocks, lockFor, courseSort };

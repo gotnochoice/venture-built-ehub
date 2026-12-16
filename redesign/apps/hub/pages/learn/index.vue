@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { founderTests } from '~/data/resources'
-import { STAGE_MODULES, STAGE_LABEL } from '~/data/clubStages'
+import { STAGE_MODULES, STAGE_LABEL, MODULE_LIBRARY } from '~/data/clubStages'
 const { lib, placement, level, unlocked, skipped, required, points, doneCount, club } = useLearning()
 // Club members arrive from a Club class module (?stage=...): show the material for that part first, with a way to see it all.
 const route = useRoute(); const router = useRouter()
-const stage = computed(() => club.value && typeof route.query.stage === 'string' && STAGE_MODULES[route.query.stage] ? route.query.stage : '')
-const inStage = (m: any) => !stage.value || STAGE_MODULES[stage.value].includes((m.title ?? '').trim().toLowerCase())
+// ?module=N (a Club class module) or the older ?stage=... link.
+const modNo = computed(() => { const n = Number(route.query.module); return club.value && MODULE_LIBRARY[n] ? n : 0 })
+const stage = computed(() => modNo.value ? `m${modNo.value}` : club.value && typeof route.query.stage === 'string' && STAGE_MODULES[route.query.stage] ? route.query.stage : '')
+const stageTitles = computed(() => modNo.value ? MODULE_LIBRARY[modNo.value] : STAGE_MODULES[stage.value] ?? [])
+const stageLabel = computed(() => modNo.value ? `Module ${modNo.value} of the Club class` : STAGE_LABEL[stage.value])
+const inStage = (m: any) => !stage.value || stageTitles.value.includes((m.title ?? '').trim().toLowerCase())
 const all = computed(() => lib.data.value.map((m: any, i: number) => ({ m, i })))
 const matched = computed(() => all.value.filter(({ m }) => inStage(m)))
 // If nothing in the library matches this module yet, show everything rather than an empty page.
@@ -55,7 +59,7 @@ const doneIn = (m: any) => required(m).filter((r: any) => r.my_done).length
     </div>
 
     <HubState skeleton="list" v-else :status="lib.status.value" :error="lib.error.value" :empty="!lib.data.value.length" empty-text="No modules yet." :rows="4" @retry="lib.refresh()">
-      <p v-if="stage && matched.length" class="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink/60">Showing what goes with <b>{{ STAGE_LABEL[stage] }}</b>.
+      <p v-if="stage && matched.length" class="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink/60">Showing what goes with <b>{{ stageLabel }}</b>.
         <button class="font-medium text-deep underline underline-offset-4" @click="router.replace({ query: {} })">Show everything</button></p>
       <ol class="relative space-y-3 pl-10 before:absolute before:inset-y-4 before:left-[15px] before:w-px before:bg-ink/15">
         <li v-for="{ m, i } in shown" :key="m.id" data-r class="relative">

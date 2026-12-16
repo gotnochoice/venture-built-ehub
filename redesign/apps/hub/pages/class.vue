@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { STAGE_MODULES } from '~/data/clubStages'
+import { MODULE_LIBRARY } from '~/data/clubStages'
 // Club class: the Club's 9 modules, in order. Each module: its lessons (watch the video, then the class test), then its
 // assignment, then a couple of optional videos with a link to Learn more. Everything is visible from the start, but a lesson
 // only opens once the one before it is handed in (the API enforces this too: backend/ehub/clubGate.js).
@@ -11,10 +11,15 @@ const toast = useToast()
 const STATUS: Record<string, [string, string]> = {
   done: ['Done', 'bg-mint'], sent_back: ['Fix it', 'bg-coral/40'], submitted: ['Handed in', 'bg-sky/50'], locked: ['Locked', 'bg-paper text-ink/45'], todo: ['Start', 'bg-sand'],
 }
-const libFor = (key?: string | null) => key ? lib.data.value.filter((r: any) => STAGE_MODULES[key]?.includes((r.module_title ?? '').trim().toLowerCase())) : []
+const low = (t?: string) => (t ?? '').trim().toLowerCase()
+// Library items for a module, leaving out the videos that are already its compulsory lessons.
+const libFor = (m: any) => {
+  const lessons = (m.lessons ?? []).map((l: any) => low(l.title))
+  return lib.data.value.filter((r: any) => MODULE_LIBRARY[m.number]?.includes(low(r.module_title)) && !lessons.some((t: string) => low(r.title).startsWith(t)))
+}
 const isVideo = (r: any) => r.resource_type === 'recording' || !!ytId(r.file_url)
 // One or two optional videos per module (videos first), the rest are in Learn more.
-const extrasFor = (m: any) => [...libFor(m.stage)].sort((a, b) => Number(isVideo(b)) - Number(isVideo(a))).slice(0, 2)
+const extrasFor = (m: any) => [...libFor(m)].sort((a, b) => Number(isVideo(b)) - Number(isVideo(a))).slice(0, 2)
 
 const d = computed(() => cls.data.value)
 const modules = computed<any[]>(() => d.value?.modules ?? [])
@@ -123,7 +128,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => cls.status.value)
                   <button class="flex-1 text-left text-sm hover:underline" @click="play(m, r)">{{ r.title }}</button>
                   <button class="chip" :class="r.my_done && 'chip-on'" @click="done(r)">{{ r.my_done ? 'Done ✓' : 'Mark done' }}</button>
                 </div>
-                <NuxtLink :to="{ path: '/learn', query: m.stage ? { stage: m.stage } : {} }" class="mt-1 text-sm font-medium text-deep underline underline-offset-4">See all in Learn more →</NuxtLink>
+                <NuxtLink :to="{ path: '/learn', query: { module: m.number } }" class="mt-1 text-sm font-medium text-deep underline underline-offset-4">See all in Learn more →</NuxtLink>
               </template>
             </div>
           </details>

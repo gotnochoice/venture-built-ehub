@@ -197,7 +197,7 @@ const CLUB_STATUS: Record<string, [string, string]> = { done: ['Done', 'bg-mint'
                     <span class="chip shrink-0" :class="CLUB_STATUS[clubRow(a.id)?.status]?.[1]">{{ CLUB_STATUS[clubRow(a.id)?.status]?.[0] ?? '' }}</span>
                   </div>
                 </article>
-                <NuxtLink to="/learn" class="inline-block text-sm font-medium text-deep underline underline-offset-4">Want more on this? See Learn more →</NuxtLink>
+                <NuxtLink :to="{ path: '/learn', query: { module: sel } }" class="inline-block text-sm font-medium text-deep underline underline-offset-4">Want more on this? See Learn more →</NuxtLink>
               </div>
               <div v-else-if="tab === 'prep'" :key="`p${sel}`" class="mt-5">
                 <p v-if="!detail.resources?.length && !detail.prep_material" class="rounded-2xl bg-paper p-5 text-sm text-ink/55">No prep posted for this week yet.</p>

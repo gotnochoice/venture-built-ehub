@@ -146,7 +146,11 @@ async function seedClub() {
   busy.value = 'seed'; seedMsg.value = ''
   try {
     const r = await api('assignments', { method: 'POST', body: { action: 'seed-club-class', cohortId: cohortId.value } })
-    seedMsg.value = `Added ${r.added} lesson${r.added === 1 ? '' : 's'}${r.skipped ? ` (${r.skipped} were already there)` : ''}. Open a week below to check the questions and set dates.`
+    const n = (k: number, w: string) => `${k} ${w}${k === 1 ? '' : 's'}`
+    const parts = [r.added ? `added ${n(r.added, 'lesson')}` : '', r.moved ? `moved ${n(r.moved, 'lesson')} to their new module` : '', r.movedOwn ? `moved ${n(r.movedOwn, 'of your own item')} with their topic` : '', r.tasksAdded ? `added ${n(r.tasksAdded, 'suggested assignment')}` : ''].filter(Boolean)
+    const list = parts.length ? ` ${parts.join(', ').replace(/^./, c => c.toUpperCase())}.` : ' Everything was already in place.'
+    seedMsg.value = (r.reorganised ? 'Reorganised into the 9 modules.' : 'Done.') + list
+      + (r.aboutKept?.length ? ` Your own "About this module" text was kept in module ${r.aboutKept.join(', ')}: check it still fits.` : '')
     await load(); if (open.value) loadAssignments(open.value)
   } catch (e: any) { seedMsg.value = ''; toast(e.message) } finally { busy.value = '' }
 }
@@ -324,9 +328,9 @@ watch(cohortId, () => { weeks.value = []; open.value = ''; prep.value = null; su
       </details>
 
       <section v-if="isClub" class="card mb-4 p-5">
-        <p class="font-semibold">Starter Club lessons</p>
-        <p class="mt-1 text-sm text-ink/60">Adds 15 ready-made video lessons across the six stages (Ideation, Problem, Solution, Validation, Market and basics, Pitching), built from the library videos, each with multiple-choice questions, a written question and a summary. They have no opening or due dates yet. The questions are drafts: skim them before you open the class. Safe to click again; lessons already there are skipped.</p>
-        <div class="mt-3 flex flex-wrap items-center gap-3"><button class="btn btn-sm btn-ink" :disabled="busy === 'seed'" @click="seedClub">Add the starter lessons</button><span v-if="seedMsg" class="text-sm text-emerald-700">{{ seedMsg }}</span></div>
+        <p class="font-semibold">Set up the Club class (9 modules)</p>
+        <p class="mt-1 text-sm text-ink/60">Lays the class out as 9 modules with 3 video lessons each, from "What is a startup" to "Pitching and fundraising". Each lesson has a class test, a written question and a summary. Modules with no "About this module" text get one, and modules with no assignment get a suggested one. A class set up the old way (Module 1 "Ideation") is reorganised: lessons move to their new module and your own assignments move with their topic. Nothing is deleted, and members keep their hand-ins, marks and points. The questions are drafts: skim them. Safe to click again.</p>
+        <div class="mt-3 flex flex-wrap items-center gap-3"><button class="btn btn-sm btn-ink" :disabled="busy === 'seed'" @click="seedClub">Set up the 9 modules</button><span v-if="seedMsg" class="text-sm text-emerald-700">{{ seedMsg }}</span></div>
       </section>
 
       <section class="card mb-4 p-5">

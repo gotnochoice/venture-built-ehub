@@ -61,15 +61,15 @@ async function handle(req, res, { id }) {
     if (!(await L.ready(pool))) return respondSuccess(res, 200, { data: { cohort: { id: club.id, name: club.name }, stages, other, stats: { total: 0, done: 0, late: 0, next: null }, needsSetup: true } });
     const hasStage = await require('./schemaCheck').hasColumns(pool, 'assignments', ['path_stage']);
     // Every lesson and assignment, in course order, with this member's hand-in, marks and whether it is locked (clubGate.js).
-    const rows = (await pool.query(
-      `SELECT a.id, a.week_id, a.title, a.brief, COALESCE(a.kind, 'task') AS kind, a.watch_minutes, a.opens_at, a.due_at, ${hasStage ? 'a.path_stage' : 'NULL::text AS path_stage'},
+    const rows = require('./clubGate').courseSort((await pool.query(
+      `SELECT a.id, a.week_id, a.title, a.brief, COALESCE(a.kind, 'task') AS kind, a.created_at, a.watch_minutes, a.opens_at, a.due_at, ${hasStage ? 'a.path_stage' : 'NULL::text AS path_stage'},
               w.week_number, w.title AS week_title, w.prep_material,
               s.status AS my_status, s.is_late, s.score, s.updated_at AS handed_at,
               (SELECT rv.rubric_scores->>'mark' FROM reviews rv WHERE rv.submission_id = s.id AND rv.rubric_scores ? 'mark' ORDER BY rv.created_at DESC LIMIT 1) AS my_mark,
               (SELECT lo.first_opened_at FROM lesson_opens lo WHERE lo.assignment_id = a.id AND lo.user_id = $2) AS opened_at
          FROM assignments a JOIN weeks w ON w.id = a.week_id
          LEFT JOIN LATERAL (SELECT status, is_late, score, updated_at, id FROM submissions x WHERE x.assignment_id = a.id AND x.submitted_by = $2 ORDER BY x.created_at DESC LIMIT 1) s ON TRUE
-        WHERE w.cohort_id = $1 ORDER BY w.week_number, (COALESCE(a.kind, 'task') <> 'lesson'), a.created_at`, [club.id, viewer.id])).rows;
+        WHERE w.cohort_id = $1 ORDER BY w.week_number, (COALESCE(a.kind, 'task') <> 'lesson'), a.created_at`, [club.id, viewer.id])).rows);
     const { byId } = await require('./clubGate').clubLocks(pool, club.id, viewer.id, viewer.role);
     const now = Date.now();
     const shape = (r) => {
@@ -123,7 +123,11 @@ async function handle(req, res, { id }) {
     return respondSuccess(res, 200, { data: result.rows.map(r => L.publicAssignment(r, { admin: isAdmin })) });
   }
 
-  // Add the starter Club lessons (drafted from the library videos) to a Club cohort. Safe to run again: lessons that are already there are skipped.
+  // Set a Club class up as the 9-module course (clubLessonsSeed.js): 3 video lessons per module, from what a startup is to
+  // pitching. On a new class it adds the modules, lessons, "About this module" text and a suggested assignment per module.
+  // On a class built with the first layout (Module 1 "Ideation") it also reorganises it: renames the modules, moves the
+  // existing lessons to their new module and moves the team's own assignments and lessons along with their topic.
+  // Nothing is deleted, and hand-ins, marks and points stay attached to their lesson. Safe to run again.
   if (req.method === 'POST' && !id && (req.body || {}).action === 'seed-club-class') {
     const admin = requireRole(req, res, ['super_admin', 'chapter_admin']);
     if (!admin) return;
@@ -132,17 +136,45 @@ async function handle(req, res, { id }) {
     if (co.kind !== 'club_track') return respondError(res, 400, 'These starter lessons are for the Club.');
     if (!canActOnChapter(admin, co.chapter_id)) return respondError(res, 403, 'You can only change your own chapter');
     if (!(await L.ready(pool))) return respondError(res, 409, 'Video lessons are not switched on yet. Run the setup check on the admin Home and click Fix it for me.');
-    const { LESSONS, WEEKS } = require('./clubLessonsSeed');
+    const { LESSONS, WEEKS, ABOUT, TASKS, OLD_TO_NEW, OLD_LAYOUT_MARK } = require('./clubLessonsSeed');
     const hasStage = await require('./schemaCheck').hasColumns(pool, 'assignments', ['path_stage']);
-    const weekId = {};
+    const seedTitles = new Set(LESSONS.map(l => l.title.trim().toLowerCase()));
+    const reorganise = !!(await pool.query(
+      `SELECT 1 FROM assignments a JOIN weeks w ON w.id = a.week_id WHERE w.cohort_id = $1 AND w.week_number = 1 AND lower(a.title) = lower($2) LIMIT 1`,
+      [co.id, OLD_LAYOUT_MARK])).rows[0];
+
+    // The 9 modules. New ones get their title; on a reorganise every module is renamed to the new layout.
+    const weekId = {}; const fresh = new Set();
     for (const [n, label] of WEEKS) {
-      const have = (await pool.query('SELECT id FROM weeks WHERE cohort_id = $1 AND week_number = $2', [co.id, n])).rows[0];
-      weekId[n] = have ? have.id : (await pool.query(`INSERT INTO weeks (cohort_id, week_number, title, format) VALUES ($1, $2, $3, 'webinar') RETURNING id`, [co.id, n, label])).rows[0].id;
+      const have = (await pool.query('SELECT id, title FROM weeks WHERE cohort_id = $1 AND week_number = $2', [co.id, n])).rows[0];
+      if (have) { weekId[n] = have.id; if (reorganise && have.title !== label) await pool.query('UPDATE weeks SET title = $2 WHERE id = $1', [have.id, label]); }
+      else { weekId[n] = (await pool.query(`INSERT INTO weeks (cohort_id, week_number, title, format) VALUES ($1, $2, $3, 'webinar') RETURNING id`, [co.id, n, label])).rows[0].id; fresh.add(n); }
     }
-    let added = 0, skipped = 0;
+
+    // The team's own assignments and lessons move with their topic (only once, when the old layout is found).
+    let movedOwn = 0;
+    if (reorganise) {
+      const own = (await pool.query(
+        `SELECT a.id, a.title, w.week_number FROM assignments a JOIN weeks w ON w.id = a.week_id WHERE w.cohort_id = $1`, [co.id])).rows
+        .filter(r => !seedTitles.has(String(r.title).trim().toLowerCase()));
+      for (const r of own) {
+        const to = OLD_TO_NEW[r.week_number];
+        if (to && to !== r.week_number && weekId[to]) { await pool.query('UPDATE assignments SET week_id = $2 WHERE id = $1', [r.id, weekId[to]]); movedOwn++; }
+      }
+    }
+
+    // The course lessons: move the ones already there to their module, add the missing ones.
+    let added = 0, moved = 0, skipped = 0;
     for (const l of LESSONS) {
       const wid = weekId[l.week];
-      if ((await pool.query('SELECT 1 FROM assignments WHERE week_id = $1 AND lower(title) = lower($2)', [wid, l.title])).rows[0]) { skipped++; continue; }
+      const have = (await pool.query(
+        `SELECT a.id, a.week_id FROM assignments a JOIN weeks w ON w.id = a.week_id WHERE w.cohort_id = $1 AND lower(a.title) = lower($2) ORDER BY a.created_at LIMIT 1`,
+        [co.id, l.title])).rows[0];
+      if (have) {
+        if (have.week_id !== wid) { await pool.query('UPDATE assignments SET week_id = $2 WHERE id = $1', [have.id, wid]); moved++; } else skipped++;
+        if (hasStage) await pool.query('UPDATE assignments SET path_stage = $2 WHERE id = $1', [have.id, l.stage]);
+        continue;
+      }
       const { fields, error } = L.cleanLesson({ videoUrl: l.videoUrl, questions: l.questions, watchMinutes: l.minutes, minWords: 50, passMark: 60, autoMark: true });
       if (error) return respondError(res, 500, `A starter lesson is invalid (${l.title}): ${error}`);
       const id2 = uuidv4();
@@ -153,7 +185,24 @@ async function handle(req, res, { id }) {
       if (hasStage) await pool.query('UPDATE assignments SET path_stage = $2 WHERE id = $1', [id2, l.stage]);
       added++;
     }
-    return respondSuccess(res, 200, { ok: true, added, skipped, total: LESSONS.length });
+
+    // "About this module": filled in where the team has not written one. A module with its own text keeps it.
+    const aboutKept = [];
+    for (const [n] of WEEKS) {
+      const w = (await pool.query('SELECT prep_material FROM weeks WHERE id = $1', [weekId[n]])).rows[0];
+      if (!w || !String(w.prep_material || '').trim()) await pool.query('UPDATE weeks SET prep_material = $2 WHERE id = $1', [weekId[n], ABOUT[n]]);
+      else if (reorganise) aboutKept.push(n);
+    }
+
+    // A suggested assignment for each module that has none.
+    let tasksAdded = 0;
+    for (const [n] of WEEKS) {
+      const any = (await pool.query(`SELECT 1 FROM assignments WHERE week_id = $1 AND COALESCE(kind, 'task') <> 'lesson' LIMIT 1`, [weekId[n]])).rows[0];
+      if (any || !TASKS[n]) continue;
+      await pool.query('INSERT INTO assignments (id, week_id, title, brief) VALUES ($1, $2, $3, $4)', [uuidv4(), weekId[n], TASKS[n][0], TASKS[n][1]]);
+      tasksAdded++;
+    }
+    return respondSuccess(res, 200, { ok: true, reorganised: reorganise, added, moved, skipped, movedOwn, tasksAdded, aboutKept, total: LESSONS.length });
   }
 
   // ---- Admin: edit or remove an assignment ----
