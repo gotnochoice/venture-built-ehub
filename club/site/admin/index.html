@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin | Venture Built Club</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/images/favicon/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/images/favicon/favicon-16.png">
+<link rel="apple-touch-icon" href="/images/favicon/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --forest:#0F3D2E; --forest-light:#1A5C42; --forest-tint:#EAF5EF;
+    --bright:#3EBD79; --bright-dark:#2DA863;
+    --ink:#0A0A0A; --slate:#6B7268; --slate-light:#9AA39C;
+    --paper:#FFFFFF; --paper-2:#F7F8F6; --border:#E5E7EB;
+    --r-btn:8px; --r-card:12px;
+    --font-body: 'Montserrat', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-body); background: var(--paper-2); color: var(--ink); }
+  .hidden { display: none !important; }
+
+  /* LOGIN */
+  .login-shell { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .login-card { background: var(--paper); border: 1px solid var(--border); border-radius: var(--r-card); padding: 40px; width: 100%; max-width: 380px; box-shadow: 0 2px 10px rgba(10,10,10,0.06); }
+  .login-kicker { font-size: 11.5px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--bright-dark); margin-bottom: 12px; }
+  .login-card h1 { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+  .login-card > p { color: var(--slate); font-size: 14px; margin-bottom: 28px; }
+  .field-group { margin-bottom: 18px; }
+  .field-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 7px; }
+  .field-group input { width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: var(--r-btn); font-size: 14px; font-family: var(--font-body); background: var(--paper-2); }
+  .field-group input:focus { outline: none; border-color: var(--bright); background: var(--paper); box-shadow: 0 0 0 3px rgba(62,189,121,0.12); }
+  .btn-primary { width: 100%; padding: 13px; background: var(--forest); color: var(--paper); border: none; border-radius: var(--r-btn); font-weight: 700; font-size: 14.5px; cursor: pointer; font-family: var(--font-body); transition: background 0.15s; }
+  .btn-primary:hover { background: var(--forest-light); }
+  .form-error { background: #FEF2F2; color: #B91C1C; border: 1px solid #FCA5A5; border-radius: var(--r-btn); padding: 10px 14px; font-size: 13px; margin-bottom: 16px; }
+
+  /* SHELL */
+  .topbar { background: var(--forest); color: var(--paper); padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; }
+  .topbar-brand { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; }
+  .topbar-brand span { color: var(--bright); }
+  .topbar-user { display: flex; align-items: center; gap: 16px; font-size: 13px; }
+  .btn-logout { background: rgba(255,255,255,0.12); color: var(--paper); border: none; padding: 8px 14px; border-radius: var(--r-btn); font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: var(--font-body); }
+  .btn-logout:hover { background: rgba(255,255,255,0.2); }
+
+  .board-wrap { padding: 28px; max-width: 1400px; margin: 0 auto; }
+  .board-header { margin-bottom: 24px; }
+  .board-header h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+  .board-header p { color: var(--slate); font-size: 13.5px; }
+
+  .view-tabs { display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 1.5px solid var(--border); }
+  .view-tab { padding: 11px 4px; margin-right: 20px; background: none; border: none; border-bottom: 2.5px solid transparent; font-family: var(--font-body); font-size: 13.5px; font-weight: 700; color: var(--slate); cursor: pointer; transform: translateY(1.5px); }
+  .view-tab.active { color: var(--forest); border-bottom-color: var(--bright); }
+  .view-tab:hover:not(.active) { color: var(--ink); }
+
+  .export-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -8px 0 20px; }
+  .export-bar label { font-size: 12.5px; font-weight: 600; color: var(--slate); }
+  .export-bar select { font-family: var(--font-body); font-size: 13px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--paper); }
+  .export-btn { font-family: var(--font-body); font-size: 13px; font-weight: 700; padding: 9px 14px; border-radius: var(--r-btn); border: 1.5px solid var(--forest); background: var(--forest); color: #fff; cursor: pointer; }
+  .export-btn.secondary { background: var(--paper); color: var(--forest); }
+  .export-btn:hover { opacity: .9; }
+  .export-msg { font-size: 12.5px; color: var(--slate); }
+  .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; align-items: start; }
+  .column { background: var(--paper-2); border-radius: var(--r-card); padding: 14px; min-height: 200px; }
+  .column-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 0 4px; }
+  .column-step { font-size: 11.5px; font-weight: 700; color: var(--forest); }
+  .column-title { font-size: 13.5px; font-weight: 700; }
+  .column-count { margin-left: auto; font-size: 12px; color: var(--slate-light); font-weight: 600; background: var(--paper); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; }
+
+  .app-card { position: relative; background: var(--paper); border: 1px solid var(--border); border-radius: var(--r-btn); padding: 14px; margin-bottom: 10px; cursor: pointer; transition: box-shadow 0.15s, border-color 0.15s; }
+  .app-card:hover { box-shadow: 0 4px 14px rgba(15,61,46,0.10); border-color: var(--bright); }
+  .app-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 4px; padding-right: 24px; }
+  .card-copy-btn { position: absolute; top: 12px; right: 12px; }
+  .app-card .meta { font-size: 11.5px; color: var(--slate-light); margin-bottom: 8px; }
+  .app-card .snippet { font-size: 12.5px; color: var(--slate); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .app-card .applied-date { font-size: 11px; color: var(--slate-light); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .empty-column { text-align: center; padding: 24px 8px; color: var(--slate-light); font-size: 12.5px; }
+
+  /* SCORE SHEET */
+  .scores-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .scores-toolbar .sub { color: var(--slate); font-size: 13px; line-height: 1.5; max-width: 680px; }
+  .btn-primary-sm { background: var(--forest); color: var(--paper); border: none; padding: 9px 16px; border-radius: var(--r-btn); font-size: 13px; font-weight: 700; cursor: pointer; font-family: var(--font-body); white-space: nowrap; transition: background 0.15s; }
+  .btn-primary-sm:hover { background: var(--forest-light); }
+  .scores-table-wrap { overflow-x: auto; background: var(--paper); border: 1px solid var(--border); border-radius: var(--r-card); }
+  .scores-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .scores-table th { text-align: left; padding: 12px 14px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--slate); background: var(--paper-2); border-bottom: 1.5px solid var(--border); cursor: pointer; white-space: nowrap; user-select: none; }
+  .scores-table th:hover { color: var(--forest); }
+  .scores-table th.sorted::after { content: ' \2193'; }
+  .scores-table th.sorted.asc::after { content: ' \2191'; }
+  .scores-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .scores-table tr:last-child td { border-bottom: none; }
+  .scores-table tr:hover td { background: var(--paper-2); }
+  .building-cell { max-width: 260px; color: var(--slate); cursor: pointer; }
+  .building-cell .building-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
+  .building-cell.expanded { max-width: 360px; }
+  .building-cell.expanded .building-text { -webkit-line-clamp: unset; overflow: visible; }
+  .building-cell .read-more { display: block; margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--bright-dark); }
+  .building-cell .read-more:hover { color: var(--forest); }
+  .score-input { width: 42px; padding: 5px 6px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 13px; font-family: var(--font-body); text-align: center; background: var(--paper); }
+  .score-input:focus { outline: none; border-color: var(--bright); box-shadow: 0 0 0 3px rgba(62,189,121,0.12); }
+  .score-total { font-weight: 700; color: var(--forest); }
+  .pick { display: inline-flex; border: 1.5px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .pick button { font-family: var(--font-body); font-size: 12.5px; font-weight: 700; padding: 7px 14px; min-width: 48px; border: 0; background: var(--paper); color: var(--slate); cursor: pointer; }
+  .pick button + button { border-left: 1.5px solid var(--border); }
+  .pick button:hover { background: var(--paper-2); }
+  .pick button.yes.on { background: var(--bright); color: var(--ink); }
+  .pick button.no.on { background: #B91C1C; color: #fff; }
+  .pick button:focus-visible { outline: 2px solid var(--forest); outline-offset: -2px; }
+  .scores-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; font-size: 13px; }
+  .scores-summary .chip { padding: 6px 12px; border-radius: 999px; background: var(--paper); border: 1px solid var(--border); font-weight: 700; }
+  .scores-summary .chip.yes { border-color: var(--bright); color: var(--forest); }
+  .scores-summary select { font-family: var(--font-body); font-size: 13px; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--paper); }
+  .scores-summary .hint { color: var(--slate); }
+  .stage-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: capitalize; }
+  .stage-pill.applied { background: #EEF1EF; color: var(--slate); }
+  .stage-pill.interview { background: #FEF3C7; color: #92400E; }
+  .stage-pill.accepted { background: var(--forest-tint); color: var(--forest); }
+  .stage-pill.rejected { background: #FEF2F2; color: #B91C1C; }
+
+  /* MODAL */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(10,10,10,0.5); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 200; }
+  .modal { background: var(--paper); border-radius: var(--r-card); max-width: 560px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 32px; }
+  .modal-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .modal-top h2 { font-size: 20px; font-weight: 800; }
+  .modal-close { background: none; border: none; cursor: pointer; color: var(--slate); padding: 4px; }
+  .detail-row { margin-bottom: 16px; }
+  .detail-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--bright-dark); margin-bottom: 5px; }
+  .detail-value { font-size: 14px; line-height: 1.55; color: var(--ink); }
+  .detail-value a { color: var(--forest-light); }
+  .contact-row { display: flex; align-items: center; gap: 8px; }
+  .copy-btn { background: none; border: none; cursor: pointer; color: var(--slate-light); padding: 2px; display: inline-flex; align-items: center; transition: color 0.15s; flex-shrink: 0; }
+  .copy-btn:hover { color: var(--bright-dark); }
+  .copy-btn.copied { color: var(--bright-dark); }
+  .stage-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; margin-bottom: 20px; }
+  .stage-btn { padding: 9px 15px; border-radius: 999px; font-size: 12.5px; font-weight: 700; border: 1.5px solid var(--border); background: var(--paper-2); color: var(--slate); cursor: pointer; transition: all 0.15s; }
+  .stage-btn.active { background: var(--forest); border-color: var(--forest); color: var(--paper); }
+  .stage-btn:hover:not(.active) { border-color: var(--bright); color: var(--forest); }
+  .notes-textarea { width: 100%; min-height: 80px; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: var(--r-btn); font-size: 13.5px; font-family: var(--font-body); background: var(--paper-2); resize: vertical; }
+  .notes-textarea:focus { outline: none; border-color: var(--bright); background: var(--paper); }
+  .btn-save { margin-top: 14px; padding: 11px 20px; background: var(--bright); color: var(--ink); border: none; border-radius: 999px; font-weight: 700; font-size: 13.5px; cursor: pointer; font-family: var(--font-body); transition: background 0.15s; }
+  .btn-save:hover { background: var(--bright-dark); }
+
+  @media (max-width: 1000px) {
+    .board { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .board { grid-template-columns: 1fr; }
+    .board-wrap { padding: 16px; }
+    .topbar { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="login-shell">
+  <div class="login-card">
+    <div class="login-kicker">Venture Built Club</div>
+    <h1>Admin sign in</h1>
+    <p>Recruitment pipeline access only.</p>
+    <div id="loginError" class="form-error hidden"></div>
+    <form id="loginForm">
+      <div class="field-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" placeholder="admin@example.com" required>
+      </div>
+      <div class="field-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn-primary">Sign In</button>
+    </form>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboardScreen" class="hidden">
+  <div class="topbar">
+    <div class="topbar-brand">Venture Built <span>Admin</span></div>
+    <div class="topbar-user">
+      <span id="adminName">Admin</span>
+      <button class="btn-logout" id="logoutBtn">Log Out</button>
+    </div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board-header">
+      <h1>Recruitment Pipeline</h1>
+      <p>Review applications and move them through each stage.</p>
+    </div>
+
+    <div class="view-tabs">
+      <button class="view-tab active" data-view="cohort" id="tabCohort">Cohort Applications</button>
+      <button class="view-tab" data-view="team" id="tabTeam">Team Applications</button>
+      <button class="view-tab" data-view="mentor" id="tabMentor">Mentor Applications</button>
+      <button class="view-tab" data-view="club" id="tabClub">Club Applications</button>
+      <button class="view-tab" data-view="scores" id="tabScores">Cohort Score Sheet</button>
+    </div>
+
+    <div class="export-bar" id="exportBar">
+      <label for="exportStage">Export</label>
+      <select id="exportStage" aria-label="Which stage to export">
+        <option value="">All stages</option>
+        <option value="applied">Applied</option>
+        <option value="interview">Interview</option>
+        <option value="accepted">Accepted</option>
+        <option value="rejected">Rejected</option>
+      </select>
+      <button type="button" class="export-btn" id="exportCsvBtn">Download CSV</button>
+      <button type="button" class="export-btn secondary" id="exportSheetsBtn">Copy for Google Sheets</button>
+      <span class="export-msg" id="exportMsg" role="status" aria-live="polite"></span>
+    </div>
+
+    <div id="cohortBoard" class="board">
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">01</span>
+          <span class="column-title">Applied</span>
+          <span class="column-count" id="count-applied">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="applied" data-board="cohort" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-applied"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">02</span>
+          <span class="column-title">Interview</span>
+          <span class="column-count" id="count-interview">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="interview" data-board="cohort" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-interview"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">03</span>
+          <span class="column-title">Accepted</span>
+          <span class="column-count" id="count-accepted">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="accepted" data-board="cohort" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-accepted"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">04</span>
+          <span class="column-title">Rejected</span>
+          <span class="column-count" id="count-rejected">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="rejected" data-board="cohort" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-rejected"></div>
+      </div>
+    </div>
+
+    <div id="teamBoard" class="board hidden">
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">01</span>
+          <span class="column-title">Applied</span>
+          <span class="column-count" id="count-team-applied">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="applied" data-board="team" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-team-applied"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">02</span>
+          <span class="column-title">Interview</span>
+          <span class="column-count" id="count-team-interview">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="interview" data-board="team" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-team-interview"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">03</span>
+          <span class="column-title">Accepted</span>
+          <span class="column-count" id="count-team-accepted">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="accepted" data-board="team" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-team-accepted"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">04</span>
+          <span class="column-title">Rejected</span>
+          <span class="column-count" id="count-team-rejected">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="rejected" data-board="team" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-team-rejected"></div>
+      </div>
+    </div>
+
+    <div id="mentorBoard" class="board hidden">
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">01</span>
+          <span class="column-title">Applied</span>
+          <span class="column-count" id="count-mentor-applied">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="applied" data-board="mentor" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-mentor-applied"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">02</span>
+          <span class="column-title">Interview</span>
+          <span class="column-count" id="count-mentor-interview">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="interview" data-board="mentor" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-mentor-interview"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">03</span>
+          <span class="column-title">Accepted</span>
+          <span class="column-count" id="count-mentor-accepted">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="accepted" data-board="mentor" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-mentor-accepted"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">04</span>
+          <span class="column-title">Rejected</span>
+          <span class="column-count" id="count-mentor-rejected">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="rejected" data-board="mentor" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-mentor-rejected"></div>
+      </div>
+    </div>
+
+    <div id="clubBoard" class="board hidden">
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">01</span>
+          <span class="column-title">Applied</span>
+          <span class="column-count" id="count-club-applied">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="applied" data-board="club" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-club-applied"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">02</span>
+          <span class="column-title">Interview</span>
+          <span class="column-count" id="count-club-interview">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="interview" data-board="club" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-club-interview"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">03</span>
+          <span class="column-title">Accepted</span>
+          <span class="column-count" id="count-club-accepted">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="accepted" data-board="club" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-club-accepted"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">04</span>
+          <span class="column-title">Rejected</span>
+          <span class="column-count" id="count-club-rejected">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="rejected" data-board="club" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-club-rejected"></div>
+      </div>
+    </div>
+
+    <!-- COHORT SCORE SHEET -->
+    <div id="scoresBoard" class="scores-wrap hidden">
+      <div class="scores-toolbar">
+        <p class="sub">Score each cohort applicant 1&ndash;5 on four criteria. Click a column header to sort, click a score cell to edit it. Sorted by Total by default, so the strongest applicants surface first.</p>
+        <button type="button" class="btn-primary-sm" id="exportScoresBtn">Download CSV</button>
+      </div>
+      <div class="scores-summary">
+        <span class="chip yes" id="pickYesCount">0 going to cohort</span>
+        <span class="chip" id="pickNoCount">0 not</span>
+        <span class="chip" id="pickOpenCount">0 undecided</span>
+        <label for="pickFilter" class="hint">Show</label>
+        <select id="pickFilter"><option value="">Everyone</option><option value="yes">Going to cohort</option><option value="no">Not going</option><option value="open">Undecided</option></select>
+        <span class="hint" id="pickMsg" role="status" aria-live="polite"></span>
+      </div>
+      <div class="scores-table-wrap">
+        <table class="scores-table">
+          <thead>
+            <tr>
+              <th data-sort="full_name">Name</th>
+              <th data-sort="department">Dept / Level</th>
+              <th data-sort="what_building">What They're Building</th>
+              <th data-sort="score_idea" title="Idea &amp; problem clarity">Idea</th>
+              <th data-sort="score_conviction" title="Founder conviction">Conviction</th>
+              <th data-sort="score_commitment" title="Commitment &amp; availability">Commitment</th>
+              <th data-sort="score_builder" title="Builder / execution potential">Builder</th>
+              <th data-sort="total">Total</th>
+              <th data-sort="stage">Stage</th>
+              <th data-sort="created_at">Applied</th>
+              <th data-sort="cohort_pick" title="Is this applicant going to the cohort?">Take to cohort?</th>
+            </tr>
+          </thead>
+          <tbody id="scoresTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div id="modalBackdrop" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-top">
+      <h2 id="modalName">—</h2>
+      <button class="modal-close" id="modalClose">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="detail-row">
+      <div class="detail-label">Contact</div>
+      <div class="detail-value contact-row">
+        <span id="modalContact">—</span>
+        <button type="button" class="copy-btn" id="modalCopyEmailBtn" title="Copy email">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Applied</div>
+      <div class="detail-value"><span id="modalAppliedDate">—</span></div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Department / Level</div>
+      <div class="detail-value" id="modalDept">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">01. Who are you, and what do you bring that isn't obvious from your CV?</div>
+      <div class="detail-value" id="modalWhoAreYou">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">02. What are you building, or want to build?</div>
+      <div class="detail-value" id="modalBuilding">—</div>
+    </div>
+    <div class="detail-row" id="modalPullRow">
+      <div class="detail-label">03. What pulls you into the startup world?</div>
+      <div class="detail-value" id="modalPull">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">04. What's a problem you can't stop thinking about?</div>
+      <div class="detail-value" id="modalProblem">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">05. What is Venture Built, and what do you hope to gain?</div>
+      <div class="detail-value" id="modalVBC">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">06. Files</div>
+      <div class="detail-value" id="modalFiles">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Skills for the Club</div>
+      <div class="detail-value" id="modalClubSkills">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Builder Skills</div>
+      <div class="detail-value" id="modalBuilderSkills">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Role Fit</div>
+      <div class="detail-value" id="modalRoleFit">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Availability & Commitment</div>
+      <div class="detail-value" id="modalAvailability">—</div>
+    </div>
+
+    <div class="detail-label">Move to stage</div>
+    <div class="stage-buttons" id="stageButtons">
+      <button class="stage-btn" data-stage="applied">Applied</button>
+      <button class="stage-btn" data-stage="interview">Interview</button>
+      <button class="stage-btn" data-stage="accepted">Accepted</button>
+      <button class="stage-btn" data-stage="rejected">Rejected</button>
+    </div>
+
+    <div class="detail-label">Internal Notes</div>
+    <textarea class="notes-textarea" id="modalNotes" placeholder="Notes visible only to admins..."></textarea>
+    <button class="btn-save" id="saveBtn">Save Changes</button>
+  </div>
+</div>
+
+<!-- TEAM DETAIL MODAL -->
+<div id="teamModalBackdrop" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-top">
+      <h2 id="teamModalName">—</h2>
+      <button class="modal-close" id="teamModalClose">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="detail-row">
+      <div class="detail-label">Contact</div>
+      <div class="detail-value contact-row">
+        <span id="teamModalContact">—</span>
+        <button type="button" class="copy-btn" id="teamModalCopyEmailBtn" title="Copy email">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Applied</div>
+      <div class="detail-value"><span id="teamModalAppliedDate">—</span></div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Department / Level</div>
+      <div class="detail-value" id="teamModalDept">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Referred By</div>
+      <div class="detail-value" id="teamModalReferredBy">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">LinkedIn</div>
+      <div class="detail-value" id="teamModalLinkedin">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Role Applied For</div>
+      <div class="detail-value" id="teamModalRole">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label" id="teamLblLed">Have you led a team or project before?</div>
+      <div class="detail-value" id="teamModalLedBefore">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Why this role?</div>
+      <div class="detail-value" id="teamModalWhyRole">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label" id="teamLblFirst">What would you do in your first month?</div>
+      <div class="detail-value" id="teamModalFirstMonth">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label" id="teamLblExtra">Anything else</div>
+      <div class="detail-value" id="teamModalAdditional">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Files</div>
+      <div class="detail-value" id="teamModalFiles">—</div>
+    </div>
+
+    <div class="detail-label">Move to stage</div>
+    <div class="stage-buttons" id="teamStageButtons">
+      <button class="stage-btn" data-stage="applied">Applied</button>
+      <button class="stage-btn" data-stage="interview">Interview</button>
+      <button class="stage-btn" data-stage="accepted">Accepted</button>
+      <button class="stage-btn" data-stage="rejected">Rejected</button>
+    </div>
+
+    <div class="detail-label">Internal Notes</div>
+    <textarea class="notes-textarea" id="teamModalNotes" placeholder="Notes visible only to admins..."></textarea>
+    <button class="btn-save" id="teamSaveBtn">Save Changes</button>
+  </div>
+</div>
+
+<!-- MENTOR DETAIL MODAL -->
+<div id="mentorModalBackdrop" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-top">
+      <h2 id="mentorModalName">—</h2>
+      <button class="modal-close" id="mentorModalClose">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="detail-row">
+      <div class="detail-label">Contact</div>
+      <div class="detail-value contact-row">
+        <span id="mentorModalContact">—</span>
+        <button type="button" class="copy-btn" id="mentorModalCopyEmailBtn" title="Copy email">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Applied</div>
+      <div class="detail-value"><span id="mentorModalAppliedDate">—</span></div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Mentor Path</div>
+      <div class="detail-value" id="mentorModalPath">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Current Role / Company</div>
+      <div class="detail-value" id="mentorModalRole">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">LinkedIn</div>
+      <div class="detail-value" id="mentorModalLinkedin">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">What They've Built / Backed</div>
+      <div class="detail-value" id="mentorModalBuilt">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">How They Can Help</div>
+      <div class="detail-value" id="mentorModalHelp">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Availability</div>
+      <div class="detail-value" id="mentorModalAvailability">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Anything Else They'd Love to Do</div>
+      <div class="detail-value" id="mentorModalSomethingElse">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Also Interested in Sponsoring</div>
+      <div class="detail-value" id="mentorModalSponsorInterest">—</div>
+    </div>
+
+    <div class="detail-label">Move to stage</div>
+    <div class="stage-buttons" id="mentorStageButtons">
+      <button class="stage-btn" data-stage="applied">Applied</button>
+      <button class="stage-btn" data-stage="interview">Interview</button>
+      <button class="stage-btn" data-stage="accepted">Accepted</button>
+      <button class="stage-btn" data-stage="rejected">Rejected</button>
+    </div>
+
+    <div class="detail-label">Internal Notes</div>
+    <textarea class="notes-textarea" id="mentorModalNotes" placeholder="Notes visible only to admins..."></textarea>
+    <button class="btn-save" id="mentorSaveBtn">Save Changes</button>
+  </div>
+</div>
+
+<!-- CLUB DETAIL MODAL -->
+<div id="clubModalBackdrop" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-top">
+      <h2 id="clubModalName">—</h2>
+      <button class="modal-close" id="clubModalClose">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="detail-row">
+      <div class="detail-label">Contact</div>
+      <div class="detail-value contact-row">
+        <span id="clubModalContact">—</span>
+        <button type="button" class="copy-btn" id="clubModalCopyEmailBtn" title="Copy email">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Applied</div>
+      <div class="detail-value"><span id="clubModalAppliedDate">—</span></div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Department &amp; Level</div>
+      <div class="detail-value" id="clubModalDeptLevel">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Which group fits best</div>
+      <div class="detail-value" id="clubModalGroupFit">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Problem or what they're building</div>
+      <div class="detail-value" id="clubModalFocus">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Why they want to be here</div>
+      <div class="detail-value" id="clubModalWhy">—</div>
+    </div>
+
+    <div class="detail-label">Move to stage</div>
+    <div class="stage-buttons" id="clubStageButtons">
+      <button class="stage-btn" data-stage="applied">Applied</button>
+      <button class="stage-btn" data-stage="interview">Interview</button>
+      <button class="stage-btn" data-stage="accepted">Accepted</button>
+      <button class="stage-btn" data-stage="rejected">Rejected</button>
+    </div>
+
+    <div class="detail-label">Internal Notes</div>
+    <textarea class="notes-textarea" id="clubModalNotes" placeholder="Notes visible only to admins..."></textarea>
+    <button class="btn-save" id="clubSaveBtn">Save Changes</button>
+  </div>
+</div>
+
+<script>
+  const API_URL = '/api';
+  let applications = [];
+  let currentAppId = null;
+  let currentStage = null;
+
+  let teamApplications = [];
+  let currentTeamAppId = null;
+  let currentTeamStage = null;
+  let teamLoaded = false;
+
+  let mentorApplications = [];
+  let currentMentorAppId = null;
+  let currentMentorStage = null;
+  let mentorLoaded = false;
+
+  let clubApplications = [];
+  let currentClubAppId = null;
+  let currentClubStage = null;
+  let clubLoaded = false;
+  const CLUB_GROUP_LABEL = {
+    builder: 'Has a product or idea, needs to monetize/fundraise/scale',
+    problem_spotter: "Noticed a problem, doesn't know how to solve it",
+    business_owner: 'Runs a business, wants to scale',
+    technical: 'Can build, wants a real problem to build on',
+    curious: 'Curious about startups and venture capital',
+  };
+
+  function showError(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+  function hideError(id) {
+    document.getElementById(id).classList.add('hidden');
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideError('loginError');
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+
+    try {
+      const response = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await response.json();
+
+      if (response.ok) {
+        if (!['admin', 'super_admin', 'chapter_admin'].includes(data.user.role)) {
+          showError('loginError', 'This account does not have admin access.');
+          return;
+        }
+        localStorage.setItem('adminToken', data.token);
+        localStorage.setItem('adminUser', JSON.stringify(data.user));
+        showDashboard(data.user);
+      } else {
+        showError('loginError', data.error || 'Login failed');
+      }
+    } catch (error) {
+      showError('loginError', 'Could not reach the server. Please try again.');
+    }
+  });
+
+  function showDashboard(user) {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('dashboardScreen').classList.remove('hidden');
+    document.getElementById('adminName').textContent = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
+    loadApplications();
+  }
+
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    localStorage.removeItem('adminToken');
+    localStorage.removeItem('adminUser');
+    location.reload();
+  });
+
+  async function loadApplications() {
+    const token = localStorage.getItem('adminToken');
+    try {
+      const response = await fetch(`${API_URL}/admin/applications`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        applications = data.data;
+        renderBoard();
+        if (!document.getElementById('scoresBoard').classList.contains('hidden')) {
+          renderScoresTable();
+        }
+      }
+    } catch (error) {
+      console.error('Failed to load applications', error);
+    }
+  }
+
+  function renderBoard() {
+    const stages = ['applied', 'interview', 'accepted', 'rejected'];
+    stages.forEach(stage => {
+      const col = document.getElementById(`col-${stage}`);
+      const items = applications.filter(a => a.stage === stage);
+      document.getElementById(`count-${stage}`).textContent = items.length;
+
+      if (items.length === 0) {
+        col.innerHTML = '<div class="empty-column">No applications</div>';
+        return;
+      }
+
+      col.innerHTML = items.map(app => `
+        <div class="app-card" data-id="${app.id}">
+          <button type="button" class="copy-btn card-copy-btn" data-email="${escapeHtml(app.email)}" title="Copy email">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+          <h3>${escapeHtml(app.full_name)}</h3>
+          <div class="meta">${escapeHtml(app.department || 'No department')}${app.level ? ' · ' + escapeHtml(app.level) : ''}</div>
+          <div class="snippet">${escapeHtml(app.what_building)}</div>
+          <div class="applied-date">${formatAppliedDate(app.created_at)}</div>
+        </div>
+      `).join('');
+    });
+
+    document.querySelectorAll('.app-card').forEach(card => {
+      card.addEventListener('click', () => openModal(card.dataset.id));
+    });
+    document.querySelectorAll('.card-copy-btn').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        copyToClipboard(this.dataset.email || '', this);
+      });
+    });
+  }
+
+  // SCORE SHEET (cohort applications only)
+  const SCORE_CRITERIA = ['score_idea', 'score_conviction', 'score_commitment', 'score_builder'];
+  let scoresSortKey = 'total';
+  let scoresSortDir = 'desc';
+
+  function computeTotal(app) {
+    const vals = SCORE_CRITERIA.map(k => app[k]).filter(v => v != null);
+    return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
+  }
+
+  function renderScoresTable() {
+    const tbody = document.getElementById('scoresTableBody');
+    const filter = document.getElementById('pickFilter').value;
+    const rows = applications.filter(a => !filter || (filter === 'yes' ? a.cohort_pick === true : filter === 'no' ? a.cohort_pick === false : a.cohort_pick == null));
+    const nYes = applications.filter(a => a.cohort_pick === true).length, nNo = applications.filter(a => a.cohort_pick === false).length;
+    document.getElementById('pickYesCount').textContent = nYes + ' going to cohort';
+    document.getElementById('pickNoCount').textContent = nNo + ' not';
+    document.getElementById('pickOpenCount').textContent = (applications.length - nYes - nNo) + ' undecided';
+
+    rows.sort((a, b) => {
+      let av, bv;
+      if (scoresSortKey === 'total') {
+        av = computeTotal(a);
+        bv = computeTotal(b);
+      } else if (scoresSortKey === 'cohort_pick') {
+        av = a.cohort_pick == null ? null : (a.cohort_pick ? 2 : 1);
+        bv = b.cohort_pick == null ? null : (b.cohort_pick ? 2 : 1);
+      } else {
+        av = a[scoresSortKey];
+        bv = b[scoresSortKey];
+      }
+      const aMissing = av == null || av === '';
+      const bMissing = bv == null || bv === '';
+      if (aMissing && bMissing) return 0;
+      if (aMissing) return 1;
+      if (bMissing) return -1;
+      if (av < bv) return scoresSortDir === 'asc' ? -1 : 1;
+      if (av > bv) return scoresSortDir === 'asc' ? 1 : -1;
+      return 0;
+    });
+
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:32px; color:var(--slate-light);">No cohort applications yet.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map(app => {
+      const total = computeTotal(app);
+      return `
+        <tr data-id="${app.id}">
+          <td>${escapeHtml(app.full_name)}</td>
+          <td>${escapeHtml(app.department || '—')}${app.level ? ' &middot; ' + escapeHtml(app.level) : ''}</td>
+          <td class="building-cell">
+            <span class="building-text">${escapeHtml(app.what_building || '—')}</span>
+            ${app.what_building ? '<span class="read-more">Read more</span>' : ''}
+          </td>
+          <td><input type="number" min="1" max="5" step="1" class="score-input" data-field="score_idea" value="${app.score_idea ?? ''}"></td>
+          <td><input type="number" min="1" max="5" step="1" class="score-input" data-field="score_conviction" value="${app.score_conviction ?? ''}"></td>
+          <td><input type="number" min="1" max="5" step="1" class="score-input" data-field="score_commitment" value="${app.score_commitment ?? ''}"></td>
+          <td><input type="number" min="1" max="5" step="1" class="score-input" data-field="score_builder" value="${app.score_builder ?? ''}"></td>
+          <td class="score-total">${total != null ? total + '/20' : '—'}</td>
+          <td><span class="stage-pill ${escapeHtml(app.stage)}">${escapeHtml(app.stage)}</span></td>
+          <td>${app.created_at ? new Date(app.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}</td>
+          <td><div class="pick" role="group" aria-label="Take ${escapeHtml(app.full_name)} to the cohort?">
+            <button type="button" class="yes${app.cohort_pick === true ? ' on' : ''}" data-pick="yes" aria-pressed="${app.cohort_pick === true}">Yes</button>
+            <button type="button" class="no${app.cohort_pick === false ? ' on' : ''}" data-pick="no" aria-pressed="${app.cohort_pick === false}">No</button>
+          </div></td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.querySelectorAll('.pick button').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const row = btn.closest('tr'), id = row.dataset.id;
+        const app = applications.find(a => a.id === id);
+        if (!app) return;
+        const want = btn.dataset.pick === 'yes' ? true : false;
+        const next = app.cohort_pick === want ? null : want;   // clicking the active choice clears it
+        const prev = app.cohort_pick;
+        app.cohort_pick = next;
+        const token = localStorage.getItem('adminToken');
+        try {
+          const response = await fetch(`${API_URL}/admin/applications`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ id, cohortPick: next })
+          });
+          if (!response.ok) throw new Error('Save failed');
+          renderScoresTable();
+        } catch (error) {
+          console.error('Failed to save decision', error);
+          app.cohort_pick = prev;
+          document.getElementById('pickMsg').textContent = 'Could not save. If this keeps happening, the database needs the cohort_pick column (see backend/migrations-cohort-pick.sql).';
+          renderScoresTable();
+        }
+      });
+    });
+
+    tbody.querySelectorAll('.building-cell').forEach(cell => {
+      cell.addEventListener('click', () => {
+        const expanded = cell.classList.toggle('expanded');
+        const link = cell.querySelector('.read-more');
+        if (link) link.textContent = expanded ? 'Show less' : 'Read more';
+      });
+    });
+
+    tbody.querySelectorAll('.score-input').forEach(input => {
+      input.addEventListener('change', async (e) => {
+        const row = e.target.closest('tr');
+        const id = row.dataset.id;
+        const field = e.target.dataset.field;
+        const raw = e.target.value.trim();
+        let value = raw === '' ? null : parseInt(raw, 10);
+
+        if (value != null && (isNaN(value) || value < 1 || value > 5)) {
+          alert('Score must be a whole number between 1 and 5');
+          const app = applications.find(a => a.id === id);
+          e.target.value = app ? (app[field] ?? '') : '';
+          return;
+        }
+
+        const app = applications.find(a => a.id === id);
+        if (!app) return;
+        app[field] = value;
+        row.querySelector('.score-total').textContent = (() => {
+          const t = computeTotal(app);
+          return t != null ? t + '/20' : '—';
+        })();
+
+        const payloadKey = { score_idea: 'scoreIdea', score_conviction: 'scoreConviction', score_commitment: 'scoreCommitment', score_builder: 'scoreBuilder' }[field];
+        const token = localStorage.getItem('adminToken');
+        try {
+          const response = await fetch(`${API_URL}/admin/applications`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ id, [payloadKey]: value })
+          });
+          if (!response.ok) throw new Error('Save failed');
+        } catch (error) {
+          console.error('Failed to save score', error);
+          e.target.style.borderColor = '#B91C1C';
+          setTimeout(() => { e.target.style.borderColor = ''; }, 1500);
+        }
+      });
+    });
+  }
+
+  document.querySelectorAll('.scores-table th[data-sort]').forEach(th => {
+    th.addEventListener('click', () => {
+      const key = th.dataset.sort;
+      if (scoresSortKey === key) {
+        scoresSortDir = scoresSortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        scoresSortKey = key;
+        scoresSortDir = (key === 'full_name' || key === 'department' || key === 'what_building') ? 'asc' : 'desc';
+      }
+      document.querySelectorAll('.scores-table th[data-sort]').forEach(h => h.classList.remove('sorted', 'asc'));
+      th.classList.add('sorted');
+      if (scoresSortDir === 'asc') th.classList.add('asc');
+      renderScoresTable();
+    });
+  });
+
+  document.getElementById('pickFilter').addEventListener('change', () => renderScoresTable());
+
+  document.getElementById('exportScoresBtn').addEventListener('click', () => {
+    const headers = ['Name', 'Email', 'Department', 'Level', 'What They\'re Building', 'Idea', 'Conviction', 'Commitment', 'Builder', 'Total', 'Stage', 'Applied', 'Take to cohort'];
+    const rows = applications.map(app => {
+      const total = computeTotal(app);
+      return [
+        app.full_name, app.email, app.department || '', app.level || '', app.what_building || '',
+        app.score_idea ?? '', app.score_conviction ?? '', app.score_commitment ?? '', app.score_builder ?? '',
+        total ?? '', app.stage, app.created_at ? new Date(app.created_at).toISOString() : '',
+        app.cohort_pick === true ? 'Yes' : app.cohort_pick === false ? 'No' : ''
+      ];
+    });
+    const csv = [headers, ...rows]
+      .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `cohort-applications-scores-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str || '';
+    return div.innerHTML;
+  }
+
+  // "Applied Nov 3, 2026 · 2:14 PM" - the exact moment they applied,
+  // not a relative "2 days ago" that goes stale the moment you read it.
+  function formatAppliedDate(isoString) {
+    if (!isoString) return '';
+    const date = new Date(isoString);
+    if (isNaN(date.getTime())) return '';
+    const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const timeStr = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return `Applied ${dateStr} · ${timeStr}`;
+  }
+
+  function copyToClipboard(text, btn) {
+    navigator.clipboard.writeText(text).then(() => {
+      const original = btn.innerHTML;
+      btn.classList.add('copied');
+      btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = original;
+      }, 1200);
+    });
+  }
+
+  document.getElementById('modalCopyEmailBtn').addEventListener('click', function() {
+    copyToClipboard(this.dataset.email || '', this);
+  });
+  document.getElementById('teamModalCopyEmailBtn').addEventListener('click', function() {
+    copyToClipboard(this.dataset.email || '', this);
+  });
+  document.getElementById('mentorModalCopyEmailBtn').addEventListener('click', function() {
+    copyToClipboard(this.dataset.email || '', this);
+  });
+  document.getElementById('clubModalCopyEmailBtn').addEventListener('click', function() {
+    copyToClipboard(this.dataset.email || '', this);
+  });
+
+  document.querySelectorAll('.copy-stage-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const stage = this.dataset.stage;
+      const source = this.dataset.board === 'team' ? teamApplications
+        : this.dataset.board === 'mentor' ? mentorApplications
+        : this.dataset.board === 'club' ? clubApplications
+        : applications;
+      const emails = source.filter(a => a.stage === stage).map(a => a.email);
+      copyToClipboard(emails.join(', '), this);
+    });
+  });
+
+  function openModal(id) {
+    const app = applications.find(a => a.id === id);
+    if (!app) return;
+    currentAppId = id;
+    currentStage = app.stage;
+
+    document.getElementById('modalName').textContent = app.full_name;
+    document.getElementById('modalContact').textContent = `${app.email}${app.phone ? ' · ' + app.phone : ''}`;
+    document.getElementById('modalAppliedDate').textContent = formatAppliedDate(app.created_at) || '—';
+    document.getElementById('modalCopyEmailBtn').dataset.email = app.email;
+    document.getElementById('modalDept').textContent = `${app.department || '—'}${app.level ? ' · ' + app.level : ''}`;
+    document.getElementById('modalWhoAreYou').textContent = app.who_are_you;
+    document.getElementById('modalBuilding').textContent = app.what_building;
+    document.getElementById('modalProblem').textContent = app.persistent_problem;
+    document.getElementById('modalVBC').textContent = app.what_is_venture_built;
+
+    if (app.startup_pull) {
+      document.getElementById('modalPullRow').classList.remove('hidden');
+      document.getElementById('modalPull').textContent = app.startup_pull;
+    } else {
+      document.getElementById('modalPullRow').classList.add('hidden');
+    }
+
+    const fileLinks = [];
+    if (app.cv_url) fileLinks.push(`<a href="${escapeHtml(app.cv_url)}" target="_blank" rel="noopener">CV / Portfolio</a>`);
+    if (app.pitch_deck_url) fileLinks.push(`<a href="${escapeHtml(app.pitch_deck_url)}" target="_blank" rel="noopener">Pitch Deck</a>`);
+    document.getElementById('modalFiles').innerHTML = fileLinks.length ? fileLinks.join(' &nbsp;·&nbsp; ') : '—';
+
+    const clubSkills = [...(app.club_skills || [])];
+    if (app.club_skills_other) clubSkills.push(app.club_skills_other + ' (other)');
+    document.getElementById('modalClubSkills').textContent = clubSkills.length ? clubSkills.join(', ') : '—';
+
+    const builderSkills = [...(app.builder_skills || [])];
+    if (app.builder_skills_other) builderSkills.push(app.builder_skills_other + ' (other)');
+    document.getElementById('modalBuilderSkills').textContent = builderSkills.length ? builderSkills.join(', ') : '—';
+
+    const roleLabel = app.role_fit === 'Other' ? (app.role_fit_other || 'Other') : app.role_fit;
+    document.getElementById('modalRoleFit').textContent = roleLabel
+      ? `${roleLabel}: ${app.role_fit_reason || ''}`
+      : (app.role_fit_reason || '—');
+
+    const availabilityParts = [];
+    if (app.meeting_days && app.meeting_days.length) availabilityParts.push(app.meeting_days.join(', '));
+    if (app.meeting_time) availabilityParts.push(app.meeting_time);
+    availabilityParts.push(`Can commit ~2hrs/week: ${app.can_commit_hours === true ? 'Yes' : app.can_commit_hours === false ? 'No' : '—'}`);
+    availabilityParts.push(`Comfortable pitching: ${app.comfortable_pitching === true ? 'Yes' : app.comfortable_pitching === false ? 'No' : '—'}`);
+    document.getElementById('modalAvailability').textContent = availabilityParts.join(' · ');
+
+    document.getElementById('modalNotes').value = app.internal_notes || '';
+
+    document.querySelectorAll('.stage-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.stage === app.stage);
+    });
+
+    document.getElementById('modalBackdrop').classList.remove('hidden');
+  }
+
+  document.getElementById('modalClose').addEventListener('click', () => {
+    document.getElementById('modalBackdrop').classList.add('hidden');
+  });
+
+  document.querySelectorAll('.stage-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentStage = btn.dataset.stage;
+      document.querySelectorAll('.stage-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', async () => {
+    const token = localStorage.getItem('adminToken');
+    const notes = document.getElementById('modalNotes').value;
+
+    try {
+      const response = await fetch(`${API_URL}/admin/applications`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ id: currentAppId, stage: currentStage, internalNotes: notes })
+      });
+
+      if (response.ok) {
+        document.getElementById('modalBackdrop').classList.add('hidden');
+        loadApplications();
+      }
+    } catch (error) {
+      console.error('Failed to save', error);
+    }
+  });
+
+  window.addEventListener('load', () => {
+    const user = localStorage.getItem('adminUser');
+    if (user) {
+      showDashboard(JSON.parse(user));
+    }
+  });
+
+  document.getElementById('tabCohort').addEventListener('click', () => switchView('cohort'));
+  document.getElementById('tabTeam').addEventListener('click', () => switchView('team'));
+  document.getElementById('tabMentor').addEventListener('click', () => switchView('mentor'));
+  document.getElementById('tabClub').addEventListener('click', () => switchView('club'));
+  document.getElementById('tabScores').addEventListener('click', () => switchView('scores'));
+
+  let currentView = 'cohort';
+  function switchView(view) {
+    currentView = view;
+    document.getElementById('tabCohort').classList.toggle('active', view === 'cohort');
+    document.getElementById('tabTeam').classList.toggle('active', view === 'team');
+    document.getElementById('tabMentor').classList.toggle('active', view === 'mentor');
+    document.getElementById('tabClub').classList.toggle('active', view === 'club');
+    document.getElementById('tabScores').classList.toggle('active', view === 'scores');
+    document.getElementById('cohortBoard').classList.toggle('hidden', view !== 'cohort');
+    document.getElementById('teamBoard').classList.toggle('hidden', view !== 'team');
+    document.getElementById('mentorBoard').classList.toggle('hidden', view !== 'mentor');
+    document.getElementById('clubBoard').classList.toggle('hidden', view !== 'club');
+    document.getElementById('scoresBoard').classList.toggle('hidden', view !== 'scores');
+    if (view === 'team' && !teamLoaded) {
+      loadTeamApplications();
+    }
+    if (view === 'mentor' && !mentorLoaded) {
+      loadMentorApplications();
+    }
+    if (view === 'club' && !clubLoaded) {
+      loadClubApplications();
+    }
+    if (view === 'scores') {
+      renderScoresTable();
+    }
+  }
+
+  async function loadTeamApplications() {
+    const token = localStorage.getItem('adminToken');
+    try {
+      const response = await fetch(`${API_URL}/admin/team-applications`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        teamApplications = data.data;
+        teamLoaded = true;
+        renderTeamBoard();
+      }
+    } catch (error) {
+      console.error('Failed to load team applications', error);
+    }
+  }
+
+  function renderTeamBoard() {
+    const stages = ['applied', 'interview', 'accepted', 'rejected'];
+    stages.forEach(stage => {
+      const col = document.getElementById(`col-team-${stage}`);
+      const items = teamApplications.filter(a => a.stage === stage);
+      document.getElementById(`count-team-${stage}`).textContent = items.length;
+
+      if (items.length === 0) {
+        col.innerHTML = '<div class="empty-column">No applications</div>';
+        return;
+      }
+
+      col.innerHTML = items.map(app => `
+        <div class="app-card" data-id="${app.id}">
+          <button type="button" class="copy-btn card-copy-btn" data-email="${escapeHtml(app.email)}" title="Copy email">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+          <h3>${escapeHtml(app.full_name)}</h3>
+          <div class="meta">${escapeHtml(app.role || 'No role')}</div>
+          <div class="snippet">${escapeHtml(app.why_role)}</div>
+          <div class="applied-date">${formatAppliedDate(app.created_at)}</div>
+        </div>
+      `).join('');
+    });
+
+    document.querySelectorAll('#teamBoard .app-card').forEach(card => {
+      card.addEventListener('click', () => openTeamModal(card.dataset.id));
+    });
+    document.querySelectorAll('#teamBoard .card-copy-btn').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        copyToClipboard(this.dataset.email || '', this);
+      });
+    });
+  }
+
+  function openTeamModal(id) {
+    const app = teamApplications.find(a => a.id === id);
+    if (!app) return;
+    currentTeamAppId = id;
+    currentTeamStage = app.stage;
+
+    document.getElementById('teamModalName').textContent = app.full_name;
+    document.getElementById('teamModalContact').textContent = `${app.email}${app.phone ? ' · ' + app.phone : ''}`;
+    document.getElementById('teamModalAppliedDate').textContent = formatAppliedDate(app.created_at) || '—';
+    document.getElementById('teamModalCopyEmailBtn').dataset.email = app.email;
+    document.getElementById('teamModalDept').textContent = `${app.department || '—'}${app.level ? ' · ' + app.level : ''}`;
+    document.getElementById('teamModalReferredBy').textContent = app.referred_by || '—';
+    document.getElementById('teamModalLinkedin').innerHTML = app.linkedin_url
+      ? `<a href="${escapeHtml(app.linkedin_url)}" target="_blank" rel="noopener">${escapeHtml(app.linkedin_url)}</a>`
+      : '—';
+    document.getElementById('teamModalRole').textContent = app.role || '—';
+    const TEAM_LABELS = {
+      'Head of Growth': ['Grown or promoted (what, size, people brought in, period)', 'How would they grow Venture Built? (first month)', 'How would they fill the Summit?'],
+      'Community Builder Head': ['Community built or grown (platform, size, people added, period)', 'How would they grow Hub usage? (first month)', 'How would they keep WhatsApp active?'],
+      'Head of Hub': ['Technical systems built or maintained (what, stack, scale, period)', 'How would they improve the Hub? (first month)', 'How would they recruit and manage volunteers?'],
+    };
+    const tl = TEAM_LABELS[app.role] || ['Have you led a team or project before?', 'What would you do in your first month?', 'Anything else'];
+    document.getElementById('teamLblLed').textContent = tl[0];
+    document.getElementById('teamLblFirst').textContent = tl[1];
+    document.getElementById('teamLblExtra').textContent = tl[2];
+    document.getElementById('teamModalLedBefore').textContent = app.led_before || '—';
+    document.getElementById('teamModalWhyRole').textContent = app.why_role || '—';
+    document.getElementById('teamModalFirstMonth').textContent = app.first_month_plan || '—';
+    document.getElementById('teamModalAdditional').textContent = app.additional_info || '—';
+
+    const fileLinks = [];
+    if (app.cv_url) fileLinks.push(`<a href="${escapeHtml(app.cv_url)}" target="_blank" rel="noopener">CV</a>`);
+    document.getElementById('teamModalFiles').innerHTML = fileLinks.length ? fileLinks.join(' &nbsp;·&nbsp; ') : '—';
+
+    document.getElementById('teamModalNotes').value = app.internal_notes || '';
+
+    document.querySelectorAll('#teamStageButtons .stage-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.stage === app.stage);
+    });
+
+    document.getElementById('teamModalBackdrop').classList.remove('hidden');
+  }
+
+  document.getElementById('teamModalClose').addEventListener('click', () => {
+    document.getElementById('teamModalBackdrop').classList.add('hidden');
+  });
+
+  document.querySelectorAll('#teamStageButtons .stage-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentTeamStage = btn.dataset.stage;
+      document.querySelectorAll('#teamStageButtons .stage-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  document.getElementById('teamSaveBtn').addEventListener('click', async () => {
+    const token = localStorage.getItem('adminToken');
+    const notes = document.getElementById('teamModalNotes').value;
+
+    try {
+      const response = await fetch(`${API_URL}/admin/team-applications`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ id: currentTeamAppId, stage: currentTeamStage, internalNotes: notes })
+      });
+
+      if (response.ok) {
+        document.getElementById('teamModalBackdrop').classList.add('hidden');
+        loadTeamApplications();
+      }
+    } catch (error) {
+      console.error('Failed to save', error);
+    }
+  });
+
+  async function loadMentorApplications() {
+    const token = localStorage.getItem('adminToken');
+    try {
+      const response = await fetch(`${API_URL}/admin/mentor-applications`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        mentorApplications = data.data;
+        mentorLoaded = true;
+        renderMentorBoard();
+      }
+    } catch (error) {
+      console.error('Failed to load mentor applications', error);
+    }
+  }
+
+  function renderMentorBoard() {
+    const stages = ['applied', 'interview', 'accepted', 'rejected'];
+    stages.forEach(stage => {
+      const col = document.getElementById(`col-mentor-${stage}`);
+      const items = mentorApplications.filter(a => a.stage === stage);
+      document.getElementById(`count-mentor-${stage}`).textContent = items.length;
+
+      if (items.length === 0) {
+        col.innerHTML = '<div class="empty-column">No applications</div>';
+        return;
+      }
+
+      col.innerHTML = items.map(app => `
+        <div class="app-card" data-id="${app.id}">
+          <button type="button" class="copy-btn card-copy-btn" data-email="${escapeHtml(app.email)}" title="Copy email">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+          <h3>${escapeHtml(app.full_name)}</h3>
+          <div class="meta">${escapeHtml(app.role_title || 'No role')}</div>
+          <div class="snippet">${escapeHtml(app.built_or_backed)}</div>
+          <div class="applied-date">${formatAppliedDate(app.created_at)}</div>
+        </div>
+      `).join('');
+    });
+
+    document.querySelectorAll('#mentorBoard .app-card').forEach(card => {
+      card.addEventListener('click', () => openMentorModal(card.dataset.id));
+    });
+    document.querySelectorAll('#mentorBoard .card-copy-btn').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        copyToClipboard(this.dataset.email || '', this);
+      });
+    });
+  }
+
+  function openMentorModal(id) {
+    const app = mentorApplications.find(a => a.id === id);
+    if (!app) return;
+    currentMentorAppId = id;
+    currentMentorStage = app.stage;
+
+    document.getElementById('mentorModalName').textContent = app.full_name;
+    document.getElementById('mentorModalContact').textContent = `${app.email}${app.phone ? ' · ' + app.phone : ''}`;
+    document.getElementById('mentorModalAppliedDate').textContent = formatAppliedDate(app.created_at) || '—';
+    document.getElementById('mentorModalCopyEmailBtn').dataset.email = app.email;
+    document.getElementById('mentorModalPath').textContent = app.mentor_path || '—';
+    document.getElementById('mentorModalRole').textContent = app.role_title || '—';
+    document.getElementById('mentorModalLinkedin').innerHTML = app.linkedin_url
+      ? `<a href="${escapeHtml(app.linkedin_url)}" target="_blank" rel="noopener">${escapeHtml(app.linkedin_url)}</a>`
+      : '—';
+    document.getElementById('mentorModalBuilt').textContent = app.built_or_backed || '—';
+
+    const helpTypes = [...(app.help_types || [])];
+    if (app.help_types_other) helpTypes.push(app.help_types_other + ' (other)');
+    document.getElementById('mentorModalHelp').textContent = helpTypes.length ? helpTypes.join(', ') : '—';
+
+    document.getElementById('mentorModalAvailability').textContent = app.availability || '—';
+    document.getElementById('mentorModalSomethingElse').textContent = app.something_else || '—';
+    document.getElementById('mentorModalSponsorInterest').textContent = app.sponsor_interest || '—';
+
+    document.getElementById('mentorModalNotes').value = app.internal_notes || '';
+
+    document.querySelectorAll('#mentorStageButtons .stage-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.stage === app.stage);
+    });
+
+    document.getElementById('mentorModalBackdrop').classList.remove('hidden');
+  }
+
+  document.getElementById('mentorModalClose').addEventListener('click', () => {
+    document.getElementById('mentorModalBackdrop').classList.add('hidden');
+  });
+
+  document.querySelectorAll('#mentorStageButtons .stage-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentMentorStage = btn.dataset.stage;
+      document.querySelectorAll('#mentorStageButtons .stage-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  document.getElementById('mentorSaveBtn').addEventListener('click', async () => {
+    const token = localStorage.getItem('adminToken');
+    const notes = document.getElementById('mentorModalNotes').value;
+
+    try {
+      const response = await fetch(`${API_URL}/admin/mentor-applications`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ id: currentMentorAppId, stage: currentMentorStage, internalNotes: notes })
+      });
+
+      if (response.ok) {
+        document.getElementById('mentorModalBackdrop').classList.add('hidden');
+        loadMentorApplications();
+      }
+    } catch (error) {
+      console.error('Failed to save', error);
+    }
+  });
+
+  async function loadClubApplications() {
+    const token = localStorage.getItem('adminToken');
+    try {
+      const response = await fetch(`${API_URL}/admin/applications?kind=club`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        clubApplications = data.data;
+        clubLoaded = true;
+        renderClubBoard();
+      }
+    } catch (error) {
+      console.error('Failed to load club applications', error);
+    }
+  }
+
+  function renderClubBoard() {
+    const stages = ['applied', 'interview', 'accepted', 'rejected'];
+    stages.forEach(stage => {
+      const col = document.getElementById(`col-club-${stage}`);
+      const items = clubApplications.filter(a => a.stage === stage);
+      document.getElementById(`count-club-${stage}`).textContent = items.length;
+
+      if (items.length === 0) {
+        col.innerHTML = '<div class="empty-column">No applications</div>';
+        return;
+      }
+
+      col.innerHTML = items.map(app => `
+        <div class="app-card" data-id="${app.id}">
+          <button type="button" class="copy-btn card-copy-btn" data-email="${escapeHtml(app.email)}" title="Copy email">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+          <h3>${escapeHtml(app.full_name)}</h3>
+          <div class="meta">${escapeHtml(app.department || '')}${app.level ? ' · ' + escapeHtml(app.level) : ''}</div>
+          <div class="meta">${escapeHtml(CLUB_GROUP_LABEL[app.group_fit] || app.group_fit || '')}</div>
+          <div class="snippet">${escapeHtml(app.focus)}</div>
+          <div class="applied-date">${formatAppliedDate(app.created_at)}</div>
+        </div>
+      `).join('');
+    });
+
+    document.querySelectorAll('#clubBoard .app-card').forEach(card => {
+      card.addEventListener('click', () => openClubModal(card.dataset.id));
+    });
+    document.querySelectorAll('#clubBoard .card-copy-btn').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        copyToClipboard(this.dataset.email || '', this);
+      });
+    });
+  }
+
+  function openClubModal(id) {
+    const app = clubApplications.find(a => a.id === id);
+    if (!app) return;
+    currentClubAppId = id;
+    currentClubStage = app.stage;
+
+    document.getElementById('clubModalName').textContent = app.full_name;
+    document.getElementById('clubModalContact').textContent = `${app.email}${app.phone ? ' · ' + app.phone : ''}`;
+    document.getElementById('clubModalAppliedDate').textContent = formatAppliedDate(app.created_at) || '—';
+    document.getElementById('clubModalCopyEmailBtn').dataset.email = app.email;
+    document.getElementById('clubModalDeptLevel').textContent = [app.department, app.level].filter(Boolean).join(' · ') || '—';
+    document.getElementById('clubModalGroupFit').textContent = CLUB_GROUP_LABEL[app.group_fit] || app.group_fit || '—';
+    document.getElementById('clubModalFocus').textContent = app.focus || '—';
+    document.getElementById('clubModalWhy').textContent = app.why || '—';
+    document.getElementById('clubModalNotes').value = app.internal_notes || '';
+
+    document.querySelectorAll('#clubStageButtons .stage-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.stage === app.stage);
+    });
+
+    document.getElementById('clubModalBackdrop').classList.remove('hidden');
+  }
+
+  document.getElementById('clubModalClose').addEventListener('click', () => {
+    document.getElementById('clubModalBackdrop').classList.add('hidden');
+  });
+
+  document.querySelectorAll('#clubStageButtons .stage-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentClubStage = btn.dataset.stage;
+      document.querySelectorAll('#clubStageButtons .stage-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  document.getElementById('clubSaveBtn').addEventListener('click', async () => {
+    const token = localStorage.getItem('adminToken');
+    const notes = document.getElementById('clubModalNotes').value;
+
+    try {
+      const response = await fetch(`${API_URL}/admin/applications?kind=club`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ id: currentClubAppId, stage: currentClubStage, internalNotes: notes })
+      });
+
+      if (response.ok) {
+        document.getElementById('clubModalBackdrop').classList.add('hidden');
+        loadClubApplications();
+      }
+    } catch (error) {
+      console.error('Failed to save', error);
+    }
+  });
+
+  /* ---------- Export to CSV / Google Sheets (runs in the browser on the already-loaded admin data) ---------- */
+  const EXPORT_SOURCES = {
+    cohort: { label: 'cohort-applications', rows: () => applications },
+    club: { label: 'club-applications', rows: () => clubApplications },
+    team: { label: 'team-applications', rows: () => teamApplications },
+    mentor: { label: 'mentor-applications', rows: () => mentorApplications },
+  };
+  const EXPORT_FIRST = ['created_at', 'stage', 'cohort_pick', 'full_name', 'email', 'phone', 'department', 'level'];
+  const EXPORT_LAST = ['internal_notes', 'updated_at', 'id'];
+
+  function exportCell(v) {
+    if (v === null || v === undefined) return '';
+    if (Array.isArray(v)) v = v.join('; ');
+    else if (typeof v === 'boolean') v = v ? 'Yes' : 'No';
+    else if (v instanceof Date) v = v.toISOString();
+    v = String(v).replace(/\r?\n/g, ' ').trim();
+    // stop spreadsheets from treating text as a formula
+    if (/^[=+\-@\t]/.test(v) && !/^[+-]?\d[\d\s().,-]*$/.test(v)) v = "'" + v;
+    return v;
+  }
+  function exportHeader(k) {
+    return k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  }
+  function buildExport(view, stage) {
+    const src = EXPORT_SOURCES[view === 'scores' ? 'cohort' : view];
+    const rows = src.rows().filter(r => !stage || r.stage === stage);
+    if (!rows.length) return null;
+    const keys = [];
+    rows.forEach(r => Object.keys(r).forEach(k => { if (!keys.includes(k)) keys.push(k); }));
+    const ordered = [].concat(EXPORT_FIRST.filter(k => keys.includes(k)),
+      keys.filter(k => !EXPORT_FIRST.includes(k) && !EXPORT_LAST.includes(k)),
+      EXPORT_LAST.filter(k => keys.includes(k)));
+    const table = [ordered.map(exportHeader)].concat(rows.map(r => ordered.map(k => (k === 'phone' && r[k]) ? '\u0001' + exportCell(r[k]) : exportCell(r[k]))));
+    return { table, count: rows.length, name: src.label + (stage ? '-' + stage : '') };
+  }
+  function exportMessage(t) {
+    const el = document.getElementById('exportMsg');
+    el.textContent = t;
+    setTimeout(() => { if (el.textContent === t) el.textContent = ''; }, 5000);
+  }
+  document.getElementById('exportCsvBtn').addEventListener('click', () => {
+    const out = buildExport(currentView, document.getElementById('exportStage').value);
+    if (!out) return exportMessage('Nothing to export yet. Open the tab and let it load first.');
+    const csv = out.table.map(r => r.map(c => c.charAt(0) === '\u0001' ? '="' + c.slice(1).replace(/"/g, '') + '"' : '"' + c.replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = out.name + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    exportMessage('Downloaded ' + out.count + ' rows. In Google Sheets: File, Import, Upload.');
+  });
+  document.getElementById('exportSheetsBtn').addEventListener('click', () => {
+    const out = buildExport(currentView, document.getElementById('exportStage').value);
+    if (!out) return exportMessage('Nothing to export yet. Open the tab and let it load first.');
+    const tsv = out.table.map(r => r.map(c => (c.charAt(0) === '\u0001' ? "'" + c.slice(1) : c).replace(/\t/g, ' ')).join('\t')).join('\n');
+    navigator.clipboard.writeText(tsv).then(
+      () => exportMessage('Copied ' + out.count + ' rows. Click cell A1 in a Google Sheet and paste.'),
+      () => exportMessage('Copy was blocked by the browser. Use Download CSV instead.'));
+  });
+</script>
+
+</body>
+</html>
