@@ -36,7 +36,7 @@ async function load() {
       rows.value = d.people.map((x: any) => row({ ...x, title: x.name, sub: x.email, sessions: d.week.sessions, cards: d.week.cards }, { weekId: id }, d.card))
     } else {
       person.value = d.person
-      rows.value = d.weeks.map((w: any) => row({ ...w, userId: id, title: wl(w.weekNumber), sub: w.title }, w, w.def ?? d.card))
+      rows.value = d.weeks.map((w: any) => row({ ...w, userId: id, title: wl(w.weekNumber), sub: w.title }, w, w.def ? { ...d.card, ...w.def } : d.card))
     }
     status.value = 'ready'; error.value = ''
   } catch (e: any) { error.value = e.message; status.value = 'error' }

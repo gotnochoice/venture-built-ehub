@@ -3,7 +3,7 @@ const { respondError, respondSuccess } = require('../auth');
 const { requireAuth } = require('./access');
 const { hasColumns } = require('./schemaCheck');
 const privacy = require('./privacy');
-const { WEIGHTS, AWARD_KINDS, cohortScores, CLUB_WEIGHTS, CLUB_AWARD_KINDS, clubScores } = require('./scoring');
+const { WEIGHTS, AWARD_KINDS, GIVE_KINDS, cohortScores, CLUB_WEIGHTS, CLUB_AWARD_KINDS, clubScores } = require('./scoring');
 const { requireRole, canActOnChapter } = require('./access');
 
 // GET /api/v1/leaderboard
@@ -118,7 +118,7 @@ async function handle(req, res) {
         await pool.query('DELETE FROM score_adjustments WHERE id = $1 AND cohort_id = $2', [body.id, co.id]);
         return respondSuccess(res, 200, { data: { ok: true } });
       }
-      const points = Math.trunc(Number(body.points)), kind = Object.keys(AWARD_KINDS).includes(body.kind) ? body.kind : 'bonus';
+      const points = Math.trunc(Number(body.points)), kind = Object.keys(GIVE_KINDS).includes(body.kind) ? body.kind : 'bonus';
       if (!Number.isFinite(points) || points === 0 || Math.abs(points) > 200) return respondError(res, 400, 'Points must be a whole number between -200 and 200, and not 0.');
       const m = (await pool.query(`SELECT 1 FROM memberships WHERE cohort_id = $1 AND user_id = $2 AND status IN ('admitted', 'graduated')`, [co.id, body.userId])).rows[0];
       if (!m) return respondError(res, 400, 'That person is not in this cohort.');
@@ -131,7 +131,7 @@ async function handle(req, res) {
     const awards = awardsOn ? (await pool.query(
       `SELECT a.id, a.user_id, a.kind, a.points, a.reason, a.created_at, u.first_name, u.last_name FROM score_adjustments a JOIN users u ON u.id = a.user_id
        WHERE a.cohort_id = $1 ORDER BY a.created_at DESC LIMIT 200`, [co.id])).rows : [];
-    return respondSuccess(res, 200, { data: { ranking: await rankingOn(pool), cohort: co.name, since: start, weights: WEIGHTS, kinds: AWARD_KINDS, awardsOn, rows,
+    return respondSuccess(res, 200, { data: { ranking: await rankingOn(pool), cohort: co.name, since: start, weights: WEIGHTS, kinds: AWARD_KINDS, giveKinds: GIVE_KINDS, awardsOn, rows,
       awards: awards.map(a => ({ id: a.id, userId: a.user_id, name: `${a.first_name} ${a.last_name}`.trim(), kind: a.kind, points: a.points, reason: a.reason, at: a.created_at })) } });
   }
 

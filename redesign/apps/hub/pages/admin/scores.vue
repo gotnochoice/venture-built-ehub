@@ -19,7 +19,7 @@ const lineAfter = (i: number) => { const c = Number(cut.value) || 0, r = d.value
 
 // Give points by hand.
 const form = reactive({ userId: '', kind: '', points: 5, reason: '' }); const saving = ref(false)
-watch(d, v => { if (!v) return; if (!v.rows.some((r: any) => r.userId === form.userId)) form.userId = v.rows[0]?.userId ?? ''; if (!form.kind) form.kind = Object.keys(v.kinds)[0] ?? ''; if (v.club) { form.kind = 'bonus'; form.points = v.weights.bonusMax } })
+watch(d, v => { if (!v) return; if (!v.rows.some((r: any) => r.userId === form.userId)) form.userId = v.rows[0]?.userId ?? ''; if (!form.kind || !(v.giveKinds ?? v.kinds)[form.kind]) form.kind = Object.keys(v.giveKinds ?? v.kinds)[0] ?? ''; if (v.club) { form.kind = 'bonus'; form.points = v.weights.bonusMax } })
 watch(() => form.kind, k => { const w = d.value?.weights; if (w) form.points = d.value?.club ? w.bonusMax : k === 'pitch' ? w.pitch : k === 'strategy' ? w.strategy : k === 'penalty' ? -5 : 5 })
 
 // The Club board counts from the Club class's start date. Setting a new date starts a new class: everyone begins at 0 again.
@@ -125,11 +125,13 @@ function csv() {
           <p v-if="!d.awardsOn" class="mt-3 rounded-2xl bg-coral/25 p-4 text-sm">Adding points is not switched on yet. Run the Setup check on Admin home and click Fix it for me.</p>
           <form class="mt-4 flex flex-wrap items-end gap-3" @submit.prevent="award">
             <label class="fld min-w-52">Member<select v-model="form.userId"><option v-for="r in d.rows" :key="r.userId" :value="r.userId">{{ r.name }}</option></select></label>
-            <label v-if="!d.club" class="fld min-w-40">For<select v-model="form.kind"><option v-for="(l, k) in d.kinds" :key="k" :value="k">{{ l }}</option></select></label>
+            <label v-if="!d.club" class="fld min-w-40">For<select v-model="form.kind"><option v-for="(l, k) in (d.giveKinds ?? d.kinds)" :key="k" :value="k">{{ l }}</option></select></label>
             <label class="fld w-24">Points<input v-model.number="form.points" type="number" :min="d.club ? 1 : undefined" :max="d.club ? d.weights.bonusMax : undefined"></label>
             <label class="fld min-w-52 flex-1">Reason (optional)<input v-model="form.reason" maxlength="200" :placeholder="d.club ? 'e.g. Helped others in the community chat' : 'e.g. Pitched at the kickoff'"></label>
             <button class="btn btn-sm btn-ink" :disabled="saving || !d.awardsOn || !form.userId">{{ saving ? 'Saving…' : 'Add points' }}</button>
           </form>
+          <p v-if="!d.club && d.awards.some((a: any) => a.kind === 'pitch' || a.kind === 'strategy')" class="mt-5 rounded-2xl bg-sand p-3 text-sm">
+            Some points below were given for a pitch or a strategy session by hand. Those are now scored in Member notes (the pitch card and the strategy tick), so if a person also has a card or a tick for the same week, they got the points twice. Remove the hand-given one.</p>
           <div v-if="d.awards.length" class="mt-5 grid gap-2">
             <div v-for="a in d.awards" :key="a.id" class="flex flex-wrap items-center gap-3 rounded-2xl bg-paper/70 px-4 py-2.5 text-sm">
               <b>{{ a.name }}</b><span class="chip">{{ d.kinds[a.kind] || a.kind }}</span>

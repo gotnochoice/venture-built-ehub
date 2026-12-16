@@ -8,8 +8,8 @@
 //                                 due date, or 7 days after the week's last live session when none is set.
 //   Builder Log entry              1      (at most 3 a week, so it cannot be spammed)
 //   Strategy session done          5      (the team ticks it for each person each week, in Member notes)
-//   Pitch scoring card            10      (per week from week 2: four criteria scored 1 to 5, out of 20, shown as 10 points)
-//   Q&A scoring card              10      (the same, for answering questions)
+//   Pitch scoring card             5      (per week from week 2: four criteria scored 1 to 5; the average out of 5 is the points)
+//   Q&A scoring card               0      (switched off: answering questions is one of the pitch card's four criteria)
 //   Bonus or penalty             any      (an admin gives it by hand, with a reason)
 //
 // Counted from the cohort start date. Effort only: never the size or success of anyone's startup.
@@ -30,6 +30,10 @@ const cardFor = (weekNumber) => CARD_WEEKS[weekNumber] || CARD_GENERAL;
 const validCard = (a) => Array.isArray(a) && a.length === 4 && a.every(n => Number.isInteger(n) && n >= 1 && n <= CARD.scale);
 const cardPoints = (a, weight) => validCard(a) ? Math.round(a.reduce((x, y) => x + y, 0) / (4 * CARD.scale) * weight * 10) / 10 : 0;
 const AWARD_KINDS = { pitch: 'Pitched 3 minutes', strategy: 'Strategy session', bonus: 'Bonus', penalty: 'Penalty' };
+// What the team can still give by hand. Pitch and strategy are scored in Member notes (the pitch card and the strategy tick),
+// so giving them here as well counted them twice. Old pitch and strategy awards still count and are listed, so the team can
+// remove any that duplicate a Member notes score.
+const GIVE_KINDS = { bonus: 'Bonus', penalty: 'Penalty' };
 
 // The mark (0 to 10) for one approved hand-in: the reviewer's mark, or - for older reviews - their three 1-to-5 ratings turned
 // into a mark out of 10, or full marks when it was approved with no rating. A late hand-in loses WEIGHTS.lateMarks.
@@ -189,4 +193,4 @@ async function weekScoreFor(pool, weekId, userId) {
   return { score: Math.round(sum / total * (WEIGHTS.assignmentWeek / 10) * 10) / 10, outOf: WEIGHTS.assignmentWeek, marked: rows.length, total };
 }
 
-module.exports = { CLUB_WEIGHTS, CLUB_AWARD_KINDS, clubScores, clubStart, markFrom, weekScoreFor, WEIGHTS, AWARD_KINDS, CARD, CARD_WEEKS, cardFor, validCard, cardPoints, cohortScores };
+module.exports = { GIVE_KINDS, CLUB_WEIGHTS, CLUB_AWARD_KINDS, clubScores, clubStart, markFrom, weekScoreFor, WEIGHTS, AWARD_KINDS, CARD, CARD_WEEKS, cardFor, validCard, cardPoints, cohortScores };
