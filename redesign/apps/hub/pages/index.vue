@@ -24,6 +24,10 @@ const clubModule = computed(() => {
   return d.modules.find((m: any) => m.number === n) ?? d.modules[d.modules.length - 1]
 })
 const week = computed(() => isClub ? null : c.value.weeks.find(w => w.week_number === currentWeek.value))
+// The big counter: the Club member's module, or the Cohort week.
+const heroNo = computed(() => clubModule.value ? clubModule.value.number : currentWeek.value)
+const heroTotal = computed(() => clubModule.value ? cls!.data.value.modules.length : totalWeeks.value)
+const heroLabel = computed(() => isClub ? 'Module' : 'Week')
 const nowLine = computed(() => clubModule.value ? `Module ${clubModule.value.number} of ${cls!.data.value.modules.length}: ${clubModule.value.title}` : week.value ? `This week: ${week.value.title}` : '')
 const approved = computed(() => c.value.assignments.filter(done).length)
 // Up next is the session happening now (check-in open) or the next one on the calendar.
@@ -65,7 +69,7 @@ onMounted(async () => {
     try { await checkIn({ id: sid } as any, route.query.k as string | undefined); toast('Checked in. See you inside.') } catch (e: any) { toast(e.message) }
   }
   const { gsap } = await import('gsap')
-  watch(() => cohort.status.value, s => { if (s === 'ready' && counter.value) gsap.from(counter.value, { duration: 1.4, scrambleText: { text: pad2(currentWeek.value), chars: '0123456789', speed: .6 } }) }, { immediate: true })
+  watch(() => cohort.status.value, s => { if (s === 'ready' && counter.value) gsap.from(counter.value, { duration: 1.4, scrambleText: { text: pad2(heroNo.value), chars: '0123456789', speed: .6 } }) }, { immediate: true })
 })
 </script>
 
@@ -75,10 +79,10 @@ onMounted(async () => {
       <CtaLink to="/curriculum" variant="brand">Open curriculum</CtaLink>
       <template v-if="inCohort" #aside>
         <div class="text-right">
-          <p class="label-mono text-white/50">Week</p>
-          <p class="flex items-start justify-end font-medium leading-[.8] tracking-[-0.06em]"><span ref="counter" class="text-[clamp(6rem,11vw,11rem)] text-brand">{{ pad2(currentWeek) }}</span><span class="mt-2 text-[clamp(2rem,3vw,3rem)] text-white/35">/{{ totalWeeks }}</span></p>
+          <p class="label-mono text-white/50">{{ heroLabel }}</p>
+          <p class="flex items-start justify-end font-medium leading-[.8] tracking-[-0.06em]"><span ref="counter" class="text-[clamp(6rem,11vw,11rem)] text-brand">{{ pad2(heroNo) }}</span><span class="mt-2 text-[clamp(2rem,3vw,3rem)] text-white/35">/{{ heroTotal }}</span></p>
           <div class="mt-4 flex h-10 items-end justify-end gap-1">
-            <span v-for="w in totalWeeks" :key="w" class="w-2.5 rounded-sm transition-all duration-700" :class="w < currentWeek ? 'h-6 bg-brand' : w === currentWeek ? 'h-10 bg-white' : 'h-3 bg-white/15'" />
+            <span v-for="w in heroTotal" :key="w" class="w-2.5 rounded-sm transition-all duration-700" :class="w < heroNo ? 'h-6 bg-brand' : w === heroNo ? 'h-10 bg-white' : 'h-3 bg-white/15'" />
           </div>
         </div>
       </template>
