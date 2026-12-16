@@ -98,7 +98,7 @@
       "destination": "/api/mcp?r=asm"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ],
