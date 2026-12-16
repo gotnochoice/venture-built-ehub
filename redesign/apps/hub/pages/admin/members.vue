@@ -55,7 +55,7 @@ function csv() {
 
 // One-off: move everyone still in the Community into the Club. The API works in batches, so we repeat until none are left.
 const merging = ref(''); const mergeMsg = ref<{ ok: boolean; text: string } | null>(null)
-const NOT_ON = 'The move is not switched on yet. Go to Home, Setup check, "Fix it for me", then try again.'
+const NOT_ON = 'The move is not switched on yet. Open the classic admin (/admin-classic), Home, Setup check, "Fix it for me", then try again.'
 const mergeCall = (dryRun: boolean): Promise<any> => api('members', { method: 'POST', body: { action: 'merge-community', chapterId: chapterId.value, dryRun } })
 async function countMerge() {
   mergeMsg.value = null; merging.value = 'count'

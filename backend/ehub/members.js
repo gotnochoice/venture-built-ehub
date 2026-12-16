@@ -153,7 +153,7 @@ async function mergeCommunity(req, res, admin) {
   const total = (await pool.query(`SELECT COUNT(*)::int AS n FROM users WHERE ${where}`, [body.chapterId])).rows[0].n;
   if (body.dryRun) return respondSuccess(res, 200, { dryRun: true, remaining: total, ready: hasLog && hasOpt });
   // The undo log and the opt-in table must exist first, otherwise the move could not be undone.
-  if (!hasLog || !hasOpt) return respondError(res, 503, 'The merge is not switched on yet. Go to Home, Setup check, "Fix it for me", then try again.');
+  if (!hasLog || !hasOpt) return respondError(res, 503, 'The merge is not switched on yet. Open the classic admin (/admin-classic), Home, Setup check, "Fix it for me", then try again.');
   if (total === 0) return respondSuccess(res, 200, { moved: 0, remaining: 0 });
 
   const clubId = await getOrCreateClubCohort(pool, body.chapterId);
