@@ -33,13 +33,15 @@ let split: SplitText | undefined
 onMounted(() => {
   const q = gsap.utils.selector(root.value!)
   split = SplitText.create(q('.lg-title')[0], { type: 'lines', mask: 'lines' })
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  // The line masks clip letter tails (g, y), so give each mask room below and remove the split once the reveal ends.
+  split.masks?.forEach((m: any) => { m.style.paddingBottom = '0.14em'; m.style.marginBottom = '-0.14em' })
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { split.revert(); return }
   gsap.timeline()
     .from(q('.lg-panel'), { clipPath: 'inset(0 0 100% 0 round 28px)', duration: 1.1, ease: 'expo.inOut' })
     .from(q('.lg-h'), { scaleX: 0, duration: 1, ease: 'expo.inOut' }, .2)
     .from(q('.lg-v'), { scaleY: 0, duration: 1, ease: 'expo.inOut' }, .2)
     .from(q('.lg-dot'), { scale: 0, duration: .4, ease: 'back.out(3)', stagger: .05 }, .7)
-    .from(split.lines, { yPercent: 110, duration: 1, ease: 'expo.out', stagger: .08 }, .5)
+    .from(split.lines, { yPercent: 110, duration: 1, ease: 'expo.out', stagger: .08, onComplete: () => split?.revert() }, .5)
     .from(q('.lg-week'), { y: 30, opacity: 0, duration: .8, ease: 'expo.out', stagger: .04 }, .7)
     .from(q('.lg-f'), { y: 18, opacity: 0, duration: .7, ease: 'power3.out', stagger: .06 }, .3)
   gsap.to(q('.lg-track'), { xPercent: -50, duration: 40, ease: 'none', repeat: -1 })
@@ -64,7 +66,7 @@ onBeforeUnmount(() => split?.revert())
 
       <div class="relative mt-auto pt-16 md:px-[calc(7%-2.5rem+1.25rem)]">
         <p class="eyebrow-hand !text-[1.8rem] text-brand-300">Welcome back, builder.</p>
-        <h1 class="lg-title mt-2 max-w-[14ch] text-[clamp(2.6rem,5.4vw,5.6rem)] font-medium leading-[0.95] tracking-[-0.045em]">Build Beyond What You Imagine.</h1>
+        <h1 class="lg-title mt-2 max-w-[14ch] pb-[0.1em] text-[clamp(2.6rem,5.4vw,5.6rem)] font-medium leading-[0.95] tracking-[-0.045em]">Build Beyond What You Imagine.</h1>
       </div>
 
       <div class="relative -mx-6 mt-10 overflow-hidden md:-mx-10">
