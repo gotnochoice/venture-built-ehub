@@ -62,8 +62,10 @@ async function handle(req, res) {
       if (m.problems) return respondSuccess(res, 200, { result: 'fix', problems: m.problems });
       if (m.wrong) return respondSuccess(res, 200, { result: 'try_again', wrong: m.wrong, score: m.score, passMark: les.pass_mark, review: L.review(les, m.answers || (lessonBody && lessonBody.answers)) });
       const late = !!(les.due_at && Date.now() > new Date(les.due_at).getTime());
-      const status = les.auto_mark ? 'approved' : 'submitted';
       const prev = (await pool.query('SELECT id, status, is_late FROM submissions WHERE assignment_id = $1 AND submitted_by = $2', [les.id, user.id])).rows[0];
+      // A lesson an admin sent back goes to the review queue when it is handed in again, so the admin
+      // sees the new version. Otherwise auto-marked lessons are complete straight away.
+      const status = les.auto_mark && !(prev && prev.status === 'needs_revision') ? 'approved' : 'submitted';
       const stored = JSON.stringify({ answers: m.answers, summary: m.summary });
       let isLate = late;
       if (prev) {
@@ -205,9 +207,11 @@ async function handle(req, res) {
     // the admin console already uses.
     const chapterFilter = admin.role === 'super_admin' ? null : admin.chapterId;
     const result = await pool.query(
-      `SELECT s.id, s.content, s.file_url, s.status, s.created_at,
+      `SELECT s.id, s.content, s.file_url, s.status, s.created_at, s.updated_at,
+              (s.updated_at > s.created_at + interval '1 minute'
+                OR EXISTS (SELECT 1 FROM reviews r WHERE r.submission_id = s.id)) AS resubmitted,
               u.id AS student_id, u.first_name, u.last_name,
-              a.id AS assignment_id, a.title AS assignment_title,
+              a.id AS assignment_id, a.title AS assignment_title, a.kind,
               w.week_number, w.title AS week_title,
               c.chapter_id
        FROM submissions s
@@ -217,7 +221,7 @@ async function handle(req, res) {
        JOIN cohorts c ON c.id = w.cohort_id
        WHERE s.status IN ('submitted', 'in_review')
          AND ($1::uuid IS NULL OR c.chapter_id = $1)
-       ORDER BY s.created_at ASC`,
+       ORDER BY COALESCE(s.updated_at, s.created_at) ASC`,
       [chapterFilter]
     );
     return respondSuccess(res, 200, { data: result.rows });

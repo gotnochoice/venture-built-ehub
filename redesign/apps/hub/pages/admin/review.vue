@@ -12,11 +12,13 @@ const form = reactive<Record<string, { mark: string; comment: string; note: stri
 watch(() => queue.data.value, list => { for (const s of list) form[s.id] ??= { mark: '', comment: '', note: '', busy: false } }, { immediate: true })
 const f = (id: string) => form[id] ?? { mark: '', comment: '', note: '', busy: false }
 const MARKS = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]
+const marksFor = (s: any) => s.kind === 'lesson' ? MARKS.slice(5) : MARKS
+const outOf = (s: any) => s.kind === 'lesson' ? 5 : 10
 const weekLabel = (n: number) => n === 99 ? 'Final' : `Week ${pad2(n)}`
 
 async function decide(s: any, status: 'approved' | 'needs_revision') {
   const x = f(s.id)
-  if (status === 'approved' && x.mark === '') { x.note = 'Choose a mark out of 10 before you approve.'; return }
+  if (status === 'approved' && x.mark === '' && s.kind !== 'lesson') { x.note = 'Choose a mark out of 10 before you approve.'; return }
   x.busy = true; x.note = ''
   try {
     await api('reviews', { method: 'POST', body: { submissionId: s.id, status, comment: x.comment.trim() || null, mark: x.mark === '' ? null : Number(x.mark) } })
@@ -48,18 +50,19 @@ onMounted(() => { if (queue.status.value === 'ready') queue.refresh() })
             <HubAvatar :initials="initialsOf(fullName(s))" :hue="hueOf(s.student_id)" />
             <div class="min-w-0 flex-1">
               <h2 class="font-semibold">{{ fullName(s) }}</h2>
-              <p class="text-sm text-ink/55">{{ weekLabel(s.week_number) }} · {{ s.assignment_title }} · submitted {{ ago(s.created_at) }}</p>
+              <p class="text-sm text-ink/55">{{ weekLabel(s.week_number) }} · {{ s.assignment_title }} · {{ s.resubmitted ? 'handed in again' : 'submitted' }} {{ ago(s.updated_at || s.created_at) }}</p>
             </div>
-            <span class="chip" :class="s.status === 'in_review' ? 'bg-sky' : 'bg-sand'">{{ s.status === 'in_review' ? 'In review' : 'Submitted' }}</span>
+            <span class="chip" :class="s.status === 'in_review' ? 'bg-sky' : s.resubmitted ? 'bg-mint' : 'bg-sand'">{{ s.status === 'in_review' ? 'In review' : s.resubmitted ? 'Resubmitted' : 'Submitted' }}</span>
           </div>
 
           <p v-if="s.content" class="mt-4 whitespace-pre-wrap rounded-2xl bg-paper p-4 text-sm leading-relaxed">{{ s.content }}</p>
           <a v-if="s.file_url" :href="s.file_url" target="_blank" rel="noopener" class="btn btn-sm btn-line mt-3"><HubIcon name="doc" :size="14" /> View uploaded file ↗</a>
 
           <div class="mt-4 grid gap-4 md:grid-cols-[240px_1fr]">
-            <label class="fld">Mark out of 10 <span class="font-normal text-ink/45">(needed to approve)</span>
-              <select v-model="f(s.id).mark"><option value="">Choose a mark</option><option v-for="n in MARKS" :key="n" :value="String(n)">{{ n }} out of 10</option></select>
-              <small class="font-normal text-ink/45">Each week is worth 10: the marks of its assignments are averaged. A late hand-in loses 4 marks automatically.</small>
+            <label class="fld">Mark out of {{ outOf(s) }} <span class="font-normal text-ink/45">{{ s.kind === 'lesson' ? '(for the written answer, optional)' : '(needed to approve)' }}</span>
+              <select v-model="f(s.id).mark"><option value="">Choose a mark</option><option v-for="n in marksFor(s)" :key="n" :value="String(n)">{{ n }} out of {{ outOf(s) }}</option></select>
+              <small v-if="s.kind === 'lesson'" class="font-normal text-ink/45">A Club lesson handed in again after you sent it back. The test is marked by the hub.</small>
+              <small v-else class="font-normal text-ink/45">Each week is worth 10: the marks of its assignments are averaged. A late hand-in loses 4 marks automatically.</small>
             </label>
             <label class="fld">Feedback<textarea v-model="f(s.id).comment" rows="3" placeholder="What's working, what needs to change..." /></label>
           </div>

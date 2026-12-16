@@ -41,8 +41,13 @@ const rate = computed(() => rec.data.value?.rate ?? 0)
       </section>
       <section data-r class="card flex flex-col justify-between p-6 lg:col-span-5">
         <p class="label-mono text-ink/45">Your attendance</p>
-        <p class="text-6xl font-semibold tracking-tight">{{ rate }}<span class="text-2xl text-ink/40">%</span></p>
-        <p v-if="rec.data.value" class="text-sm text-ink/55">{{ rec.data.value.sessions.joined }} of {{ rec.data.value.sessions.held }} sessions so far.</p>
+        <template v-if="rec.status.value === 'ready' && !rec.data.value">
+          <p class="mt-3 text-sm text-ink/60">We couldn't find a Cohort or Club class you've been admitted to, so there's no attendance to show yet. If you think that's wrong, message the team so they can check your place.</p>
+        </template>
+        <template v-else>
+          <p class="text-6xl font-semibold tracking-tight">{{ rate }}<span class="text-2xl text-ink/40">%</span></p>
+          <p v-if="rec.data.value" class="text-sm text-ink/55">{{ rec.data.value.sessions.joined }} of {{ rec.data.value.sessions.held }} sessions so far.</p>
+        </template>
       </section>
       <section data-r class="card p-6 lg:col-span-12">
         <h3 class="font-semibold">Your record</h3>

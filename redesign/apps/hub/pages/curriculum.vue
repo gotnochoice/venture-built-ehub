@@ -65,7 +65,7 @@ function dueText(a: any) {
   const ms = +new Date(due) - Date.now(), d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5)
   return ms < 0 ? `Deadline passed (${fmtWhen(due)})` : `Due ${fmtWhen(due)} · ${d >= 1 ? `${d} day${d > 1 ? 's' : ''} left` : `${Math.max(h, 0)}h left`}`
 }
-const STATUS: Record<string, string> = { submitted: 'Handed in, waiting for review', in_review: 'Being reviewed', reviewed: 'Reviewed', approved: 'Approved', needs_changes: 'Changes requested' }
+const STATUS: Record<string, string> = { submitted: 'Handed in, waiting for review', in_review: 'Being reviewed', reviewed: 'Reviewed', approved: 'Approved', needs_revision: 'Sent back: please fix it and hand it in again', needs_changes: 'Changes requested' }
 const editing = reactive<Record<string, boolean>>({})
 async function retract(a: any) {
   if (!confirm(`Take back your hand-in for “${a.title}”? You can hand in again before the deadline.`)) return
@@ -222,15 +222,15 @@ const CLUB_STATUS: Record<string, [string, string]> = { done: ['Done', 'bg-mint'
                   <p v-if="a.locked" class="mt-3 rounded-xl bg-white p-3 text-sm text-ink/60">🔒 Opens when you finish this module's lessons and class tests (next: “{{ a.locked_by }}”).</p>
                   <HubLesson v-else-if="a.kind === 'lesson'" :lesson="a" @done="loadWeek(); cohort.refresh()" />
                   <template v-else>
-                    <div v-if="isDone(a)" class="mt-3 rounded-xl bg-mint/70 p-3 text-sm">
+                    <div v-if="isDone(a)" class="mt-3 rounded-xl p-3 text-sm" :class="a.my_submission_status === 'needs_revision' ? 'bg-coral/25' : 'bg-mint/70'">
                       <p class="flex flex-wrap items-center gap-2 font-medium"><HubIcon name="check" :size="15" /> {{ STATUS[a.my_submission_status] ?? 'Handed in' }}<span v-if="a.my_is_late" class="chip bg-coral/40">Late</span></p>
                       <p v-if="isClub && clubRow(a.id)?.mark != null" class="mt-1 text-ink/70">Marked {{ clubRow(a.id).mark }}/10</p>
                       <p v-if="a.my_review_comment" class="mt-2 text-ink/70">“{{ a.my_review_comment }}”</p>
-                      <div v-if="open(a) && !editing[a.id]" class="mt-3 flex flex-wrap gap-2">
+                      <div v-if="(open(a) || a.my_submission_status === 'needs_revision') && !editing[a.id]" class="mt-3 flex flex-wrap gap-2">
                         <button class="btn btn-sm btn-ink" @click="draft(a.id).content = a.my_submission_content || ''; editing[a.id] = true">Hand in a new version</button>
                         <button v-if="a.my_submission_status === 'submitted'" class="btn btn-sm btn-line" @click="retract(a)">Take back</button>
                       </div>
-                      <p v-else-if="!open(a)" class="mt-2 text-xs text-ink/55">The deadline has passed, so this hand-in is final.</p>
+                      <p v-else-if="!open(a) && a.my_submission_status !== 'needs_revision'" class="mt-2 text-xs text-ink/55">The deadline has passed, so this hand-in is final.</p>
                     </div>
                     <form v-if="(!isDone(a) && open(a)) || editing[a.id]" class="mt-3 space-y-2" @submit.prevent="handIn(a)">
                       <p v-if="editing[a.id]" class="text-xs text-ink/55">Your new version replaces the one you handed in.</p>
