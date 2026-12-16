@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const route = useRoute(); const toast = useToast()
-const { lib, required, extras, requiredDone, unlocked } = useLearning()
+const { lib, required, extras, requiredDone, unlocked, club } = useLearning()
 const { verified } = useWatchLog()
 const idx = computed(() => lib.data.value.findIndex((x: any) => x.id === route.params.id))
 const m = computed(() => lib.data.value[idx.value])
@@ -23,7 +23,7 @@ async function setDone(r: any, done = true) {
   try {
     await api('resources', { method: 'POST', body: { action: 'progress', id: r.id, done } }); r.my_done = done
     if (done) {
-      toast(isOptional(r) ? `Extra done · +${POINTS.extra} point` : `Lesson done · +${POINTS.lesson} points`)
+      toast(club.value ? 'Marked as done' : isOptional(r) ? `Extra done · +${POINTS.extra} point` : `Lesson done · +${POINTS.lesson} points`)
       const i = lessons.value.findIndex((x: any) => x.id === r.id)
       if (i >= 0 && lessons.value[i + 1]) current.value = lessons.value[i + 1].id
     }
@@ -32,7 +32,7 @@ async function setDone(r: any, done = true) {
 const reflection = ref(''); const busy = ref(false)
 async function complete() {
   busy.value = true
-  try { await api('learn', { method: 'POST', body: { moduleId: m.value.id, reflection: reflection.value.trim() || undefined } }); m.value.completed = true; toast(`Module complete · +${POINTS.module} points`) } catch (e: any) { toast(e.message) } finally { busy.value = false }
+  try { await api('learn', { method: 'POST', body: { moduleId: m.value.id, reflection: reflection.value.trim() || undefined } }); m.value.completed = true; toast(club.value ? 'Module complete' : `Module complete · +${POINTS.module} points`) } catch (e: any) { toast(e.message) } finally { busy.value = false }
 }
 
 // Learning → work: opportunities that fit what this module teaches and what you're into.
@@ -87,7 +87,7 @@ const related = computed(() => {
             </div>
             <div v-if="extras(m).length" class="card p-2">
               <p class="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[.14em] text-ink/40">Dive deeper · optional</p>
-              <p class="px-3 pb-2 text-xs text-ink/50">Never needed to finish. +{{ POINTS.extra }} bonus point each.</p>
+              <p class="px-3 pb-2 text-xs text-ink/50">Never needed to finish.<template v-if="!club"> +{{ POINTS.extra }} bonus point each.</template></p>
               <button v-for="r in extras(m)" :key="r.id" class="flex w-full items-center gap-3 rounded-xl p-3 text-left text-sm transition" :class="r.id === current ? 'bg-sand/60' : 'hover:bg-paper'" @click="current = r.id">
                 <span class="grid size-7 shrink-0 place-items-center rounded-full" :class="r.my_done ? 'bg-brand' : 'bg-sand/60'"><HubIcon :name="r.my_done ? 'check' : isVideo(r) ? 'play' : 'doc'" :size="13" /></span>
                 <span class="flex-1 leading-snug">{{ r.title }}</span>
@@ -102,7 +102,7 @@ const related = computed(() => {
           <form v-else class="space-y-3" @submit.prevent="complete">
             <h2 class="font-semibold">All lessons done. Complete the module?</h2>
             <textarea v-model="reflection" rows="3" class="field resize-none" placeholder="One thing you’ll do differently now (optional)" />
-            <button class="btn btn-brand" :disabled="busy">Complete module · +{{ POINTS.module }} points</button>
+            <button class="btn btn-brand" :disabled="busy">Complete module<template v-if="!club"> · +{{ POINTS.module }} points</template></button>
           </form>
         </section>
 

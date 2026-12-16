@@ -96,7 +96,9 @@ export function navFor(role = '', path = ''): { home: NavItem | null; groups: Na
   if (role === 'employer') return { home: null, groups: EMPLOYER }
   if (role === 'cofounder') return { home: null, groups: COFOUNDER }
   if (isPartner(role)) return { home: null, groups: PARTNER }
-  const groups = navGroups.map(g => ({ ...g, items: g.items.filter(i => allowed(i, role)) })).filter(g => g.items.length)
+  // For Club members, Learn is the optional library next to the Club class, so it is called Learn more.
+  const label = (i: NavItem) => role === 'club_member' && i.to === '/learn' ? { ...i, label: 'Learn more' } : i
+  const groups = navGroups.map(g => ({ ...g, items: g.items.filter(i => allowed(i, role)).map(label) })).filter(g => g.items.length)
   return { home, groups: isAdmin(role) ? [...groups, OPEN_ADMIN] : groups }
 }
 /** Where a role lands after signing in. */

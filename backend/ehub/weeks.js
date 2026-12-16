@@ -123,6 +123,17 @@ async function handle(req, res) {
       catch (e) { prepResources = (await pool.query(sel(false), [id])).rows; }   // marking-as-done is not switched on yet
     } catch (e) { /* table not there yet */ }
 
+    // The Club class runs in order (clubGate.js): a locked lesson still shows its title, what it is about and how long it
+    // is, but not its video or questions; a locked assignment says what to finish first.
+    const cohortKind = (await pool.query('SELECT kind FROM cohorts WHERE id = $1', [week.cohort_id])).rows[0];
+    if (cohortKind && cohortKind.kind === 'club_track' && !['chapter_admin', 'super_admin'].includes(user.role)) {
+      const { byId } = await require('./clubGate').clubLocks(pool, week.cohort_id, user.id, user.role);
+      for (const a of assignments.rows) {
+        const g = byId.get(a.id);
+        if (g && g.locked) { a.locked = true; a.locked_by = g.lockedBy; a.video_url = null; a.questions = []; }
+      }
+    }
+
     let myWeekScore = null;
     try { myWeekScore = await weekScoreFor(pool, week.id, user.id); } catch (e) { /* not available yet */ }
     return respondSuccess(res, 200, { data: { ...week, resources: prepResources, my_week_score: myWeekScore, assignments: assignments.rows.map(a => require('./lessons').publicAssignment(a.kind === 'lesson' && a.my_submission_answers && a.my_submission_answers.answers ? { ...a, my_review: require('./lessons').review(a, a.my_submission_answers.answers) } : a, { admin: ['chapter_admin', 'super_admin'].includes(user.role) })), sessions: sessions.rows } });

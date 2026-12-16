@@ -43,7 +43,8 @@ async function handle(req, res, { id }) {
     return respondSuccess(res, 200, { data: result.rows });
   }
 
-  // The Club class: every video lesson of the member's Club cohort, grouped by learning path stage, with their progress.
+  // The Club class: every lesson and assignment of the member's Club cohort, as 9 modules (and, for older pages, grouped by
+  // learning path stage), with their progress and what is still locked.
   if (req.method === 'GET' && req.query.class) {
     const viewer = requireAuth(req, res);
     if (!viewer) return;
@@ -59,26 +60,49 @@ async function handle(req, res, { id }) {
     const other = [];
     if (!(await L.ready(pool))) return respondSuccess(res, 200, { data: { cohort: { id: club.id, name: club.name }, stages, other, stats: { total: 0, done: 0, late: 0, next: null }, needsSetup: true } });
     const hasStage = await require('./schemaCheck').hasColumns(pool, 'assignments', ['path_stage']);
+    // Every lesson and assignment, in course order, with this member's hand-in, marks and whether it is locked (clubGate.js).
     const rows = (await pool.query(
-      `SELECT a.id, a.week_id, a.title, a.opens_at, a.due_at, ${hasStage ? 'a.path_stage' : 'NULL::text AS path_stage'}, w.week_number,
-              s.status AS my_status, s.is_late, s.score
+      `SELECT a.id, a.week_id, a.title, a.brief, COALESCE(a.kind, 'task') AS kind, a.watch_minutes, a.opens_at, a.due_at, ${hasStage ? 'a.path_stage' : 'NULL::text AS path_stage'},
+              w.week_number, w.title AS week_title, w.prep_material,
+              s.status AS my_status, s.is_late, s.score, s.updated_at AS handed_at,
+              (SELECT rv.rubric_scores->>'mark' FROM reviews rv WHERE rv.submission_id = s.id AND rv.rubric_scores ? 'mark' ORDER BY rv.created_at DESC LIMIT 1) AS my_mark,
+              (SELECT lo.first_opened_at FROM lesson_opens lo WHERE lo.assignment_id = a.id AND lo.user_id = $2) AS opened_at
          FROM assignments a JOIN weeks w ON w.id = a.week_id
-         LEFT JOIN LATERAL (SELECT status, is_late, score FROM submissions x WHERE x.assignment_id = a.id AND x.submitted_by = $2 ORDER BY x.created_at DESC LIMIT 1) s ON TRUE
-        WHERE w.cohort_id = $1 AND a.kind = 'lesson' ORDER BY w.week_number, a.created_at`, [club.id, viewer.id])).rows;
+         LEFT JOIN LATERAL (SELECT status, is_late, score, updated_at, id FROM submissions x WHERE x.assignment_id = a.id AND x.submitted_by = $2 ORDER BY x.created_at DESC LIMIT 1) s ON TRUE
+        WHERE w.cohort_id = $1 ORDER BY w.week_number, (COALESCE(a.kind, 'task') <> 'lesson'), a.created_at`, [club.id, viewer.id])).rows;
+    const { byId } = await require('./clubGate').clubLocks(pool, club.id, viewer.id, viewer.role);
     const now = Date.now();
-    const shape = (r) => ({
-      id: r.id, weekId: r.week_id, weekNumber: r.week_number, title: r.title, opensAt: r.opens_at, dueAt: r.due_at, score: r.score, late: !!r.is_late,
-      status: r.my_status === 'approved' ? 'done' : r.my_status === 'needs_revision' ? 'sent_back' : r.my_status ? 'submitted' : (r.opens_at && new Date(r.opens_at).getTime() > now ? 'locked' : 'todo'),
-    });
-    for (const r of rows) {
-      const lesson = shape(r), st = stages.find(x => x.key === r.path_stage);
-      (st ? st.lessons : other).push(lesson);
+    const shape = (r) => {
+      const g = byId.get(r.id) || {};
+      const status = r.my_status === 'approved' ? 'done' : r.my_status === 'needs_revision' ? 'sent_back' : r.my_status ? 'submitted'
+        : (g.locked || (r.opens_at && new Date(r.opens_at).getTime() > now)) ? 'locked' : 'todo';
+      return { id: r.id, kind: r.kind, weekId: r.week_id, weekNumber: r.week_number, title: r.title, brief: r.brief, minutes: r.watch_minutes || null,
+        opensAt: r.opens_at, dueAt: r.due_at, openedAt: r.opened_at, score: r.score, mark: r.my_mark !== null && r.my_mark !== undefined ? Number(r.my_mark) : null,
+        late: !!r.is_late, status, lockedBy: g.lockedBy || null, stage: r.path_stage };
+    };
+    const all = rows.map(shape);
+    const lessonsAll = all.filter(l => l.kind === 'lesson');
+    for (const l of lessonsAll) {
+      const st = stages.find(x => x.key === l.stage);
+      (st ? st.lessons : other).push(l);
     }
     stages.forEach(st => { st.total = st.lessons.length; st.done = st.lessons.filter(l => l.status === 'done').length; });
-    const all = rows.map(shape);
-    const open = all.filter(l => l.status === 'todo' || l.status === 'sent_back').sort((a, b) => (a.dueAt ? new Date(a.dueAt).getTime() : Infinity) - (b.dueAt ? new Date(b.dueAt).getTime() : Infinity));
-    return respondSuccess(res, 200, { data: { cohort: { id: club.id, name: club.name }, stages, other,
-      stats: { total: all.length, done: all.filter(l => l.status === 'done').length, late: all.filter(l => l.late).length, next: open[0] || null } } });
+
+    // The 9 modules (the class's weeks): what each is about, its lessons and its assignment(s).
+    const weeks = (await pool.query('SELECT id, week_number, title, prep_material FROM weeks WHERE cohort_id = $1 ORDER BY week_number', [club.id])).rows;
+    const modules = weeks.map(w => {
+      const items = all.filter(x => x.weekId === w.id);
+      const lessons = items.filter(x => x.kind === 'lesson'), tasks = items.filter(x => x.kind !== 'lesson');
+      const handed = (x) => ['done', 'submitted', 'sent_back'].includes(x.status);
+      return { id: w.id, number: w.week_number, title: w.title, about: w.prep_material || null, stage: (lessons.find(l => l.stage) || {}).stage || null,
+        lessons, assignments: tasks, total: items.length, done: items.filter(handed).length,
+        locked: items.length > 0 && items.every(x => x.status === 'locked') };
+    });
+    const isOpen = (l) => l.status === 'todo' || l.status === 'sent_back';
+    const next = all.find(isOpen) || null;
+    return respondSuccess(res, 200, { data: { cohort: { id: club.id, name: club.name }, stages, other, modules,
+      stats: { total: lessonsAll.length, done: lessonsAll.filter(l => l.status === 'done').length, late: lessonsAll.filter(l => l.late).length, next,
+        assignments: all.filter(x => x.kind !== 'lesson').length, assignmentsDone: all.filter(x => x.kind !== 'lesson' && x.status === 'done').length } } });
   }
 
   if (req.method === 'GET' && !id) {

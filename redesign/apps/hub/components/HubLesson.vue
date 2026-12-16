@@ -38,6 +38,7 @@ async function send() {
       <a v-else-if="a.video_url" :href="a.video_url" target="_blank" rel="noopener" class="btn btn-line">Open the video</a>
       <p v-if="!watchedEnough" class="rounded-xl bg-white p-3 text-sm text-ink/60">The questions open once you’ve watched 90% of the video. Skipping to the end doesn’t count.</p>
       <form v-else class="space-y-4" @submit.prevent="send">
+        <div><p class="lbl">Class test</p><p class="text-sm text-ink/60">Multiple choice, then a short written answer and a summary. You need {{ a.pass_mark ?? 60 }}% on the multiple choice to pass.</p></div>
         <div v-for="(q, i) in a.questions" :key="q.id" class="rounded-xl bg-white p-4">
           <p class="text-sm font-medium">{{ i + 1 }}. {{ q.text }}</p>
           <div v-if="q.type === 'choice'" class="mt-2 space-y-1.5">

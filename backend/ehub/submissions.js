@@ -41,6 +41,9 @@ async function handle(req, res) {
            FROM assignments a JOIN weeks w ON w.id = a.week_id JOIN cohorts c ON c.id = w.cohort_id WHERE a.id = $1`, [lessonBody.assignmentId])).rows[0];
       if (!les || les.kind !== 'lesson') return respondError(res, 404, 'Lesson not found');
       if (!(await canSubmit(pool, user, les))) return respondError(res, 403, 'You need to be part of this cohort to do this lesson');
+      // The Club class runs in order: a lesson opens once the one before it is handed in (see clubGate.js).
+      const lockMsg = await require('./clubGate').lockFor(pool, les.id, user);
+      if (lockMsg) return respondError(res, 403, lockMsg);
       const isAdminUser = ['chapter_admin', 'super_admin'].includes(user.role);
       if (!isAdminUser && les.opens_at && new Date(les.opens_at).getTime() > Date.now()) return respondError(res, 403, 'This lesson has not opened yet.');
       if (lessonBody.action === 'open-lesson') {
@@ -110,6 +113,8 @@ async function handle(req, res) {
     if (!allowed) {
       return respondError(res, 403, 'You need to be part of this cohort to submit this assignment');
     }
+    const taskLock = await require('./clubGate').lockFor(pool, assignmentId, user);
+    if (taskLock) return respondError(res, 403, taskLock);
 
     // One submission per student per assignment: resubmitting updates
     // the existing row and resets it to 'submitted' instead of piling

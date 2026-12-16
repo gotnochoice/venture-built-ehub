@@ -9,11 +9,22 @@ const { data: c, upcoming, currentWeek, totalWeeks, done, inCohort, live, checkI
 useReveal(root, () => cohort.status.value)
 
 const learning = useLearning()
+// Club members see their leaderboard points here (the same data as the Leaderboard page).
+const board = useHubData('club-board', () => api('leaderboard').then(r => r.data), null as any)
 const weekly = useHubData('weekly', () => api('weekly').then(r => r.data), null as any)
 const news = useHubData('announcements', () => api('announcements').then(r => r.data), [] as any[])
 const cobuild = useHubData('cofounders', () => api('cofounders').then(r => r.data), [] as any[])
 
-const week = computed(() => c.value.weeks.find(w => w.week_number === currentWeek.value))
+// Club members follow 9 modules, so "this week" is the module they are on (same data as the Club class page).
+const isClub = user.value?.role === 'club_member'
+const cls = isClub ? useHubData('club-class', () => api('assignments', { query: { class: 1 } }).then(r => r.data), null as any) : null
+const clubModule = computed(() => {
+  const d = cls?.data.value; if (!d?.modules?.length) return null
+  const n = d.stats?.next?.weekNumber
+  return d.modules.find((m: any) => m.number === n) ?? d.modules[d.modules.length - 1]
+})
+const week = computed(() => isClub ? null : c.value.weeks.find(w => w.week_number === currentWeek.value))
+const nowLine = computed(() => clubModule.value ? `Module ${clubModule.value.number} of ${cls!.data.value.modules.length}: ${clubModule.value.title}` : week.value ? `This week: ${week.value.title}` : '')
 const approved = computed(() => c.value.assignments.filter(done).length)
 // Up next is the session happening now (check-in open) or the next one on the calendar.
 const masterclass = computed(() => live.value ?? upcoming.value[0])
@@ -26,7 +37,7 @@ async function doCheckIn() {
 const hour = new Date().getHours()
 const hello = computed(() => `${hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}${user.value?.firstName ? `, ${user.value.firstName}` : ''}`)
 const ticker = computed(() => [
-  ...(week.value ? [`This week: ${week.value.title}`] : []),
+  ...(nowLine.value ? [nowLine.value] : []),
   ...(masterclass.value ? [`Next: ${masterclass.value.title}, ${fmtWhen(masterclass.value.starts_at)}`] : []),
   ...news.data.value.slice(0, 4).map((a: any) => a.title),
 ])
@@ -122,8 +133,12 @@ onMounted(async () => {
             <div class="flex items-center justify-between"><span class="label-mono text-white/50">You</span><span class="chip bg-white/10 text-white">{{ roleLabel(user?.role ?? '') }}</span></div>
             <p class="mt-6 font-hand text-2xl text-brand-300">{{ c.membership?.chapter_name ?? 'Venture Built Club' }}</p>
             <h3 class="text-3xl font-medium tracking-tight">{{ c.membership?.cohort_name ?? 'Club member' }}</h3>
-            <p class="mt-2 text-sm text-white/65">{{ week ? `This week: ${week.title}` : 'Learn at your own pace and meet people to build with.' }}</p>
-            <div class="mt-5 flex items-center gap-3 rounded-2xl bg-white/[.07] p-3">
+            <p class="mt-2 text-sm text-white/65">{{ nowLine || 'Learn at your own pace and meet people to build with.' }}</p>
+            <NuxtLink v-if="user?.role === 'club_member'" to="/leaderboard" class="mt-5 flex items-center gap-3 rounded-2xl bg-white/[.07] p-3 hover:bg-white/[.12]">
+              <span class="chip bg-white/15 text-white">{{ board.data.value?.mine?.rank ? `#${board.data.value.mine.rank}` : 'Club board' }}</span>
+              <span class="text-sm text-white/70"><span class="font-semibold text-white">{{ board.data.value?.mine?.score ?? 0 }}</span> points on the Club leaderboard</span>
+            </NuxtLink>
+            <div v-else class="mt-5 flex items-center gap-3 rounded-2xl bg-white/[.07] p-3">
               <span v-if="learning.level.value" class="chip text-ink" :class="LEVEL_TONE[learning.level.value]">{{ LEVEL_LABEL[learning.level.value] }}</span>
               <NuxtLink v-else to="/learn" class="chip bg-white/15 text-white hover:bg-white/25">Find my level</NuxtLink>
               <span class="text-sm text-white/70"><span class="font-semibold text-white">{{ learning.points.value }}</span> learning points</span>

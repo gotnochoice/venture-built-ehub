@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Club members get their own progress page (components/ClubProgress.vue); the Cohort keeps its weeks.
+const { user } = useAuth()
 const cohort = useCohort()
 const { data: c, currentWeek, totalWeeks, done, inCohort } = cohort
 const root = ref<HTMLElement>(); useReveal(root, () => cohort.status.value)
@@ -17,7 +19,8 @@ const tasks = (n: number) => c.value.assignments.filter(a => a.week_number === n
 </script>
 
 <template>
-  <div ref="root">
+  <ClubProgress v-if="user?.role === 'club_member'" />
+  <div v-else ref="root">
     <HubHead eyebrow="Progress" :title="`Your ${totalWeeks} weeks`" lede="Every hand-in counts. Mentors review them before the next session." />
     <HubState :status="cohort.status.value" :error="cohort.error.value" :empty="!inCohort" empty-text="Progress tracking starts when you join a Cohort." @retry="cohort.refresh()">
       <div class="grid gap-4 lg:grid-cols-[320px_1fr]">

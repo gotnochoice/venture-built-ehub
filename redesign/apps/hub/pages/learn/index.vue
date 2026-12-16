@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { founderTests } from '~/data/resources'
-const { lib, placement, level, unlocked, skipped, required, points, doneCount } = useLearning()
+import { STAGE_MODULES, STAGE_LABEL } from '~/data/clubStages'
+const { lib, placement, level, unlocked, skipped, required, points, doneCount, club } = useLearning()
+// Club members arrive from a Club class module (?stage=...): show the material for that part first, with a way to see it all.
+const route = useRoute(); const router = useRouter()
+const stage = computed(() => club.value && typeof route.query.stage === 'string' && STAGE_MODULES[route.query.stage] ? route.query.stage : '')
+const inStage = (m: any) => !stage.value || STAGE_MODULES[stage.value].includes((m.title ?? '').trim().toLowerCase())
+const all = computed(() => lib.data.value.map((m: any, i: number) => ({ m, i })))
+const matched = computed(() => all.value.filter(({ m }) => inStage(m)))
+// If nothing in the library matches this module yet, show everything rather than an empty page.
+const shown = computed(() => matched.value.length ? matched.value : all.value)
 const Link = resolveComponent('NuxtLink')
 const tab = ref<'track' | 'tests'>('track')
 const placing = ref(false)
@@ -12,12 +21,15 @@ const doneIn = (m: any) => required(m).filter((r: any) => r.my_done).length
 
 <template>
   <div ref="root">
-    <HubHead eyebrow="Learn" title="The Club track" lede="Step by step, from a problem worth solving to a pitch. Each module opens when you finish the one before.">
+    <HubHead v-if="club" eyebrow="Learn more" title="Go deeper" lede="Optional videos and readings to go further than the Club class. Nothing here is required and nothing is locked: pick what helps.">
+      <NuxtLink to="/class" class="btn btn-line">Back to the Club class</NuxtLink>
+    </HubHead>
+    <HubHead v-else eyebrow="Learn" title="The Club track" lede="Step by step, from a problem worth solving to a pitch. Each module opens when you finish the one before.">
       <button class="btn btn-ink" @click="placing = true">{{ level ? 'Retake level check' : 'Find my level' }}</button>
     </HubHead>
 
     <!-- You: level, points, progress -->
-    <section class="mb-6 grid gap-3 md:grid-cols-3">
+    <section v-if="!club" class="mb-6 grid gap-3 md:grid-cols-3">
       <div class="card flex items-center gap-4 p-5">
         <span v-if="level" class="chip text-sm" :class="LEVEL_TONE[level]">{{ LEVEL_LABEL[level] }}</span>
         <span v-else class="chip bg-paper text-sm">No level yet</span>
@@ -28,7 +40,7 @@ const doneIn = (m: any) => required(m).filter((r: any) => r.my_done).length
     </section>
 
     <div class="mb-6 tabs" role="tablist">
-      <button role="tab" class="tab" :aria-selected="tab === 'track'" @click="tab = 'track'">Modules</button>
+      <button role="tab" class="tab" :aria-selected="tab === 'track'" @click="tab = 'track'">{{ club ? 'Videos and readings' : 'Modules' }}</button>
       <button role="tab" class="tab" :aria-selected="tab === 'tests'" @click="tab = 'tests'">Founder tests</button>
     </div>
 
@@ -43,14 +55,16 @@ const doneIn = (m: any) => required(m).filter((r: any) => r.my_done).length
     </div>
 
     <HubState skeleton="list" v-else :status="lib.status.value" :error="lib.error.value" :empty="!lib.data.value.length" empty-text="No modules yet." :rows="4" @retry="lib.refresh()">
+      <p v-if="stage && matched.length" class="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink/60">Showing what goes with <b>{{ STAGE_LABEL[stage] }}</b>.
+        <button class="font-medium text-deep underline underline-offset-4" @click="router.replace({ query: {} })">Show everything</button></p>
       <ol class="relative space-y-3 pl-10 before:absolute before:inset-y-4 before:left-[15px] before:w-px before:bg-ink/15">
-        <li v-for="(m, i) in lib.data.value" :key="m.id" data-r class="relative">
+        <li v-for="{ m, i } in shown" :key="m.id" data-r class="relative">
           <span class="absolute -left-10 top-6 grid size-8 place-items-center rounded-full ring-4 ring-paper" :class="m.completed ? 'bg-brand' : skipped(i) ? 'bg-sky' : unlocked(i) ? 'bg-ink text-white' : 'bg-white text-ink/35'">
             <HubIcon :name="m.completed ? 'check' : unlocked(i) ? 'arrow' : 'lock'" :size="14" />
           </span>
           <component :is="unlocked(i) ? Link : 'div'" :to="unlocked(i) ? `/learn/${m.id}` : undefined" class="card group flex flex-wrap items-center gap-4 p-5 transition" :class="unlocked(i) ? 'hover:-translate-y-0.5' : 'opacity-60'">
             <div class="min-w-0 flex-1">
-              <p class="text-[11px] font-medium uppercase tracking-[.14em] text-ink/40">Module {{ m.moduleNumber }}<template v-if="i === nextIdx"> · Up next</template></p>
+              <p class="text-[11px] font-medium uppercase tracking-[.14em] text-ink/40"><template v-if="club">Optional</template><template v-else>Module {{ m.moduleNumber }}<template v-if="i === nextIdx"> · Up next</template></template></p>
               <h3 class="mt-1 text-[22px] font-semibold leading-tight tracking-[-0.02em]">{{ m.title }}</h3>
               <p class="mt-1 line-clamp-2 text-sm text-ink/55">{{ m.description }}</p>
             </div>

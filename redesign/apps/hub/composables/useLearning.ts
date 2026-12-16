@@ -35,8 +35,11 @@ export function useLearning() {
   const extras = (m: any) => m.resources.filter((r: any) => isOptional(r))
   const requiredDone = (m: any) => required(m).every((r: any) => r.my_done)
   /** Step-by-step: a module opens once the one before it is complete. Placement opens everything before your start. */
-  const unlocked = (i: number) => i <= start.value || i === 0 || !!lib.data.value[i - 1]?.completed
-  const skipped = (i: number) => i < start.value && !lib.data.value[i]?.completed
+  // For Club members this is "Learn more": optional material next to the Club class, so nothing in it is locked.
+  const { user } = useAuth()
+  const club = computed(() => user.value?.role === 'club_member')
+  const unlocked = (i: number) => club.value || i <= start.value || i === 0 || !!lib.data.value[i - 1]?.completed
+  const skipped = (i: number) => !club.value && i < start.value && !lib.data.value[i]?.completed
 
   const points = computed(() => {
     let p = 0
@@ -50,5 +53,5 @@ export function useLearning() {
     return p
   })
   const doneCount = computed(() => lib.data.value.filter((m: any) => m.completed).length)
-  return { lib, placement, savePlacement, level, start, required, extras, requiredDone, unlocked, skipped, points, doneCount }
+  return { lib, placement, savePlacement, level, start, required, extras, requiredDone, unlocked, skipped, points, doneCount, club }
 }
