@@ -4,6 +4,17 @@ The members-only learning hub for Venture Built: the Cohort programme (12 weeks,
 
 **Stack:** static front end (`frontend/`) + one Vercel serverless API (`api/` + `backend/`) + Postgres on Supabase. No build step.
 
+## This is a monorepo
+
+This repo also holds the public marketing site and application forms (venturebuiltclub.com), self-contained under [`club/`](club/README.md) — its own `site/`, `api/`, `lib/`, `database/`, independent of everything above. They're two separate Vercel projects pointed at this one repo:
+
+| Project | Root Directory (Vercel setting) | Domain |
+|---|---|---|
+| eHub (this one) | `/` (default) | hub.venturebuiltclub.com |
+| Club / marketing site | `club` | venturebuiltclub.com |
+
+Nothing above changes for the eHub project — it keeps deploying from the repo root exactly as before. The club site's Vercel project needs its Git connection repointed at this repo with **Root Directory set to `club`** (Project Settings → General → Root Directory) so it only builds and deploys `club/`, independently of eHub. See [`club/README.md`](club/README.md) for that project's own docs.
+
 ## How it fits together
 ```
   FRONT END                 BACK END                                  DATA

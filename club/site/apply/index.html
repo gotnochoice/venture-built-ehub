@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apply | Venture Built Club</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/images/favicon/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/images/favicon/favicon-16.png">
+<link rel="apple-touch-icon" href="/images/favicon/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0A0A0A;
+    --forest: #0F3D2E;
+    --white: #FFFFFF;
+    --steel: rgba(255,255,255,0.6);
+    --bright: #3EBD79;
+    --bright-dark: #2DA863;
+    --border: rgba(255,255,255,0.14);
+    --font: 'Montserrat', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: #04140E; color: var(--white); line-height: 1.6; }
+
+  .wrap { max-width: 720px; margin: 0 auto; padding: 64px 24px 100px; }
+
+  .page-head { text-align: center; margin-bottom: 40px; }
+  .page-kicker {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--bright); background: rgba(62,189,121,0.14); padding: 6px 16px; border-radius: 999px; margin-bottom: 18px;
+  }
+  h1 { font-size: clamp(30px, 5vw, 42px); font-weight: 800; color: var(--white); line-height: 1.15; margin-bottom: 14px; letter-spacing: -0.02em; }
+  .lede { font-size: 15.5px; color: var(--steel); max-width: 480px; margin: 0 auto; }
+
+  /* PROGRESS RAIL */
+  .progress-rail { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 40px; padding: 0 4px; }
+  .progress-step { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; position: relative; }
+  .progress-step::before {
+    content: ""; position: absolute; top: 13px; left: -50%; width: 100%; height: 2px; background: var(--border); z-index: 0;
+  }
+  .progress-step:first-child::before { display: none; }
+  .progress-dot {
+    width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,0.05); border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 700; color: var(--steel);
+    position: relative; z-index: 1; transition: all 0.2s;
+  }
+  .progress-step.active .progress-dot { background: var(--bright); border-color: var(--bright); color: var(--black); }
+  .progress-step.active::before { background: var(--bright); }
+  .progress-label { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.4); text-align: center; line-height: 1.3; }
+  .progress-step.active .progress-label { color: var(--bright); }
+
+  /* NOTICE - the "gate" moment, reuses the dark surface from hero/portal login */
+  .notice-card {
+    background: linear-gradient(160deg, var(--forest) 0%, #04140E 100%); color: var(--white); border: 1px solid rgba(62,189,121,0.2);
+    border-radius: 12px; padding: 28px 32px; margin-bottom: 40px; box-shadow: 0 12px 32px rgba(4,20,14,0.3);
+  }
+  .notice-card .notice-title { font-weight: 800; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--bright); margin-bottom: 14px; }
+  .notice-card p { font-size: 14px; color: rgba(255,255,255,0.88); margin-bottom: 14px; line-height: 1.65; }
+  .notice-card p:last-child { margin-bottom: 0; }
+
+  .card {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2); margin-bottom: 20px;
+  }
+
+  .section-title-row { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .section-badge {
+    width: 28px; height: 28px; border-radius: 50%; background: rgba(62,189,121,0.16); color: var(--bright);
+    display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 800; flex-shrink: 0;
+  }
+  .section-heading { font-size: 19px; font-weight: 800; color: var(--white); }
+  .section-sub { font-size: 13.5px; color: var(--steel); margin-bottom: 22px; font-style: italic; margin-left: 40px; }
+
+  .field-group { margin-bottom: 20px; }
+  .field-group label, .field-group .q-label { display: block; font-size: 14px; font-weight: 700; color: var(--white); margin-bottom: 8px; line-height: 1.45; }
+  .field-group .hint { font-weight: 400; color: rgba(255,255,255,0.45); font-size: 12.5px; }
+  .field-group input[type="text"], .field-group input[type="email"], .field-group input[type="tel"],
+  .field-group select, .field-group textarea {
+    width: 100%; padding: 12px 14px; border: 1.5px solid rgba(255,255,255,0.16); border-radius: 8px;
+    font-size: 14.5px; font-family: var(--font); background: rgba(255,255,255,0.05); color: var(--white);
+  }
+  .field-group input::placeholder, .field-group textarea::placeholder { color: rgba(255,255,255,0.35); }
+  .field-group textarea { min-height: 90px; resize: vertical; }
+  .field-group input:focus, .field-group select:focus, .field-group textarea:focus {
+    outline: none; border-color: var(--bright); background: rgba(255,255,255,0.08); box-shadow: 0 0 0 3px rgba(62,189,121,0.15);
+  }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .q-counter { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 6px; }
+
+  .file-upload {
+    border: 1.5px dashed rgba(255,255,255,0.2); border-radius: 8px; padding: 18px; background: rgba(255,255,255,0.03);
+    display: flex; align-items: center; gap: 12px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .file-upload:hover { border-color: var(--bright); background: rgba(62,189,121,0.06); }
+  .file-upload input[type="file"] { display: none; }
+  .file-upload-icon { color: var(--bright); flex-shrink: 0; }
+  .file-upload-text { font-size: 13.5px; color: rgba(255,255,255,0.55); }
+  .file-upload-text strong { color: var(--white); }
+  .file-upload.has-file { border-style: solid; border-color: var(--bright); }
+  .file-status { font-size: 12.5px; margin-top: 8px; }
+  .file-status.uploading { color: rgba(255,255,255,0.5); }
+  .file-status.success { color: var(--bright); font-weight: 600; }
+  .file-status.error { color: #FCA5A5; font-weight: 600; }
+
+  .checkbox-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; margin-bottom: 14px; }
+  .checkbox-item { display: flex; align-items: flex-start; gap: 9px; font-size: 13.5px; color: rgba(255,255,255,0.75); cursor: pointer; }
+  .follow-links { font-size: 13.5px; margin-bottom: 10px; }
+  .follow-links a { color: var(--bright); text-decoration: none; font-weight: 600; }
+  .follow-links a:hover { text-decoration: underline; }
+  .checkbox-item input { margin-top: 3px; accent-color: var(--bright); width: 16px; height: 16px; flex-shrink: 0; cursor: pointer; }
+
+  .radio-row { display: flex; gap: 20px; }
+  .radio-item { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.8); cursor: pointer; }
+  .radio-item input { accent-color: var(--bright); width: 17px; height: 17px; cursor: pointer; }
+
+  .day-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .day-chip { position: relative; }
+  .day-chip input { position: absolute; opacity: 0; }
+  .day-chip label {
+    display: inline-block; padding: 8px 16px; border: 1.5px solid rgba(255,255,255,0.18); border-radius: 40px;
+    font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.6); cursor: pointer; transition: all 0.15s;
+  }
+  .day-chip input:checked + label { background: var(--bright); border-color: var(--bright); color: var(--black); }
+
+  .section-divider { height: 1px; background: rgba(255,255,255,0.12); margin: 28px 0; }
+
+  .btn-submit {
+    width: 100%; padding: 16px; background: var(--bright); color: var(--black); border: none; border-radius: 4px;
+    font-weight: 700; font-size: 15.5px; cursor: pointer; font-family: var(--font);
+    transition: background 0.15s, transform 0.1s, box-shadow 0.15s; box-shadow: 0 8px 20px rgba(62,189,121,0.3);
+  }
+  .btn-submit:hover { background: var(--bright-dark); box-shadow: 0 10px 24px rgba(62,189,121,0.4); }
+  .btn-submit:active { transform: scale(0.99); }
+  .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .btn-submit-link {
+    display: inline-block; margin-top: 24px; padding: 14px 28px; background: var(--bright); color: var(--black);
+    border-radius: 4px; font-weight: 700; font-size: 14.5px; text-decoration: none; font-family: var(--font);
+    transition: background 0.15s, transform 0.1s, box-shadow 0.15s; box-shadow: 0 8px 20px rgba(62,189,121,0.3);
+  }
+  .btn-submit-link:hover { background: var(--bright-dark); box-shadow: 0 10px 24px rgba(62,189,121,0.4); }
+
+  .form-error {
+    background: rgba(248,113,113,0.12); color: #FCA5A5; border: 1px solid rgba(248,113,113,0.35); border-radius: 8px;
+    padding: 12px 16px; font-size: 13.5px; margin-bottom: 20px;
+  }
+
+  .success-card { text-align: center; padding: 56px 40px; }
+  .success-icon {
+    width: 60px; height: 60px; border-radius: 50%; background: rgba(62,189,121,0.14); color: var(--bright);
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 24px;
+  }
+  .success-card h2 { font-size: 22px; font-weight: 800; color: var(--white); margin-bottom: 10px; }
+  .success-card p { color: var(--steel); font-size: 14.5px; max-width: 380px; margin: 0 auto; }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 40px 16px 72px; }
+    .card { padding: 20px; }
+    .field-row { grid-template-columns: 1fr; }
+    .checkbox-grid { grid-template-columns: 1fr; }
+    .progress-label { display: none; }
+    .progress-step { gap: 0; }
+    .notice-card { padding: 22px 20px; }
+    .field-group input[type="text"], .field-group input[type="email"], .field-group input[type="tel"],
+    .field-group select, .field-group textarea { font-size: 16px; }
+  }
+
+  /* Dropdown lists: dark background so options are readable (Windows/Chrome draws them on white) */
+  select { color-scheme: dark; }
+  select option { background: #0F1F18; color: #FFFFFF; }
+  select option:disabled { color: rgba(255,255,255,0.5); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="page-head">
+    <span class="page-kicker">Cohort Applications Open</span>
+    <h1>Apply to Venture Built Club</h1>
+    <p class="lede">No polished pitch deck required. We're looking for real conviction, not perfect answers.</p>
+    <p class="lede" id="applicationDeadlineNote">Application deadline: 1st November 2026.</p>
+  </div>
+
+  <div class="progress-rail">
+    <div class="progress-step active">
+      <div class="progress-dot">01</div>
+      <div class="progress-label">About You</div>
+    </div>
+    <div class="progress-step active">
+      <div class="progress-dot">02</div>
+      <div class="progress-label">Questions</div>
+    </div>
+    <div class="progress-step active">
+      <div class="progress-dot">03</div>
+      <div class="progress-label">What You Bring</div>
+    </div>
+    <div class="progress-step active">
+      <div class="progress-dot">04</div>
+      <div class="progress-label">Availability</div>
+    </div>
+  </div>
+
+  <div class="notice-card">
+    <div class="notice-title">Before you apply</div>
+    <p>Venture Built only accepts the top 1% of applicants. We're not looking for generic answers, and we can tell when a response was written by AI instead of by you. Put real thought into every question, it's the difference between getting in and getting overlooked.</p>
+    <p>As a member, you'll be learning directly from top OAU alumni founders who've gone on to raise thousands to millions of dollars for their startups. This club is for the best, so give us your best.</p>
+  </div>
+
+  <div id="formWrap">
+    <div id="formError" class="form-error hidden"></div>
+
+    <form id="applyForm">
+      <!-- SECTION 1: ABOUT YOU -->
+      <div class="card">
+        <div class="section-title-row"><div class="section-badge">01</div><div class="section-heading">About You</div></div>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="fullName">Name</label>
+            <input type="text" id="fullName" required>
+          </div>
+          <div class="field-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" required>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="phone">Phone Number</label>
+            <input type="tel" id="phone" placeholder="+234..." required>
+          </div>
+          <div class="field-group">
+            <label for="department">Department</label>
+            <input type="text" id="department" required>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="level">Level</label>
+          <select id="level" required>
+            <option value="" disabled selected>Select your level</option>
+            <option value="100L">100L</option>
+            <option value="200L">200L</option>
+            <option value="300L">300L</option>
+            <option value="400L">400L</option>
+            <option value="500L">500L</option>
+            <option value="Masters">Masters</option>
+            <option value="PhD">PhD</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- SECTION 2: APPLICATION QUESTIONS -->
+      <div class="card">
+        <div class="section-title-row"><div class="section-badge">02</div><div class="section-heading">Application Questions</div></div>
+
+        <div class="field-group">
+          <div class="q-label">1. Who are you, and what do you bring that isn't obvious from your CV?</div>
+          <textarea id="whoAreYou" required></textarea>
+          <div class="q-counter">Recommended 100–300 words · Give a real example, not a summary.</div>
+        </div>
+
+        <div class="field-group">
+          <div class="q-label">2. What are you building, or want to build? Tell us what it does, who it's for, and why you're the one to build it.</div>
+          <textarea id="whatBuilding" required></textarea>
+          <div class="q-counter">Recommended 100–300 words · Be specific: what it does, who it's for.</div>
+        </div>
+
+        <div class="field-group">
+          <div class="q-label">3. What do you want to learn here, and what's pulled you toward building or the startup world?</div>
+          <textarea id="startupPull" required></textarea>
+          <div class="q-counter">Recommended 100–300 words · Answer this one too, even if you're already building.</div>
+        </div>
+
+        <div class="field-group">
+          <div class="q-label">4. Tell us about one specific problem you can't stop thinking about: what it is, who it affects, and why it's stuck with you.</div>
+          <textarea id="persistentProblem" required></textarea>
+          <div class="q-counter">Recommended 100–300 words · One specific problem, not a list.</div>
+        </div>
+
+        <div class="field-group">
+          <div class="q-label">5. Name one thing about Venture Built's program that actually excites you, and what you're hoping to walk away with.</div>
+          <textarea id="whatIsVentureBuilt" required></textarea>
+          <div class="q-counter">Recommended 100–300 words · Tell us something specific you found on the site.</div>
+        </div>
+
+        <div class="field-group">
+          <div class="q-label">6. Share your CV or portfolio, and a pitch deck if you have one.</div>
+
+          <label class="file-upload" id="cvUploadBox" for="cvFile" style="margin-bottom: 12px;">
+            <svg class="file-upload-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+            <span class="file-upload-text"><strong>CV / Portfolio</strong>: click to upload (PDF only) <span class="hint">required</span></span>
+          </label>
+          <input type="file" id="cvFile" accept="application/pdf" required>
+          <div class="file-status hidden" id="cvStatus"></div>
+
+          <label class="file-upload" id="deckUploadBox" for="deckFile" style="margin-top: 14px;">
+            <svg class="file-upload-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+            <span class="file-upload-text"><strong>Pitch Deck</strong>: click to upload (PDF only) <span class="hint">optional</span></span>
+          </label>
+          <input type="file" id="deckFile" accept="application/pdf">
+          <div class="file-status hidden" id="deckStatus"></div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: WHAT YOU BRING -->
+      <div class="card">
+        <div class="section-title-row"><div class="section-badge">03</div><div class="section-heading">What You Bring</div></div>
+        <div class="section-sub">Every member is expected to give back to the club, not just receive from it.</div>
+
+        <div class="field-group">
+          <label>Skills you can contribute to the club</label>
+          <div class="checkbox-grid" id="clubSkillsGrid">
+            <label class="checkbox-item"><input type="checkbox" value="Social media management"> Social media management</label>
+            <label class="checkbox-item"><input type="checkbox" value="Web design"> Web design</label>
+            <label class="checkbox-item"><input type="checkbox" value="Graphic design"> Graphic design</label>
+            <label class="checkbox-item"><input type="checkbox" value="Content writing / copywriting"> Content writing / copywriting</label>
+            <label class="checkbox-item"><input type="checkbox" value="Community management"> Community management</label>
+            <label class="checkbox-item"><input type="checkbox" value="Event hosting / planning"> Event hosting / planning</label>
+            <label class="checkbox-item"><input type="checkbox" value="Video editing"> Video editing</label>
+            <label class="checkbox-item"><input type="checkbox" value="Photography"> Photography</label>
+            <label class="checkbox-item"><input type="checkbox" value="Public speaking / hosting sessions"> Public speaking / hosting sessions</label>
+            <label class="checkbox-item"><input type="checkbox" value="Partnerships & sponsorship outreach"> Partnerships & sponsorship outreach</label>
+            <label class="checkbox-item"><input type="checkbox" value="Finance / bookkeeping"> Finance / bookkeeping</label>
+            <label class="checkbox-item"><input type="checkbox" value="Logistics & operations"> Logistics & operations</label>
+          </div>
+          <input type="text" id="clubSkillsOther" placeholder="Other (please specify)">
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="field-group">
+          <label>Your builder skills</label>
+          <div class="checkbox-grid" id="builderSkillsGrid">
+            <label class="checkbox-item"><input type="checkbox" value="Software development"> Software development</label>
+            <label class="checkbox-item"><input type="checkbox" value="Product design / UI-UX"> Product design / UI-UX</label>
+            <label class="checkbox-item"><input type="checkbox" value="Data analysis"> Data analysis</label>
+            <label class="checkbox-item"><input type="checkbox" value="Sales / business development"> Sales / business development</label>
+            <label class="checkbox-item"><input type="checkbox" value="Marketing & growth"> Marketing & growth</label>
+            <label class="checkbox-item"><input type="checkbox" value="Finance / accounting"> Finance / accounting</label>
+            <label class="checkbox-item"><input type="checkbox" value="Legal / regulatory"> Legal / regulatory</label>
+            <label class="checkbox-item"><input type="checkbox" value="Engineering"> Engineering</label>
+            <label class="checkbox-item"><input type="checkbox" value="Research"> Research</label>
+            <label class="checkbox-item"><input type="checkbox" value="Operations / supply chain"> Operations / supply chain</label>
+            <label class="checkbox-item"><input type="checkbox" value="Fundraising / pitching"> Fundraising / pitching</label>
+          </div>
+          <input type="text" id="builderSkillsOther" placeholder="Other (please specify)">
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="field-group">
+          <label for="roleFit">Which role best fits you?</label>
+          <select id="roleFit">
+            <option value="" disabled selected>Select a role</option>
+            <option value="CEO">CEO</option>
+            <option value="CPO">CPO</option>
+            <option value="CFO">CFO</option>
+            <option value="COO">COO</option>
+            <option value="CTO">CTO</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field-group hidden" id="roleFitOtherGroup">
+          <label for="roleFitOther">Please specify</label>
+          <input type="text" id="roleFitOther">
+        </div>
+        <div class="field-group">
+          <label for="roleFitReason">Why this role?</label>
+          <textarea id="roleFitReason" required></textarea>
+        </div>
+      </div>
+
+      <!-- SECTION 4: AVAILABILITY & COMMITMENT -->
+      <div class="card">
+        <div class="section-title-row"><div class="section-badge">04</div><div class="section-heading">Availability & Commitment</div></div>
+
+        <div class="field-group">
+          <label>What day works best for you for our weekly meeting?</label>
+          <div class="day-row">
+            <span class="day-chip"><input type="checkbox" id="day-mon" value="Monday"><label for="day-mon">Mon</label></span>
+            <span class="day-chip"><input type="checkbox" id="day-tue" value="Tuesday"><label for="day-tue">Tue</label></span>
+            <span class="day-chip"><input type="checkbox" id="day-wed" value="Wednesday"><label for="day-wed">Wed</label></span>
+            <span class="day-chip"><input type="checkbox" id="day-thu" value="Thursday"><label for="day-thu">Thu</label></span>
+            <span class="day-chip"><input type="checkbox" id="day-fri" value="Friday"><label for="day-fri">Fri</label></span>
+            <span class="day-chip"><input type="checkbox" id="day-sat" value="Saturday"><label for="day-sat">Sat</label></span>
+            <span class="day-chip"><input type="checkbox" id="day-sun" value="Sunday"><label for="day-sun">Sun</label></span>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="meetingTime">What time works best?</label>
+          <input type="text" id="meetingTime" placeholder="e.g. 5:00 PM" required>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="field-group">
+          <label>Can you commit to weekly sessions, in person for masterclasses and online for webinars?</label>
+          <div class="radio-row">
+            <label class="radio-item"><input type="radio" name="commitHours" value="yes" required> Yes</label>
+            <label class="radio-item"><input type="radio" name="commitHours" value="no"> No</label>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>Are you comfortable participating in pitches and similar events?</label>
+          <div class="radio-row">
+            <label class="radio-item"><input type="radio" name="comfortPitch" value="yes" required> Yes</label>
+            <label class="radio-item"><input type="radio" name="comfortPitch" value="no"> No</label>
+          </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="field-group">
+          <label>Follow Venture Built on social media <span class="hint">required</span></label>
+          <p class="follow-links">
+            <a href="https://x.com/thevbclub?s=11" target="_blank" rel="noopener">X (Twitter)</a> ·
+            <a href="https://www.instagram.com/venturebuiltclub/" target="_blank" rel="noopener">Instagram</a> ·
+            <a href="https://www.linkedin.com/company/venturebuiltclub" target="_blank" rel="noopener">LinkedIn</a>
+          </p>
+          <label class="checkbox-item"><input type="checkbox" id="followedSocials" required> I've followed Venture Built on social media</label>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit" id="submitBtn">Submit Application</button>
+    </form>
+  </div>
+
+  <div class="card success-card hidden" id="successCard">
+    <div class="success-icon">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+    </div>
+    <h2>Application received</h2>
+    <p>Thanks for applying. We review every application carefully. You'll hear from us soon.</p>
+    <a href="/community" target="_blank" rel="noopener" class="btn-submit-link">Join our Community on WhatsApp</a>
+  </div>
+</div>
+
+<script>
+  const API_URL = '/api';
+
+  // Role fit "Other" toggle
+  document.getElementById('roleFit').addEventListener('change', (e) => {
+    document.getElementById('roleFitOtherGroup').classList.toggle('hidden', e.target.value !== 'Other');
+  });
+
+  // File upload visual feedback
+  function setupFileBox(inputId, boxId) {
+    const input = document.getElementById(inputId);
+    const box = document.getElementById(boxId);
+    input.addEventListener('change', () => {
+      if (input.files.length > 0) {
+        box.classList.add('has-file');
+        box.querySelector('.file-upload-text').innerHTML = `<strong>${input.files[0].name}</strong> selected, click to change`;
+      }
+    });
+  }
+  setupFileBox('cvFile', 'cvUploadBox');
+  setupFileBox('deckFile', 'deckUploadBox');
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadFile(file, statusElId) {
+    const statusEl = document.getElementById(statusElId);
+    statusEl.classList.remove('hidden', 'success', 'error');
+    statusEl.classList.add('uploading');
+    statusEl.textContent = 'Uploading...';
+
+    if (file.type !== 'application/pdf') {
+      statusEl.classList.remove('uploading');
+      statusEl.classList.add('error');
+      statusEl.textContent = 'Only PDF files are accepted.';
+      throw new Error(`${file.name} must be a PDF file.`);
+    }
+
+    if (file.size > 4 * 1024 * 1024) {
+      statusEl.classList.remove('uploading');
+      statusEl.classList.add('error');
+      statusEl.textContent = 'File is too large. Please keep it under 4MB.';
+      throw new Error('File too large');
+    }
+
+    const dataBase64 = await fileToBase64(file);
+    const response = await fetch(`${API_URL}/upload`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: file.name, contentType: file.type, dataBase64 })
+    });
+    const data = await response.json();
+
+    if (!response.ok) {
+      statusEl.classList.remove('uploading');
+      statusEl.classList.add('error');
+      statusEl.textContent = data.error || 'Upload failed';
+      throw new Error(data.error || 'Upload failed');
+    }
+
+    statusEl.classList.remove('uploading');
+    statusEl.classList.add('success');
+    statusEl.textContent = 'Uploaded';
+    return data.url;
+  }
+
+  function getCheckedValues(gridId) {
+    return Array.from(document.querySelectorAll(`#${gridId} input:checked`)).map(el => el.value);
+  }
+
+  document.getElementById('applyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('formError');
+    const btn = document.getElementById('submitBtn');
+    errEl.classList.add('hidden');
+    btn.disabled = true;
+
+    try {
+      const cvFile = document.getElementById('cvFile').files[0];
+      const deckFile = document.getElementById('deckFile').files[0];
+      const meetingDays = Array.from(document.querySelectorAll('.day-chip input:checked')).map(el => el.value);
+      const commitHours = document.querySelector('input[name="commitHours"]:checked');
+      const comfortPitch = document.querySelector('input[name="comfortPitch"]:checked');
+
+      if (!cvFile) {
+        throw new Error('Please upload your CV or portfolio.');
+      }
+      if (meetingDays.length === 0) {
+        throw new Error('Please select at least one day that works for the weekly meeting.');
+      }
+      if (!document.getElementById('followedSocials').checked) {
+        throw new Error('Please confirm you\'ve followed Venture Built on social media.');
+      }
+
+      btn.textContent = 'Uploading files...';
+      const cvUrl = await uploadFile(cvFile, 'cvStatus');
+      const pitchDeckUrl = deckFile ? await uploadFile(deckFile, 'deckStatus') : null;
+
+      btn.textContent = 'Submitting...';
+
+      const payload = {
+        fullName: document.getElementById('fullName').value,
+        email: document.getElementById('email').value,
+        phone: document.getElementById('phone').value,
+        department: document.getElementById('department').value,
+        level: document.getElementById('level').value,
+        whoAreYou: document.getElementById('whoAreYou').value,
+        whatBuilding: document.getElementById('whatBuilding').value,
+        startupPull: document.getElementById('startupPull').value,
+        persistentProblem: document.getElementById('persistentProblem').value,
+        whatIsVentureBuilt: document.getElementById('whatIsVentureBuilt').value,
+        cvUrl, pitchDeckUrl,
+        clubSkills: getCheckedValues('clubSkillsGrid'),
+        clubSkillsOther: document.getElementById('clubSkillsOther').value,
+        builderSkills: getCheckedValues('builderSkillsGrid'),
+        builderSkillsOther: document.getElementById('builderSkillsOther').value,
+        roleFit: document.getElementById('roleFit').value,
+        roleFitOther: document.getElementById('roleFitOther').value,
+        roleFitReason: document.getElementById('roleFitReason').value,
+        meetingDays,
+        meetingTime: document.getElementById('meetingTime').value,
+        canCommitHours: commitHours ? commitHours.value === 'yes' : null,
+        comfortablePitching: comfortPitch ? comfortPitch.value === 'yes' : null,
+        followedSocials: document.getElementById('followedSocials').checked,
+      };
+
+      const response = await fetch(`${API_URL}/applications/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+
+      if (response.ok) {
+        document.getElementById('formWrap').classList.add('hidden');
+        document.getElementById('successCard').classList.remove('hidden');
+      } else {
+        throw new Error(data.error || 'Something went wrong. Please try again.');
+      }
+    } catch (error) {
+      errEl.textContent = error.message || 'Could not reach the server. Please try again.';
+      errEl.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Submit Application';
+    }
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Venture Built @ OAU</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/images/favicon/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/images/favicon/favicon-16.png">
+<link rel="apple-touch-icon" href="/images/favicon/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="description" content="Venture Built at Obafemi Awolowo University turns Great Ife's most driven builders into venture-ready founders. No funding required, no experience needed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/images/hero/Landscape_of_Obafemi_Awolowo_University.jpg">
+<style>
+  :root {
+    --color-black: #0A0A0A;
+    --color-forest: #0F3D2E;
+    --color-forest-light: #1A5C42;
+    --color-forest-lighter: #2A7A5C;
+    --color-white: #FFFFFF;
+    --color-bright: #3EBD79;
+    --color-bright-dark: #2DA863;
+    --color-bright-light: #60D18F;
+
+    --color-steel: #6B7268;
+    --color-gray-100: #F9FAFB;
+    --color-gray-200: #F3F4F6;
+    --color-gray-300: #E5E7EB;
+    --color-gray-400: #D1D5DC;
+    --color-gray-500: #9CA3AF;
+    --color-gray-600: #6B7280;
+
+    --text-primary: #0A0A0A;
+    --text-secondary: #6B7268;
+    --text-muted: #9CA3AF;
+
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing-md: 12px;
+    --spacing-lg: 16px;
+    --spacing-xl: 24px;
+    --spacing-2xl: 32px;
+    --spacing-3xl: 40px;
+    --spacing-4xl: 48px;
+    --spacing-5xl: 60px;
+    --spacing-6xl: 80px;
+
+    --font-family: 'Montserrat', sans-serif;
+    --font-size-xs: 12px;
+    --font-size-sm: 14px;
+    --font-size-base: 15px;
+    --font-size-lg: 16px;
+    --font-size-xl: 18px;
+    --font-size-2xl: 20px;
+    --font-size-3xl: 24px;
+    --font-size-4xl: 32px;
+    --font-size-5xl: 40px;
+
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --font-weight-extrabold: 800;
+
+    --line-height-tight: 1.15;
+    --line-height-snug: 1.2;
+    --line-height-normal: 1.5;
+    --line-height-relaxed: 1.65;
+    --line-height-loose: 1.8;
+
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 8px 24px rgba(15, 61, 46, 0.08);
+    --shadow-xl: 0 12px 32px rgba(15, 61, 46, 0.12);
+    --shadow-2xl: 0 16px 40px rgba(10, 10, 10, 0.15);
+
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-full: 50px;
+
+    --transition-fast: 0.15s ease;
+    --transition-normal: 0.3s ease;
+    --transition-slow: 0.5s ease;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-family); background: var(--color-white); color: var(--text-primary); line-height: var(--line-height-normal); }
+  h1, h2, h3, .display { font-family: var(--font-family); font-weight: var(--font-weight-bold); letter-spacing: -0.01em; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 var(--spacing-2xl); }
+  a { color: inherit; }
+  .disabled-link { opacity: 0.45; cursor: default; pointer-events: none; }
+
+  /* NAV */
+  .site-header { position: sticky; top: 0; z-index: 100; }
+  nav { display: flex; align-items: center; justify-content: space-between; padding: var(--spacing-md) var(--spacing-2xl); background: var(--color-white); box-shadow: 0 2px 8px rgba(10,10,10,0.06); gap: var(--spacing-xl); }
+  .logo { font-family: var(--font-family); font-weight: var(--font-weight-extrabold); font-size: var(--font-size-lg); letter-spacing: -0.5px; color: var(--text-primary); white-space: nowrap; text-decoration: none; }
+  .logo .logo-built { color: var(--color-bright); }
+  .logo { display: inline-flex; align-items: center; gap: 8px; }
+  .logo img { display: block; flex-shrink: 0; }
+  .nav-links { display: flex; align-items: center; gap: var(--spacing-2xl); flex: 1; }
+  .nav-links a { text-decoration: none; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--text-primary); font-family: var(--font-family); }
+  .nav-dropdown { position: relative; }
+  .nav-dropdown-trigger { display: flex; align-items: center; gap: 5px; background: none; border: none; padding: 0; text-decoration: none; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--text-primary); font-family: var(--font-family); cursor: pointer; }
+  .nav-dropdown-trigger svg { transition: transform var(--transition-fast); }
+  .nav-dropdown:hover .nav-dropdown-trigger svg, .nav-dropdown.open .nav-dropdown-trigger svg { transform: rotate(180deg); }
+  .nav-dropdown-panel { position: absolute; top: calc(100% + 20px); left: 0; min-width: 260px; background: var(--color-white); border: 1px solid var(--color-gray-300); border-radius: var(--radius-lg); box-shadow: 0 16px 40px rgba(10,10,10,0.14); padding: var(--spacing-xl); opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity var(--transition-fast), transform var(--transition-fast), visibility var(--transition-fast); z-index: 200; }
+  .nav-dropdown:hover .nav-dropdown-panel, .nav-dropdown.open .nav-dropdown-panel { opacity: 1; visibility: visible; transform: translateY(0); }
+  .nav-dropdown-group { margin-bottom: var(--spacing-lg); }
+  .nav-dropdown-group:last-child { margin-bottom: 0; }
+  .nav-dropdown-group-title { display: block; font-size: var(--font-size-xs); font-weight: var(--font-weight-extrabold); text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-muted); margin-bottom: var(--spacing-sm); font-family: var(--font-family); }
+  .nav-dropdown-link { display: block; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--text-primary); text-decoration: none; padding: var(--spacing-sm) 0; font-family: var(--font-family); }
+  .nav-dropdown-link:hover { color: var(--color-bright-dark); }
+  .nav-dropdown-link.disabled { color: var(--text-muted); cursor: default; }
+  .nav-cta { background: var(--color-bright); color: var(--color-black); padding: var(--spacing-sm) var(--spacing-xl); border-radius: var(--radius-full); text-decoration: none; font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); transition: all var(--transition-fast); display: inline-block; box-shadow: 0 8px 20px rgba(62,189,121,0.4); white-space: nowrap; }
+  .nav-cta-row { display: flex; align-items: center; gap: var(--spacing-md); }
+  .nav-login { border: 1.5px solid var(--color-gray-300); color: var(--text-primary); padding: var(--spacing-sm) var(--spacing-xl); border-radius: var(--radius-full); text-decoration: none; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); transition: border-color var(--transition-fast), background var(--transition-fast); display: inline-block; white-space: nowrap; }
+  .nav-login:hover { border-color: var(--color-forest); background: var(--color-gray-100); }
+  .nav-cta:hover { transform: translateY(-2px); }
+  .nav-cta:active { transform: scale(0.96); }
+
+  .mobile-menu-btn { display: none; background: none; border: none; cursor: pointer; color: var(--color-white); padding: var(--spacing-md); align-items: center; justify-content: center; }
+  .mobile-menu-btn:active { transform: scale(0.9); }
+  .mobile-menu-btn .hidden { display: none !important; }
+
+  .mobile-nav-panel {
+    display: none;
+    background: linear-gradient(135deg, var(--color-forest) 0%, #1A4D3A 100%);
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.3s ease;
+  }
+  .mobile-nav-panel.open { max-height: calc(100vh - 60px); overflow-y: auto; }
+  .mobile-nav-panel a {
+    display: block; color: var(--color-white); text-decoration: none; font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium); padding: var(--spacing-lg) var(--spacing-2xl);
+    border-bottom: 1px solid rgba(255,255,255,0.1); font-family: var(--font-family);
+  }
+  .mobile-nav-accordion-trigger {
+    display: flex; align-items: center; justify-content: space-between; width: 100%; background: none; border: none;
+    color: var(--color-white); text-decoration: none; font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium); padding: var(--spacing-lg) var(--spacing-2xl);
+    border-bottom: 1px solid rgba(255,255,255,0.1); font-family: var(--font-family); cursor: pointer;
+  }
+  .mobile-nav-accordion-trigger svg { transition: transform var(--transition-fast); }
+  .mobile-nav-accordion.open .mobile-nav-accordion-trigger svg { transform: rotate(180deg); }
+  .mobile-nav-accordion-panel { max-height: 0; overflow: hidden; background: rgba(0,0,0,0.15); transition: max-height 0.3s ease; }
+  .mobile-nav-accordion.open .mobile-nav-accordion-panel { max-height: 220px; }
+  .mobile-nav-accordion-label { display: block; font-size: var(--font-size-xs); font-weight: var(--font-weight-extrabold); text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.5); padding: var(--spacing-md) var(--spacing-2xl) var(--spacing-xs); font-family: var(--font-family); }
+  .mobile-nav-accordion-panel a, .mobile-nav-accordion-link { display: block; color: rgba(255,255,255,0.85); text-decoration: none; font-size: var(--font-size-sm); padding: var(--spacing-sm) var(--spacing-2xl); font-family: var(--font-family); border-bottom: none; }
+  .mobile-nav-accordion-link.disabled { color: rgba(255,255,255,0.4); }
+
+  /* BUTTONS */
+  .btn-primary { background: var(--color-bright); color: var(--text-primary); padding: var(--spacing-lg) var(--spacing-3xl); border-radius: var(--radius-full); text-decoration: none; font-weight: var(--font-weight-bold); font-size: var(--font-size-base); display: inline-block; transition: transform var(--transition-fast), box-shadow var(--transition-fast); font-family: var(--font-family); box-shadow: 0 10px 24px rgba(10,10,10,0.3); letter-spacing: 0.3px; border: none; cursor: pointer; }
+  .btn-primary:hover { transform: scale(1.02); }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary[disabled] { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+  .btn-primary[disabled]:hover { transform: none; }
+  .btn-secondary { border: none; background: var(--color-white); color: var(--color-forest); padding: var(--spacing-lg) var(--spacing-3xl); border-radius: var(--radius-full); text-decoration: none; font-weight: var(--font-weight-bold); font-size: var(--font-size-base); display: inline-block; transition: transform var(--transition-fast), box-shadow var(--transition-fast); font-family: var(--font-family); letter-spacing: 0.3px; cursor: pointer; }
+  .btn-secondary:hover { transform: scale(1.02); }
+  .btn-secondary:active { transform: scale(0.98); }
+  .btn-secondary[disabled] { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary[disabled]:hover { transform: none; box-shadow: none; }
+  .btn-tertiary { border: 1.5px solid rgba(255,255,255,0.5); background: transparent; color: rgba(255,255,255,0.9); padding: var(--spacing-lg) var(--spacing-3xl); border-radius: var(--radius-full); text-decoration: none; font-weight: var(--font-weight-medium); font-size: var(--font-size-base); display: inline-block; transition: border-color var(--transition-fast), color var(--transition-fast); font-family: var(--font-family); cursor: pointer; }
+  .btn-tertiary:hover { border-color: var(--color-white); color: var(--color-white); }
+  .btn-tertiary[disabled] { opacity: 0.45; cursor: not-allowed; }
+  .btn-tertiary[disabled]:hover { border-color: rgba(255,255,255,0.5); color: rgba(255,255,255,0.9); }
+  .cta-footer .btn-secondary { border-color: rgba(255,255,255,0.9); }
+
+  /* HERO */
+  .hero {
+    background-color: #5A7A6F;
+    background-image:
+      linear-gradient(135deg, rgba(15,61,46,0.45) 0%, rgba(15,61,46,0.55) 100%),
+      url('/images/hero/Landscape_of_Obafemi_Awolowo_University.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    color: var(--color-white);
+    position: relative;
+    overflow: hidden;
+    min-height: 92vh;
+    display: grid;
+    place-items: center;
+    padding: var(--spacing-6xl) var(--spacing-2xl);
+  }
+  .hero > .wrap { position: relative; z-index: 1; text-align: center; display: flex; flex-direction: column; align-items: center; width: 95%; max-width: 900px; }
+  .hero .eyebrow { font-size: var(--font-size-xs); font-weight: var(--font-weight-extrabold); letter-spacing: 3px; text-transform: uppercase; color: var(--color-bright-light); margin-bottom: var(--spacing-xl); }
+  .hero h1 { font-size: 30px; font-weight: var(--font-weight-bold); line-height: 1.15; margin-bottom: var(--spacing-xl); font-family: var(--font-family); letter-spacing: -0.02em; text-shadow: 0 2px 12px rgba(0,0,0,0.3); }
+  @media (min-width: 640px) { .hero h1 { font-size: 42px; } }
+  @media (min-width: 1024px) { .hero h1 { font-size: 54px; } }
+  .hero p.lede { font-size: var(--font-size-base); color: rgba(255,255,255,0.85); max-width: 680px; margin-bottom: var(--spacing-3xl); line-height: var(--line-height-relaxed); font-family: var(--font-family); font-weight: var(--font-weight-regular); }
+  @media (min-width: 768px) { .hero p.lede { font-size: var(--font-size-lg); } }
+  .hero-cta-row { display: flex; gap: var(--spacing-lg); flex-wrap: wrap; justify-content: center; align-items: center; }
+
+  /* VISION & MISSION */
+  .vision-mission { padding: var(--spacing-6xl) 0; background: var(--color-white); }
+  .vision-mission-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-5xl); align-items: center; }
+  .vision-mission-content { display: flex; flex-direction: column; gap: var(--spacing-3xl); }
+  .vision-mission-item h3 { font-size: clamp(22px, 2.5vw, 32px); font-weight: var(--font-weight-bold); margin-bottom: var(--spacing-md); font-family: var(--font-family); color: var(--text-primary); }
+  .vision-mission-item p { font-size: var(--font-size-base); line-height: var(--line-height-relaxed); color: var(--text-secondary); font-family: var(--font-family); }
+  .vision-mission-image {
+    aspect-ratio: 4/3;
+    background-image: url('/images/hero/Landscape_of_Obafemi_Awolowo_University.jpg');
+    background-size: cover;
+    background-position: center;
+    border-radius: var(--radius-lg);
+  }
+
+  /* WHO WE ARE (centered statement page, matching Antler's "Who Is Antler For?") */
+  .who-we-are { padding: var(--spacing-5xl) 0; text-align: center; }
+  .who-we-are h2 { font-size: clamp(30px, 3.6vw, 44px); font-weight: var(--font-weight-bold); text-transform: uppercase; letter-spacing: -0.005em; margin: 0 auto var(--spacing-xl); line-height: 1.25; color: var(--text-primary); max-width: 720px; font-family: var(--font-family); text-align: center; }
+  .who-we-are p { font-size: var(--font-size-lg); color: var(--text-secondary); line-height: 1.7; max-width: 640px; margin: 0 auto var(--spacing-lg); font-family: var(--font-family); text-align: center; }
+  .who-we-are p.who-we-are-lead-in { margin-bottom: 0; }
+  .who-we-are p.who-we-are-emphasis { font-weight: var(--font-weight-bold); color: var(--text-primary); font-size: var(--font-size-lg); margin-top: 0; }
+
+  /* PROGRAM STRUCTURE (full-bleed dark break section) */
+  .program-structure { background: #04140E; padding: var(--spacing-6xl) 0; color: var(--color-white); position: relative; overflow: hidden; }
+  .ps-header { text-align: center; max-width: 640px; margin: 0 auto var(--spacing-5xl); position: relative; }
+  .ps-label { display: inline-block; font-size: var(--font-size-xs); font-weight: var(--font-weight-extrabold); text-transform: uppercase; letter-spacing: 2.5px; color: var(--color-bright); margin-bottom: var(--spacing-lg); font-family: var(--font-family); }
+  .ps-header h2 { font-size: clamp(30px, 3.6vw, 44px); font-weight: var(--font-weight-bold); line-height: 1.22; margin-bottom: var(--spacing-lg); font-family: var(--font-family); color: var(--color-white); letter-spacing: -0.01em; }
+  .ps-intro { font-size: var(--font-size-lg); color: rgba(255,255,255,0.6); line-height: 1.7; font-family: var(--font-family); }
+  .ps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--spacing-lg); margin-bottom: var(--spacing-5xl); position: relative; }
+  .ps-card { position: relative; overflow: hidden; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius-xl); padding: var(--spacing-2xl) var(--spacing-xl) var(--spacing-2xl); transition: border-color var(--transition-normal), transform var(--transition-normal), background var(--transition-normal); }
+  .ps-card:hover { border-color: var(--color-bright); background: rgba(62,189,121,0.05); transform: translateY(-3px); }
+  .ps-num { position: absolute; top: var(--spacing-md); right: var(--spacing-lg); font-size: 40px; font-weight: var(--font-weight-extrabold); color: rgba(255,255,255,0.06); letter-spacing: 0; line-height: 1; font-family: var(--font-family); pointer-events: none; }
+  .ps-card h3 { position: relative; font-size: var(--font-size-lg); font-weight: var(--font-weight-extrabold); margin-bottom: var(--spacing-md); font-family: var(--font-family); color: var(--color-white); text-transform: uppercase; letter-spacing: 0.8px; max-width: 85%; }
+  .ps-card p { position: relative; font-size: var(--font-size-sm); color: rgba(255,255,255,0.55); line-height: 1.7; font-family: var(--font-family); }
+  .ps-closing { max-width: 740px; margin: 0 auto; text-align: center; font-size: clamp(17px, 1.8vw, 21px); font-weight: var(--font-weight-semibold); color: var(--color-white); line-height: 1.55; font-family: var(--font-family); position: relative; }
+  .phase-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--spacing-lg); }
+
+  /* HOW TO JOIN (Antler-style full-width tabs + photo card) */
+  .process { padding: var(--spacing-6xl) 0; }
+  .tab-nav-full { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--color-gray-300); margin-bottom: var(--spacing-4xl); }
+  .tab-btn-full { text-align: left; background: none; border: none; border-bottom: 4px solid transparent; margin-bottom: -1px; padding: var(--spacing-xl) var(--spacing-md) var(--spacing-xl) 0; font-size: clamp(18px, 1.8vw, 24px); font-weight: var(--font-weight-bold); color: var(--color-gray-400); cursor: pointer; font-family: var(--font-family); transition: color var(--transition-fast), border-color var(--transition-fast); }
+  .tab-btn-full:hover { color: var(--text-primary); }
+  .tab-btn-full.active { color: var(--text-primary); border-bottom-color: var(--color-bright); }
+  .tab-panel-card { display: none; grid-template-columns: 1fr 1fr; gap: var(--spacing-2xl); background: #EEF6F1; border-radius: var(--radius-xl); align-items: stretch; box-shadow: var(--shadow-lg); min-height: 460px; padding: var(--spacing-2xl); }
+  .tab-panel-card.active { display: grid; }
+  .tab-panel-content { padding: var(--spacing-3xl) var(--spacing-xl); display: flex; flex-direction: column; justify-content: center; }
+  .tab-panel-content h3 { font-size: clamp(24px, 2.6vw, 32px); font-weight: var(--font-weight-bold); margin-bottom: var(--spacing-xl); font-family: var(--font-family); color: var(--text-primary); letter-spacing: -0.01em; }
+  .tab-panel-content p { font-size: var(--font-size-base); color: #445048; line-height: 1.8; font-family: var(--font-family); margin-bottom: var(--spacing-lg); max-width: 440px; }
+  .tab-panel-content p:last-child { margin-bottom: 0; }
+  .tab-panel-photo { background: linear-gradient(135deg, #DBEBE1 0%, #C3E0D1 100%); border-radius: var(--radius-lg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--spacing-lg); position: relative; overflow: hidden; }
+  .tab-panel-photo::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(15,61,46,0.08) 1.5px, transparent 1.5px); background-size: 22px 22px; }
+  .tpp-icon { width: 76px; height: 76px; border-radius: 50%; background: rgba(255,255,255,0.65); display: flex; align-items: center; justify-content: center; color: var(--color-forest); position: relative; z-index: 1; box-shadow: 0 8px 20px rgba(15,61,46,0.08); }
+  .tpp-caption { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); letter-spacing: 0.3px; color: #4E7360; text-align: center; max-width: 220px; position: relative; z-index: 1; font-family: var(--font-family); }
+
+  /* COMMUNITY CTA (after How to Join) */
+  .community-cta { padding: var(--spacing-6xl) 0; background: #04140E; color: var(--color-white); }
+  .community-cta-wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--spacing-4xl); align-items: center; }
+  .community-label { display: inline-block; font-size: var(--font-size-xs); font-weight: var(--font-weight-extrabold); text-transform: uppercase; letter-spacing: 2.5px; color: var(--color-bright); margin-bottom: var(--spacing-lg); font-family: var(--font-family); }
+  .community-cta-content h2 { font-size: clamp(30px, 3.6vw, 44px); font-weight: var(--font-weight-bold); margin-bottom: var(--spacing-xl); line-height: 1.3; color: var(--color-white); font-family: var(--font-family); }
+  .community-cta-content p { font-size: var(--font-size-base); color: rgba(255,255,255,0.6); line-height: 1.65; max-width: 480px; margin-bottom: var(--spacing-lg); font-family: var(--font-family); }
+  .community-cta-content .btn-primary { margin-top: var(--spacing-lg); }
+  .community-cta-icon { display: flex; align-items: center; justify-content: center; }
+  .community-cta-icon svg { color: rgba(62,189,121,0.35); }
+
+  footer { padding: var(--spacing-4xl) 0 var(--spacing-xl); background: var(--color-gray-100); font-family: var(--font-family); }
+  .footer-grid { display: flex; justify-content: space-between; gap: var(--spacing-3xl); flex-wrap: wrap; }
+  .footer-brand { max-width: 260px; }
+  .footer-brand .logo { display: inline-flex; align-items: center; gap: 8px; margin-bottom: var(--spacing-md); }
+  .footer-brand p { font-size: var(--font-size-xs); color: var(--text-secondary); line-height: 1.6; }
+  .footer-col h4 { font-size: var(--font-size-xs); font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted); margin-bottom: var(--spacing-lg); }
+  .footer-col a { display: block; font-size: var(--font-size-sm); color: var(--text-secondary); text-decoration: none; margin-bottom: var(--spacing-md); }
+  .footer-col a:hover { color: var(--color-forest); }
+  .footer-social { display: flex; gap: var(--spacing-md); margin-top: var(--spacing-sm); }
+  .footer-social a { display: inline-flex; align-items: center; justify-content: center; color: var(--text-secondary); transition: color var(--transition-fast); }
+  .footer-social a:hover { color: var(--color-forest); }
+  .footer-bottom { margin-top: var(--spacing-3xl); padding-top: var(--spacing-lg); border-top: 1px solid var(--color-gray-300); font-size: var(--font-size-xs); color: var(--text-muted); }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+  }
+
+  @media (max-width: 900px) {
+    .trackrecord-row { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  @media (max-width: 1100px) {
+    body { font-size: var(--font-size-sm); line-height: 1.5; }
+    .wrap { padding: 0 var(--spacing-lg); max-width: 100%; }
+
+    .hero { min-height: 72vh; padding: var(--spacing-4xl) var(--spacing-lg); background-attachment: scroll; }
+    .hero-cta-row { flex-wrap: wrap; width: 100%; row-gap: var(--spacing-md); }
+    .hero-cta-row .btn-primary { width: auto; flex: 0 0 auto; }
+    .hero-cta-row .btn-secondary { flex: 1 1 auto; text-align: center; }
+    .hero-cta-row .btn-tertiary { width: 100%; text-align: center; }
+
+    nav { padding: var(--spacing-md) var(--spacing-lg); box-shadow: 0 2px 8px rgba(10,10,10,0.06); }
+    .mobile-menu-btn { color: var(--text-primary); }
+    .mobile-nav-panel { display: block; }
+    .logo { font-size: var(--font-size-base); }
+    .nav-links { display: none; }
+    .nav-cta-row { display: none; }
+    .mobile-menu-btn { display: flex; }
+
+    .vision-mission-grid { grid-template-columns: 1fr; }
+    .footer-grid { flex-direction: column; gap: var(--spacing-2xl); }
+
+    .tab-nav-full { grid-template-columns: 1fr; }
+    .tab-btn-full { text-align: center; font-size: var(--font-size-lg); border-bottom: none; border-left: 3px solid transparent; padding: var(--spacing-md); }
+    .tab-btn-full.active { border-left-color: var(--text-primary); background: var(--color-gray-100); }
+    .tab-panel-card.active { grid-template-columns: 1fr; }
+    .tab-panel-photo { min-height: 220px; }
+    .ps-grid { grid-template-columns: 1fr; }
+    .phase-grid { grid-template-columns: 1fr; }
+    .community-cta-wrap { grid-template-columns: 1fr; text-align: center; }
+    .community-cta-content p { margin-left: auto; margin-right: auto; }
+    .community-cta-icon { order: -1; }
+    .community-cta-icon svg { width: 100px; height: 100px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+<nav>
+  <a href="/" class="logo"><img src="/images/favicon/icon-192.png" alt="" width="28" height="28">Venture Built <span class="logo-built">@ OAU</span></a>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <div class="nav-dropdown" id="locationsDropdown">
+      <button class="nav-dropdown-trigger" aria-expanded="false">
+        Locations
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="nav-dropdown-panel">
+        <div class="nav-dropdown-group">
+          <span class="nav-dropdown-group-title">Nigeria</span>
+          <a href="/location/oau" class="nav-dropdown-link">Obafemi Awolowo University</a>
+        </div>
+        <div class="nav-dropdown-group">
+          <span class="nav-dropdown-group-title">Coming Soon</span>
+          <span class="nav-dropdown-link disabled">Your Campus</span>
+        </div>
+      </div>
+    </div>
+    <a href="/join-us">Join Us</a>
+    <a href="/problems-to-solve">Problems</a>
+    <a href="/investor-network">Investors</a>
+    <a href="/partners">Partners</a>
+  </div>
+  <div class="nav-cta-row">
+    <a href="https://hub.venturebuiltclub.com" class="nav-login">Log In</a>
+    <a href="/apply" class="nav-cta">Apply to join</a>
+  </div>
+  <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false">
+    <svg class="icon-burger" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    <svg class="icon-close hidden" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+  </button>
+</nav>
+
+<div class="mobile-nav-panel" id="mobileNavPanel">
+  <a href="/">Home</a>
+  <div class="mobile-nav-accordion">
+    <button class="mobile-nav-accordion-trigger" aria-expanded="false">
+      Locations
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="mobile-nav-accordion-panel">
+      <span class="mobile-nav-accordion-label">Nigeria</span>
+      <a href="/location/oau">Obafemi Awolowo University</a>
+      <span class="mobile-nav-accordion-label">Coming Soon</span>
+      <span class="mobile-nav-accordion-link disabled">Your Campus</span>
+    </div>
+  </div>
+  <a href="/join-us">Join Us</a>
+    <a href="/problems-to-solve">Problems</a>
+    <a href="/investor-network">Investors</a>
+  <a href="/partners">Partners</a>
+  <a href="https://hub.venturebuiltclub.com">Log In</a>
+</div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Great Ife's founding chapter</div>
+    <h1>Where Great Ife's Next<br>Unicorn Founders Are Built</h1>
+    <p class="lede">12 weeks to build, backed by a community that pushes you further. No equity. No fees. We connect our best teams to the mentors and partners who can take it further.</p>
+    <div class="hero-cta-row">
+      <a href="/apply" class="btn-primary">Apply Now</a>
+      <a href="/community" target="_blank" rel="noopener" class="btn-secondary">Join the Community</a>
+      <button class="btn-tertiary" disabled title="Coming soon">Join an Upcoming Event</button>
+    </div>
+  </div>
+</section>
+
+<section class="vision-mission reveal">
+  <div class="wrap">
+    <div class="vision-mission-grid">
+      <div class="vision-mission-content">
+        <div class="vision-mission-item">
+          <h3>Vision</h3>
+          <p>To create a campus where every exceptional student innovator can build the next set of unicorns in Africa.</p>
+        </div>
+        <div class="vision-mission-item">
+          <h3>Mission</h3>
+          <p>To adequately close the knowledge gap in building venture-backable startups, connecting and building an ecosystem that creates a robust platform for developing co-builders.</p>
+        </div>
+      </div>
+      <div class="vision-mission-image"></div>
+    </div>
+  </div>
+</section>
+
+<section class="who-we-are reveal" id="who-we-are">
+  <div class="wrap">
+    <h2>Who We Are</h2>
+    <p>Venture Built is a club for ambitious students who want to build. Not just any company, but one with the potential to become venture-backable.</p>
+    <p>We bring together students with the ambition to build the next generation of great African startups and give them the knowledge, environment and people to push their ideas further.</p>
+    <p>Through our flagship 12-week cohort, you will learn what it takes to take an idea from the starting point to something real. You'll test problems, understand your users, build products, challenge your assumptions and learn how to think about your business from an investor's perspective.</p>
+    <p>You'll build alongside ambitious students, learn from founders, operators and investors, and gain a deeper understanding of the ecosystem around building.</p>
+    <p class="who-we-are-lead-in">It's intense. It's hands-on. And it's built around two things:</p>
+    <p class="who-we-are-emphasis">Building. Understanding the venture ecosystem.</p>
+  </div>
+</section>
+
+<section class="who-we-are reveal" id="who-is-it-for">
+  <div class="wrap">
+    <h2>Who Is It For?</h2>
+    <p>Venture Built is for ambitious students who want to build something bigger than themselves.</p>
+    <p>We are looking for exceptional builders from every discipline, from undergraduate to Master's level, who are curious, driven and ready to go all in.</p>
+    <p>You might have an idea.<br>You might have a problem you want to solve.<br>You might have a product already.<br>Or you might simply know you want to build.<br>You can apply <strong>with a team or on your own.</strong></p>
+    <p>You don't need a finished startup. You don't need a co-founder. You don't need to have everything figured out. What matters is that you're willing to go all in, learn fast, test your thinking and do the work.</p>
+    <p class="who-we-are-emphasis">You just need the ambition, the drive to go all in, and the hunger to learn.</p>
+  </div>
+</section>
+
+<section class="program-structure reveal" id="program-structure">
+  <div class="wrap">
+    <div class="ps-header">
+      <span class="ps-label">Program Structure</span>
+      <h2>12 weeks. One intense building journey.</h2>
+      <p class="ps-intro">Learn the fundamentals. Test your ideas. Build. Iterate. Pitch.</p>
+    </div>
+    <div class="ps-grid">
+      <div class="ps-card">
+        <span class="ps-num">01</span>
+        <h3>Masterclasses</h3>
+        <p>Weekly sessions, a mix of in-person masterclasses from our team and live webinars with founders and operators who have done it.</p>
+      </div>
+      <div class="ps-card">
+        <span class="ps-num">02</span>
+        <h3>Build</h3>
+        <p>Turn ideas into products. Talk to users. Test assumptions. Keep improving.</p>
+      </div>
+      <div class="ps-card">
+        <span class="ps-num">03</span>
+        <h3>Community</h3>
+        <p>Build alongside ambitious students. Find people to build with. Learn from each other.</p>
+      </div>
+      <div class="ps-card">
+        <span class="ps-num">04</span>
+        <h3>Demo Day</h3>
+        <p>Bring it all together. Pitch what you've built to founders, investors, operators and ecosystem leaders.</p>
+      </div>
+    </div>
+    <p class="ps-closing">The goal isn't just to teach you how to build. It's to help you understand the ecosystem around building, including how investors think and how the venture world works.</p>
+  </div>
+</section>
+
+<section class="program-structure reveal" id="program-timeline">
+  <div class="wrap">
+    <div class="ps-header">
+      <span class="ps-label">Program Timeline</span>
+      <h2>Three phases, 12 weeks.</h2>
+      <p class="ps-intro">Here's how the cohort breaks down.</p>
+    </div>
+    <div class="phase-grid">
+      <div class="ps-card">
+        <span class="ps-num">01</span>
+        <h3>Foundations</h3>
+        <p>Finding your idea and co-builders, breaking down the problem, and validating your first version. Includes a live session with a founder who has done exactly this.</p>
+      </div>
+      <div class="ps-card">
+        <span class="ps-num">02</span>
+        <h3>Business</h3>
+        <p>Sizing your market, landing your first customers, and getting your business model and unit economics right. Includes a live look at how investors actually read a market.</p>
+      </div>
+      <div class="ps-card">
+        <span class="ps-num">03</span>
+        <h3>Funding and Pitch</h3>
+        <p>Fundraising basics, the legal side of raising as a Nigerian founder, and sharpening your pitch, ending in the Grand Pitch in front of judges and investors.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="process reveal" id="join">
+  <div class="wrap">
+    <div class="tab-nav-full">
+      <button class="tab-btn-full active" data-tab="apply">Apply</button>
+      <button class="tab-btn-full" data-tab="interview">Interview</button>
+      <button class="tab-btn-full" data-tab="in">You're In</button>
+    </div>
+
+    <div class="tab-panel-card active" data-panel="apply">
+      <div class="tab-panel-content">
+        <h3>Application</h3>
+        <p>We're only looking for the best. Tell us why you want to build, or what about the startup world pulls you in. Come with a team, or come alone, we don't need a finished startup, just real conviction.</p>
+        <p>Put real thought into your answers, we can tell when a response wasn't written by you. Please include your CV so we can properly review your application.</p>
+      </div>
+      <div class="tab-panel-photo"><div class="tpp-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div><span class="tpp-caption">Tell us what you're building, and why.</span></div>
+    </div>
+
+    <div class="tab-panel-card" data-panel="interview">
+      <div class="tab-panel-content">
+        <h3>Interview</h3>
+        <p>If we think you have what it takes, we'll set up a call. We're listening for conviction you can defend, not a rehearsed pitch.</p>
+      </div>
+      <div class="tab-panel-photo"><div class="tpp-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg></div><span class="tpp-caption">A real conversation, not a rehearsed pitch.</span></div>
+    </div>
+
+    <div class="tab-panel-card" data-panel="in">
+      <div class="tab-panel-content">
+        <h3>You're In</h3>
+        <p>Welcome to the cohort. You'll get access to eHub, get added to your cohort group, and be briefed on what the first two weeks look like before your first masterclass.</p>
+      </div>
+      <div class="tab-panel-photo"><div class="tpp-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><span class="tpp-caption">Welcome to the cohort.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="community-cta reveal" id="community">
+  <div class="wrap community-cta-wrap">
+    <div class="community-cta-content">
+      <span class="community-label">Community</span>
+      <h2>Not in the cohort? You can still be part of Venture Built.</h2>
+      <p>Our community is open to ambitious students across schools who want to learn, connect and stay active in the startup ecosystem.</p>
+      <p>Whether you're not ready to apply yet, didn't make the cohort, or simply want to meet other students building and exploring ideas, there's a place for you here.</p>
+      <button class="btn-primary" disabled title="Coming soon">Join the Venture Built Community on WhatsApp</button>
+    </div>
+    <div class="community-cta-icon">
+      <svg width="160" height="160" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+        <circle cx="8.5" cy="11.5" r="0.6" fill="currentColor" stroke="none"/>
+        <circle cx="12" cy="11.5" r="0.6" fill="currentColor" stroke="none"/>
+        <circle cx="15.5" cy="11.5" r="0.6" fill="currentColor" stroke="none"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="logo"><img src="/images/favicon/icon-192.png" alt="" width="28" height="28">Venture Built <span class="logo-built">@ OAU</span></a>
+        <p>The founding Venture Built chapter at Obafemi Awolowo University, Ile-Ife.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Overview</h4>
+        <a href="/">All Chapters</a>
+        <a href="/join-us">Join Us</a>
+    <a href="/problems-to-solve">Problems</a>
+    <a href="/investor-network">Investors</a>
+        <a href="/partners">Partners</a>
+      </div>
+      <div class="footer-col">
+        <h4>Quick Links</h4>
+        <a href="https://hub.venturebuiltclub.com">Log In</a>
+        <a href="/apply">Apply to Join</a>
+        <a href="/#faq">FAQ</a>
+      </div>
+
+      <div class="footer-col">
+        <h4>Connect</h4>
+        <a href="mailto:venturebuiltclub@gmail.com">venturebuiltclub@gmail.com</a>
+        <a href="tel:+2348052686184">+234 805 268 6184</a>
+        <div class="footer-social">
+          <a href="https://www.linkedin.com/company/venturebuiltclub" target="_blank" rel="noopener" aria-label="LinkedIn"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a>
+          <a href="https://www.instagram.com/venturebuiltclub/" target="_blank" rel="noopener" aria-label="Instagram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.5" y2="6.5"></line></svg></a>
+          <a href="https://x.com/thevbclub?s=11" target="_blank" rel="noopener" aria-label="X (Twitter)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">Venture Built at Obafemi Awolowo University, Ile-Ife</div>
+  </div>
+</footer>
+
+<script>
+  const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+  const mobileNavPanel = document.getElementById('mobileNavPanel');
+  if (mobileMenuBtn && mobileNavPanel) {
+    mobileMenuBtn.addEventListener('click', () => {
+      const isOpen = mobileNavPanel.classList.toggle('open');
+      mobileMenuBtn.setAttribute('aria-expanded', isOpen);
+      mobileMenuBtn.querySelector('.icon-burger').classList.toggle('hidden', isOpen);
+      mobileMenuBtn.querySelector('.icon-close').classList.toggle('hidden', !isOpen);
+    });
+    mobileNavPanel.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        mobileNavPanel.classList.remove('open');
+        mobileMenuBtn.setAttribute('aria-expanded', 'false');
+        mobileMenuBtn.querySelector('.icon-burger').classList.remove('hidden');
+        mobileMenuBtn.querySelector('.icon-close').classList.add('hidden');
+      });
+    });
+  }
+
+  document.querySelectorAll('.nav-dropdown').forEach(dd => {
+    const trigger = dd.querySelector('.nav-dropdown-trigger');
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = dd.classList.toggle('open');
+      trigger.setAttribute('aria-expanded', isOpen);
+    });
+  });
+  document.addEventListener('click', () => {
+    document.querySelectorAll('.nav-dropdown.open').forEach(dd => {
+      dd.classList.remove('open');
+      dd.querySelector('.nav-dropdown-trigger').setAttribute('aria-expanded', 'false');
+    });
+  });
+  document.querySelectorAll('.mobile-nav-accordion-trigger').forEach(trigger => {
+    trigger.addEventListener('click', () => {
+      const wrap = trigger.closest('.mobile-nav-accordion');
+      const isOpen = wrap.classList.toggle('open');
+      trigger.setAttribute('aria-expanded', isOpen);
+    });
+  });
+
+  const revealEls = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  revealEls.forEach(el => observer.observe(el));
+
+  document.querySelectorAll('.tab-btn-full').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn-full').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-panel-card').forEach(p => p.classList.toggle('active', p.dataset.panel === tab));
+    });
+  });
+</script>
+
+</body>
+</html>
