@@ -32,7 +32,7 @@ Hi {first name},
 
 Big news: the Venture Built Club is now open to everyone, free, with no application.
 
-Until now the Community and the Club were separate. From today you are in the Club, which means you get the full structured path: the weekly lessons, assignments, the Builder Log and your day streak, plus everything you already use: the community rooms, the member directory and opportunities.
+Until now the Community and the Club were separate. From today you are in the Club, which means you get the full structured path: 9 modules of short video lessons with class tests, an assignment for each module, the Builder Log and the Club leaderboard, plus everything you already use: the community rooms, the member directory and opportunities.
 
 What stays the same: your profile, your connections, your messages and your streak. Nothing is lost.
 
