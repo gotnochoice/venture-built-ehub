@@ -64,7 +64,7 @@ onBeforeUnmount(() => split?.revert())
 
       <div class="relative mt-auto pt-16 md:px-[calc(7%-2.5rem+1.25rem)]">
         <p class="eyebrow-hand !text-[1.8rem] text-brand-300">Welcome back, builder.</p>
-        <h1 class="lg-title mt-2 max-w-[14ch] text-[clamp(2.6rem,5.4vw,5.6rem)] font-medium leading-[0.95] tracking-[-0.045em]">Twelve weeks from problem to pitch.</h1>
+        <h1 class="lg-title mt-2 max-w-[14ch] text-[clamp(2.6rem,5.4vw,5.6rem)] font-medium leading-[0.95] tracking-[-0.045em]">Build Beyond What You Imagine.</h1>
       </div>
 
       <div class="relative -mx-6 mt-10 overflow-hidden md:-mx-10">
