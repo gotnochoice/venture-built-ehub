@@ -131,11 +131,11 @@ function csv() {
             <button class="btn btn-sm btn-ink" :disabled="saving || !d.awardsOn || !form.userId">{{ saving ? 'Saving…' : 'Add points' }}</button>
           </form>
           <p v-if="!d.club && d.awards.some((a: any) => a.kind === 'pitch' || a.kind === 'strategy')" class="mt-5 rounded-2xl bg-sand p-3 text-sm">
-            Some points below were given for a pitch or a strategy session by hand. Those are now scored in Member notes (the pitch card and the strategy tick), so if a person also has a card or a tick for the same week, they got the points twice. Remove the hand-given one.</p>
+            Some points below were given by hand for a pitch or a strategy session. Pitches are now scored only by the pitch card in Member notes, so hand-given pitch points no longer count (they are marked below). A hand-given strategy session still counts: if the person also has the strategy tick for that week, remove the hand-given one.</p>
           <div v-if="d.awards.length" class="mt-5 grid gap-2">
             <div v-for="a in d.awards" :key="a.id" class="flex flex-wrap items-center gap-3 rounded-2xl bg-paper/70 px-4 py-2.5 text-sm">
               <b>{{ a.name }}</b><span class="chip">{{ d.kinds[a.kind] || a.kind }}</span>
-              <span :class="a.points < 0 ? 'text-red-700' : 'text-green-700'">{{ a.points > 0 ? '+' : '' }}{{ a.points }}</span>
+              <span :class="a.kind === 'pitch' && !d.club ? 'text-ink/40 line-through' : a.points < 0 ? 'text-red-700' : 'text-green-700'">{{ a.points > 0 ? '+' : '' }}{{ a.points }}</span><span v-if="a.kind === 'pitch' && !d.club" class="text-xs text-ink/50">not counted</span>
               <span class="min-w-0 flex-1 text-ink/60">{{ a.reason }}</span>
               <button class="btn btn-sm btn-line" :disabled="removing === a.id" @click="removeAward(a)">Remove</button>
             </div>

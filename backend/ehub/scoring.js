@@ -31,7 +31,7 @@ const validCard = (a) => Array.isArray(a) && a.length === 4 && a.every(n => Numb
 const cardPoints = (a, weight) => validCard(a) ? Math.round(a.reduce((x, y) => x + y, 0) / (4 * CARD.scale) * weight * 10) / 10 : 0;
 const AWARD_KINDS = { pitch: 'Pitched 3 minutes', strategy: 'Strategy session', bonus: 'Bonus', penalty: 'Penalty' };
 // What the team can still give by hand. Pitch and strategy are scored in Member notes (the pitch card and the strategy tick),
-// so giving them here as well counted them twice. Old pitch and strategy awards still count and are listed, so the team can
+// so giving them here as well counted them twice. Old pitch awards no longer count; old strategy awards still count and are listed, so the team can
 // remove any that duplicate a Member notes score.
 const GIVE_KINDS = { bonus: 'Bonus', penalty: 'Penalty' };
 
@@ -113,10 +113,15 @@ async function cohortScores(pool, cohort) {
 
   (await safe(async () => (await pool.query(`SELECT user_id, kind, SUM(points)::int AS n FROM score_adjustments WHERE cohort_id = $1 GROUP BY user_id, kind`, [cohort.id])).rows, [])).forEach(r => {
     const x = row(r.user_id); if (!x) return;
-    if (r.kind === 'pitch') x.pitches += r.n; else if (r.kind === 'strategy') x.strategy += r.n; else x.bonus += r.n;
+    // Pitches are scored only by the pitch card in Member notes. Old "Pitched 3 minutes" awards given by hand are
+    // no longer counted: they were given for the same pitches as the cards, so they counted twice.
+    if (r.kind === 'pitch') return;
+    if (r.kind === 'strategy') x.strategy += r.n; else x.bonus += r.n;
   });
 
-  const list = [...rows.values()].map(x => ({ ...x, total: Math.round((x.sessions + x.assignments + x.log + x.pitches + x.qa + x.strategy + x.bonus) * 10) / 10 }))
+  const r1 = (n) => Math.round(n * 10) / 10;   // adding up tenths (2.3 + 3.4 + ...) otherwise shows as 8.999999
+  const list = [...rows.values()].map(x => ({ ...x, sessions: r1(x.sessions), assignments: r1(x.assignments), log: r1(x.log), pitches: r1(x.pitches), qa: r1(x.qa), strategy: r1(x.strategy), bonus: r1(x.bonus),
+    total: r1(x.sessions + x.assignments + x.log + x.pitches + x.qa + x.strategy + x.bonus) }))
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
   list.forEach((x, i) => { x.rank = i > 0 && list[i - 1].total === x.total ? list[i - 1].rank : i + 1; });   // ties share a rank
   return { start, rows: list };
