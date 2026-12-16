@@ -129,6 +129,7 @@ async function decide(st: 'approved' | 'needs_revision') {
         </section>
         <p v-if="detail.content" class="whitespace-pre-wrap rounded-2xl bg-paper p-4 text-sm leading-relaxed">{{ detail.content }}</p>
         <a v-if="detail.file_url" :href="detail.file_url" target="_blank" rel="noopener" class="btn btn-sm btn-line w-fit">View uploaded file ↗</a>
+        <HubVersions :versions="detail.versions" />
         <div v-for="(q, i) in qs" :key="q.id" class="rounded-2xl bg-paper p-4 text-sm">
           <p class="font-semibold">{{ i + 1 }}. {{ q.text }}</p>
           <p v-if="q.type === 'choice'" class="mt-1">Their answer: <b>{{ q.options?.[ans[q.id]] ?? '(none)' }}</b>

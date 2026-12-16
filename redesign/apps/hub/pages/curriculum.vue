@@ -226,14 +226,15 @@ const CLUB_STATUS: Record<string, [string, string]> = { done: ['Done', 'bg-mint'
                       <p class="flex flex-wrap items-center gap-2 font-medium"><HubIcon name="check" :size="15" /> {{ STATUS[a.my_submission_status] ?? 'Handed in' }}<span v-if="a.my_is_late" class="chip bg-coral/40">Late</span></p>
                       <p v-if="isClub && clubRow(a.id)?.mark != null" class="mt-1 text-ink/70">Marked {{ clubRow(a.id).mark }}/10</p>
                       <p v-if="a.my_review_comment" class="mt-2 text-ink/70">“{{ a.my_review_comment }}”</p>
-                      <div v-if="(open(a) || a.my_submission_status === 'needs_revision') && !editing[a.id]" class="mt-3 flex flex-wrap gap-2">
+                      <div v-if="!editing[a.id]" class="mt-3 flex flex-wrap gap-2">
                         <button class="btn btn-sm btn-ink" @click="draft(a.id).content = a.my_submission_content || ''; editing[a.id] = true">Hand in a new version</button>
-                        <button v-if="a.my_submission_status === 'submitted'" class="btn btn-sm btn-line" @click="retract(a)">Take back</button>
+                        <button v-if="a.my_submission_status === 'submitted' && open(a) && !a.my_review_comment" class="btn btn-sm btn-line" @click="retract(a)">Take back</button>
                       </div>
-                      <p v-else-if="!open(a) && a.my_submission_status !== 'needs_revision'" class="mt-2 text-xs text-ink/55">The deadline has passed, so this hand-in is final.</p>
+                      <p v-if="!editing[a.id]" class="mt-2 text-xs text-ink/55">You can hand in a new version as many times as you like. The team sees every version.</p>
                     </div>
                     <form v-if="(!isDone(a) && open(a)) || editing[a.id]" class="mt-3 space-y-2" @submit.prevent="handIn(a)">
-                      <p v-if="editing[a.id]" class="text-xs text-ink/55">Your new version replaces the one you handed in.</p>
+                      <p v-if="editing[a.id]" class="text-xs text-ink/55">Your new version goes to the team to be marked. Your earlier versions are kept, and your first hand-in time still counts for the deadline.</p>
+                      <p v-if="editing[a.id] && a.my_submission_status === 'approved'" class="rounded-xl bg-sand p-2.5 text-xs">This was already approved. A new version goes back to be marked again, and its points wait until it is marked.</p>
                       <textarea v-model="draft(a.id).content" rows="3" class="field resize-none bg-white" placeholder="Your answer, or a short note about what you’re handing in" />
                       <input v-model="draft(a.id).link" type="url" class="field bg-white" placeholder="Link to your doc, deck or sheet (optional)">
                       <div class="flex gap-2">

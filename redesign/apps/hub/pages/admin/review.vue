@@ -48,15 +48,16 @@ onMounted(() => { if (queue.status.value === 'ready') queue.refresh() })
         <article v-for="s in shown" :key="s.id" class="card min-w-0 overflow-hidden p-5 md:p-6">
           <div class="flex flex-wrap items-start gap-3">
             <HubAvatar :initials="initialsOf(fullName(s))" :hue="hueOf(s.student_id)" />
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1 basis-52">
               <h2 class="break-words font-semibold">{{ fullName(s) }}</h2>
               <p class="break-words text-sm text-ink/55">{{ weekLabel(s.week_number) }} · {{ s.assignment_title }} · {{ s.resubmitted ? 'handed in again' : 'submitted' }} {{ ago(s.updated_at || s.created_at) }}</p>
             </div>
-            <span class="chip" :class="s.status === 'in_review' ? 'bg-sky' : s.resubmitted ? 'bg-mint' : 'bg-sand'">{{ s.status === 'in_review' ? 'In review' : s.resubmitted ? 'Resubmitted' : 'Submitted' }}</span>
+            <span class="chip" :class="s.status === 'in_review' ? 'bg-sky' : s.resubmitted ? 'bg-mint' : 'bg-sand'">{{ s.status === 'in_review' ? 'In review' : s.resubmitted ? (s.versions?.length ? `Resubmitted · version ${s.versions.length + 1}` : 'Resubmitted') : 'Submitted' }}</span>
           </div>
 
           <p v-if="s.content" class="mt-4 whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-2xl bg-paper p-4 text-sm leading-relaxed">{{ s.content }}</p>
           <a v-if="s.file_url" :href="s.file_url" target="_blank" rel="noopener" class="btn btn-sm btn-line mt-3"><HubIcon name="doc" :size="14" /> View uploaded file ↗</a>
+          <HubVersions :versions="s.versions" />
 
           <div class="mt-4 grid gap-4 md:grid-cols-[240px_1fr]">
             <label class="fld">Mark out of {{ outOf(s) }} <span class="font-normal text-ink/45">{{ s.kind === 'lesson' ? '(for the written answer, optional)' : '(needed to approve)' }}</span>

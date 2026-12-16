@@ -5,6 +5,22 @@ const { randomUUID: uuidv4 } = require('crypto');   // Node's built-in
 const L = require('./lessons');
 const docview = require('./docview');
 
+// Earlier versions: a member can hand in a new version as often as they like. Before the row is replaced, the version
+// it held is kept in submission_versions (once that table exists: database/migrations/submission_versions_v1.sql).
+let versionsOn = null;
+async function versionsReady(pool) {
+  if (versionsOn) return true;
+  try { versionsOn = !!(await pool.query("SELECT to_regclass('public.submission_versions') AS t")).rows[0].t; } catch (e) { versionsOn = false; }
+  return versionsOn;
+}
+async function keepVersion(pool, prev) {
+  if (!prev || !(await versionsReady(pool))) return;
+  try {
+    await pool.query('INSERT INTO submission_versions (submission_id, content, file_url, status, handed_in_at) VALUES ($1, $2, $3, $4, $5)',
+      [prev.id, prev.content || null, prev.file_url || null, prev.status || null, prev.updated_at || prev.created_at || null]);
+  } catch (e) { /* keeping a copy must never stop the new hand-in */ }
+}
+
 // Same chapter/cohort-membership rule as RSVPs: an admin scoped to
 // the assignment's chapter can act on it; otherwise you need to be
 // an admitted member of the cohort that assignment's week belongs to.
@@ -62,7 +78,7 @@ async function handle(req, res) {
       if (m.problems) return respondSuccess(res, 200, { result: 'fix', problems: m.problems });
       if (m.wrong) return respondSuccess(res, 200, { result: 'try_again', wrong: m.wrong, score: m.score, passMark: les.pass_mark, review: L.review(les, m.answers || (lessonBody && lessonBody.answers)) });
       const late = !!(les.due_at && Date.now() > new Date(les.due_at).getTime());
-      const prev = (await pool.query('SELECT id, status, is_late FROM submissions WHERE assignment_id = $1 AND submitted_by = $2', [les.id, user.id])).rows[0];
+      const prev = (await pool.query('SELECT id, status, is_late, content, file_url, created_at, updated_at FROM submissions WHERE assignment_id = $1 AND submitted_by = $2', [les.id, user.id])).rows[0];
       // A lesson an admin sent back goes to the review queue when it is handed in again, so the admin
       // sees the new version. Otherwise auto-marked lessons are complete straight away.
       const status = les.auto_mark && !(prev && prev.status === 'needs_revision') ? 'approved' : 'submitted';
@@ -70,6 +86,7 @@ async function handle(req, res) {
       let isLate = late;
       if (prev) {
         isLate = prev.is_late;    // lateness is decided by the first hand-in: fixing it after feedback does not make an on-time one late
+        await keepVersion(pool, prev);
         await pool.query(
           `UPDATE submissions SET content = $1, answers = $2::jsonb, score = $3, is_late = $4, auto_marked = $5, attempts = attempts + 1, status = $6, updated_at = CURRENT_TIMESTAMP WHERE id = $7`,
           [m.content, stored, m.score, isLate, !!les.auto_mark, status, prev.id]);
@@ -89,6 +106,10 @@ async function handle(req, res) {
       if (!mine) return respondError(res, 404, 'There is nothing to take back.');
       if (mine.status !== 'submitted') return respondError(res, 409, 'This hand-in has already been reviewed, so it can no longer be taken back.');
       if (mine.due_at && new Date(mine.due_at) < new Date()) return respondError(res, 409, 'The deadline has passed, so this hand-in can no longer be taken back.');
+      // Once the team has looked at it, or there are earlier versions, keep it: taking it back would delete that history.
+      const looked = (await pool.query('SELECT 1 FROM reviews WHERE submission_id = $1 LIMIT 1', [mine.id])).rows[0]
+        || ((await versionsReady(pool)) && (await pool.query('SELECT 1 FROM submission_versions WHERE submission_id = $1 LIMIT 1', [mine.id])).rows[0]);
+      if (looked) return respondError(res, 409, 'This hand-in has earlier versions or feedback, so it can no longer be taken back. Hand in a new version instead.');
       await pool.query('DELETE FROM submissions WHERE id = $1', [mine.id]);
       return respondSuccess(res, 200, { retracted: true });
     }
@@ -122,11 +143,12 @@ async function handle(req, res) {
     // the existing row and resets it to 'submitted' instead of piling
     // up duplicate rows (and losing the review queue's place for it).
     const existing = await pool.query(
-      'SELECT id FROM submissions WHERE assignment_id = $1 AND submitted_by = $2',
+      'SELECT id, content, file_url, status, created_at, updated_at FROM submissions WHERE assignment_id = $1 AND submitted_by = $2',
       [assignmentId, user.id]
     );
 
     if (existing.rows[0]) {
+      await keepVersion(pool, existing.rows[0]);
       await pool.query(
         `UPDATE submissions
          SET content = $1, file_url = COALESCE($2, file_url), status = 'submitted', updated_at = CURRENT_TIMESTAMP
@@ -160,7 +182,9 @@ async function handle(req, res) {
       const reviews = (await pool.query(`SELECT r.comment, r.rubric_scores, r.created_at, u.first_name, u.last_name FROM reviews r JOIN users u ON u.id = r.reviewed_by WHERE r.submission_id = $1 ORDER BY r.created_at DESC`, [d.id])).rows;
       // The latest mark given (out of 5 for a lesson's written answer, out of 10 for an assignment), so the form can show it.
       const marked = reviews.find(r => r.rubric_scores && r.rubric_scores.mark !== undefined && r.rubric_scores.mark !== null);
-      return respondSuccess(res, 200, { data: { ...d, reviews, mark: marked ? Number(marked.rubric_scores.mark) : null, markOutOf: d.kind === 'lesson' ? 5 : 10 } });
+      const versions = (await versionsReady(pool))
+        ? (await pool.query('SELECT content, file_url, status, handed_in_at FROM submission_versions WHERE submission_id = $1 ORDER BY created_at DESC', [d.id])).rows : [];
+      return respondSuccess(res, 200, { data: { ...d, reviews, versions, mark: marked ? Number(marked.rubric_scores.mark) : null, markOutOf: d.kind === 'lesson' ? 5 : 10 } });
     }
     const co = (await pool.query('SELECT id, name, chapter_id FROM cohorts WHERE id = $1', [req.query.cohortId])).rows[0];
     if (!co) return respondError(res, 404, 'Cohort not found');
@@ -206,10 +230,14 @@ async function handle(req, res) {
     // their own chapter's, via the same chapter_id filter the rest of
     // the admin console already uses.
     const chapterFilter = admin.role === 'super_admin' ? null : admin.chapterId;
+    const withVersions = await versionsReady(pool);
     const result = await pool.query(
       `SELECT s.id, s.content, s.file_url, s.status, s.created_at, s.updated_at,
+              ${withVersions ? `(SELECT COALESCE(json_agg(json_build_object('content', v.content, 'file_url', v.file_url, 'status', v.status, 'handed_in_at', v.handed_in_at) ORDER BY v.created_at DESC), '[]'::json)
+                 FROM submission_versions v WHERE v.submission_id = s.id) AS versions,` : ''}
               (s.updated_at > s.created_at + interval '1 minute'
-                OR EXISTS (SELECT 1 FROM reviews r WHERE r.submission_id = s.id)) AS resubmitted,
+                OR EXISTS (SELECT 1 FROM reviews r WHERE r.submission_id = s.id)
+                ${withVersions ? 'OR EXISTS (SELECT 1 FROM submission_versions v WHERE v.submission_id = s.id)' : ''}) AS resubmitted,
               u.id AS student_id, u.first_name, u.last_name,
               a.id AS assignment_id, a.title AS assignment_title, a.kind,
               w.week_number, w.title AS week_title,
