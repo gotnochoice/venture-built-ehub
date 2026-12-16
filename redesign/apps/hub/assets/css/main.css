@@ -63,3 +63,10 @@ html.theme-club {
   --color-mint: color-mix(in oklab, #CFF3DF 70%, #BFE3F2);
   --color-deep: color-mix(in oklab, #014C2A 80%, #0A1F14);
 }
+
+/* A grid with no columns set gets one column that can shrink to the screen. Without this, the column grows to fit
+   its widest content (a long title, a row of chips), so on a phone the whole page ran off the right edge.
+   In the base layer, so any grid-cols-* class still wins. */
+@layer base {
+  :where(.grid) { grid-template-columns: minmax(0, 1fr); }
+}
