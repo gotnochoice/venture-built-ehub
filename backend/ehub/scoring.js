@@ -119,6 +119,61 @@ async function cohortScores(pool, cohort) {
 }
 
 
+// ---- The Club board ----
+// The Club class is self-paced and virtual: 9 modules of video lessons, plus any assignments the team adds. Each lesson has a
+// multiple-choice test (marked by the hub, saved as a percentage) and a written answer (marked by the team out of 5).
+const CLUB_WEIGHTS = { lessonTest: 5, lessonWritten: 5, assignment: 10, logEntry: 1, logPerWeekMax: 3, bonusMax: 5 };
+const CLUB_AWARD_KINDS = { bonus: 'Bonus' };
+
+// When the Club board counts from: the Club class's start date (set on the admin Leaderboard page to start a new class), else
+// when the Club class was made.
+function clubStart(cohort) { return new Date(cohort.starts_on || cohort.created_at || 0); }
+
+// Every Club member in the Club class, with a breakdown and a total. Ties share a rank.
+async function clubScores(pool, cohort) {
+  const start = clubStart(cohort);
+  const hasSusp = await safe(async () => (await pool.query(`SELECT 1 FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'suspended_at'`)).rows.length > 0, false);
+  const members = (await pool.query(
+    `SELECT DISTINCT u.id, u.first_name, u.last_name, u.email FROM memberships m JOIN users u ON u.id = m.user_id
+     WHERE m.cohort_id = $1 AND m.status IN ('admitted', 'graduated') AND u.role = 'club_member' ${hasSusp ? 'AND u.suspended_at IS NULL' : ''}`, [cohort.id])).rows;
+  const rows = new Map(members.map(m => [m.id, { userId: m.id, firstName: m.first_name, lastName: m.last_name, name: `${m.first_name} ${m.last_name}`.trim(), email: m.email,
+    tests: 0, written: 0, assignments: 0, log: 0, bonus: 0, counts: { lessons: 0, writtenMarked: 0, assignments: 0 } }]));
+  const row = (id) => rows.get(id);
+
+  // Lessons and assignments handed in (and approved) since the class started. Each counts once, at its latest mark.
+  (await safe(async () => (await pool.query(
+    `SELECT DISTINCT ON (s.assignment_id, s.submitted_by) s.submitted_by AS user_id, COALESCE(a.kind, 'task') AS kind, s.score, s.created_at, a.due_at,
+            (SELECT rv.rubric_scores FROM reviews rv WHERE rv.submission_id = s.id ORDER BY rv.created_at DESC LIMIT 1) AS rubric
+     FROM submissions s JOIN assignments a ON a.id = s.assignment_id JOIN weeks w ON w.id = a.week_id
+     WHERE w.cohort_id = $1 AND s.status = 'approved' AND s.created_at >= $2
+     ORDER BY s.assignment_id, s.submitted_by, s.created_at DESC`, [cohort.id, start])).rows, [])).forEach(r => {
+    const x = row(r.user_id); if (!x) return;
+    if (r.kind === 'lesson') {
+      x.counts.lessons += 1;
+      x.tests += Math.max(0, Math.min(100, Number(r.score) || 0)) / 100 * CLUB_WEIGHTS.lessonTest;
+      const m = r.rubric && r.rubric.mark !== undefined && r.rubric.mark !== null ? Number(r.rubric.mark) : NaN;
+      if (Number.isFinite(m)) { x.written += Math.max(0, Math.min(CLUB_WEIGHTS.lessonWritten, m)); x.counts.writtenMarked += 1; }
+    } else {
+      x.counts.assignments += 1;
+      x.assignments += markFrom(r.rubric, r.due_at && new Date(r.created_at) > new Date(r.due_at)) / 10 * CLUB_WEIGHTS.assignment;
+    }
+  });
+
+  (await safe(async () => (await pool.query(
+    `SELECT user_id, SUM(LEAST(c, $2))::int AS n FROM (SELECT user_id, date_trunc('week', created_at) AS w, COUNT(*) AS c FROM builder_log_entries WHERE created_at >= $1 GROUP BY 1, 2) t GROUP BY user_id`,
+    [start, CLUB_WEIGHTS.logPerWeekMax])).rows, [])).forEach(r => { const x = row(r.user_id); if (x) x.log += r.n * CLUB_WEIGHTS.logEntry; });
+
+  (await safe(async () => (await pool.query(`SELECT user_id, SUM(points)::int AS n FROM score_adjustments WHERE cohort_id = $1 AND created_at >= $2 GROUP BY user_id`, [cohort.id, start])).rows, [])).forEach(r => {
+    const x = row(r.user_id); if (x) x.bonus += r.n;
+  });
+
+  const r1 = (n) => Math.round(n * 10) / 10;
+  const list = [...rows.values()].map(x => ({ ...x, tests: r1(x.tests), written: r1(x.written), assignments: r1(x.assignments), total: r1(x.tests + x.written + x.assignments + x.log + x.bonus) }))
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  list.forEach((x, i) => { x.rank = i > 0 && list[i - 1].total === x.total ? list[i - 1].rank : i + 1; });
+  return { start, rows: list };
+}
+
 // One member's assignment score for one week: out of WEIGHTS.assignmentWeek, however many assignments the week has.
 async function weekScoreFor(pool, weekId, userId) {
   const total = (await pool.query(`SELECT COUNT(*)::int AS n FROM assignments WHERE week_id = $1 AND COALESCE(kind, 'task') <> 'lesson'`, [weekId])).rows[0].n;
@@ -134,4 +189,4 @@ async function weekScoreFor(pool, weekId, userId) {
   return { score: Math.round(sum / total * (WEIGHTS.assignmentWeek / 10) * 10) / 10, outOf: WEIGHTS.assignmentWeek, marked: rows.length, total };
 }
 
-module.exports = { markFrom, weekScoreFor, WEIGHTS, AWARD_KINDS, CARD, CARD_WEEKS, cardFor, validCard, cardPoints, cohortScores };
+module.exports = { CLUB_WEIGHTS, CLUB_AWARD_KINDS, clubScores, clubStart, markFrom, weekScoreFor, WEIGHTS, AWARD_KINDS, CARD, CARD_WEEKS, cardFor, validCard, cardPoints, cohortScores };

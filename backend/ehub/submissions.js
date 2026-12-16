@@ -150,8 +150,10 @@ async function handle(req, res) {
            JOIN weeks w ON w.id = a.week_id JOIN cohorts c ON c.id = w.cohort_id WHERE s.id = $1`, [req.query.detail])).rows[0];
       if (!d) return respondError(res, 404, 'Submission not found');
       if (!canActOnChapter(admin, d.chapter_id)) return respondError(res, 403, 'You can only view submissions in your own chapter');
-      const reviews = (await pool.query(`SELECT r.comment, r.created_at, u.first_name, u.last_name FROM reviews r JOIN users u ON u.id = r.reviewed_by WHERE r.submission_id = $1 ORDER BY r.created_at DESC`, [d.id])).rows;
-      return respondSuccess(res, 200, { data: { ...d, reviews } });
+      const reviews = (await pool.query(`SELECT r.comment, r.rubric_scores, r.created_at, u.first_name, u.last_name FROM reviews r JOIN users u ON u.id = r.reviewed_by WHERE r.submission_id = $1 ORDER BY r.created_at DESC`, [d.id])).rows;
+      // The latest mark given (out of 5 for a lesson's written answer, out of 10 for an assignment), so the form can show it.
+      const marked = reviews.find(r => r.rubric_scores && r.rubric_scores.mark !== undefined && r.rubric_scores.mark !== null);
+      return respondSuccess(res, 200, { data: { ...d, reviews, mark: marked ? Number(marked.rubric_scores.mark) : null, markOutOf: d.kind === 'lesson' ? 5 : 10 } });
     }
     const co = (await pool.query('SELECT id, name, chapter_id FROM cohorts WHERE id = $1', [req.query.cohortId])).rows[0];
     if (!co) return respondError(res, 404, 'Cohort not found');

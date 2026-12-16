@@ -67,7 +67,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => cls.status.value)
           </div>
           <div class="rounded-2xl bg-ink p-5 text-white">
             <p class="lbl text-white/50">Up next</p>
-            <template v-if="next"><p class="mt-1 font-semibold">{{ next.title }}</p><p class="text-sm text-white/55">Week {{ next.weekNumber }}<span v-if="next.dueAt"> · due {{ fmtDate(next.dueAt) }}</span></p>
+            <template v-if="next"><p class="mt-1 font-semibold">{{ next.title }}</p><p class="text-sm text-white/55">Module {{ next.weekNumber }}<span v-if="next.dueAt"> · due {{ fmtDate(next.dueAt) }}</span></p>
               <button class="btn btn-sm btn-brand mt-3" @click="open(next)">Open lesson</button></template>
             <p v-else class="mt-1 text-sm text-white/70">You're all caught up.</p>
           </div>
@@ -85,7 +85,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => cls.status.value)
             <div class="grid gap-2 px-5 pb-5">
               <button v-for="l in s.lessons" :key="l.id" class="flex items-center gap-3 rounded-2xl bg-paper p-3 text-left transition hover:bg-mint/40 disabled:opacity-60" :disabled="l.status === 'locked'" @click="open(l)">
                 <HubIcon name="play" :size="16" class="text-deep" />
-                <span class="flex-1"><span class="block text-sm font-medium">{{ l.title }}</span><span class="block text-xs text-ink/50">Week {{ l.weekNumber }}<span v-if="l.status === 'locked' && l.opensAt"> · opens {{ fmtDate(l.opensAt) }}</span><span v-else-if="l.dueAt"> · due {{ fmtDate(l.dueAt) }}</span><span v-if="l.late"> · late</span></span></span>
+                <span class="flex-1"><span class="block text-sm font-medium">{{ l.title }}</span><span class="block text-xs text-ink/50">Module {{ l.weekNumber }}<span v-if="l.status === 'locked' && l.opensAt"> · opens {{ fmtDate(l.opensAt) }}</span><span v-else-if="l.dueAt"> · due {{ fmtDate(l.dueAt) }}</span><span v-if="l.late"> · late</span></span></span>
                 <span v-if="l.score != null" class="text-xs text-ink/55">{{ l.score }}%</span>
                 <span class="chip" :class="STATUS[l.status]?.[1]">{{ STATUS[l.status]?.[0] ?? l.status }}</span>
               </button>

@@ -45,10 +45,11 @@ async function handle(req, res) {
       return respondError(res, 403, 'You can only review submissions in your own chapter');
     }
 
-    // Cohort assignments are marked out of 10 (each week is worth 10, split between its assignments: see scoring.js).
-    // Club lessons are marked automatically, so they are approved without a mark.
+    // Assignments are marked out of 10 (see scoring.js). A Club lesson's test is marked by the hub; its written answer can be
+    // marked out of 5 for the Club leaderboard (optional: a lesson can be approved without it).
     const hasMark = mark !== undefined && mark !== null && mark !== '';
-    if (hasMark && (!Number.isInteger(Number(mark)) || Number(mark) < 0 || Number(mark) > 10)) return respondError(res, 400, 'The mark must be a whole number from 0 to 10.');
+    const outOf = submission.kind === 'lesson' ? 5 : 10;
+    if (hasMark && (!Number.isInteger(Number(mark)) || Number(mark) < 0 || Number(mark) > outOf)) return respondError(res, 400, `The mark must be a whole number from 0 to ${outOf}.`);
     if (status === 'approved' && submission.kind !== 'lesson' && !hasMark) return respondError(res, 400, 'Give a mark from 0 to 10 before approving.');
     const rubric = hasMark ? { ...(rubricScores || {}), mark: Number(mark) } : (rubricScores || null);
     await pool.query(

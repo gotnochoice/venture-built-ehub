@@ -3,18 +3,15 @@ const { respondError, respondSuccess } = require('../auth');
 const { requireAuth } = require('./access');
 const { hasColumns } = require('./schemaCheck');
 const privacy = require('./privacy');
-const { WEIGHTS, AWARD_KINDS, cohortScores } = require('./scoring');
+const { WEIGHTS, AWARD_KINDS, cohortScores, CLUB_WEIGHTS, CLUB_AWARD_KINDS, clubScores } = require('./scoring');
 const { requireRole, canActOnChapter } = require('./access');
 
 // GET /api/v1/leaderboard
 //
-// Rolling 90-day window, effort only - never venture size or outcome.
-// Score = Builder Log entries + approved Cohort submissions + sessions
-// attended, each in the last 90 days. Every Club and Cohort member is ranked:
-// it is part of the programme, not an opt-in. Returns the public top
-// 10 plus the caller's own rank/score even when they're outside it, so
-// someone can see where they stand without the whole chapter being
-// visible to them (see the Member and Admin Plan's "protect a beginner
+// Effort only - never venture size or outcome. The Cohort board counts from the cohort's start (cohortScores) and the
+// Club board from the Club class's start (clubScores): both in scoring.js. Anyone else falls back to a 90-day count.
+// Returns the public top 10 plus the caller's own rank/score even when they're outside it, so someone can see where
+// they stand without the whole chapter being visible to them (see the Member and Admin Plan's "protect a beginner
 // from looking last" concern).
 //
 // Cohort and Club are scored separately, not pooled into one ranking -
@@ -85,21 +82,34 @@ async function handle(req, res) {
     const co = (await pool.query('SELECT id, chapter_id, name, kind, starts_on, created_at FROM cohorts WHERE id = $1', [cohortId])).rows[0];
     if (!co) return respondError(res, 404, 'Cohort not found');
     if (!canActOnChapter(admin, co.chapter_id)) return respondError(res, 403, 'You can only use your own chapter');
-    // The Club board: everyone in the Club (including people who chose to be hidden from other members), 90-day effort count.
+    // The Club board: everyone in the Club class (including people who chose to be hidden from other members), scored from
+    // the class's start date: lesson tests, written answers, assignments, Builder Log, and bonus points given here.
     if (co.kind === 'club_track') {
-      if (req.method === 'POST') return respondError(res, 400, 'Points are not given on the Club board. It counts what members do: Builder Log entries, approved lessons and sessions attended.');
+      const awardsOnC = await hasColumns(pool, 'score_adjustments', ['cohort_id', 'user_id', 'points']);
+      if (req.method === 'POST') {
+        if (!awardsOnC) return respondError(res, 503, 'Adding points is not switched on yet. Run the Setup check on the admin home and click Fix it for me.');
+        if (body.action === 'delete-award') {
+          await pool.query('DELETE FROM score_adjustments WHERE id = $1 AND cohort_id = $2', [body.id, co.id]);
+          return respondSuccess(res, 200, { data: { ok: true } });
+        }
+        const points = Math.trunc(Number(body.points));
+        if (!Number.isFinite(points) || points < 1 || points > CLUB_WEIGHTS.bonusMax) return respondError(res, 400, `A Club bonus is a whole number from 1 to ${CLUB_WEIGHTS.bonusMax}.`);
+        const m = (await pool.query(`SELECT 1 FROM memberships WHERE cohort_id = $1 AND user_id = $2 AND status IN ('admitted', 'graduated')`, [co.id, body.userId])).rows[0];
+        if (!m) return respondError(res, 400, 'That person is not in the Club class.');
+        const r = await pool.query(
+          `INSERT INTO score_adjustments (cohort_id, user_id, kind, points, reason, created_by) VALUES ($1, $2, 'bonus', $3, $4, $5) RETURNING id`,
+          [co.id, body.userId, points, String(body.reason || '').trim().slice(0, 200) || null, admin.id]);
+        return respondSuccess(res, 201, { data: { id: r.rows[0].id } });
+      }
       const out = await optedOutSet(pool);
-      const r = await pool.query(
-        `SELECT u.id, u.first_name, u.last_name, u.email,
-           (SELECT COUNT(*)::int FROM builder_log_entries b WHERE b.user_id = u.id AND b.created_at >= NOW() - INTERVAL '90 days') AS log,
-           (SELECT COUNT(*)::int FROM submissions s WHERE s.submitted_by = u.id AND s.status = 'approved' AND s.created_at >= NOW() - INTERVAL '90 days') AS lessons,
-           (SELECT COUNT(*)::int FROM attendance a WHERE a.user_id = u.id AND a.checked_in_at >= NOW() - INTERVAL '90 days') AS sessions
-         FROM users u WHERE u.chapter_id = $1 AND u.role = 'club_member' ${(await hasColumns(pool, 'users', ['suspended_at'])) ? 'AND u.suspended_at IS NULL' : ''}`, [co.chapter_id]);
-      const list = r.rows.map(x => ({ userId: x.id, name: `${x.first_name} ${x.last_name}`.trim(), email: x.email, log: x.log, lessons: x.lessons, sessions: x.sessions, total: x.log + x.lessons + x.sessions, shown: !out.has(x.id) }))
-        .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
-      let rank = 0, prev = null;
-      list.forEach((x, i) => { if (x.total !== prev) { rank = i + 1; prev = x.total; } x.rank = rank; });
-      return respondSuccess(res, 200, { data: { club: true, ranking: await rankingOn(pool), cohort: co.name, rows: list, shownCount: list.filter(x => x.shown).length, optInReady: await optInReady(pool) } });
+      const { start, rows } = await clubScores(pool, co);
+      const awards = awardsOnC ? (await pool.query(
+        `SELECT a.id, a.user_id, a.kind, a.points, a.reason, a.created_at, u.first_name, u.last_name FROM score_adjustments a JOIN users u ON u.id = a.user_id
+         WHERE a.cohort_id = $1 AND a.created_at >= $2 ORDER BY a.created_at DESC LIMIT 200`, [co.id, start])).rows : [];
+      return respondSuccess(res, 200, { data: { club: true, ranking: await rankingOn(pool), cohort: co.name, cohortId: co.id, since: start, startsOn: co.starts_on || null,
+        weights: CLUB_WEIGHTS, kinds: CLUB_AWARD_KINDS, awardsOn: awardsOnC, rows: rows.map(x => ({ ...x, shown: !out.has(x.userId) })),
+        shownCount: rows.filter(x => !out.has(x.userId)).length, optInReady: await optInReady(pool),
+        awards: awards.map(a => ({ id: a.id, userId: a.user_id, name: `${a.first_name} ${a.last_name}`.trim(), kind: a.kind, points: a.points, reason: a.reason, at: a.created_at })) } });
     }
     const awardsOn = await hasColumns(pool, 'score_adjustments', ['cohort_id', 'user_id', 'points']);
     if (req.method === 'POST') {
@@ -169,7 +179,7 @@ async function handle(req, res) {
     return respondSuccess(res, 200, { data: { ...boardFlags, ranking: false, mine: null, count: everyone.length, top: everyone.slice(0, 300).map(r => ({ userId: r.id, firstName: r.first_name, lastName: r.last_name })) } });
   }
 
-  // The Cohort board is scored from the cohort start (see scoring.js); the Club board keeps the simple 90-day count.
+  // The Cohort board is scored from the cohort start (see scoring.js); the Club board from the Club class start (below).
   if (boardRole === 'cohort_member') {
     const mc = (await pool.query(
       `SELECT c.id, c.name, c.starts_on, c.created_at FROM cohorts c WHERE c.kind = 'program' AND c.chapter_id = $1
@@ -187,6 +197,33 @@ async function handle(req, res) {
       return respondSuccess(res, 200, { data: { ranking: true, scoring: 'cohort', since: undefined, weights: WEIGHTS,
         top: rows.filter(x => !hiddenC.has(x.userId)).slice(0, 10).map(pub),
         mine: me ? { ...pub(me), of: rows.length, breakdown: { sessions: me.sessions, assignments: me.assignments, strategy: me.strategy, pitched: me.pitches, qa: me.qa, log: me.log, extras: me.bonus } } : null } });
+    }
+  }
+
+  // The Club board is scored on the Club class (see clubScores in scoring.js). People who chose not to be shown are left out,
+  // and the ranks are worked out again without them, so nobody sees a gap. You always see your own points.
+  if (boardRole === 'club_member') {
+    const cc = (await pool.query(
+      `SELECT c.id, c.name, c.starts_on, c.created_at FROM cohorts c WHERE c.kind = 'club_track' AND c.chapter_id = $1
+       ORDER BY (c.id IN (SELECT m.cohort_id FROM memberships m WHERE m.user_id = $2 AND m.status IN ('admitted', 'graduated'))) DESC, c.created_at ASC LIMIT 1`,
+      [user.chapterId, user.id])).rows[0];
+    if (cc) {
+      const out = await optedOutSet(pool);
+      const hiddenK = new Set();
+      if (await privacy.ready(pool)) {
+        const b = await pool.query('SELECT blocker_id, blocked_id FROM member_blocks WHERE blocker_id = $1 OR blocked_id = $1', [user.id]);
+        b.rows.forEach(x => { hiddenK.add(x.blocker_id); hiddenK.add(x.blocked_id); }); hiddenK.delete(user.id);
+      }
+      const { start, rows } = await clubScores(pool, cc);
+      const board = rows.filter(x => !out.has(x.userId));
+      board.forEach((x, i) => { x.rank = i > 0 && board[i - 1].total === x.total ? board[i - 1].rank : i + 1; });
+      const pub = (x) => ({ rank: x.rank, userId: x.userId, firstName: x.firstName, lastName: x.lastName, score: x.total });
+      const me = rows.find(x => x.userId === user.id);
+      const meOnBoard = board.find(x => x.userId === user.id);
+      return respondSuccess(res, 200, { data: { ...boardFlags, ranking: true, scoring: 'club', since: start, weights: CLUB_WEIGHTS,
+        top: board.filter(x => !hiddenK.has(x.userId)).slice(0, 10).map(pub),
+        mine: me ? { ...pub(me), rank: meOnBoard ? meOnBoard.rank : null, of: board.length,
+          breakdown: { tests: me.tests, written: me.written, assignments: me.assignments, log: me.log, bonus: me.bonus, lessons: me.counts.lessons } } : null } });
     }
   }
 

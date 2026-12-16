@@ -43,19 +43,23 @@ function downloadCsv() {
 
 // ---- one hand-in ----
 const subId = ref(''); const show = computed({ get: () => !!subId.value, set: v => { if (!v) subId.value = '' } })
-const detail = ref<any>(null); const detailErr = ref(''); const comment = ref(''); const note = ref(''); const busy = ref(false)
+const detail = ref<any>(null); const detailErr = ref(''); const comment = ref(''); const note = ref(''); const busy = ref(false); const mark = ref('')
 async function openSub(id: string) {
-  subId.value = id; detail.value = null; detailErr.value = ''; comment.value = ''; note.value = ''
-  try { detail.value = (await api('submissions', { query: { detail: id } })).data } catch (e: any) { detailErr.value = e.message }
+  subId.value = id; detail.value = null; detailErr.value = ''; comment.value = ''; note.value = ''; mark.value = ''
+  try { detail.value = (await api('submissions', { query: { detail: id } })).data; mark.value = detail.value?.mark != null ? String(detail.value.mark) : '' } catch (e: any) { detailErr.value = e.message }
 }
 const qs = computed<any[]>(() => Array.isArray(detail.value?.questions) ? detail.value.questions : [])
 const ans = computed<Record<string, any>>(() => detail.value?.answers?.answers ?? {})
 const summary = computed<string>(() => detail.value?.answers?.summary ?? '')
+// A lesson's written answer is marked out of 5 (optional, for the Club leaderboard); an assignment out of 10 (needed to approve).
+const isLesson = computed(() => detail.value?.kind === 'lesson')
+const outOf = computed(() => isLesson.value ? 5 : 10)
 async function decide(st: 'approved' | 'needs_revision') {
   const c = comment.value.trim()
   if (st === 'needs_revision' && !c) { note.value = 'Write what they should fix, so they know what to change.'; return }
+  if (st === 'approved' && !isLesson.value && mark.value === '') { note.value = 'Choose a mark out of 10 before you approve.'; return }
   busy.value = true; note.value = ''
-  try { await api('reviews', { method: 'POST', body: { submissionId: subId.value, status: st, comment: c || null } }); toast(st === 'approved' ? 'Approved' : 'Sent back with feedback'); subId.value = ''; load() }
+  try { await api('reviews', { method: 'POST', body: { submissionId: subId.value, status: st, comment: c || null, mark: st === 'approved' && mark.value !== '' ? Number(mark.value) : null } }); toast(st === 'approved' ? 'Approved' : 'Sent back with feedback'); subId.value = ''; load() }
   catch (e: any) { note.value = e.message } finally { busy.value = false }
 }
 </script>
@@ -131,10 +135,13 @@ async function decide(st: 'approved' | 'needs_revision') {
             <span :class="ans[q.id] === q.correct ? 'text-deep' : 'text-red-700'">{{ ans[q.id] === q.correct ? ' ✓ correct' : ` ✗ the right answer is ${q.options?.[q.correct]}` }}</span></p>
           <p v-else class="mt-1 whitespace-pre-wrap">{{ ans[q.id] || '(none)' }}</p>
         </div>
-        <section v-if="detail.reviews?.length">
+        <section v-if="detail.reviews?.some(r => r.comment)">
           <p class="lbl">Feedback so far</p>
-          <p v-for="(r, i) in detail.reviews" :key="i" class="mt-1 text-sm"><b>{{ r.first_name }}:</b> {{ r.comment }}</p>
+          <p v-for="(r, i) in detail.reviews.filter(r => r.comment)" :key="i" class="mt-1 text-sm"><b>{{ r.first_name }}:</b> {{ r.comment }}</p>
         </section>
+        <label class="fld max-w-xs">{{ isLesson ? 'Written answer: mark out of 5' : 'Mark out of 10' }}
+          <select v-model="mark"><option value="">{{ isLesson ? 'Not marked yet' : 'Choose a mark' }}</option><option v-for="n in outOf + 1" :key="n" :value="String(n - 1)">{{ n - 1 }} out of {{ outOf }}</option></select>
+          <small class="font-normal text-ink/45">{{ isLesson ? 'Counts on the Club leaderboard (up to 5 points). The multiple choice is marked by the hub.' : 'Needed to approve.' }}</small></label>
         <label class="fld">Your feedback<textarea v-model="comment" rows="3" placeholder="What should they fix or add? They will see this." /></label>
         <div class="flex flex-wrap items-center gap-2">
           <button class="btn btn-sm btn-ink" :disabled="busy" @click="decide('approved')">{{ detail.status === 'approved' ? 'Keep it approved' : 'Approve' }}</button>
