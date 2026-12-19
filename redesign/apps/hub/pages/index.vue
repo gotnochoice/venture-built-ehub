@@ -14,6 +14,7 @@ const board = useHubData('club-board', () => api('leaderboard').then(r => r.data
 const weekly = useHubData('weekly', () => api('weekly').then(r => r.data), null as any)
 const news = useHubData('announcements', () => api('announcements').then(r => r.data), [] as any[])
 const cobuild = useHubData('cofounders', () => api('cofounders').then(r => r.data), [] as any[])
+const streak = useHubData('streak', () => api('learn', { query: { streak: 1 } }).then(r => r.data), null as any)
 
 // Club members follow 9 modules, so "this week" is the module they are on (same data as the Club class page).
 const isClub = user.value?.role === 'club_member'
@@ -147,6 +148,12 @@ onMounted(async () => {
               <NuxtLink v-else to="/learn" class="chip bg-white/15 text-white hover:bg-white/25">Find my level</NuxtLink>
               <span class="text-sm text-white/70"><span class="font-semibold text-white">{{ learning.points.value }}</span> learning points</span>
             </div>
+            <p v-if="streak.data.value?.streak" class="mt-3 flex items-center gap-2 text-sm" :class="streak.data.value.atRisk ? 'text-amber-300' : 'text-white/70'">
+              <HubIcon name="fire" :size="14" />
+              <span><span class="font-semibold text-white">{{ streak.data.value.streak }}</span> day streak</span>
+              <span v-if="streak.data.value.atRisk" class="font-medium">· ends today, open the Hub to keep it</span>
+              <span v-else-if="streak.data.value.forgivenLeft" class="text-white/40">· 1 skip in hand</span>
+            </p>
             <NuxtLink to="/progress" class="mt-auto pt-6 text-sm text-brand-300 hover:text-white">See your progress →</NuxtLink>
           </div>
         </section>

@@ -25,9 +25,10 @@ async function handle(req, res) {
   if (req.method === 'GET' && req.query.streak) {
     const user = requireAuth(req, res);
     if (!user) return;
-    await require('./streak').recordVisit(pool, user.id);     // opening the dashboard is what keeps the streak going
-    const streak = await computeStreak(pool, user.id);
-    return respondSuccess(res, 200, { data: { streak } });
+    const { recordVisit, computeStreakDetail } = require('./streak');
+    await recordVisit(pool, user.id);     // opening the dashboard is what keeps the streak going
+    const { streak, forgivenLeft, atRisk } = await computeStreakDetail(pool, user.id);
+    return respondSuccess(res, 200, { data: { streak, forgivenLeft, atRisk } });
   }
 
   if (req.method === 'GET') {
@@ -99,7 +100,5 @@ async function handle(req, res) {
 
   return respondError(res, 404, 'Not found');
 }
-
-const { computeStreak } = require('./streak');
 
 module.exports = { handle };
