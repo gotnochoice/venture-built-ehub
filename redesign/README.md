@@ -39,7 +39,7 @@ Going live, in order:
 1. Create the Vercel project (name it `vbc-web`, or similar), Root Directory = `redesign`, from the same repo. Its build settings come from `redesign/vercel.json`.
 2. Point it at a staging/preview URL first and click through all five forms (Cohort `/apply`, Club `/apply/club`, mentor, team, partners) plus a CV upload.
 3. Cutover: move `www.venturebuiltclub.com` from the club project to the new project. Instant, reversible.
-4. After cutover, bump the proxy destinations in `redesign/vercel.json` from `https://www.venturebuiltclub.com` to the club project's own fallback URL (e.g. `https://<club-project>.vercel.app`) so its API keeps being reachable, and push. The club project keeps running for its admin and any pages still proxied.
+4. After cutover, the proxy destinations in `redesign/vercel.json` point at the club project's stable fallback (`https://venture-built-club.vercel.app`). Bump this **before** the domain move — once `www` starts serving the redesign, rewriting to `www` would target vbc-web itself and loop. The club project keeps running for its admin and any pages still proxied.
 
 ## Not wired yet
 

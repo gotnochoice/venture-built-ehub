@@ -11,7 +11,8 @@ This repo also holds the public marketing site and application forms (venturebui
 | Project | Root Directory (Vercel setting) | Domain |
 |---|---|---|
 | eHub (this one) | `/` (default) | hub.venturebuiltclub.com |
-| Club / marketing site | `club` | venturebuiltclub.com |
+| Marketing site redesign (`vbc-web`) | `redesign` | www.venturebuiltclub.com + apex — static Nuxt from `redesign/vercel.json`; its form POSTs and the pages not redesigned yet are proxied to `venture-built-club.vercel.app` |
+| Club API & legacy pages (`venture-built-club`) | `club` | keeps the application API, tracker and admin; reachable through the redesign's proxies, and its stable fallback URL is `https://venture-built-club.vercel.app` |
 
 Nothing above changes for the eHub project — it keeps deploying from the repo root exactly as before. The club site's Vercel project needs its Git connection repointed at this repo with **Root Directory set to `club`** (Project Settings → General → Root Directory) so it only builds and deploys `club/`, independently of eHub. See [`club/README.md`](club/README.md) for that project's own docs.
 
