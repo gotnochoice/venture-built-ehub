@@ -29,10 +29,19 @@ One Vercel project serves everything from this repo root (`vercel.json` drives i
 - **SPA fallback**: a catch-all rewrite (`/(.*)` → `/index.html`) keeps every route working on refresh; Vercel checks the filesystem first, so `/api/*`, `/admin/`, `/sw.js` and assets all still win.
 - **Build environment variables**: `NUXT_PUBLIC_SITE_URL=https://www.venturebuiltclub.com` (the "Main website" link in the sidebar reads it at build time). Without it the link points at localhost.
 - **Service worker**: `apps/hub/public/sw.js` is the phone-alert worker (copied from the old app); it caches no pages, so it cannot serve stale versions.
-- `apps/web` (the marketing-site redesign) is not deployed yet. Afribase is no longer part of the plan.
+
+## The marketing-site redesign (`apps/web`)
+
+A second Vercel project deploys it with **Root Directory set to `redesign`**; `redesign/vercel.json` drives it (static Nuxt `generate`, output at `apps/web/.output/public`). Its forms POST to the same live application pipeline — the club site's API (`club/api/*`) — proxied same-origin by the rewrites in `redesign/vercel.json`, so no CORS and no code in `club/` changes. Pages the redesign doesn't have yet (`/about`, `/how-it-works`, `/resources`, `/brand`, `/mentor`, `/founders`, `/tracker`, `/admin`) are proxied to the live site so no live address breaks.
+
+Going live, in order:
+
+1. Create the Vercel project (name it `vbc-web`, or similar), Root Directory = `redesign`, from the same repo. Its build settings come from `redesign/vercel.json`.
+2. Point it at a staging/preview URL first and click through all five forms (Cohort `/apply`, Club `/apply/club`, mentor, team, partners) plus a CV upload.
+3. Cutover: move `www.venturebuiltclub.com` from the club project to the new project. Instant, reversible.
+4. After cutover, bump the proxy destinations in `redesign/vercel.json` from `https://www.venturebuiltclub.com` to the club project's own fallback URL (e.g. `https://<club-project>.vercel.app`) so its API keeps being reachable, and push. The club project keeps running for its admin and any pages still proxied.
 
 ## Not wired yet
 
-- Forms on the site and all Hub actions (RSVP, hand-ins, posts, messages) are front-end only. Hub state is kept in `localStorage` (`composables/useHub.ts`) until the API exists.
+- Hub push alerts: `apps/hub/public/sw.js` ships but the redesigned Hub doesn't register the service worker yet, so the phone-alert flow is inactive (see the proposal's scan notes).
 - Hub sign-in. When auth is added, share the session cookie across subdomains with `Domain=.venturebuiltclub.com`.
-- Hub people, chats and leaderboard are invented sample data (`apps/hub/data/people.ts`).

@@ -2,13 +2,15 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
   extends: ['../../packages/ui'],
-  // Public URLs of the two apps. Set NUXT_PUBLIC_SITE_URL / NUXT_PUBLIC_HUB_URL per environment.
+  // Public URLs of the two apps. Set NUXT_PUBLIC_SITE_URL / NUXT_PUBLIC_HUB_URL per environment;
+  // the production build pins them in redesign/vercel.json.
   runtimeConfig: { public: { siteUrl: 'http://localhost:3300', hubUrl: 'http://localhost:3301' } },
   compatibilityDate: '2026-12-01',
   devtools: { enabled: false },
   css: ['~/assets/css/main.css'],
-  // Community lives on the Join Us page; /apply/club is the Club tab of the apply flow.
-  routeRules: { '/community': { redirect: '/join-us#community' }, '/apply/club': { redirect: '/apply' } },
+  // Community lives on the Join Us page. /apply/club has its own page now (pages/apply/club.vue).
+  routeRules: { '/community': { redirect: '/join-us#community' } },
+  nitro: { preset: 'static' },
   vite: { plugins: [tailwindcss()] },
   app: {
     head: {

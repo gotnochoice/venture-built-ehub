@@ -1,0 +1,44 @@
+{
+  "installCommand": "npm ci",
+  "buildCommand": "NUXT_PUBLIC_SITE_URL=https://www.venturebuiltclub.com NUXT_PUBLIC_HUB_URL=https://hub.venturebuiltclub.com npm run generate:web",
+  "outputDirectory": "apps/web/.output/public",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=()" },
+        { "key": "Content-Security-Policy", "value": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" }
+      ]
+    }
+  ],
+  "redirects": [
+    { "source": "/whatsapp", "destination": "https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS", "permanent": false },
+    { "source": "/whatsapp/:path*", "destination": "https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS", "permanent": false },
+    { "source": "/portal", "destination": "https://hub.venturebuiltclub.com", "permanent": false },
+    { "source": "/portal/:path*", "destination": "https://hub.venturebuiltclub.com", "permanent": false },
+    { "source": "/apply-club", "destination": "/apply/club", "permanent": true },
+    { "source": "/apply-club/:path*", "destination": "/apply/club", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "https://www.venturebuiltclub.com/api/$1" },
+    { "source": "/about", "destination": "https://www.venturebuiltclub.com/about" },
+    { "source": "/about/:path*", "destination": "https://www.venturebuiltclub.com/about" },
+    { "source": "/how-it-works", "destination": "https://www.venturebuiltclub.com/how-it-works" },
+    { "source": "/how-it-works/:path*", "destination": "https://www.venturebuiltclub.com/how-it-works" },
+    { "source": "/resources", "destination": "https://www.venturebuiltclub.com/resources" },
+    { "source": "/resources/:path*", "destination": "https://www.venturebuiltclub.com/resources" },
+    { "source": "/brand", "destination": "https://www.venturebuiltclub.com/brand" },
+    { "source": "/brand/:path*", "destination": "https://www.venturebuiltclub.com/brand" },
+    { "source": "/mentor", "destination": "https://www.venturebuiltclub.com/mentor" },
+    { "source": "/mentor/:path*", "destination": "https://www.venturebuiltclub.com/mentor" },
+    { "source": "/founders", "destination": "https://www.venturebuiltclub.com/founders" },
+    { "source": "/founders/:path*", "destination": "https://www.venturebuiltclub.com/founders" },
+    { "source": "/tracker", "destination": "https://www.venturebuiltclub.com/tracker" },
+    { "source": "/tracker/:path*", "destination": "https://www.venturebuiltclub.com/tracker" },
+    { "source": "/admin", "destination": "https://www.venturebuiltclub.com/admin" },
+    { "source": "/admin/:path*", "destination": "https://www.venturebuiltclub.com/admin" }
+  ]
+}

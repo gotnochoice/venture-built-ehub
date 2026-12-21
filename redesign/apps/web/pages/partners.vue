@@ -20,6 +20,17 @@ const sections = [
 ]
 const model = reactive<Record<string, any>>({})
 
+/** Posts to the live partner pipeline: club/api/partners/submit.js. */
+async function send(m: Record<string, any>) {
+  await postForm('/partners/submit', {
+    firstName: m.firstName, lastName: m.lastName, email: m.email,
+    organizationName: m.organizationName, roleTitle: m.roleTitle,
+    helpTypes: m.helpGrid ?? [], helpTypesOther: m.helpOther,
+    needsFromUs: m.needsGrid ?? [], needsFromUsOther: m.needsOther,
+    agreedToCommunications: !!m.agreedToCommunications, agreedToDataStorage: !!m.agreedToDataStorage,
+  })
+}
+
 const paths = ref<HTMLElement | null>(null)
 useMotion(paths, () => {
   if (prefersReducedMotion()) return
@@ -77,7 +88,7 @@ useMotion(paths, () => {
     <section :id="pf.id" class="bg-grid scroll-mt-20 px-5 py-[14vh] md:px-[8.7%]">
       <div class="md:px-[2vw]">
         <SectionHead :eyebrow="pf.eyebrow" :heading="pf.heading" :intro="pf.intro" />
-        <FormStepForm class="mt-10" :sections="sections" :submit-label="pf.submitLabel" :errors="pf.errors" :model="model" />
+        <FormStepForm class="mt-10" :sections="sections" :submit-label="pf.submitLabel" :errors="pf.errors" :model="model" :send="send" />
       </div>
     </section>
   </div>

@@ -14,6 +14,7 @@
     "build:hub": "npm run build -w @venture-built/hub",
     "build": "npm run build:web && npm run build:hub",
     "generate:hub": "nuxi generate apps/hub",
+    "generate:web": "nuxi generate apps/web",
     "start": "npm run start:web",
     "start:web": "npm run start -w @venture-built/web",
     "start:hub": "npm run start -w @venture-built/hub"

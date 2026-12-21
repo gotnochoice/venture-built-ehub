@@ -12,12 +12,16 @@ const props = defineProps<{
   submitLabel: string
   errors?: Record<string, string>
   model: Record<string, any>
+  /** Sends the form for real (upload files first, then POST). When absent the form stays unwired. */
+  send?: (model: Record<string, any>) => Promise<void>
 }>()
 
 const step = ref(0)
 const last = computed(() => step.value === props.sections.length - 1)
 const fieldErrors = reactive<Record<string, string>>({})
-const notice = ref(false)
+const sent = ref(false)
+const sendError = ref('')
+const busy = ref(false)
 const body = ref<HTMLElement | null>(null)
 const nuxt = useNuxtApp()
 const labels = computed(() => props.steps ?? props.sections.map(s => s.title))
@@ -54,9 +58,17 @@ async function go(d: number) {
   gsap.fromTo(el, { x: d * 40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: 'expo.out' })
   gsap.from(el.querySelectorAll('.ff'), { y: 24, opacity: 0, duration: 0.6, stagger: 0.05, ease: 'power3.out' })
 }
-function submit() {
+async function submit() {
   if (!check()) return
-  notice.value = true
+  if (!props.send) { sent.value = true; return }
+  busy.value = true
+  sendError.value = ''
+  try {
+    await props.send(props.model)
+    sent.value = true
+  } catch (e: any) {
+    sendError.value = e?.message ?? 'The application backend refused to answer. Try again in a moment.'
+  } finally { busy.value = false }
 }
 </script>
 
@@ -86,14 +98,15 @@ function submit() {
       <div class="mt-4 flex items-center justify-between gap-2">
         <button v-if="step > 0" type="button" class="h-11 rounded-full border border-ink/25 px-5 text-sm font-medium transition hover:border-ink" @click="go(-1)">← Back</button>
         <span v-else />
-        <button type="submit" class="cta cta--ink">
+        <button type="submit" class="cta cta--ink transition-opacity" :class="busy && 'opacity-50'" :disabled="busy || sent">
           <span class="cta__icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 11 11 3M5 3h6v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-          <span class="cta__label">{{ last ? submitLabel : 'Continue' }}</span>
+          <span class="cta__label">{{ sent ? 'Sent' : last ? submitLabel : 'Continue' }}</span>
         </button>
       </div>
-      <p v-if="notice" class="mt-4 rounded-[14px] bg-sand/60 p-4 text-sm font-medium" role="status">
-        Everything checks out. This redesign isn't connected to the application backend yet, so nothing was sent.
+      <p v-if="sent" class="mt-4 rounded-[14px] bg-mint/60 p-4 text-sm font-medium" role="status" aria-live="polite">
+        Application submitted. You'll get a confirmation from the team — <NuxtLink to="/tracker" class="underline underline-offset-4">track it here</NuxtLink>.
       </p>
+      <p v-else-if="sendError" class="mt-4 rounded-[14px] bg-coral/25 p-4 text-sm font-medium" role="alert" aria-live="polite">{{ sendError }}</p>
     </div>
   </form>
 </template>
