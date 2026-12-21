@@ -1,0 +1,55 @@
+@font-face{font-family:'VB Display';src:url(/templates/fonts/bricolage.woff2) format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:'VB Display';src:url(/templates/fonts/bricolage-naira.woff2) format('woff2');font-weight:200 800;unicode-range:U+20A6}
+@font-face{font-family:'VB Body';src:url(/templates/fonts/montserrat.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'VB Body';src:url(/templates/fonts/montserrat-naira.woff2) format('woff2');font-weight:100 900;unicode-range:U+20A6}
+:root{--forest:#004D2A;--built:#00B465;--night:#040A07;--paper:#F0FCF6;--line:#D3E7DD;--slate:#4C5E55}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--night);font:14px/1.45 'VB Body',system-ui,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--built);outline-offset:2px}
+.top{display:flex;align-items:center;gap:20px;padding:16px 24px;border-bottom:1px solid var(--line)}
+.top img{display:block}
+h1{margin:0;font:700 18px 'VB Display',sans-serif;color:var(--forest);padding-left:20px;border-left:1px solid var(--line)}
+.picker{display:flex;gap:8px;overflow-x:auto;padding:12px 24px;border-bottom:1px solid var(--line)}
+.picker button{flex:none;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 14px;text-align:left}
+.picker button b{display:block;font-weight:700}
+.picker button small{color:var(--slate)}
+.picker button[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:#fff}
+.picker button[aria-pressed=true] small{color:#BFE8D4}
+.app{display:grid;grid-template-columns:minmax(0,1fr)}
+.stage{grid-row:1;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;background:#E3F3EA}
+.panel{padding:24px 20px 0}
+canvas{display:block;width:100%;max-width:520px;height:auto;border-radius:8px;box-shadow:0 8px 28px rgba(0,54,31,.16)}
+canvas.ready{cursor:grab;touch-action:none}
+.bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.seg,.slides{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.seg button,.slides button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-weight:600}
+.seg button[aria-pressed=true],.slides button[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:#fff}
+.field{margin-bottom:18px}
+.field label,.lab{display:flex;justify-content:space-between;font-weight:700;color:var(--forest);margin-bottom:6px}
+.lab span,.field label span{font-weight:400;color:var(--slate)}
+input[type=text],textarea{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:8px;background:#fff;resize:vertical}
+.file{display:block;width:100%;padding:14px;border:1.5px dashed #8FBFA8;border-radius:8px;background:#fff;text-align:left}
+.file.over{background:#D9FBEA}
+.zoom{display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--slate)}
+.zoom input{flex:1;accent-color:var(--forest)}
+.note{margin:0 0 18px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:8px;color:var(--slate)}
+.row{display:flex;gap:8px;margin-bottom:18px}
+.row button,.link{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;font-weight:600}
+.checks{list-style:none;margin:0 0 16px;padding:0}
+.checks li{padding:8px 12px;margin-bottom:6px;border-radius:8px;background:#FFF6D6;color:#5C4600}
+.foot{position:sticky;bottom:0;margin:0 -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line)}
+.primary,.second{width:100%;height:48px;border-radius:8px;font-weight:700;border:1px solid var(--forest)}
+.primary{background:var(--forest);color:#fff}
+.second{margin-top:8px;background:#fff;color:var(--forest)}
+#msg{margin:8px 0 0;text-align:center;color:var(--slate);min-height:1.45em}
+@media(min-width:880px){
+  body{height:100vh;display:flex;flex-direction:column;min-height:640px}
+  .app{flex:1;min-height:0;grid-template-columns:400px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .panel{grid-column:1;grid-row:1;overflow:auto;padding:24px 24px 0;border-right:1px solid var(--line)}
+  .foot{margin:0 -24px;padding:12px 24px}
+  .stage{grid-column:2;grid-row:1;min-height:0;padding:20px}
+  canvas{width:auto;max-width:100%;max-height:calc(100% - 52px);min-height:0}
+}

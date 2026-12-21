@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Team templates | Venture Built</title>
+<meta name="theme-color" content="#004D2A">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="/templates/templates.css">
+</head>
+<body>
+<header class="top">
+  <img src="/brand/assets/logos/venture-built-full.svg" alt="Venture Built" width="124" height="30">
+  <h1>Team templates</h1>
+</header>
+<nav class="picker" id="picker" aria-label="Choose a template"></nav>
+<main class="app">
+  <section class="panel">
+    <form id="form" autocomplete="off"></form>
+    <ul id="checks" class="checks" role="status"></ul>
+    <div class="foot">
+      <button type="button" id="dl" class="primary">Download PNG</button>
+      <button type="button" id="dlAll" class="second" hidden>Download all slides (.zip)</button>
+      <p id="msg" role="status"></p>
+    </div>
+  </section>
+  <section class="stage" aria-label="Preview">
+    <div class="bar">
+      <div class="seg" id="sizes" role="group" aria-label="Size">
+        <button type="button" data-h="1350" aria-pressed="true">Portrait 4:5</button>
+        <button type="button" data-h="1080" aria-pressed="false">Square</button>
+      </div>
+      <div class="slides" id="slides" hidden></div>
+    </div>
+    <canvas id="c" width="1080" height="1350" role="img" aria-label="Preview of your graphic. With a photo added, drag or use arrow keys to move it." tabindex="0"></canvas>
+  </section>
+</main>
+<script src="/templates/templates.js"></script>
+</body>
+</html>
