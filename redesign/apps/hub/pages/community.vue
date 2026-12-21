@@ -57,7 +57,7 @@ onMounted(() => { timer = setInterval(load, 20000) }); onBeforeUnmount(() => cle
             <article v-for="p in posts" :key="p.id" class="group flex gap-3">
               <HubAvatar :initials="initialsOf(fullName(p))" :hue="hueOf(p.sender_id)" size="sm" />
               <div class="min-w-0 flex-1">
-                <p class="text-sm"><span class="font-medium">{{ fullName(p) }}</span><span class="ml-2 text-xs text-ink/40">{{ ago(p.created_at) }}</span></p>
+                <p class="text-sm"><span class="font-medium">{{ fullName(p) }}</span><span v-if="trackTag(p.author_role)" class="ml-1.5 inline-block rounded-full px-2 py-px align-middle text-[10px] font-semibold uppercase tracking-wide" :class="trackTag(p.author_role)!.cls">{{ trackTag(p.author_role)!.label }}</span><span class="ml-2 text-xs text-ink/40">{{ ago(p.created_at) }}</span></p>
                 <p v-if="p.reply_body" class="mt-1 border-l-2 border-brand pl-2 text-xs text-ink/50">{{ p.reply_first }}: {{ p.reply_body }}</p>
                 <p class="mt-0.5 whitespace-pre-line text-[15px]" :class="p.removed && 'italic text-ink/40'">{{ p.removed ? 'Removed' : p.body }}</p>
                 <button v-if="!p.removed" class="text-xs text-ink/40 opacity-0 transition hover:text-ink group-hover:opacity-100" @click="replyTo = p">Reply</button>

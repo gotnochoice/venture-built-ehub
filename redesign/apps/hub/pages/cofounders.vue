@@ -33,7 +33,7 @@ async function withdraw(p: any) { try { await api('cofounders', { method: 'POST'
         <article v-for="p in list" :key="p.id" data-r class="card flex flex-col p-6">
           <div class="flex items-center gap-3">
             <HubAvatar :initials="initialsOf(fullName(p))" :hue="hueOf(p.user_id)" />
-            <div class="min-w-0 flex-1"><p class="font-medium">{{ fullName(p) }}</p><p class="text-xs text-ink/50">{{ STAGE[p.stage] ?? p.stage }} · {{ COMMIT[p.commitment] ?? p.commitment }}</p></div>
+            <div class="min-w-0 flex-1"><p class="font-medium">{{ fullName(p) }}<span v-if="trackTag(p.poster_role)" class="ml-1.5 inline-block rounded-full px-2 py-px align-middle text-[10px] font-semibold uppercase tracking-wide" :class="trackTag(p.poster_role)!.cls">{{ trackTag(p.poster_role)!.label }}</span></p><p class="text-xs text-ink/50">{{ STAGE[p.stage] ?? p.stage }} · {{ COMMIT[p.commitment] ?? p.commitment }}</p></div>
             <span v-if="p.mine" class="chip bg-sand">Yours</span>
           </div>
           <h2 class="mt-4 text-xl font-semibold leading-snug tracking-tight">{{ p.headline }}</h2>

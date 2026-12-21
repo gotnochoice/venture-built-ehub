@@ -149,7 +149,7 @@ onMounted(async () => {
           <div class="bg-grid-dark absolute inset-0 opacity-40" />
           <div class="relative flex h-full flex-col">
             <div class="flex items-center justify-between"><span class="label-mono text-white/50">You</span><span class="chip bg-white/10 text-white">{{ roleLabel(user?.role ?? '') }}</span></div>
-            <p class="mt-6 font-hand text-2xl text-brand-300">{{ c.membership?.chapter_name ?? 'Venture Built Club' }}</p>
+            <p class="mt-6 font-hand text-2xl text-brand-300">{{ c.membership?.chapter_name ?? 'Venture Built Hub' }}</p>
             <h3 class="text-3xl font-medium tracking-tight">{{ c.membership?.cohort_name ?? 'Club member' }}</h3>
             <p class="mt-2 text-sm text-white/65">{{ nowLine || 'Learn at your own pace and meet people to build with.' }}</p>
             <NuxtLink v-if="user?.role === 'club_member'" to="/leaderboard" class="mt-5 flex items-center gap-3 rounded-2xl bg-white/[.07] p-3 hover:bg-white/[.12]">
@@ -209,11 +209,11 @@ onMounted(async () => {
 
         <!-- This week -->
         <section v-if="weekly.data.value" data-r class="card p-6 lg:col-span-7">
-          <p class="label-mono text-ink/45">This week · {{ weekly.data.value.count }} answered</p>
+          <p class="label-mono text-ink/45">{{ isClub ? 'Optional — one thing you’ve learned recently' : 'This week' }} · {{ weekly.data.value.count }} shared</p>
           <h3 class="mt-1 font-hand text-[2.4rem] leading-none text-deep">{{ weekly.data.value.prompt }}</h3>
           <p v-if="weekly.data.value.mine" class="mt-4 rounded-2xl bg-mint/60 p-3 text-sm"><span class="font-medium">You:</span> {{ weekly.data.value.mine }}<span v-if="weekly.data.value.myCheers" class="ml-2 text-ink/50">· {{ weekly.data.value.myCheers }} cheers</span></p>
           <form class="mt-4 flex gap-2" @submit.prevent="postWeekly">
-            <input v-model="answer" class="field" :placeholder="weekly.data.value.mine ? 'Change your answer' : 'One line is enough'" maxlength="200">
+            <input v-model="answer" class="field" :placeholder="isClub ? 'Share a takeaway (optional)' : weekly.data.value.mine ? 'Change your answer' : 'One line is enough'" maxlength="200">
             <button class="btn btn-ink shrink-0" :disabled="!answer.trim()" :class="!answer.trim() && 'opacity-40'">Post</button>
           </form>
           <ul class="mt-4 space-y-2">
@@ -233,7 +233,7 @@ onMounted(async () => {
           <ul class="mt-3 space-y-3">
             <li v-for="p in cobuild.data.value.slice(0, 3)" :key="p.id" class="flex items-center gap-3">
               <HubAvatar :initials="initialsOf(fullName(p))" :hue="hueOf(p.user_id)" />
-              <span class="min-w-0 flex-1"><span class="block truncate text-sm font-medium">{{ p.headline }}</span><span class="text-xs text-ink/50">{{ fullName(p) }} · needs {{ p.looking_for.join(', ') }}</span></span>
+              <span class="min-w-0 flex-1"><span class="block truncate text-sm font-medium">{{ p.headline }}</span><span class="text-xs text-ink/50">{{ fullName(p) }}<span v-if="trackTag(p.poster_role)" class="ml-1.5 inline-block rounded-full px-2 py-px align-middle text-[10px] font-semibold uppercase tracking-wide" :class="trackTag(p.poster_role)!.cls">{{ trackTag(p.poster_role)!.label }}</span> · needs {{ p.looking_for.join(', ') }}</span></span>
             </li>
           </ul>
         </section>

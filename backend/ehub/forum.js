@@ -70,7 +70,7 @@ async function handle(req, res, { id } = {}) {
     // ---- member: recent replies to my messages (for the notification pop-ups) ----
     if (req.method === 'GET' && req.query.replies) {
       const r = await pool.query(
-        `SELECT m.id, m.room_id, m.body, m.created_at, r.name AS room_name, u.first_name, u.last_name
+        `SELECT m.id, m.room_id, m.body, m.created_at, r.name AS room_name, u.first_name, u.last_name, u.role AS author_role
          FROM forum_messages m
          JOIN forum_messages p ON p.id = m.reply_to_id AND p.sender_id = $1
          JOIN forum_rooms r ON r.id = m.room_id
@@ -124,7 +124,7 @@ async function handle(req, res, { id } = {}) {
            SELECT m.id, m.sender_id, m.created_at, m.reply_to_id,
                   CASE WHEN m.deleted_at IS NULL THEN m.body END AS body,
                   (m.deleted_at IS NOT NULL) AS removed,
-                  u.first_name, u.last_name,
+                  u.first_name, u.last_name, u.role AS author_role,
                   CASE WHEN p.deleted_at IS NULL THEN LEFT(p.body, 140) END AS reply_body,
                   pu.first_name AS reply_first
            FROM forum_messages m

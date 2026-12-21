@@ -36,3 +36,11 @@ export function downloadIcs(e: CalEvent) {
     'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = `${e.title.replace(/[^\w]+/g, '-').slice(0, 40)}.ics`; a.click(); URL.revokeObjectURL(a.href)
 }
+
+// The one shared room (audit §2, P2): a person's portal, as a small tag on feed entries and directory rows.
+// Cohort members read "Cohort"; everyone else on the student Hub reads "Club". Partners don't get a tag.
+export function trackTag(role = ''): { label: string; cls: string } | null {
+  if (role === 'cohort_member') return { label: 'Cohort', cls: 'bg-mint text-deep' }
+  if (['club_member', 'community_member', 'member', 'cofounder'].includes(role)) return { label: 'Club', cls: 'bg-sky text-ink' }
+  return null
+}
