@@ -10,7 +10,14 @@ const home = computed(() => nav.value.home)
 const cohort = useCohort()
 const myName = computed(() => user.value ? fullName(user.value) : 'Member')
 const learning = useLearning()
-const myLine = computed(() => [learning.level.value && LEVEL_LABEL[learning.level.value], cohort.data.value.membership?.cohort_name ?? (user.value ? roleLabel(user.value.role) : '')].filter(Boolean).join(' · '))
+const myLine = computed(() => {
+  const parts: string[] = []
+  if (learning.level.value) parts.push(LEVEL_LABEL[learning.level.value])
+  parts.push(cohort.data.value.membership?.cohort_name ?? (user.value ? roleLabel(user.value.role) : ''))
+  // Cohort members carry their week in the sidebar, like a badge (audit §2).
+  if (cohort.inCohort.value && user.value?.role === 'cohort_member') parts.push(`Week ${pad2(cohort.currentWeek.value)} of ${cohort.totalWeeks.value}`)
+  return parts.filter(Boolean).join(' · ')
+})
 
 // Live unread counts from the API for the Community and Messages badges.
 const badges = useState<Record<string, number>>('hub-badges', () => ({}))

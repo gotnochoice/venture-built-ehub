@@ -66,7 +66,13 @@ onBeforeUnmount(() => split?.revert())
 
       <div class="relative mt-auto pt-16 md:px-[calc(7%-2.5rem+1.25rem)]">
         <p class="eyebrow-hand !text-[1.8rem] text-brand-300">Welcome back, builder.</p>
-        <h1 class="lg-title mt-2 max-w-[14ch] pb-[0.1em] text-[clamp(2.6rem,5.4vw,5.6rem)] font-medium leading-[0.95] tracking-[-0.045em]">Build Beyond What You Imagine.</h1>
+        <h1 class="lg-title mt-2 max-w-[14ch] pb-[0.1em] text-[clamp(2.6rem,5.4vw,5.6rem)] font-medium leading-[0.95] tracking-[-0.045em]">Learn. Build. Connect.</h1>
+        <!-- One shared door for both tracks (audit §4): ecosystem copy, not a bootcamp headline. -->
+        <div class="mt-5 flex flex-wrap gap-2">
+          <span class="rounded-full bg-white/[.1] px-3.5 py-1.5 text-[13px] text-white/85 ring-1 ring-white/15">Learn at your pace</span>
+          <span class="rounded-full bg-white/[.1] px-3.5 py-1.5 text-[13px] text-white/85 ring-1 ring-white/15">Accelerate your venture</span>
+          <span class="rounded-full bg-white/[.1] px-3.5 py-1.5 text-[13px] text-white/85 ring-1 ring-white/15">Build with the community</span>
+        </div>
       </div>
 
       <div class="relative -mx-6 mt-10 overflow-hidden md:-mx-10">

@@ -14,6 +14,11 @@ const board = useHubData('club-board', () => api('leaderboard').then(r => r.data
 const weekly = useHubData('weekly', () => api('weekly').then(r => r.data), null as any)
 const news = useHubData('announcements', () => api('announcements').then(r => r.data), [] as any[])
 const cobuild = useHubData('cofounders', () => api('cofounders').then(r => r.data), [] as any[])
+// The Cohort pathway teaser (audit §3A): the join options this member's chapter offers right now.
+// The API only lists a Cohort while applications are open, so the card's own state is the status flag.
+const options = useHubData('cohort-options', () => api('memberships', { query: { options: 1 } }).then(r => r.data), null as any)
+const cohortState = computed(() => (isClub || user.value?.role === 'community_member') ? options.data.value?.cohort?.state ?? null : null)
+const TEASER_LABEL: Record<string, string> = { open: 'Applications open', applied: 'Application in review', waitlisted: 'On the waiting list' }
 const streak = useHubData('streak', () => api('learn', { query: { streak: 1 } }).then(r => r.data), null as any)
 
 // Club members follow 9 modules, so "this week" is the module they are on (same data as the Club class page).
@@ -78,8 +83,8 @@ onMounted(async () => {
 
 <template>
   <div ref="root">
-    <HubHead :eyebrow="`${hello},`" title="Let’s build something people need." lede="Here’s what matters this week. Everything else can wait.">
-      <CtaLink to="/curriculum" variant="brand">Open curriculum</CtaLink>
+    <HubHead :eyebrow="`${hello},`" :title="inCohort ? 'Build your case. Get pitch-ready.' : 'Ideas start somewhere. Let’s build yours.'" :lede="inCohort ? `You’re in Week ${pad2(currentWeek)}. Here’s what needs your attention to stay on track.` : 'Explore, learn, and make progress at your own pace.'">
+      <CtaLink :to="inCohort ? '/curriculum' : isClub ? '/class' : '/learn'" variant="brand">{{ inCohort ? 'View program' : 'Continue learning' }}</CtaLink>
       <template v-if="inCohort" #aside>
         <div class="text-right">
           <p class="label-mono text-white/50">{{ heroLabel }}</p>
@@ -105,18 +110,24 @@ onMounted(async () => {
 
     <HubState :status="cohort.status.value" :error="cohort.error.value" :rows="4" @retry="cohort.refresh()">
       <div class="grid gap-4 lg:grid-cols-12">
-        <!-- Next step -->
+        <!-- Next step: the Cohort's assignment, or the Club's continue-learning module card (no homework framing for self-paced members) -->
         <section data-r class="relative overflow-hidden rounded-[22px] bg-brand p-6 md:p-8 lg:col-span-8">
           <div class="bg-grid pointer-events-none absolute inset-0" />
           <div class="relative">
-            <p class="label-mono text-ink/60">Your next step</p>
-            <template v-if="nextTask">
+            <p class="label-mono text-ink/60">{{ isClub ? 'Continue learning' : 'Your next step' }}</p>
+            <template v-if="inCohort && nextTask">
               <h2 class="mt-3 max-w-[30rem] text-2xl font-medium leading-tight tracking-tight md:text-[30px]">{{ nextTask.title }}</h2>
               <p class="mt-2 line-clamp-3 max-w-[34rem] text-[15px] text-ink/70">{{ nextTask.brief }}</p>
               <div class="mt-6 flex flex-wrap items-center gap-3">
                 <CtaLink :to="`/curriculum?week=${nextTask.week_number}&tab=assignment`" variant="ink">Start assignment</CtaLink>
                                 <span class="chip bg-white" :class="taskOverdue ? 'text-[#8a4a00]' : 'text-ink'"><HubIcon name="clock" :size="13" /> Week {{ nextTask.week_number }}{{ taskOverdue ? ' · Overdue' : nextTask.due_at ? ` · Due ${fmtDate(nextTask.due_at)}` : '' }}</span>
               </div>
+            </template>
+            <template v-else-if="isClub && clubModule">
+              <h2 class="mt-3 max-w-[30rem] text-2xl font-medium leading-tight tracking-tight md:text-[30px]">Module {{ clubModule.number }} of {{ cls?.data.value?.modules?.length ?? 9 }}: {{ clubModule.title }}</h2>
+              <div class="mt-4 h-2 max-w-[30rem] overflow-hidden rounded-full bg-ink/20"><div class="h-full rounded-full bg-white transition-all" :style="{ width: `${clubModule.total ? Math.round(clubModule.done / clubModule.total * 100) : 0}%` }" /></div>
+              <p class="mt-2 text-sm text-ink/70">{{ clubModule.done }} of {{ clubModule.total }} done · pick up right where you left off.</p>
+              <CtaLink to="/class" variant="ink" class="mt-6">Resume module</CtaLink>
             </template>
             <template v-else-if="inCohort">
               <h2 class="mt-3 text-2xl font-medium md:text-[30px]">All caught up.</h2>
@@ -225,6 +236,22 @@ onMounted(async () => {
               <span class="min-w-0 flex-1"><span class="block truncate text-sm font-medium">{{ p.headline }}</span><span class="text-xs text-ink/50">{{ fullName(p) }} · needs {{ p.looking_for.join(', ') }}</span></span>
             </li>
           </ul>
+        </section>
+
+        <!-- Cohort pathway teaser (low pressure, driven by the chapter's cohort status flag) -->
+        <section v-if="cohortState && cohortState !== 'declined'" data-r class="relative overflow-hidden rounded-[22px] bg-ink p-6 text-white lg:col-span-12">
+          <div class="bg-grid-dark pointer-events-none absolute inset-0 opacity-60" />
+          <div class="relative flex flex-wrap items-center justify-between gap-5">
+            <div class="max-w-2xl">
+              <p class="label-mono text-brand-300">Cohort 1 · <span class="text-white/70">{{ TEASER_LABEL[cohortState] ?? 'Applications open' }}</span></p>
+              <h3 class="mt-2 text-xl font-medium tracking-tight md:text-2xl">Ready to take your idea further?</h3>
+              <p class="mt-1 text-sm text-white/65">Our next 12-week Cohort is where self-paced builders get mentorship, deadlines, and pitch prep.</p>
+            </div>
+            <template v-if="cohortState === 'open'">
+              <a class="btn btn-brand shrink-0" :href="`${useRuntimeConfig().public.siteUrl}/apply`" target="_blank" rel="noopener">Apply to the Cohort</a>
+            </template>
+            <p v-else class="text-sm text-white/55">The team reviews Cohort applications every week — nothing for you to do.</p>
+          </div>
         </section>
       </div>
     </HubState>

@@ -9,35 +9,52 @@ export const isPartner = (r?: string) => r === 'mentor' || r === 'investor'
 
 export const home: NavItem = { to: '/', label: 'Dashboard', icon: 'home' }
 
-// The student Hub. `roles: 'cohort'` = Cohort and Club members and admins; an array lists the roles exactly.
-export const navGroups: NavGroup[] = [
-  { id: 'learning', label: 'Learning', icon: 'book', tone: 'brand', items: [
-    { to: '/curriculum', label: 'Curriculum', icon: 'book', roles: 'cohort' },
+// Two portals over one brand (audit §2; VBC Platform UX Audit): the Club explores and learns,
+// the Cohort executes and prepares. Community stays identical for both. Every item maps to a
+// page that exists — no empty links. Community members use the Club's portal minus the Club class.
+const CLUB: NavGroup[] = [
+  { id: 'learn', label: 'Learn', icon: 'book', tone: 'brand', items: [
     { to: '/class', label: 'Club class', icon: 'play', roles: ['club_member'] },
-    { to: '/learn', label: 'Learn', icon: 'star' },
-    { to: '/progress', label: 'My progress', icon: 'chart', roles: 'cohort' },
+    { to: '/learn', label: 'Learning paths', icon: 'star' },
+    { to: '/resources', label: 'Resource library', icon: 'library' },
     { to: '/journey', label: 'My journey', icon: 'route' },
   ] },
-  { id: 'activities', label: 'Activities', icon: 'calendar', tone: 'sand', items: [
+  { id: 'events', label: 'Events', icon: 'calendar', tone: 'sand', items: [
     { to: '/events', label: 'Events & sessions', icon: 'calendar' },
-    { to: '/attendance', label: 'Attendance', icon: 'check', roles: 'cohort' },
     { to: '/announcements', label: 'Announcements', icon: 'megaphone' },
   ] },
   { id: 'discover', label: 'Discover', icon: 'search', tone: 'sky', items: [
-    { to: '/resources', label: 'Resources', icon: 'library', roles: 'nonClub' },
+    { to: '/opportunities', label: 'Opportunities', icon: 'spark' },
     { to: '/problems', label: 'Problems to solve', icon: 'target' },
     { to: '/investors', label: 'Investor network', icon: 'briefcase' },
-    { to: '/opportunities', label: 'Opportunities', icon: 'spark' },
     { to: '/tools', label: 'Build tools', icon: 'wrench' },
   ] },
-  { id: 'community', label: 'Community', icon: 'users', tone: 'coral', items: [
-    { to: '/directory', label: 'Member directory', icon: 'users' },
-    { to: '/cofounders', label: 'Find a co-founder', icon: 'handshake', roles: 'cohort' },
-    { to: '/community', label: 'Community', icon: 'chat' },
-    { to: '/messages', label: 'Messages', icon: 'mail' },
-    { to: '/leaderboard', label: 'Leaderboard', icon: 'trophy', roles: 'cohort' },
+]
+const COHORT: NavGroup[] = [
+  { id: 'execute', label: 'Execute', icon: 'book', tone: 'brand', items: [
+    { to: '/curriculum', label: 'Curriculum', icon: 'book' },
+    { to: '/learn', label: 'Learning materials', icon: 'star' },
+    { to: '/resources', label: 'Resource library', icon: 'library' },
+  ] },
+  { id: 'progress', label: 'Progress', icon: 'chart', tone: 'sky', items: [
+    { to: '/progress', label: 'My progress', icon: 'chart' },
+    { to: '/journey', label: 'My journey', icon: 'route' },
+  ] },
+  { id: 'prepare', label: 'Prepare', icon: 'calendar', tone: 'sand', items: [
+    { to: '/events', label: 'Sessions & activities', icon: 'calendar' },
+    { to: '/attendance', label: 'Attendance', icon: 'check' },
+    { to: '/announcements', label: 'Announcements', icon: 'megaphone' },
   ] },
 ]
+// The one bridge (audit §2): the identical social layer in both portals.
+const COMMUNITY: NavGroup = { id: 'community', label: 'Community', icon: 'users', tone: 'coral', items: [
+  { to: '/community', label: 'Conversations', icon: 'chat' },
+  { to: '/directory', label: 'Member directory', icon: 'users' },
+  { to: '/cofounders', label: 'Find a co-founder', icon: 'handshake', roles: 'cohort' },
+  { to: '/messages', label: 'Messages', icon: 'mail' },
+  { to: '/leaderboard', label: 'Leaderboard', icon: 'trophy', roles: 'cohort' },
+] }
+const CLUB_TIER = ['club_member', 'community_member']
 
 // Mentors and investors, employers and invited co-founders each get a short Hub of their own, like the current Hub.
 const PARTNER: NavGroup[] = [
@@ -90,16 +107,18 @@ const OPEN_ADMIN: NavGroup = { id: 'admin', label: 'Admin', icon: 'lock', tone: 
 
 const allowed = (i: NavItem, role: string) => !i.roles || (i.roles === 'cohort' ? COHORT_TIER.includes(role) : i.roles === 'nonClub' ? COHORT_TIER.includes(role) && role !== 'club_member' : i.roles.includes(role))
 
-/** The sidebar for a role. */
+/** The sidebar for a role. Club and Community members get the Club portal; admins and Cohort members get the Cohort's. */
 export function navFor(role = '', path = ''): { home: NavItem | null; groups: NavGroup[] } {
   if (isAdmin(role) && (path === '/admin' || path.startsWith('/admin/'))) return { home: adminHome, groups: ADMIN }
   if (role === 'employer') return { home: null, groups: EMPLOYER }
   if (role === 'cofounder') return { home: null, groups: COFOUNDER }
   if (isPartner(role)) return { home: null, groups: PARTNER }
-  // For Club members, Learn is the optional library next to the Club class, so it is called Learn more.
-  const label = (i: NavItem) => role === 'club_member' && i.to === '/learn' ? { ...i, label: 'Learn more' } : i
-  const groups = navGroups.map(g => ({ ...g, items: g.items.filter(i => allowed(i, role)).map(label) })).filter(g => g.items.length)
-  return { home, groups: isAdmin(role) ? [...groups, OPEN_ADMIN] : groups }
+  const groups = [...(CLUB_TIER.includes(role) ? CLUB : COHORT), COMMUNITY]
+    .map(g => ({ ...g, items: g.items.filter(i => allowed(i, role)) }))
+    .filter(g => g.items.length)
+  // The Cohort's first row names the programme, not the page (audit §2).
+  const h = CLUB_TIER.includes(role) ? home : { ...home, label: 'Program home' }
+  return { home: h, groups: isAdmin(role) ? [...groups, OPEN_ADMIN] : groups }
 }
 /** Where a role lands after signing in. */
 export const homeFor = (role = '') => role === 'employer' ? '/jobs' : role === 'cofounder' ? '/team' : isPartner(role) ? '/mentor' : '/'
@@ -119,7 +138,7 @@ export function sectionFor(path: string) {
   if (path === '/') return { group: null, item: home, tone: 'ink' as Tone, index: 0 }
   if (path === '/admin') return { group: null, item: adminHome, tone: 'ink' as Tone, index: 0 }
   let n = 0
-  for (const g of [...ADMIN.slice(0, -1), ...navGroups, ...PARTNER, ...EMPLOYER, ...COFOUNDER]) for (const i of g.items) { n++; if (match(i.to, path)) return { group: g, item: i, tone: g.tone, index: n } }
+  for (const g of [...ADMIN.slice(0, -1), ...CLUB, ...COHORT, COMMUNITY, ...PARTNER, ...EMPLOYER, ...COFOUNDER]) for (const i of g.items) { n++; if (match(i.to, path)) return { group: g, item: i, tone: g.tone, index: n } }
   const extra: Record<string, string> = { '/checklist': 'Onboarding checklist', '/profile': 'Your profile', '/members': 'Member profile', '/settings': 'Settings' }
   const k = Object.keys(extra).find(p => path.startsWith(p))
   return { group: null, item: k ? { to: k, label: extra[k], icon: 'users' } : null, tone: 'ink' as Tone, index: 0 }
