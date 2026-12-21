@@ -7,7 +7,7 @@ let cur = 'speaker', H = 1350, slide = 0, filter = 'All';
 
 /* ---------- state: words are kept on this device, photos are not ---------- */
 const freshValues = t => Object.fromEntries((t.fields||[]).map(x => [x.id, x.value || '']));
-const fresh = t => ({values:freshValues(t), slides:t.multi ? [{}, {}] : null, photo:null, zoom:1, ox:0, oy:0});
+const fresh = t => ({values:freshValues(t), slides:t.multi ? [{}, {}] : null, photo:null, zoom:1, ox:0, oy:0, photo2:null, zoom2:1, ox2:0, oy2:0});
 const state = Object.fromEntries(Object.entries(TEMPLATES).map(([k,t]) => [k, fresh(t)]));
 try {
   const saved = JSON.parse(localStorage.getItem('vb-templates') || '{}');
@@ -26,7 +26,8 @@ const hasDraft = k => {
 };
 
 /* ---------- rendering ---------- */
-const fieldsFor = (i, k=cur) => TEMPLATES[k].multi ? (i === 0 ? TEMPLATES[k].cover : TEMPLATES[k].slide) : TEMPLATES[k].fields;
+const isTwo = (k=cur) => state[k].values.speakers === '2';
+const fieldsFor = (i, k=cur) => TEMPLATES[k].multi ? (i === 0 ? TEMPLATES[k].cover : TEMPLATES[k].slide) : TEMPLATES[k].fields.filter(x => !x.two || isTwo(k));
 const valuesFor = (i, k=cur) => TEMPLATES[k].multi && i > 0 ? state[k].slides[i-1] : state[k].values;
 const total = (k=cur) => TEMPLATES[k].multi ? state[k].slides.length + 1 : 1;
 /* sample=true draws the untouched template for the library */
@@ -36,13 +37,13 @@ function render(target, i, {key=cur, height=H, sample=false}={}) {
     const v = sample ? '' : (valuesFor(i, key)[x.id] || '').trim();
     vals[x.id] = v || (sample || x.req || x.value ? x.sample : '');
   }
-  const keep = [cur, H, state[key].photo];
-  cur = key; H = height; if (sample) state[key].photo = null;
+  const keep = [cur, H, state[key].photo, state[key].photo2];
+  cur = key; H = height; if (sample) state[key].photo = state[key].photo2 = null;
   target.width = W; target.height = height;
   g = target.getContext('2d'); overflow = false;
   TEMPLATES[key].draw(vals, i, total(key));
   const over = overflow;
-  state[key].photo = keep[2]; [cur, H] = keep;
+  state[key].photo = keep[2]; state[key].photo2 = keep[3]; [cur, H] = keep;
   return over;
 }
 function scaled(source, width) {
@@ -84,13 +85,13 @@ const RULES = [
   [/\b(funding|investment|grants?)\b/i, 'Venture Built does not promise money. Check this wording.'],
   [/co-?founder matching|find (your|a) co-?founder/i, 'Say "co-builders". The Hub is not matchmaking.'],
 ];
-const allText = () => Array.from({length:total()}, (_,i) => fieldsFor(i).map(x => valuesFor(i)[x.id] || '').join('\n')).join('\n');
+const allText = () => Array.from({length:total()}, (_,i) => fieldsFor(i).filter(x => !['name','role'].includes(x.id)).map(x => valuesFor(i)[x.id] || '').join('\n')).join('\n');
 function update() {
   const over = render(canvas, slide);
   const notes = RULES.filter(([re]) => re.test(allText())).map(r => r[1]);
   if (over) notes.unshift('Some text is too long to fit. Shorten it.');
   $('checks').replaceChildren(...notes.map(n => el('li', {textContent:n})));
-  canvas.classList.toggle('ready', !!state[cur].photo);
+  canvas.classList.toggle('ready', !!(state[cur].photo || (isTwo() && state[cur].photo2)));
   const t = $('strip').children[slide];
   if (TEMPLATES[cur].multi && t) t.replaceChildren(scaled(canvas, 112));
 }
@@ -112,29 +113,41 @@ function strip() {
 }
 
 /* ---------- editor: form ---------- */
-function photoField() {
-  const t = TEMPLATES[cur], s = state[cur];
-  const input = el('input', {type:'file', id:'file', accept:'image/*', hidden:true});
-  const btn = el('button', {type:'button', id:'drop', className:'file' + (s.photo ? ' has' : ''),
-    textContent: s.photo ? 'Change photo' : t.photo === 'opt' ? 'Add a photo (optional)' : 'Add a photo'});
+function photoField(n='') {
+  const t = TEMPLATES[cur], s = state[cur], photo = s['photo'+n];
+  const who = !isTwo() ? '' : n ? 'second speaker' : 'first speaker';
+  const input = el('input', {type:'file', id:'file'+n, accept:'image/*', hidden:true});
+  const btn = el('button', {type:'button', id:'drop'+n, className:'file' + (photo ? ' has' : ''),
+    textContent: (photo ? 'Change photo' : t.photo === 'opt' ? 'Add a photo (optional)' : 'Add a photo') + (who ? ` of ${who}` : '')});
   btn.onclick = () => input.click();
-  input.onchange = () => loadPhoto(input.files[0]);
-  dropTarget(btn);
-  const box = el('fieldset', {}, el('legend', {textContent:'Photo'}), el('div', {className:'field'}, btn, input));
-  if (s.photo) {
-    const z = el('input', {type:'range', id:'zoom', min:1, max:4, step:.01, value:s.zoom});
-    z.oninput = () => { s.zoom = +z.value; changed(); };
-    box.lastChild.append(el('div', {className:'zoom'}, el('label', {htmlFor:'zoom', textContent:'Zoom'}), z,
-      el('button', {type:'button', className:'link', textContent:'Remove', onclick:() => { s.photo = null; editor(); save(); }})),
+  input.onchange = () => loadPhoto(input.files[0], n);
+  dropTarget(btn, n);
+  const box = el('fieldset', {}, el('legend', {textContent: who ? `Photo, ${who}` : 'Photo'}), el('div', {className:'field'}, btn, input));
+  if (photo) {
+    const z = el('input', {type:'range', id:'zoom'+n, min:1, max:4, step:.01, value:s['zoom'+n]});
+    z.oninput = () => { s['zoom'+n] = +z.value; changed(); };
+    box.lastChild.append(el('div', {className:'zoom'}, el('label', {htmlFor:'zoom'+n, textContent:'Zoom'}), z,
+      el('button', {type:'button', className:'link', textContent:'Remove', onclick:() => { s['photo'+n] = null; editor(); save(); }})),
       el('div', {className:'zoom', textContent:'Drag the photo on the preview to move it.'}));
   }
   return box;
 }
+function choiceField(x) {
+  const vals = state[cur].values;
+  return el('div', {className:'field'}, el('div', {className:'choice', role:'group', ariaLabel:x.label},
+    ...x.options.map(([value,label]) => {
+      const b = el('button', {type:'button', textContent:label, onclick:() => { vals[x.id] = value; save(); editor(); $('form').querySelector('.choice [aria-pressed=true]').focus(); }});
+      b.setAttribute('aria-pressed', (vals[x.id] || x.value) === value);
+      return b;
+    })));
+}
 function textField(x) {
   const vals = valuesFor(slide), id = 'f-' + x.id;
   const count = el('span', {textContent:`${(vals[x.id]||'').length}/${x.max}`});
-  const input = el(x.area ? 'textarea' : 'input', {id, maxLength:x.max, value:vals[x.id] || '', placeholder:x.sample});
-  if (x.area) input.rows = x.max > 100 ? 4 : 2; else input.type = 'text';
+  const input = el(x.area ? 'textarea' : 'input', {id, maxLength:x.max, placeholder:x.sample});
+  if (x.type) { input.type = x.type; count.hidden = true; }
+  input.value = vals[x.id] || '';
+  if (x.area) input.rows = x.max > 100 ? 4 : 2; else if (!x.type) input.type = 'text';
   input.oninput = () => { input.removeAttribute('aria-invalid'); vals[x.id] = input.value; count.textContent = `${input.value.length}/${x.max}`; changed(); };
   return el('div', {className:'field'}, el('label', {htmlFor:id}, x.label, count), input);
 }
@@ -142,10 +155,13 @@ function buildForm() {
   const t = TEMPLATES[cur], s = state[cur], form = $('form');
   form.replaceChildren();
   if (t.note) form.append(el('p', {className:'note', textContent:t.note}));
+  for (const x of fieldsFor(slide)) if (x.type === 'choice') form.append(choiceField(x));
   if (t.photo) form.append(photoField());
+  if (t.photo && isTwo()) form.append(photoField('2'));
   const groups = new Map();
   const main = t.multi ? (slide ? `Slide ${slide}` : 'Cover') : 'Words';
   for (const x of fieldsFor(slide)) {
+    if (x.type === 'choice') continue;
     const name = x.group || main;
     if (!groups.has(name)) groups.set(name, el('fieldset', {}, el('legend', {textContent:name})));
     groups.get(name).append(textField(x));
@@ -179,40 +195,46 @@ function editor() {
   $('dlAll').hidden = !t.multi;
   $('dl').textContent = t.multi ? 'This slide' : 'Download PNG';
   $('msg').textContent = '';
+  $('sizes').hidden = !!t.portrait;
+  H = t.portrait ? 1350 : +$('sizes').querySelector('[aria-pressed=true]').dataset.h;
   buildForm(); strip(); update();
 }
 
 /* ---------- photo ---------- */
-function loadPhoto(file) {
+let active = '';                    // which photo dragging and arrow keys move
+const slotAt = clientX => { const r = canvas.getBoundingClientRect(); return isTwo() && (clientX-r.left)*W/r.width > 402 ? '2' : ''; };
+function loadPhoto(file, n='') {
   if (!file) return;
   const url = URL.createObjectURL(file), key = cur;
-  img(url).then(i => { Object.assign(state[key], {photo:i, zoom:1, ox:0, oy:0}); if (key === cur) editor(); })
+  img(url).then(i => { Object.assign(state[key], {['photo'+n]:i, ['zoom'+n]:1, ['ox'+n]:0, ['oy'+n]:0}); active = n; if (key === cur) editor(); })
     .catch(() => $('msg').textContent = 'That file could not be opened. Try a JPG or PNG.')
     .finally(() => URL.revokeObjectURL(url));
 }
-function dropTarget(node) {
+function dropTarget(node, n) {
   node.ondragover = e => { if (!TEMPLATES[cur].photo) return; e.preventDefault(); node.classList.add('over'); };
   node.ondragleave = () => node.classList.remove('over');
-  node.ondrop = e => { if (!TEMPLATES[cur].photo) return; e.preventDefault(); node.classList.remove('over'); loadPhoto(e.dataTransfer.files[0]); };
+  node.ondrop = e => { if (!TEMPLATES[cur].photo) return; e.preventDefault(); node.classList.remove('over'); loadPhoto(e.dataTransfer.files[0], n ?? slotAt(e.clientX)); };
 }
 dropTarget(canvas);
 let last = null;
-canvas.onpointerdown = e => { if (!state[cur].photo) return; last = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); };
+canvas.onpointerdown = e => { active = slotAt(e.clientX); if (!state[cur]['photo'+active]) return; last = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); };
 canvas.onpointermove = e => {
   if (!last) return;
   const k = W / canvas.getBoundingClientRect().width, s = state[cur];
-  s.ox += (e.clientX-last[0])*k; s.oy += (e.clientY-last[1])*k; last = [e.clientX, e.clientY]; update();
+  s['ox'+active] += (e.clientX-last[0])*k; s['oy'+active] += (e.clientY-last[1])*k; last = [e.clientX, e.clientY]; update();
 };
 canvas.onpointerup = canvas.onpointercancel = () => last = null;
 canvas.onkeydown = e => {
   const m = {ArrowLeft:[-12,0], ArrowRight:[12,0], ArrowUp:[0,-12], ArrowDown:[0,12]}[e.key];
-  if (m && state[cur].photo) { e.preventDefault(); state[cur].ox += m[0]; state[cur].oy += m[1]; update(); }
+  if (!isTwo()) active = '';
+  if (m && state[cur]['photo'+active]) { e.preventDefault(); state[cur]['ox'+active] += m[0]; state[cur]['oy'+active] += m[1]; update(); }
 };
 
 /* ---------- export ---------- */
 function problem(indexes) {          // never let sample text get posted
   const t = TEMPLATES[cur];
   if (t.photo === 'req' && !state[cur].photo) return {say:'Add a photo first.', i:slide, id:'drop'};
+  if (t.photo === 'req' && isTwo() && !state[cur].photo2) return {say:"Add the second speaker's photo first.", i:slide, id:'drop2'};
   for (const i of indexes) {
     const x = fieldsFor(i).find(x => x.req && !(valuesFor(i)[x.id]||'').trim());
     if (x) return {say:`Fill in "${x.label}"${t.multi ? (i ? ` on slide ${i}` : ' on the cover') : ''}.`, i, id:'f-'+x.id};
@@ -222,7 +244,7 @@ function problem(indexes) {          // never let sample text get posted
 function stop(p) {
   slide = p.i; editor(); $('msg').textContent = p.say;
   const n = p.id && $(p.id);
-  if (n) { if (p.id !== 'drop') n.setAttribute('aria-invalid','true'); n.focus({preventScroll:true}); n.scrollIntoView({block:'center'}); }
+  if (n) { if (!p.id.startsWith('drop')) n.setAttribute('aria-invalid','true'); n.focus({preventScroll:true}); n.scrollIntoView({block:'center'}); }
 }
 const slug = () => {
   const v = state[cur].values, base = v.name || v.title || v.big || '';

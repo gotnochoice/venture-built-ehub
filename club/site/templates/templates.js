@@ -19,6 +19,22 @@ const TEMPLATES = {
       f('time','Time (WAT)','4:00pm WAT',20,{req:true,group:'When and where'}),
       f('where','Where','Online',30,{value:'Online',group:'When and where'})],
     photo:'req', draw:drawSpeaker},
+  class: {category:'Events', name:'Class post', hint:'One or two speakers', portrait:true,
+    note:'Only post a speaker once they have confirmed in writing.',
+    fields:[
+      f('speakers','Speakers','1',1,{value:'1',type:'choice',options:[['1','One speaker'],['2','Two speakers']]}),
+      f('series','Series','Investor Series',26,{value:'Investor Series'}),
+      f('title','Class title',"Is Your Problem Worth an Investor's Attention?",70,{area:true,req:true}),
+      f('name','Speaker name','Speaker Name',34,{req:true}),
+      f('role','Speaker role','Investment Associate',34,{req:true}),
+      f('name2','Second speaker name','Speaker Name',34,{req:true,two:true,group:'Second speaker'}),
+      f('role2','Second speaker role','Speaker role',34,{req:true,two:true,group:'Second speaker'}),
+      f('date','Date','2027-01-06',10,{req:true,type:'date',group:'When and where'}),
+      f('time','Time','4:30PM',10,{req:true,group:'When and where'}),
+      f('venue','Venue (leave empty if online only)','Opolo Hub',16,{group:'When and where'}),
+      f('link','Meeting link (optional)','meet.google.com/abc-defg-hij',48,{group:'When and where'}),
+      f('about','What to expect','Say what the speaker will walk us through, what people will learn and why it matters to them.',240,{req:true,area:true})],
+    photo:'req', draw:drawClass},
   announce: {category:'Announcements', name:'Announcement', hint:'Deadlines and changes',
     note:'Deadline posts lead with the deadline. Say Club track or Cohort track.',
     fields:[
@@ -60,6 +76,9 @@ const A = {};
 const assets = Promise.all([
   ...['full','white','night'].map(n => img(`/brand/assets/logos/venture-built-${n}.svg`).then(i => A[n] = i)),
   img('/brand/assets/textures/wave-white.png').then(i => A.wave = i),
+  img('/templates/assets/class-background.jpg').then(i => A.classBg = i),
+  img('/templates/assets/class-circles.png').then(i => A.circles = i),
+  img('/templates/assets/class-footer.svg').then(i => A.footer = i),
   document.fonts.load(`800 40px "${D}"`), document.fonts.load(`300 40px "${D}"`),
   document.fonts.load(`500 30px "${B}"`), document.fonts.load(`700 30px "${B}"`),
   document.fonts.load(`800 30px "${D}"`, '₦'), document.fonts.load(`500 30px "${B}"`, '₦'),
@@ -136,8 +155,9 @@ function blocks(color) {             // the block band along the foot
     g.beginPath(); g.moveTo(x, H); g.lineTo(x+34, H-28); g.lineTo(x+106, H-28); g.lineTo(x+72, H); g.fill();
   }
 }
-function photo(x, y, w, h, r, tone, circle) {
-  const s = state[cur];
+function photo(x, y, w, h, r, tone, circle, n='') {     // n='2' is a template's second photo
+  const st = state[cur], s = {get photo(){return st['photo'+n]}, get zoom(){return st['zoom'+n]||1},
+    get ox(){return st['ox'+n]||0}, set ox(v){st['ox'+n]=v}, get oy(){return st['oy'+n]||0}, set oy(v){st['oy'+n]=v}};
   g.save(); g.beginPath();
   circle ? g.arc(x+w/2, y+h/2, w/2, 0, 7) : g.roundRect(x, y, w, h, r);
   g.clip();
@@ -182,6 +202,101 @@ function drawSpeaker(v) {
   const t = fit(when, {w:700, max:32, min:20, width:inner-40, height:44});
   put(t, W/2, barY+42-t.h/2, C.night, 'center');
   handle('#BFE8D4');
+}
+/* Class post: recreated from the design team's artwork, 1080 x 1350 only. One speaker is the default;
+   the two-speaker layout has its own measurements. */
+let forestLogo;
+function drawClass(v) {
+  const two = v.speakers === '2';
+  const L = two
+    ? {frames:[155,417], fw:233, top:462, h:278, inset:17, pt:16, name:23, role:16, gap:19, card:674, cw:228, tx:728, rows:[93,135,162,189], day:46, date:35,
+       dot:[899,4,28.5,20], venue:{y:763, w:233, h:63, size:24}, arm:[918,958,661,805], dx:-22, pill:-8}
+    : {frames:[240], fw:255, top:455, h:304, inset:19, pt:18, name:24, role:17, gap:20, card:527, cw:248, tx:584, rows:[102,149,177,207], day:50, date:38,
+       dot:[772,5,31,22], venue:{y:784, w:254, h:68, size:26}, arm:[793,838,672,830], dx:0, pill:0};
+  const ink = '#003322', teal = '#34C192', mint = '#A1F4D6';
+  const line = (w, color) => { g.lineWidth = w; g.strokeStyle = color; g.stroke(); };
+  const rule = (x1, y1, x2, y2, w, color) => { g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); line(w, color); };
+  const mid = (str, x, cy, color, opts, align) => { const t = fit(str, opts); put(t, x, cy-t.h/2, color, align); return t; };
+
+  g.drawImage(A.classBg, 0, 0, W, 1350);
+  g.drawImage(A.circles, W-A.circles.width, 0);
+  g.drawImage(A.footer, 0, H-38, W, 38);
+  if (!forestLogo) {
+    forestLogo = Object.assign(document.createElement('canvas'), {width:556, height:135});
+    const c = forestLogo.getContext('2d');
+    c.drawImage(A.white, 0, 0, 556, 135); c.globalCompositeOperation = 'source-in'; c.fillStyle = ink; c.fillRect(0,0,556,135);
+  }
+  g.drawImage(forestLogo, 121, 88, 139, 139*135/556);
+
+  const tagY = 171, tag = fit(v.series, {w:700, max:25, min:18, width:620, height:32});
+  g.font = font(700, tag.size, B);
+  const tw = g.measureText(tag.lines[0]).width + 34;
+  g.beginPath(); g.moveTo(166,tagY); g.lineTo(166+tw,tagY); g.lineTo(166+tw+19,tagY+24.5); g.lineTo(166+tw,tagY+49); g.lineTo(166,tagY+49);
+  g.fillStyle = mint; g.fill();
+  put(tag, 182, tagY+24.5-tag.h/2, ink);
+
+  put(fit(v.title, {w:700, fam:D, max:76, min:36, width:790, height:180, lh:1.01, ls:-.01}), 165, 252, ink);
+
+  const {top, h, fw} = L, end = top+h;
+  L.frames.forEach((x, k) => {
+    const n2 = k ? '2' : '';
+    g.beginPath(); g.rect(x, top, fw, h); line(2, teal);
+    g.fillStyle = teal; for (const [cx,cy] of [[x,top],[x+fw,top],[x,end],[x+fw,end]]) g.fillRect(cx-5.5, cy-5.5, 11, 11);
+    photo(x+L.inset, top+L.pt, fw-2*L.inset-1, h-2*L.pt-1, 0, ['#D0F2E1','#8FD6B5'], false, n2);
+    const ny = end + L.gap, tw = two ? fw+4 : 256;
+    const n = fit(v['name'+n2], {w:700, max:L.name, min:17, width:tw, height:56, lh:1.02});
+    put(n, x+1, ny, '#1A1A1A');
+    put(fit(v['role'+n2], {w:400, max:L.role, min:13, width:tw, height:24}), x+1, ny+n.h+10, '#1A1A1A');
+  });
+
+  g.beginPath(); g.roundRect(L.card, top, L.cw, h, 14); line(3, teal);
+  const d = new Date((v.date || '') + 'T12:00:00Z'), ok = !isNaN(d);
+  const day = ok ? d.toLocaleDateString('en-GB', {weekday:'short', timeZone:'UTC'}).slice(0,3).toUpperCase() : '';
+  const dm = ok ? String(d.getUTCDate()).padStart(2,'0') + '-' + d.toLocaleDateString('en-US', {month:'short', timeZone:'UTC'}).toUpperCase() : '';
+  const one = {max:L.date, min:22, width:L.cw-68, height:46};
+  mid(day, L.tx, top+L.rows[0], '#1A1A1A', {...one, w:800, max:L.day, height:60});
+  mid(dm, L.tx, top+L.rows[1], '#1A1A1A', {...one, w:400});
+  rule(L.tx+1, top+L.rows[2], L.tx+(two?118:131), top+L.rows[2], 3, ink);
+  mid(v.time.toUpperCase(), L.tx, top+L.rows[3], '#1A1A1A', {...one, w:400});
+
+  const [bx, bo, outer, inner] = L.dot, by0 = top+bo;
+  g.beginPath(); g.arc(bx, by0, outer, 0, 7); g.fillStyle = '#E3FCF0'; g.fill(); line(2, teal);
+  const ball = g.createRadialGradient(bx+8, by0-9, 3, bx, by0, inner+2);
+  ball.addColorStop(0,'#3CE8B0'); ball.addColorStop(.35,'#1BCB95'); ball.addColorStop(1,'#12875F');
+  g.beginPath(); g.arc(bx, by0, inner, 0, 7); g.fillStyle = ball; g.fill();
+
+  if (v.venue) {
+    const {y:vy, w, h:vh, size} = L.venue;
+    box(L.card, vy, w, vh, 8, mint);
+    const t = fit(v.venue, {w:700, max:size, min:17, width:w-58, height:34});
+    g.font = font(700, t.size, B);
+    const x = L.card + w/2 - (g.measureText(t.lines[0]).width + 28)/2, cy = vy+vh/2;
+    g.beginPath(); g.arc(x+9, cy-3, 9, Math.PI*.82, Math.PI*2.18); g.lineTo(x+9, cy+13); g.closePath(); g.fillStyle = '#1A1A1A'; g.fill();
+    g.beginPath(); g.arc(x+9, cy-3, 3.2, 0, 7); g.fillStyle = mint; g.fill();
+    put(t, x+28, cy-t.h/2, '#1A1A1A');
+    const [x1, x2, y1, y2] = L.arm;
+    g.beginPath(); g.moveTo(x1,y1); g.arcTo(x2,y1,x2,y2,14); g.arcTo(x2,y2,x1,y2,14); g.lineTo(x1,y2); line(3, teal);
+  }
+
+  const wy = 885, dx = L.dx;
+  box(173+dx, wy, 225, 57, 6, mint);
+  mid('What to expect', 199+dx, wy+28.5, '#000', {w:700, max:22, min:22, width:200, height:30});
+  rule(400+dx, wy+29, 903+dx, wy+29, 2, teal);
+  const by = 969;
+  g.beginPath(); g.moveTo(173+dx,by+6); g.lineTo(181+dx,by+17); g.lineTo(173+dx,by+28); g.fillStyle = teal; g.fill();
+  put(fit(v.about, {w:500, max:23, min:17, width:720, height:v.link ? 160 : 300, lh:1.5}), 199+dx, by, '#000');
+
+  if (v.link) {
+    const py = 1147;
+    box(152+L.pill, py, 776, 78, 39, mint);
+    const label = /meet\.google\./i.test(v.link) ? 'Google meet: ' : 'Join: ';
+    const t = fit(label + v.link.replace(/^https?:\/\//,''), {w:700, max:26, min:16, width:670, height:36});
+    g.font = font(700, t.size, B); g.letterSpacing = '0px';
+    const x = 540 + L.pill - (g.measureText(t.lines[0]).width + 52)/2, cy = py+39;
+    box(x, cy-13, 26, 26, 5, ink);        // plain camera mark
+    g.beginPath(); g.moveTo(x+27,cy); g.lineTo(x+39,cy-12); g.lineTo(x+39,cy+12); g.fill();
+    put(t, x+52, cy-t.h/2, '#1A1A1A');
+  }
 }
 function drawAnnounce(v) {
   background('green');
