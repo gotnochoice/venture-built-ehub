@@ -39,7 +39,8 @@ async function setShown(on: boolean) {
 
     <HubState skeleton="list" :status="lb.status.value" :error="lb.error.value" :empty="!d?.top?.length" empty-text="No one on the board yet." @retry="lb.refresh()">
       <div v-if="d.mine && d.ranking" data-r class="card mb-4 p-5 text-sm">
-        <p v-if="d.mine.rank">You’re <span class="font-semibold">#{{ d.mine.rank }}</span> of {{ d.mine.of }} with <span class="font-semibold">{{ pts(d.mine) }}</span> points<span v-if="since"> since {{ since }}</span>.</p>
+        <p v-if="d.mine.rank && (pts(d.mine) ?? 0) > 0">You’re <span class="font-semibold">#{{ d.mine.rank }}</span> of {{ d.mine.of }} with <span class="font-semibold">{{ pts(d.mine) }}</span> points<span v-if="since"> since {{ since }}</span>.</p>
+        <p v-else-if="(pts(d.mine) ?? 0) === 0">Complete your first {{ isClub ? 'module' : 'assignment' }} to join the leaderboard<span v-if="since && d.mine.rank"> — you’ll be #{{ d.mine.rank }} of {{ d.mine.of }} once you do.</span></p>
         <p v-else>You have <span class="font-semibold">{{ pts(d.mine) }}</span> points<span v-if="since"> since {{ since }}</span>.</p>
         <div v-if="parts.length" class="mt-3 flex flex-wrap gap-1.5">
           <span v-for="[l, n] in parts" :key="l" class="chip">{{ l }}: {{ n }}</span>

@@ -31,6 +31,8 @@ const heroTotal = computed(() => clubModule.value ? cls!.data.value.modules.leng
 const heroLabel = computed(() => isClub ? 'Module' : 'Week')
 const nowLine = computed(() => clubModule.value ? `Module ${clubModule.value.number} of ${cls!.data.value.modules.length}: ${clubModule.value.title}` : week.value ? `This week: ${week.value.title}` : '')
 const approved = computed(() => c.value.assignments.filter(done).length)
+// The "up next" card can be showing an assignment from an earlier week (backlog); say so, never leave it as current work.
+const taskOverdue = computed(() => !!nextTask.value && (nextTask.value.week_number < currentWeek.value || (nextTask.value.due_at && +new Date(nextTask.value.due_at) < Date.now())))
 // Up next is the session happening now (check-in open) or the next one on the calendar.
 const masterclass = computed(() => live.value ?? upcoming.value[0])
 const code = ref(''); const checking = ref(false)
@@ -113,7 +115,7 @@ onMounted(async () => {
               <p class="mt-2 line-clamp-3 max-w-[34rem] text-[15px] text-ink/70">{{ nextTask.brief }}</p>
               <div class="mt-6 flex flex-wrap items-center gap-3">
                 <CtaLink :to="`/curriculum?week=${nextTask.week_number}&tab=assignment`" variant="ink">Start assignment</CtaLink>
-                                <span v-if="nextTask.due_at" class="chip bg-white/60"><HubIcon name="clock" :size="13" /> Due {{ fmtDate(nextTask.due_at) }}</span>
+                                <span class="chip bg-white" :class="taskOverdue ? 'text-[#8a4a00]' : 'text-ink'"><HubIcon name="clock" :size="13" /> Week {{ nextTask.week_number }}{{ taskOverdue ? ' · Overdue' : nextTask.due_at ? ` · Due ${fmtDate(nextTask.due_at)}` : '' }}</span>
               </div>
             </template>
             <template v-else-if="inCohort">
@@ -140,12 +142,12 @@ onMounted(async () => {
             <h3 class="text-3xl font-medium tracking-tight">{{ c.membership?.cohort_name ?? 'Club member' }}</h3>
             <p class="mt-2 text-sm text-white/65">{{ nowLine || 'Learn at your own pace and meet people to build with.' }}</p>
             <NuxtLink v-if="user?.role === 'club_member'" to="/leaderboard" class="mt-5 flex items-center gap-3 rounded-2xl bg-white/[.07] p-3 hover:bg-white/[.12]">
-              <span class="chip bg-white/15 text-white">{{ board.data.value?.mine?.rank ? `#${board.data.value.mine.rank}` : 'Club board' }}</span>
+              <span class="chip bg-white/15 text-white">{{ board.data.value?.mine?.rank && board.data.value.mine.score ? `#${board.data.value.mine.rank}` : 'Club board' }}</span>
               <span class="text-sm text-white/70"><span class="font-semibold text-white">{{ board.data.value?.mine?.score ?? 0 }}</span> points on the Club leaderboard</span>
             </NuxtLink>
             <div v-else class="mt-5 flex items-center gap-3 rounded-2xl bg-white/[.07] p-3">
               <span v-if="learning.level.value" class="chip text-ink" :class="LEVEL_TONE[learning.level.value]">{{ LEVEL_LABEL[learning.level.value] }}</span>
-              <NuxtLink v-else to="/learn" class="chip bg-white/15 text-white hover:bg-white/25">Find my level</NuxtLink>
+              <NuxtLink v-else to="/progress" class="chip bg-white/15 text-white hover:bg-white/25">View my progress</NuxtLink>
               <span class="text-sm text-white/70"><span class="font-semibold text-white">{{ learning.points.value }}</span> learning points</span>
             </div>
             <p v-if="streak.data.value?.streak" class="mt-3 flex items-center gap-2 text-sm" :class="streak.data.value.atRisk ? 'text-amber-300' : 'text-white/70'">
@@ -186,7 +188,7 @@ onMounted(async () => {
         <section v-if="upcoming.length" data-r class="card p-6" :class="masterclass ? 'lg:col-span-7' : 'lg:col-span-12'">
           <div class="flex items-center justify-between"><h3 class="text-lg font-medium">Upcoming sessions</h3><NuxtLink to="/events" class="text-sm text-ink/55 hover:text-ink">All events →</NuxtLink></div>
           <ul class="mt-3 divide-y divide-ink/[.07]">
-            <li v-for="s in upcoming.slice(0, 4)" :key="s.id" class="flex items-center gap-4 py-3">
+            <li v-for="s in upcoming.filter(x => x.id !== masterclass?.id).slice(0, 4)" :key="s.id" class="flex items-center gap-4 py-3">
               <span class="w-12 shrink-0 text-center"><span class="label-mono block text-ink/40">{{ fmtMonth(s.starts_at) }}</span><span class="text-lg font-semibold">{{ fmtDay(s.starts_at) }}</span></span>
               <span class="min-w-0 flex-1"><span class="block truncate text-[14px] font-medium">{{ s.title }}</span><span class="text-xs text-ink/50">{{ fmtTime(s.starts_at) }} · {{ s.location || 'Online' }}</span></span>
               <button class="btn btn-sm shrink-0" :class="s.my_rsvp_status === 'going' ? 'btn-brand' : 'btn-line'" @click="rsvp(s)">{{ s.my_rsvp_status === 'going' ? 'Going ✓' : 'RSVP' }}</button>
