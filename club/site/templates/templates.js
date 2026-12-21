@@ -1,5 +1,5 @@
 'use strict';
-const $ = id => document.getElementById(id);
+/* The template library: each entry below is one template. See README.md to add another. */
 const W = 1080, M = 108;
 const C = {built:'#00B465', forest:'#004D2A', night:'#040A07', mint:'#4FE0AC', field:'#2FBD8E', paper:'#F0FCF6', slate:'#4C5E55', line:'#D3E7DD'};
 const HANDLE = 'venturebuiltclub.com';
@@ -8,18 +8,18 @@ const D = 'VB Display', B = 'VB Body';
 /* ---------- templates: layout and colour are fixed here; members only fill fields ---------- */
 const f = (id, label, sample, max, extra={}) => ({id, label, sample, max, ...extra});
 const TEMPLATES = {
-  speaker: {name:'Speaker flyer', hint:'Sessions and webinars',
+  speaker: {category:'Events', name:'Speaker flyer', hint:'Sessions and webinars',
     note:'Only post a speaker once they have confirmed in writing.',
     fields:[
       f('series','Series','Investor Series',28,{value:'Investor Series'}),
       f('title','Session title','Is your problem worth backing?',80,{area:true,req:true}),
       f('name','Speaker name','Speaker Name',34,{req:true}),
       f('role','Role and company','Role, Company',52,{req:true}),
-      f('date','Date','Saturday 9 January',30,{req:true}),
-      f('time','Time (WAT)','4:00pm WAT',20,{req:true}),
-      f('where','Where','Online',30,{value:'Online'})],
+      f('date','Date','Saturday 9 January',30,{req:true,group:'When and where'}),
+      f('time','Time (WAT)','4:00pm WAT',20,{req:true,group:'When and where'}),
+      f('where','Where','Online',30,{value:'Online',group:'When and where'})],
     photo:'req', draw:drawSpeaker},
-  announce: {name:'Announcement', hint:'Deadlines and changes',
+  announce: {category:'Announcements', name:'Announcement', hint:'Deadlines and changes',
     note:'Deadline posts lead with the deadline. Say Club track or Cohort track.',
     fields:[
       f('label','Label','Cohort track',28,{req:true}),
@@ -28,21 +28,21 @@ const TEMPLATES = {
       f('body','Details','Tell people what is happening, who it is for and what to do next.',220,{req:true,area:true}),
       f('action','What to do','Apply at venturebuiltclub.com',44)],
     draw:drawAnnounce},
-  welcome: {name:'Welcome', hint:'Team and founder spotlight',
+  welcome: {category:'People', name:'Welcome', hint:'Team and founder spotlight',
     fields:[
       f('kicker','Top line','Welcome to the team',34,{value:'Welcome to the team'}),
       f('name','Full name','Ada Okafor',34,{req:true}),
       f('role','Role','Head of Community',44,{req:true}),
       f('line','One line about them (optional)','',110,{area:true})],
     photo:'req', draw:drawWelcome},
-  quote: {name:'Quote', hint:'Founder words',
+  quote: {category:'Teaching', name:'Quote', hint:'Founder words',
     note:'Check the quote against its source before you post it.',
     fields:[
       f('quote','Quote','Paste the exact words here.',220,{req:true,area:true}),
       f('name','Who said it','Founder Name',34,{req:true}),
       f('role','Their role','Founder, Company',52,{req:true})],
     photo:'opt', draw:drawQuote},
-  carousel: {name:'Carousel', hint:'Cover plus teaching slides', multi:true,
+  carousel: {category:'Teaching', name:'Carousel', hint:'Cover plus teaching slides', multi:true,
     cover:[
       f('label','Label','Founder basics',28,{req:true}),
       f('top','Headline, first line','Before you build,',40,{req:true}),
@@ -53,25 +53,6 @@ const TEMPLATES = {
       f('body','Slide text','Explain it the way you would to a friend. Short sentences.',260,{req:true,area:true})],
     draw:drawCarousel},
 };
-
-/* ---------- state (text is kept between visits, photos are not) ---------- */
-let cur = 'speaker', H = 1350, slide = 0;
-const state = {};
-for (const [k,t] of Object.entries(TEMPLATES)) {
-  state[k] = {values:{}, slides:t.multi ? [{}, {}] : null, photo:null, zoom:1, ox:0, oy:0};
-  (t.fields||[]).forEach(x => state[k].values[x.id] = x.value || '');
-}
-try {
-  const saved = JSON.parse(localStorage.getItem('vb-templates') || '{}');
-  for (const k in saved) if (state[k]) {
-    Object.assign(state[k].values, saved[k].values);
-    if (state[k].slides && Array.isArray(saved[k].slides) && saved[k].slides.length) state[k].slides = saved[k].slides.slice(0,8);
-  }
-} catch (e) {}
-function save() {
-  try { localStorage.setItem('vb-templates', JSON.stringify(Object.fromEntries(
-    Object.entries(state).map(([k,s]) => [k, {values:s.values, slides:s.slides}])))); } catch (e) {}
-}
 
 /* ---------- assets ---------- */
 const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
@@ -282,191 +263,3 @@ function drawCarousel(v, i, total) {
   handle(C.night); blocks(C.forest);
 }
 
-/* ---------- render ---------- */
-const canvas = $('c');
-const fieldsFor = i => TEMPLATES[cur].multi ? (i === 0 ? TEMPLATES[cur].cover : TEMPLATES[cur].slide) : TEMPLATES[cur].fields;
-const valuesFor = i => TEMPLATES[cur].multi && i > 0 ? state[cur].slides[i-1] : state[cur].values;
-const total = () => TEMPLATES[cur].multi ? state[cur].slides.length + 1 : 1;
-function render(target, i) {
-  const vals = {};
-  for (const x of fieldsFor(i)) {
-    const v = (valuesFor(i)[x.id] || '').trim();
-    vals[x.id] = v || (x.req || x.value ? x.sample : '');
-  }
-  target.width = W; target.height = H;
-  g = target.getContext('2d'); overflow = false;
-  TEMPLATES[cur].draw(vals, i, total());
-  return overflow;
-}
-function allText() {
-  return Array.from({length: total()}, (_,i) => fieldsFor(i).map(x => valuesFor(i)[x.id] || '').join('\n')).join('\n');
-}
-const RULES = [
-  [/—/, 'Take out the long dash. The brand voice does not use it.'],
-  [/\b(unlock|empower\w*|world[- ]class)\b/i, 'Avoid "unlock", "empower" and "world-class".'],
-  [/\b(accelerator|incubator|programme)\b/i, 'Public posts say "community" and "Cohort", not accelerator or programme.'],
-  [/\b(funding|investment|grants?)\b/i, 'Venture Built does not promise money. Check this wording.'],
-  [/co-?founder matching|find (your|a) co-?founder/i, 'Say "co-builders". The Hub is not matchmaking.'],
-];
-function update() {
-  const over = render(canvas, slide);
-  const notes = RULES.filter(([re]) => re.test(allText())).map(r => r[1]);
-  if (over) notes.unshift('Some text is too long to fit. Shorten it.');
-  $('checks').replaceChildren(...notes.map(n => Object.assign(document.createElement('li'), {textContent:n})));
-  canvas.classList.toggle('ready', !!state[cur].photo);
-}
-function changed() { $('msg').textContent = ''; save(); update(); }
-
-/* ---------- form ---------- */
-const el = (tag, props={}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-function buildForm() {
-  const t = TEMPLATES[cur], s = state[cur], form = $('form');
-  form.replaceChildren();
-  if (t.note) form.append(el('p', {className:'note', textContent:t.note}));
-  if (t.photo) {
-    const input = el('input', {type:'file', accept:'image/*', hidden:true});
-    const btn = el('button', {type:'button', className:'file', id:'drop',
-      textContent: s.photo ? 'Change photo' : t.photo === 'opt' ? 'Add a photo (optional)' : 'Add a photo'});
-    btn.onclick = () => input.click();
-    input.onchange = () => loadPhoto(input.files[0]);
-    btn.ondragover = e => { e.preventDefault(); btn.classList.add('over'); };
-    btn.ondragleave = () => btn.classList.remove('over');
-    btn.ondrop = e => { e.preventDefault(); loadPhoto(e.dataTransfer.files[0]); };
-    const wrapDiv = el('div', {className:'field'}, el('div', {className:'lab', textContent:'Photo'}), btn, input);
-    if (s.photo) {
-      const z = el('input', {type:'range', id:'zoom', min:1, max:4, step:.01, value:s.zoom});
-      z.oninput = () => { s.zoom = +z.value; changed(); };
-      const rm = el('button', {type:'button', className:'link', textContent:'Remove'});
-      rm.onclick = () => { s.photo = null; buildForm(); changed(); };
-      wrapDiv.append(el('div', {className:'zoom'}, el('label', {htmlFor:'zoom', textContent:'Zoom'}), z, rm));
-    }
-    form.append(wrapDiv);
-  }
-  const vals = valuesFor(slide);
-  for (const x of fieldsFor(slide)) {
-    const id = 'f-' + x.id, count = el('span', {textContent:`${(vals[x.id]||'').length}/${x.max}`});
-    const input = el(x.area ? 'textarea' : 'input', {id, maxLength:x.max, value:vals[x.id] || '', placeholder:x.sample});
-    if (x.area) input.rows = x.max > 100 ? 4 : 2; else input.type = 'text';
-    input.oninput = () => { vals[x.id] = input.value; count.textContent = `${input.value.length}/${x.max}`; changed(); };
-    form.append(el('div', {className:'field'}, el('label', {htmlFor:id}, x.label, count), input));
-  }
-  if (t.multi) {
-    const add = el('button', {type:'button', textContent:'Add slide', disabled:s.slides.length >= 8});
-    add.onclick = () => { s.slides.splice(slide, 0, {}); slide++; refresh(); save(); };
-    const del = el('button', {type:'button', textContent:'Delete this slide', disabled:slide === 0 || s.slides.length === 1});
-    del.onclick = () => { s.slides.splice(slide-1, 1); slide = Math.min(slide, s.slides.length); refresh(); save(); };
-    form.append(el('div', {className:'row'}, add, del));
-  }
-  const clear = el('button', {type:'button', className:'link', textContent:'Start over'});
-  clear.onclick = () => {
-    s.values = Object.fromEntries((t.fields||[]).map(x => [x.id, x.value||'']));
-    if (t.multi) s.slides = [{}, {}];
-    s.photo = null; slide = 0; refresh(); save();
-  };
-  form.append(el('div', {className:'row'}, clear));
-}
-function refresh() {
-  const t = TEMPLATES[cur];
-  [...$('picker').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === cur));
-  $('slides').hidden = !t.multi; $('dlAll').hidden = !t.multi;
-  if (t.multi) $('slides').replaceChildren(...Array.from({length:total()}, (_,i) => {
-    const b = el('button', {type:'button', textContent: i ? String(i) : 'Cover'});
-    b.setAttribute('aria-pressed', i === slide);
-    b.onclick = () => { slide = i; refresh(); };
-    return b;
-  }));
-  $('dl').textContent = t.multi ? 'Download this slide' : 'Download PNG';
-  $('msg').textContent = '';
-  buildForm(); update();
-}
-function loadPhoto(file) {
-  if (!file) return;
-  const url = URL.createObjectURL(file), key = cur;
-  img(url).then(i => { Object.assign(state[key], {photo:i, zoom:1, ox:0, oy:0}); buildForm(); changed(); })
-    .catch(() => $('msg').textContent = 'That file could not be opened. Try a JPG or PNG.')
-    .finally(() => URL.revokeObjectURL(url));
-}
-
-/* ---------- photo positioning ---------- */
-let last = null;
-canvas.onpointerdown = e => { if (!state[cur].photo) return; last = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); };
-canvas.onpointermove = e => {
-  if (!last) return;
-  const k = W / canvas.getBoundingClientRect().width, s = state[cur];
-  s.ox += (e.clientX-last[0])*k; s.oy += (e.clientY-last[1])*k; last = [e.clientX, e.clientY]; update();
-};
-canvas.onpointerup = canvas.onpointercancel = () => last = null;
-canvas.onkeydown = e => {
-  const m = {ArrowLeft:[-12,0], ArrowRight:[12,0], ArrowUp:[0,-12], ArrowDown:[0,12]}[e.key];
-  if (m && state[cur].photo) { e.preventDefault(); state[cur].ox += m[0]; state[cur].oy += m[1]; update(); }
-};
-
-/* ---------- export ---------- */
-function problem(indexes) {          // never let sample text get posted
-  const t = TEMPLATES[cur];
-  if (t.photo === 'req' && !state[cur].photo) return {say:'Add a photo first.', i:slide, id:'drop'};
-  for (const i of indexes) {
-    const x = fieldsFor(i).find(x => x.req && !(valuesFor(i)[x.id]||'').trim());
-    if (x) return {say:`Fill in "${x.label}"${t.multi ? (i ? ` on slide ${i}` : ' on the cover') : ''}.`, i, id:'f-'+x.id};
-    if (render(document.createElement('canvas'), i)) return {say:'Shorten the text that does not fit.', i};
-  }
-}
-function stop(p) { slide = p.i; refresh(); $('msg').textContent = p.say; if (p.id) $(p.id)?.focus(); }
-const slug = () => {
-  const v = state[cur].values, base = v.name || v.title || v.big || '';
-  const s = base.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,40);
-  return ['venture-built', cur, s].filter(Boolean).join('-') + (H === 1080 ? '-square' : '');
-};
-const png = i => new Promise(ok => { const c = document.createElement('canvas'); render(c, i); c.toBlob(ok, 'image/png'); });
-async function deliver(blob, name) {
-  const file = new File([blob], name, {type:blob.type});
-  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({files:[file]})) {
-    try { await navigator.share({files:[file]}); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  const a = el('a', {href:URL.createObjectURL(blob), download:name});
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-  $('msg').textContent = 'Downloaded ' + name;
-}
-$('dl').onclick = async () => {
-  const p = problem([slide]); if (p) return stop(p);
-  await deliver(await png(slide), slug() + (TEMPLATES[cur].multi ? `-${slide+1}` : '') + '.png');
-};
-/* small uncompressed zip writer (PNGs are already compressed) */
-const CRC = Array.from({length:256}, (_,n) => { for (let k=0;k<8;k++) n = n&1 ? 0xEDB88320 ^ (n>>>1) : n>>>1; return n>>>0; });
-function zip(files) {
-  const parts = [], dir = []; let at = 0;
-  const head = (len, fields) => { const d = new DataView(new ArrayBuffer(len)); let o = 0;
-    for (const [size, val] of fields) { size === 2 ? d.setUint16(o, val, true) : d.setUint32(o, val, true); o += size; } return new Uint8Array(d.buffer); };
-  for (const {name, data} of files) {
-    const n = new TextEncoder().encode(name);
-    let c = ~0; for (const b of data) c = CRC[(c^b)&255] ^ (c>>>8); c = ~c>>>0;
-    const meta = [[2,20],[2,0x800],[2,0],[2,0],[2,0x21],[4,c],[4,data.length],[4,data.length],[2,n.length],[2,0]];
-    parts.push(head(30, [[4,0x04034b50], ...meta]), n, data);
-    dir.push(head(46, [[4,0x02014b50],[2,20], ...meta, [2,0],[2,0],[2,0],[4,0],[4,at]]), n);
-    at += 30 + n.length + data.length;
-  }
-  const size = dir.reduce((s,p) => s + p.length, 0);
-  return new Blob([...parts, ...dir, head(22, [[4,0x06054b50],[2,0],[2,0],[2,files.length],[2,files.length],[4,size],[4,at],[2,0]])], {type:'application/zip'});
-}
-$('dlAll').onclick = async () => {
-  const all = [...Array(total()).keys()];
-  const p = problem(all); if (p) return stop(p);
-  const files = [];
-  for (const i of all) files.push({name:`${slug()}-${i+1}.png`, data:new Uint8Array(await (await png(i)).arrayBuffer())});
-  await deliver(zip(files), slug() + '.zip');
-};
-
-/* ---------- start ---------- */
-for (const [k,t] of Object.entries(TEMPLATES)) {
-  const b = el('button', {type:'button'}, el('b', {textContent:t.name}), el('small', {textContent:t.hint}));
-  b.dataset.k = k;
-  b.onclick = () => { cur = k; slide = 0; refresh(); };
-  $('picker').append(b);
-}
-[...$('sizes').children].forEach(b => b.onclick = () => {
-  H = +b.dataset.h;
-  [...$('sizes').children].forEach(x => x.setAttribute('aria-pressed', x === b));
-  update();
-});
-assets.then(refresh).catch(() => $('msg').textContent = 'Some brand files did not load. Refresh the page.');
