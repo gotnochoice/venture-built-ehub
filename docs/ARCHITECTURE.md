@@ -1,23 +1,23 @@
 # Architecture and where things live
 
-The eHub is a members-only learning hub for Venture Built (hub.venturebuiltclub.com). It is a plain static front end plus one serverless API, on Vercel, with Postgres on Supabase. There is **no build step**.
+The eHub is a members-only learning hub for Venture Built (hub.venturebuiltclub.com). The Hub is the Nuxt app in `redesign/apps/hub`, built to static pages at deploy time; the serverless API, Postgres on Supabase and repo layout are unchanged. Only the API has runtime server code — the front end is static after its build.
 
 ```
 venture-built-ehub/
-├── frontend/             Everything the browser loads (no build step)
-│   ├── index.html        The member app (single page, inline CSS and JS)
-│   ├── admin/            The admin app (index.html, qrcode.js)
-│   └── sw.js, site.webmanifest, favicon.ico, 404.html, images/
+├── redesign/apps/hub/    The member Hub (Nuxt 3, generated to static at deploy; the admin app is copied in from frontend/admin by scripts/build-frontend.sh)
+├── redesign/apps/web/    The marketing-site redesign (served by the vbc-web Vercel project; see redesign/README.md)
+├── frontend/             The legacy front end kept for `frontend/admin` (no build step) and favicons the build copies
+├── club/                 The live application API, tracker and admin for the marketing site (its own Vercel project)
 ├── api/                  Vercel serverless entry points: the back end's front door (see below)
 ├── backend/                  All server code (auth, db, email, push, and the feature modules in backend/ehub/)
 ├── database/             All SQL (see database/README.md)
 ├── docs/                 Specs, decisions, set-up guides
-├── vercel.json           Headers, rewrites, the daily cron, function bundle settings
-└── package.json          Five runtime dependencies, no build
+├── vercel.json           Hub build command, headers, redirects/rewrites, the daily cron, function bundle settings
+└── package.json          Root scripts the Vercel builds call
 ```
 
 ## Frontend and API are separate
-`vercel.json` has `"outputDirectory": "frontend"`, so Vercel serves that folder as the website, while the root `api/` folder is still deployed as serverless functions. All links inside the pages are site-root paths (`/images/...`, `/admin/qrcode.js`), so they work unchanged. `api/` must stay at the project root: Vercel only looks for functions there. That is why the back end is two folders: `api/` (entry points) and `backend/` (everything they call).
+`vercel.json` builds the Hub's static pages (`npm run build:frontend` → `redesign/apps/hub/.output/public`) and serves them on hub.venturebuiltclub.com, while the root `api/` folder is still deployed as serverless functions on the same origin. `api/` must stay at the project root: Vercel only looks for functions there. That is why the back end is two folders: `api/` (entry points) and `backend/` (everything they call).
 
 ## The API: one function, many modules
 `api/v1/[...route].js` is the **only** eHub function (the free plan caps a project at 12). It reads `/api/v1/<resource>/<id>/<action>` and hands the request to a module in `backend/ehub/`. To add an endpoint: write `backend/ehub/<thing>.js` that exports `handle(req, res)`, then register it in the router's resource map. Other entry points: `api/auth/*` (login, register, forgot/reset password, verify email), `api/cron/digest.js` (daily email, scheduled in `vercel.json`), `api/upload.js` (file upload to Vercel Blob), `api/mcp.js` (the Claude connector, `backend/mcp/`).

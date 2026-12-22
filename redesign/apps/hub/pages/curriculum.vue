@@ -114,6 +114,8 @@ const CLUB_STATUS: Record<string, [string, string]> = { done: ['Done', 'bg-mint'
         <HubIcon name="arrow" :size="18" class="shrink-0 transition-transform group-hover:translate-x-1" />
       </button>
     </HubHead>
+    <!-- Honesty label (repo scan J): week 1 is final, later weeks are the draft plan until the team confirms each one. -->
+    <p v-if="!isClub" class="mb-5 flex items-center gap-2 text-xs text-ink/50"><span class="rounded-full bg-sand px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wide">Draft</span> Week 1 details are final. Later weeks are the working plan — the team confirms each week as it arrives.</p>
 
     <HubState skeleton="list" :status="cohort.status.value" :error="cohort.error.value" :empty="!inCohort" empty-text="The curriculum opens when you’re admitted to a Cohort. The Club library is open to everyone." @retry="cohort.refresh()">
       <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

@@ -56,15 +56,14 @@
       "schedule": "0 8 * * *"
     }
   ],
+  "redirects": [
+    { "source": "/dashboard", "destination": "/", "permanent": false },
+    { "source": "/founders", "destination": "/directory", "permanent": false },
+    { "source": "/pod", "destination": "/community", "permanent": false },
+    { "source": "/venture", "destination": "/profile", "permanent": false },
+    { "source": "/opportunities/:id", "destination": "/opportunities?open=:id", "permanent": false }
+  ],
   "rewrites": [
-    {
-      "source": "/(dashboard|founders|learn|curriculum|venture|directory|events|attendance|resources|investors|problems|opportunities|progress|journey|leaderboard|pod|community|messages|announcements|jobs|tools|cofounders|team|class)",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/opportunities/:id",
-      "destination": "/index.html"
-    },
     {
       "source": "/mcp",
       "destination": "/api/mcp?r=mcp"
