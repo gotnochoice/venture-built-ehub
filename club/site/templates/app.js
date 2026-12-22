@@ -35,9 +35,10 @@ function render(target, i, {key=cur, height=H, sample=false}={}) {
   const vals = {};
   for (const x of fieldsFor(i, key)) {
     const v = sample ? '' : (valuesFor(i, key)[x.id] || '').trim();
-    vals[x.id] = v || (sample || x.req || x.value ? x.sample : '');
+    vals[x.id] = v || (sample || x.req ? x.sample : '');   // optional and empty stays empty
   }
   const keep = [cur, H, state[key].photo, state[key].photo2];
+  sampling = sample;
   cur = key; H = height; if (sample) state[key].photo = state[key].photo2 = null;
   target.width = W; target.height = height;
   g = target.getContext('2d'); overflow = false;
@@ -118,7 +119,7 @@ function photoField(n='') {
   const who = !isTwo() ? '' : n ? 'second speaker' : 'first speaker';
   const input = el('input', {type:'file', id:'file'+n, accept:'image/*', hidden:true});
   const btn = el('button', {type:'button', id:'drop'+n, className:'file' + (photo ? ' has' : ''),
-    textContent: (photo ? 'Change photo' : t.photo === 'opt' ? 'Add a photo (optional)' : 'Add a photo') + (who ? ` of ${who}` : '')});
+    textContent: (photo ? 'Change photo' : 'Add a photo') + (who ? ` of ${who}` : '') + (!photo && t.photo === 'opt' ? ' (optional)' : '')});
   btn.onclick = () => input.click();
   input.onchange = () => loadPhoto(input.files[0], n);
   dropTarget(btn, n);
@@ -149,7 +150,8 @@ function textField(x) {
   input.value = vals[x.id] || '';
   if (x.area) input.rows = x.max > 100 ? 4 : 2; else if (!x.type) input.type = 'text';
   input.oninput = () => { input.removeAttribute('aria-invalid'); vals[x.id] = input.value; count.textContent = `${input.value.length}/${x.max}`; changed(); };
-  return el('div', {className:'field'}, el('label', {htmlFor:id}, x.label, count), input);
+  const label = x.req || /optional|empty/i.test(x.label) ? x.label : `${x.label} (optional)`;
+  return el('div', {className:'field'}, el('label', {htmlFor:id}, label, count), input);
 }
 function buildForm() {
   const t = TEMPLATES[cur], s = state[cur], form = $('form');
@@ -202,7 +204,7 @@ function editor() {
 
 /* ---------- photo ---------- */
 let active = '';                    // which photo dragging and arrow keys move
-const slotAt = clientX => { const r = canvas.getBoundingClientRect(); return isTwo() && (clientX-r.left)*W/r.width > 402 ? '2' : ''; };
+const slotAt = clientX => { const r = canvas.getBoundingClientRect(); return isTwo() && (clientX-r.left)*W/r.width > 390 ? '2' : ''; };
 function loadPhoto(file, n='') {
   if (!file) return;
   const url = URL.createObjectURL(file), key = cur;

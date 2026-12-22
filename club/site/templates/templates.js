@@ -14,59 +14,59 @@ const TEMPLATES = {
       f('series','Series','Investor Series',28,{value:'Investor Series'}),
       f('title','Session title','Is your problem worth backing?',80,{area:true,req:true}),
       f('name','Speaker name','Speaker Name',34,{req:true}),
-      f('role','Role and company','Role, Company',52,{req:true}),
+      f('role','Role and company','Role, Company',52),
       f('date','Date','Saturday 9 January',30,{req:true,group:'When and where'}),
       f('time','Time (WAT)','4:00pm WAT',20,{req:true,group:'When and where'}),
-      f('where','Where','Online',30,{value:'Online',group:'When and where'})],
-    photo:'req', draw:drawSpeaker},
+      f('where','Where (empty shows Online)','Online',30,{group:'When and where'})],
+    photo:'opt', draw:drawSpeaker},
   class: {category:'Events', name:'Class post', hint:'One or two speakers', portrait:true,
-    note:'Only post a speaker once they have confirmed in writing.',
+    note:"Only post a speaker once they have confirmed in writing. No photo? Their initials are used.",
     fields:[
       f('speakers','Speakers','1',1,{value:'1',type:'choice',options:[['1','One speaker'],['2','Two speakers']]}),
       f('series','Series','Investor Series',26,{value:'Investor Series'}),
       f('title','Class title',"Is Your Problem Worth an Investor's Attention?",70,{area:true,req:true}),
       f('name','Speaker name','Speaker Name',34,{req:true}),
-      f('role','Speaker role','Investment Associate',34,{req:true}),
+      f('role','Speaker role','Investment Associate',34),
       f('name2','Second speaker name','Speaker Name',34,{req:true,two:true,group:'Second speaker'}),
-      f('role2','Second speaker role','Speaker role',34,{req:true,two:true,group:'Second speaker'}),
+      f('role2','Second speaker role','Speaker role',34,{two:true,group:'Second speaker'}),
       f('date','Date','2027-01-06',10,{req:true,type:'date',group:'When and where'}),
       f('time','Time','4:30PM',10,{req:true,group:'When and where'}),
-      f('venue','Venue (leave empty if online only)','Opolo Hub',16,{group:'When and where'}),
+      f('venue','Venue (empty shows Online)','Opolo Hub',16,{group:'When and where'}),
       f('link','Meeting link (optional)','meet.google.com/abc-defg-hij',48,{group:'When and where'}),
-      f('about','What to expect','Say what the speaker will walk us through, what people will learn and why it matters to them.',240,{req:true,area:true})],
-    photo:'req', draw:drawClass},
+      f('about','What to expect','Say what the speaker will walk us through, what people will learn and why it matters to them.',240,{area:true})],
+    photo:'opt', draw:drawClass},
   announce: {category:'Announcements', name:'Announcement', hint:'Deadlines and changes',
     note:'Deadline posts lead with the deadline. Say Club track or Cohort track.',
     fields:[
-      f('label','Label','Cohort track',28,{req:true}),
-      f('top','Headline, first line','Applications close',40,{req:true}),
+      f('label','Label','Cohort track',28),
+      f('top','Headline, first line','Applications close',40),
       f('big','Headline, the big part','Saturday',34,{req:true,area:true}),
-      f('body','Details','Tell people what is happening, who it is for and what to do next.',220,{req:true,area:true}),
+      f('body','Details','Tell people what is happening, who it is for and what to do next.',220,{area:true}),
       f('action','What to do','Apply at venturebuiltclub.com',44)],
     draw:drawAnnounce},
   welcome: {category:'People', name:'Welcome', hint:'Team and founder spotlight',
     fields:[
       f('kicker','Top line','Welcome to the team',34,{value:'Welcome to the team'}),
       f('name','Full name','Ada Okafor',34,{req:true}),
-      f('role','Role','Head of Community',44,{req:true}),
-      f('line','One line about them (optional)','',110,{area:true})],
-    photo:'req', draw:drawWelcome},
+      f('role','Role','Head of Community',44),
+      f('line','One line about them','',110,{area:true})],
+    photo:'opt', draw:drawWelcome},
   quote: {category:'Teaching', name:'Quote', hint:'Founder words',
     note:'Check the quote against its source before you post it.',
     fields:[
       f('quote','Quote','Paste the exact words here.',220,{req:true,area:true}),
       f('name','Who said it','Founder Name',34,{req:true}),
-      f('role','Their role','Founder, Company',52,{req:true})],
+      f('role','Their role','Founder, Company',52)],
     photo:'opt', draw:drawQuote},
   carousel: {category:'Teaching', name:'Carousel', hint:'Cover plus teaching slides', multi:true,
     cover:[
-      f('label','Label','Founder basics',28,{req:true}),
-      f('top','Headline, first line','Before you build,',40,{req:true}),
+      f('label','Label','Founder basics',28),
+      f('top','Headline, first line','Before you build,',40),
       f('big','Headline, the big part','talk to 10 people',44,{req:true,area:true}),
-      f('sub','Line under the headline (optional)','',90,{area:true})],
+      f('sub','Line under the headline','',90,{area:true})],
     slide:[
       f('head','Slide heading','One idea per slide',60,{req:true,area:true}),
-      f('body','Slide text','Explain it the way you would to a friend. Short sentences.',260,{req:true,area:true})],
+      f('body','Slide text','Explain it the way you would to a friend. Short sentences.',260,{area:true})],
     draw:drawCarousel},
 };
 
@@ -85,7 +85,7 @@ const assets = Promise.all([
 ]);
 
 /* ---------- drawing helpers ---------- */
-let g, overflow = false;
+let g, overflow = false, sampling = false;
 const font = (w, s, fam) => `${w} ${s}px "${fam}", sans-serif`;
 function wrap(text, maxW) {
   const out = [];
@@ -107,12 +107,20 @@ function wrap(text, maxW) {
   return out;
 }
 /* Largest size at which the text fits the box. Flags overflow if even the smallest does not. */
-function fit(text, {w=500, fam=B, max, min, width, height, lh=1.2, ls=0}) {
+/* max is deliberately generous: short text grows to fill its box, long text shrinks. */
+function fit(text, {w=500, fam=B, max, min, width, height, lh=1.2, ls=0, balance=false}) {
   let size = max, lines;
   for (;; size -= 2) {
     g.font = font(w, size, fam); g.letterSpacing = size*ls + 'px';
     lines = wrap(text, width);
-    if (lines.length * size * lh <= height || size <= min) break;
+    const whole = String(text).split(/\s+/).every(word => g.measureText(word).width <= width);
+    if ((whole && lines.length * size * lh <= height) || size <= min) break;
+  }
+  if (balance && lines.length > 1) {      // even out the lines, so no word is left on its own
+    let lo = width/2, hi = width;
+    for (let i = 0; i < 9; i++) { const m = (lo+hi)/2; wrap(text, m).length > lines.length ? lo = m : hi = m; }
+    const even = wrap(text, hi);
+    if (even.join(' ') === lines.join(' ')) lines = even;
   }
   const room = Math.max(1, Math.floor(height / (size*lh)));
   if (lines.length > room) { overflow = true; lines = lines.slice(0, room); lines[room-1] += '…'; }
@@ -155,7 +163,8 @@ function blocks(color) {             // the block band along the foot
     g.beginPath(); g.moveTo(x, H); g.lineTo(x+34, H-28); g.lineTo(x+106, H-28); g.lineTo(x+72, H); g.fill();
   }
 }
-function photo(x, y, w, h, r, tone, circle, n='') {     // n='2' is a template's second photo
+const initials = name => String(name).split(/\s+/).filter(Boolean).map(p => p[0]).filter((c,i,a) => i === 0 || i === a.length-1).join('').toUpperCase();
+function photo(x, y, w, h, r, tone, circle, n='', name='') {     // n='2' is a template's second photo
   const st = state[cur], s = {get photo(){return st['photo'+n]}, get zoom(){return st['zoom'+n]||1},
     get ox(){return st['ox'+n]||0}, set ox(v){st['ox'+n]=v}, get oy(){return st['oy'+n]||0}, set oy(v){st['oy'+n]=v}};
   g.save(); g.beginPath();
@@ -168,6 +177,10 @@ function photo(x, y, w, h, r, tone, circle, n='') {     // n='2' is a template's
     s.oy = Math.max(-(ph-h)/2, Math.min((ph-h)/2, s.oy));
     g.imageSmoothingQuality = 'high';
     g.drawImage(s.photo, x+(w-pw)/2+s.ox, y+(h-ph)/2+s.oy, pw, ph);
+  } else if (!sampling && initials(name)) {
+    g.fillStyle = tone[0]; g.fillRect(x,y,w,h);
+    g.font = font(800, Math.round(Math.min(w,h)*.42), D); g.letterSpacing = '0px'; g.fillStyle = tone[2] || C.forest;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(initials(name), x+w/2, y+h/2);
   } else {
     g.fillStyle = tone[0]; g.fillRect(x,y,w,h); g.fillStyle = tone[1];
     const u = Math.min(w,h);
@@ -180,32 +193,37 @@ function photo(x, y, w, h, r, tone, circle, n='') {     // n='2' is a template's
 /* ---------- layouts ---------- */
 function drawSpeaker(v) {
   background('dark');
-  const tall = H === 1350, inner = W-2*M;
-  chip(v.series, M, 178, C.mint, C.night);
-  let y = text(v.title, M, 274, '#fff', {w:800, fam:D, max:tall?88:72, min:38, width:inner, height:tall?270:190, lh:1.04, ls:-.03});
-  const when = [v.date, v.time, v.where].filter(Boolean).join('  ·  ');
-  const barY = H-190;
+  const tall = H === 1350, inner = W-2*M, dark = ['#0E2B20','#17452F','#4FE0AC'];
+  if (v.series) chip(v.series, M, 178, C.mint, C.night);
+  const title = fit(v.title, {w:800, fam:D, max:tall?220:150, min:38, width:inner, height:tall?290:200, lh:1.04, ls:-.03, balance:true});
+  const y = put(title, M, v.series ? 274 : 196, '#fff');
+  const barY = H-190, tw = tall ? inner : inner-426;
+  const n = fit(v.name, {w:800, fam:D, max:64, min:30, width:tw, height:tall?72:150, lh:1.1, ls:-.02, balance:true});
+  const role = v.role ? fit(v.role, {w:500, max:34, min:20, width:tw, height:tall?80:110}) : null;
+  const below = n.h + (role ? role.h+6 : 0);
   if (tall) {
-    const py = y+36, ph = barY-py-170;
-    photo(M, py, inner, ph, 16, ['#0E2B20','#17452F']);
-    let ny = text(v.name, M, py+ph+26, '#fff', {w:800, fam:D, max:52, min:32, width:inner, height:62, lh:1.15, ls:-.02});
-    text(v.role, M, ny+4, C.mint, {w:500, max:30, min:22, width:inner, height:76});
+    const py = y+32, ph = barY-py-below-52;
+    photo(M, py, inner, ph, 16, dark, false, '', v.name);
+    const ny = put(n, M, py+ph+24, '#fff');
+    if (role) put(role, M, ny+6, C.mint);
   } else {
-    const py = y+36, ph = barY-py-28, pw = 390;
-    photo(M, py, pw, ph, 16, ['#0E2B20','#17452F']);
-    const n = fit(v.name, {w:800, fam:D, max:52, min:30, width:inner-pw-36, height:125, lh:1.08, ls:-.02});
-    const r = fit(v.role, {w:500, max:28, min:20, width:inner-pw-36, height:110});
-    const ty = py + ph - n.h - r.h - 14;
-    put(r, M+pw+36, put(n, M+pw+36, ty, '#fff')+14, C.mint);
+    const py = y+28, ph = barY-py-28, pw = 390;
+    photo(M, py, pw, ph, 16, dark, false, '', v.name);
+    const ny = put(n, M+pw+36, py+ph-below-6, '#fff');
+    if (role) put(role, M+pw+36, ny+6, C.mint);
   }
   box(M, barY, inner, 84, 8, C.built);
-  const t = fit(when, {w:700, max:32, min:20, width:inner-40, height:44});
+  const t = fit([v.date, v.time, v.where || 'Online'].filter(Boolean).join('  ·  '), {w:700, max:34, min:20, width:inner-40, height:68, lh:1.15, balance:true});
   put(t, W/2, barY+42-t.h/2, C.night, 'center');
   handle('#BFE8D4');
 }
 /* Class post: recreated from the design team's artwork, 1080 x 1350 only. One speaker is the default;
    the two-speaker layout has its own measurements. */
 let forestLogo;
+function camera(x, cy, s, color) {      // plain camera mark
+  box(x, cy-s/2, s, s, s*.2, color);
+  g.beginPath(); g.moveTo(x+s+1,cy); g.lineTo(x+s*1.5,cy-s*.46); g.lineTo(x+s*1.5,cy+s*.46); g.fill();
+}
 function drawClass(v) {
   const two = v.speakers === '2';
   const L = two
@@ -228,25 +246,34 @@ function drawClass(v) {
   }
   g.drawImage(forestLogo, 121, 88, 139, 139*135/556);
 
+  // With less to say, the speaker block moves down and the title gets the room.
+  const k = v.about ? 1 : two ? 1.1 : v.link ? 1.18 : 1.32;
+  const dy = v.about ? 0 : v.link ? 90 : 150;       // how much further the title may reach
+  if (v.series) {
   const tagY = 171, tag = fit(v.series, {w:700, max:25, min:18, width:620, height:32});
   g.font = font(700, tag.size, B);
   const tw = g.measureText(tag.lines[0]).width + 34;
   g.beginPath(); g.moveTo(166,tagY); g.lineTo(166+tw,tagY); g.lineTo(166+tw+19,tagY+24.5); g.lineTo(166+tw,tagY+49); g.lineTo(166,tagY+49);
   g.fillStyle = mint; g.fill();
   put(tag, 182, tagY+24.5-tag.h/2, ink);
+  }
 
-  put(fit(v.title, {w:700, fam:D, max:76, min:36, width:790, height:180, lh:1.01, ls:-.01}), 165, 252, ink);
+  const from = v.series ? 238 : 182, room = 432 + dy - from;
+  const title = fit(v.title, {w:700, fam:D, max:200, min:36, width:790, height:room, lh:1.02, ls:-.012, balance:true});
+  put(title, 165, from + (room-title.h)/2, ink);
 
-  const {top, h, fw} = L, end = top+h;
+  const {h, fw, top} = L, end = top+h;
+  g.save();
+  if (k !== 1) { g.translate(540, top+dy); g.scale(k, k); g.translate(two ? -554 : -536, -top); }
   L.frames.forEach((x, k) => {
     const n2 = k ? '2' : '';
     g.beginPath(); g.rect(x, top, fw, h); line(2, teal);
     g.fillStyle = teal; for (const [cx,cy] of [[x,top],[x+fw,top],[x,end],[x+fw,end]]) g.fillRect(cx-5.5, cy-5.5, 11, 11);
-    photo(x+L.inset, top+L.pt, fw-2*L.inset-1, h-2*L.pt-1, 0, ['#D0F2E1','#8FD6B5'], false, n2);
+    photo(x+L.inset, top+L.pt, fw-2*L.inset-1, h-2*L.pt-1, 0, ['#C3F0DC','#8FD6B5',ink], false, n2, v['name'+n2]);
     const ny = end + L.gap, tw = two ? fw+4 : 256;
-    const n = fit(v['name'+n2], {w:700, max:L.name, min:17, width:tw, height:56, lh:1.02});
+    const n = fit(v['name'+n2], {w:700, max:L.name+4, min:17, width:tw, height:60, lh:1.04});
     put(n, x+1, ny, '#1A1A1A');
-    put(fit(v['role'+n2], {w:400, max:L.role, min:13, width:tw, height:24}), x+1, ny+n.h+10, '#1A1A1A');
+    if (v['role'+n2]) put(fit(v['role'+n2], {w:400, max:L.role+2, min:13, width:tw, height:28}), x+1, ny+n.h+8, '#1A1A1A');
   });
 
   g.beginPath(); g.roundRect(L.card, top, L.cw, h, 14); line(3, teal);
@@ -265,26 +292,36 @@ function drawClass(v) {
   ball.addColorStop(0,'#3CE8B0'); ball.addColorStop(.35,'#1BCB95'); ball.addColorStop(1,'#12875F');
   g.beginPath(); g.arc(bx, by0, inner, 0, 7); g.fillStyle = ball; g.fill();
 
-  if (v.venue) {
+  const place = v.venue || 'Online', online = /online|virtual|zoom|meet/i.test(place);
+  {
     const {y:vy, w, h:vh, size} = L.venue;
     box(L.card, vy, w, vh, 8, mint);
-    const t = fit(v.venue, {w:700, max:size, min:17, width:w-58, height:34});
+    const t = fit(place, {w:700, max:size, min:17, width:w-64, height:34});
     g.font = font(700, t.size, B);
-    const x = L.card + w/2 - (g.measureText(t.lines[0]).width + 28)/2, cy = vy+vh/2;
-    g.beginPath(); g.arc(x+9, cy-3, 9, Math.PI*.82, Math.PI*2.18); g.lineTo(x+9, cy+13); g.closePath(); g.fillStyle = '#1A1A1A'; g.fill();
-    g.beginPath(); g.arc(x+9, cy-3, 3.2, 0, 7); g.fillStyle = mint; g.fill();
-    put(t, x+28, cy-t.h/2, '#1A1A1A');
+    const lead = online ? 44 : 34;
+    const x = L.card + w/2 - (g.measureText(t.lines[0]).width + lead)/2, cy = vy+vh/2;
+    if (online) camera(x, cy, 22, '#1A1A1A');
+    else {
+      g.beginPath(); g.arc(x+11, cy-3, 9, Math.PI*.82, Math.PI*2.18); g.lineTo(x+11, cy+13); g.closePath(); g.fillStyle = '#1A1A1A'; g.fill();
+      g.beginPath(); g.arc(x+11, cy-3, 3.2, 0, 7); g.fillStyle = mint; g.fill();
+    }
+    put(t, x+lead, cy-t.h/2, '#1A1A1A');
     const [x1, x2, y1, y2] = L.arm;
     g.beginPath(); g.moveTo(x1,y1); g.arcTo(x2,y1,x2,y2,14); g.arcTo(x2,y2,x1,y2,14); g.lineTo(x1,y2); line(3, teal);
   }
+  g.restore();
 
-  const wy = 885, dx = L.dx;
-  box(173+dx, wy, 225, 57, 6, mint);
-  mid('What to expect', 199+dx, wy+28.5, '#000', {w:700, max:22, min:22, width:200, height:30});
-  rule(400+dx, wy+29, 903+dx, wy+29, 2, teal);
-  const by = 969;
-  g.beginPath(); g.moveTo(173+dx,by+6); g.lineTo(181+dx,by+17); g.lineTo(173+dx,by+28); g.fillStyle = teal; g.fill();
-  put(fit(v.about, {w:500, max:23, min:17, width:720, height:v.link ? 160 : 300, lh:1.5}), 199+dx, by, '#000');
+  const dx = L.dx;
+  if (v.about) {
+    const wy = 885;
+    box(173+dx, wy, 225, 57, 6, mint);
+    mid('What to expect', 199+dx, wy+28.5, '#000', {w:700, max:22, min:22, width:200, height:30});
+    rule(400+dx, wy+29, 903+dx, wy+29, 2, teal);
+    const body = fit(v.about, {w:500, max:34, min:17, width:720, height:v.link ? 165 : 300, lh:1.45});
+    const by = 966, first = by + body.size*body.lh/2;
+    g.beginPath(); g.moveTo(173+dx,first-11); g.lineTo(181+dx,first); g.lineTo(173+dx,first+11); g.fillStyle = teal; g.fill();
+    put(body, 199+dx, by, '#000');
+  }
 
   if (v.link) {
     const py = 1147;
@@ -293,37 +330,47 @@ function drawClass(v) {
     const t = fit(label + v.link.replace(/^https?:\/\//,''), {w:700, max:26, min:16, width:670, height:36});
     g.font = font(700, t.size, B); g.letterSpacing = '0px';
     const x = 540 + L.pill - (g.measureText(t.lines[0]).width + 52)/2, cy = py+39;
-    box(x, cy-13, 26, 26, 5, ink);        // plain camera mark
-    g.beginPath(); g.moveTo(x+27,cy); g.lineTo(x+39,cy-12); g.lineTo(x+39,cy+12); g.fill();
+    camera(x, cy, 26, ink);
     put(t, x+52, cy-t.h/2, '#1A1A1A');
   }
 }
 function drawAnnounce(v) {
   background('green');
-  const tall = H === 1350, inner = W-2*M;
-  chip(v.label, M, 190, C.night, C.mint);
-  let y = text(v.top, M, 292, C.night, {w:300, fam:D, max:tall?78:64, min:40, width:inner, height:tall?170:80, lh:1.05, ls:-.02});
-  y = text(v.big, M, y+4, C.night, {w:800, fam:D, max:tall?150:112, min:56, width:inner, height:tall?300:200, lh:1, ls:-.035});
-  const cy = y+44, ch = H-130-cy, pad = 48;
-  box(M, cy, inner, ch, 16, C.paper);
-  const actionH = v.action ? 118 : 0;
-  text(v.body, M+pad, cy+pad, C.night, {w:500, max:38, min:24, width:inner-2*pad, height:ch-2*pad-actionH, lh:1.45});
+  const tall = H === 1350, inner = W-2*M, pad = 48, bare = !v.body;
+  if (v.label) chip(v.label, M, 190, C.night, C.mint);
+  const top = v.top ? fit(v.top, {w:300, fam:D, max:tall?(bare?110:96):(bare?80:68), min:36, width:inner, height:tall?(bare?230:170):(bare?120:80), lh:1.05, ls:-.02, balance:true}) : null;
+  const big = fit(v.big, {w:800, fam:D, max:tall?(bare?320:250):(bare?260:150), min:56, width:inner, height:tall?(bare?560:310):(bare?360:200), lh:1, ls:-.035, balance:true});
+  const headH = (top ? top.h+4 : 0) + big.h;
+  const from = v.label ? 286 : 200, end = H-130;
+  let y = bare ? from + Math.max(0, (end - from - (v.action ? 128 : 0) - headH)/2) : from + 6;
+  if (top) y = put(top, M, y, C.night) + 4;
+  y = put(big, M, y, C.night);
+  const actionH = v.action ? 84 : 0;
+  if (!bare) {
+    const cy = y+44, ch = end-cy;
+    box(M, cy, inner, ch, 16, C.paper);
+    const space = ch - 2*pad - (actionH ? actionH+32 : 0);
+    const body = fit(v.body, {w:500, max:68, min:22, width:inner-2*pad, height:space, lh:1.35});
+    put(body, M+pad, cy+pad+Math.max(0, (space-body.h)/2), C.night);
+  }
   if (v.action) {
-    box(M+pad, cy+ch-pad-84, inner-2*pad, 84, 8, C.forest);
-    const a = fit(v.action, {w:700, max:32, min:20, width:inner-2*pad-40, height:44});
-    put(a, W/2, cy+ch-pad-42-a.h/2, '#fff', 'center');
+    const bx = bare ? M : M+pad, bw = bare ? inner : inner-2*pad, ay = bare ? end-84 : end-pad-84;
+    box(bx, ay, bw, 84, 8, C.forest);
+    const a = fit(v.action, {w:700, max:34, min:20, width:bw-40, height:44});
+    put(a, W/2, ay+42-a.h/2, '#fff', 'center');
   }
   handle(C.night); blocks(C.forest);
 }
 function drawWelcome(v) {
   background('light');
   const tall = H === 1350, inner = W-2*M;
-  let y = text(v.kicker, M, 184, C.forest, {w:300, fam:D, max:tall?62:52, min:30, width:inner, height:80, lh:1.15, ls:-.02});
-  y = text(v.name, M, y, C.night, {w:800, fam:D, max:tall?104:80, min:44, width:inner, height:tall?220:96, lh:1.04, ls:-.035});
-  chip(v.role, M, y+18, C.mint, C.night);
-  const line = v.line ? fit(v.line, {w:500, max:30, min:22, width:inner, height:tall?100:80, lh:1.4}) : null;
-  const py = y+116, end = H-112 - (line ? line.h+24 : 0);
-  photo(M, py, inner, end-py, 16, ['#D0F2E1','#8FD6B5']);
+  let y = 184;
+  if (v.kicker) y = text(v.kicker, M, y, C.forest, {w:300, fam:D, max:tall?70:56, min:30, width:inner, height:80, lh:1.15, ls:-.02});
+  y = text(v.name, M, y, C.night, {w:800, fam:D, max:tall?240:130, min:44, width:inner, height:tall?250:130, lh:1.04, ls:-.035, balance:true});
+  if (v.role) chip(v.role, M, y+18, C.mint, C.night);
+  const line = v.line ? fit(v.line, {w:500, max:40, min:22, width:inner, height:tall?110:80, lh:1.35}) : null;
+  const py = y + (v.role ? 116 : 34), end = H-112 - (line ? line.h+24 : 0);
+  photo(M, py, inner, end-py, 16, ['#C3F0DC','#8FD6B5',C.forest], false, '', v.name);
   if (line) put(line, M, end+24, C.night);
   handle(C.forest);
 }
@@ -333,14 +380,15 @@ function drawQuote(v) {
   g.fillStyle = C.built;           // quote mark cut from two blocks
   for (const x of [M, M+70]) { g.beginPath(); g.moveTo(x+24,196); g.lineTo(x+58,196); g.lineTo(x+34,272); g.lineTo(x,272); g.fill(); }
   const who = state[cur].photo, footY = H-270;
-  const q = fit(v.quote, {w:700, fam:D, max:tall?92:72, min:36, width:inner, height:footY-360, lh:1.12, ls:-.025});
+  const q = fit(v.quote, {w:700, fam:D, max:tall?240:160, min:36, width:inner, height:footY-360, lh:1.1, ls:-.025, balance:true});
   put(q, M, 320 + Math.max(0, (footY-360-q.h)/2), '#fff');
   g.fillStyle = C.forest; g.fillRect(M, footY, inner, 3);
   const x = who ? M+164 : M, tw = who ? inner-164 : inner;
   if (who) photo(M, footY+36, 132, 132, 0, [], true);
-  const n = fit(v.name, {w:800, fam:D, max:42, min:28, width:tw, height:52, lh:1.2});
-  const r = fit(v.role, {w:500, max:28, min:20, width:tw, height:80});
-  put(r, x, put(n, x, footY+102-(n.h+r.h)/2, '#fff'), C.mint);
+  const n = fit(v.name, {w:800, fam:D, max:46, min:28, width:tw, height:56, lh:1.2});
+  const r = v.role ? fit(v.role, {w:500, max:30, min:20, width:tw, height:80}) : null;
+  const ny = put(n, x, footY+102-(n.h+(r ? r.h : 0))/2, '#fff');
+  if (r) put(r, x, ny, C.mint);
   handle('#BFE8D4');
 }
 function arrow(x, y, color) {
@@ -354,10 +402,15 @@ function drawCarousel(v, i, total) {
     g.font = font(700,24,B); box(W-M-176, 80, 104, 46, 23, '#fff');
     g.fillStyle = C.night; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '0px'; g.fillText('swipe', W-M-124, 104);
     arrow(W-M-60, 103, '#fff');
-    chip(v.label, M, tall?330:220, C.mint, C.night);
-    let y = text(v.top, M, tall?434:320, '#fff', {w:300, fam:D, max:tall?84:68, min:40, width:inner, height:tall?190:160, lh:1.05, ls:-.02});
-    y = text(v.big, M, y+6, C.mint, {w:800, fam:D, max:tall?150:118, min:60, width:inner, height:tall?430:300, lh:1, ls:-.035});
-    if (v.sub) text(v.sub, M, y+34, '#fff', {w:500, max:34, min:24, width:inner, height:H-100-y-34, lh:1.45});
+    const top = v.top ? fit(v.top, {w:300, fam:D, max:tall?104:80, min:40, width:inner, height:tall?220:170, lh:1.05, ls:-.02, balance:true}) : null;
+    const big = fit(v.big, {w:800, fam:D, max:tall?310:210, min:60, width:inner, height:tall?500:320, lh:1, ls:-.035, balance:true});
+    const sub = v.sub ? fit(v.sub, {w:500, max:44, min:24, width:inner, height:tall?160:100, lh:1.4}) : null;
+    const all = (v.label ? 104 : 0) + (top ? top.h+6 : 0) + big.h + (sub ? sub.h+34 : 0);
+    let y = 170 + Math.max(0, (H-280-all)/2);
+    if (v.label) { chip(v.label, M, y, C.mint, C.night); y += 104; }
+    if (top) y = put(top, M, y, '#fff') + 6;
+    y = put(big, M, y, C.mint);
+    if (sub) put(sub, M, y+34, '#fff');
     handle('#BFE8D4');
     return;
   }
@@ -368,13 +421,11 @@ function drawCarousel(v, i, total) {
   if (!last) arrow(W-M-60, 103, C.night);
   const cy = 200, ch = H-330, pad = 64;
   box(M, cy, inner, ch, 24, C.paper);
-  const h = fit(v.head, {w:800, fam:D, max:tall?84:68, min:40, width:inner-2*pad, height:tall?330:230, lh:1.05, ls:-.03});
-  const room = ch - 2*pad - h.h - 80;
-  const b = fit(v.body, {w:500, max:40, min:26, width:inner-2*pad, height:room, lh:1.5});
-  const top = cy + (ch - h.h - 80 - b.h)/2;
-  let y = put(h, M+pad, top, C.night);
-  g.fillStyle = C.built; g.fillRect(M+pad, y+37, 120, 6);
-  put(b, M+pad, y+80, C.night);
+  const bare = !v.body, gap = bare ? 0 : 80;
+  const h = fit(v.head, {w:800, fam:D, max:tall?(bare?260:150):(bare?200:110), min:40, width:inner-2*pad, height:bare?ch-2*pad:(tall?400:250), lh:1.05, ls:-.03, balance:true});
+  const b = bare ? null : fit(v.body, {w:500, max:64, min:26, width:inner-2*pad, height:ch-2*pad-h.h-gap, lh:1.4});
+  let y = put(h, M+pad, cy + (ch - h.h - gap - (b ? b.h : 0))/2, C.night);
+  if (b) { g.fillStyle = C.built; g.fillRect(M+pad, y+37, 120, 6); put(b, M+pad, y+80, C.night); }
   handle(C.night); blocks(C.forest);
 }
 

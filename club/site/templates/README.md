@@ -10,3 +10,5 @@
 
 Layout, colour and type are fixed in code on purpose. Members only change words and photos.
 Follow the brand guidelines at `/brand`.
+
+Text sizes itself: set `max` high so short text grows, and `min` as the smallest readable size. Handle every optional field being empty, and a missing photo (initials are used).
