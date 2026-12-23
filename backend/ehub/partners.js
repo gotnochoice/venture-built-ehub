@@ -99,7 +99,7 @@ async function handle(req, res) {
                   (SELECT json_build_object('name', name, 'summary', summary, 'problem', problem, 'stage', stage)
                      FROM projects WHERE owner_id = u.id AND hidden_at IS NULL ORDER BY updated_at DESC LIMIT 1) AS project
            FROM investor_listings l JOIN users u ON u.id = l.user_id LEFT JOIN profiles p ON p.user_id = u.id
-           WHERE l.status = $1 ${scope} ORDER BY l.requested_at DESC LIMIT 100`, params);
+           WHERE ($1 = 'all' OR l.status = $1) ${scope} ORDER BY l.requested_at DESC LIMIT 100`, params);
         return respondSuccess(res, 200, { data: r.rows });
       }
       if (q.admin === 'applications') {
@@ -107,7 +107,19 @@ async function handle(req, res) {
           `SELECT a.id, a.kind, a.organisation, a.title, a.website, a.focus, a.why, a.status, a.admin_note, a.created_at, a.decided_at,
                   u.first_name, u.last_name, u.email
            FROM partner_applications a JOIN users u ON u.id = a.user_id
-           WHERE a.status = $1 ${scope} ORDER BY a.created_at DESC LIMIT 100`, params);
+           WHERE ($1 = 'all' OR a.status = $1) ${scope} ORDER BY a.created_at DESC LIMIT 100`, params);
+        // What they wrote on the website's mentor form, matched by email, so the team can read it after approving too.
+        try {
+          const emails = [...new Set(r.rows.map(x => String(x.email || '').toLowerCase()).filter(Boolean))];
+          if (emails.length) {
+            const site = (await pool.query(
+              `SELECT DISTINCT ON (LOWER(email)) LOWER(email) AS email, full_name, phone, role_title, linkedin_url, built_or_backed, help_types,
+                      help_types_other, availability, something_else, sponsor_interest, mentor_path, created_at
+                 FROM mentor_applications WHERE LOWER(email) = ANY($1::text[]) ORDER BY LOWER(email), created_at DESC`, [emails])).rows;
+            const byEmail = new Map(site.map(x => [x.email, x]));
+            r.rows.forEach(x => { x.site = byEmail.get(String(x.email || '').toLowerCase()) || null; });
+          }
+        } catch (e) { /* no website form table: show the hub application alone */ }
         return respondSuccess(res, 200, { data: r.rows });
       }
       if (q.admin === 'intros') {
@@ -119,7 +131,7 @@ async function handle(req, res) {
                   m.first_name AS member_first, m.last_name AS member_last, m.email AS member_email,
                   (SELECT pitch FROM investor_listings WHERE user_id = m.id) AS member_pitch
            FROM partner_intro_requests r JOIN users pu ON pu.id = r.partner_id JOIN users m ON m.id = r.member_id
-           WHERE r.status = $1 ${scopeM} ORDER BY r.created_at DESC LIMIT 100`, params);
+           WHERE ($1 = 'all' OR r.status = $1) ${scopeM} ORDER BY r.created_at DESC LIMIT 100`, params);
         return respondSuccess(res, 200, { data: r.rows });
       }
       return respondError(res, 400, 'Unknown list.');
