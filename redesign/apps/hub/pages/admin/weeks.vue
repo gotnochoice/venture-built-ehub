@@ -155,6 +155,19 @@ async function seedClub() {
   } catch (e: any) { seedMsg.value = ''; toast(e.message) } finally { busy.value = '' }
 }
 
+// ---- give everyone extra time: a new deadline for every assignment in a range of weeks ----
+const grace = reactive({ from: 1, to: 4, due: Date.now() < Date.parse('2026-12-27T22:59:00Z') ? '2026-12-27T23:59' : '', msg: '' })   // pre-filled for the Christmas grace period
+async function extendDeadlines() {
+  if (!grace.due) { grace.msg = 'Pick the new deadline first.'; return }
+  if (!confirm(`Give everyone until ${fmtWhen(toIso(grace.due)!)} for everything in weeks ${grace.from} to ${grace.to}?`)) return
+  busy.value = 'grace'; grace.msg = ''
+  try {
+    const r = await api('assignments', { method: 'POST', body: { action: 'extend-deadlines', cohortId: cohortId.value, fromWeek: grace.from, toWeek: grace.to, dueAt: toIso(grace.due) } })
+    grace.msg = r.changed ? `Done. ${r.changed} assignment${r.changed === 1 ? '' : 's'} now due ${fmtWhen(toIso(grace.due)!)}. Members can hand in now.` : 'Nothing to change: everything in those weeks is already due on or after that date.'
+    await load(); if (open.value) loadAssignments(open.value)
+  } catch (e: any) { grace.msg = ''; toast(e.message) } finally { busy.value = '' }
+}
+
 // ---- prep resources from the library, per week ----
 const PREP_TYPE: Record<string, string> = { recording: 'Video', slide: 'Slides', book: 'Book', article: 'Article', guide: 'Guide', template: 'Template' }
 const prep = ref<{ rows: any[]; library: any[] } | null>(null); const prepErr = ref(''); const suggesting = ref(false)
@@ -331,6 +344,18 @@ watch(cohortId, () => { weeks.value = []; open.value = ''; prep.value = null; su
         <p class="font-semibold">Set up the Club class (9 modules)</p>
         <p class="mt-1 text-sm text-ink/60">Lays the class out as 9 modules with 3 video lessons each, from "What is a startup" to "Pitching and fundraising". Each lesson has a class test, a written question and a summary. Modules with no "About this module" text get one, and modules with no assignment get a suggested one. A class set up the old way (Module 1 "Ideation") is reorganised: lessons move to their new module and your own assignments move with their topic. Nothing is deleted, and members keep their hand-ins, marks and points. The questions are drafts: skim them. Safe to click again.</p>
         <div class="mt-3 flex flex-wrap items-center gap-3"><button class="btn btn-sm btn-ink" :disabled="busy === 'seed'" @click="seedClub">Set up the 9 modules</button><span v-if="seedMsg" class="text-sm text-emerald-700">{{ seedMsg }}</span></div>
+      </section>
+
+      <section class="card mb-4 p-5">
+        <p class="font-semibold">Give everyone extra time</p>
+        <p class="mt-1 text-sm text-ink/60">Moves the deadline of every assignment in these weeks to a new date, so members can hand in what is still pending (for example a holiday grace period). Anything handed in by the new deadline counts as on time, including work already handed in late. Deadlines are only ever moved later, never earlier.</p>
+        <div class="mt-3 flex flex-wrap items-end gap-3">
+          <label class="fld w-24">From week<input v-model.number="grace.from" type="number" min="1" max="99"></label>
+          <label class="fld w-24">To week<input v-model.number="grace.to" type="number" min="1" max="99"></label>
+          <label class="fld">New deadline (Lagos time)<input v-model="grace.due" type="datetime-local"></label>
+          <button class="btn btn-sm btn-ink" :disabled="busy === 'grace'" @click="extendDeadlines">Give extra time</button>
+        </div>
+        <p v-if="grace.msg" class="mt-2 text-sm text-emerald-700">{{ grace.msg }}</p>
       </section>
 
       <section class="card mb-4 p-5">

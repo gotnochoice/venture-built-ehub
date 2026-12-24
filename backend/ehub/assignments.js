@@ -205,6 +205,31 @@ async function handle(req, res, { id }) {
     return respondSuccess(res, 200, { ok: true, reorganised: reorganise, added, moved, skipped, movedOwn, tasksAdded, aboutKept, total: LESSONS.length });
   }
 
+  // ---- Admin: give everyone extra time ----
+  // POST {action:'extend-deadlines', cohortId, fromWeek, toWeek, dueAt}
+  // Sets the due date of every assignment and lesson in those weeks to dueAt (only ever later, never earlier), so members can
+  // hand in what is pending. Lateness is measured against the due date, so anything handed in by then counts as on time.
+  if (req.method === 'POST' && !id && (req.body || {}).action === 'extend-deadlines') {
+    const admin = requireRole(req, res, ['super_admin', 'chapter_admin']);
+    if (!admin) return;
+    const b = req.body || {};
+    const co = (await pool.query('SELECT id, chapter_id FROM cohorts WHERE id = $1', [b.cohortId])).rows[0];
+    if (!co) return respondError(res, 404, 'Cohort not found');
+    if (!canActOnChapter(admin, co.chapter_id)) return respondError(res, 403, 'You can only change your own chapter');
+    const from = parseInt(b.fromWeek, 10), to = parseInt(b.toWeek, 10);
+    if (!(from >= 1 && to >= from && to <= 99)) return respondError(res, 400, 'Pick the weeks, for example 1 to 4.');
+    const due = new Date(b.dueAt);
+    if (isNaN(due)) return respondError(res, 400, 'Pick the new deadline.');
+    if (due.getTime() < Date.now()) return respondError(res, 400, 'The new deadline has to be in the future.');
+    const r = await pool.query(
+      `UPDATE assignments a SET due_at = $1
+         FROM weeks w
+        WHERE w.id = a.week_id AND w.cohort_id = $2 AND w.week_number BETWEEN $3 AND $4
+          AND COALESCE(a.due_at, (SELECT MAX(x.starts_at) FROM sessions x WHERE x.week_id = a.week_id) + INTERVAL '7 days', '-infinity'::timestamp) < $1
+        RETURNING a.id`, [due.toISOString(), co.id, from, to]);
+    return respondSuccess(res, 200, { ok: true, changed: r.rows.length });
+  }
+
   // ---- Admin: edit or remove an assignment ----
   // POST {action:'update', id, title?, brief?, pitchSection?, templateUrl?, weekId?, dueAt?, opensAt?}
   // POST {action:'delete', id, confirm?}   - asks for confirm:true when students have already handed something in
