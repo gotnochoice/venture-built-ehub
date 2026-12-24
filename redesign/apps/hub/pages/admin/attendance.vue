@@ -48,8 +48,12 @@ async function mark(sessionId: string, u: any, present: boolean) {
 
 function downloadCsv() {
   const d = data.value; if (!d) return
-  const q = (v: any) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'
-  const csv = [['Member', 'Email', 'Attended', 'Sessions held', 'Rate'], ...d.people.map((p: any) => [p.name, p.email, p.attended, p.held, p.held ? rate(p) + '%' : ''])].map(r => r.map(q).join(',')).join('\n')
+  const q = (v: any) => v === 'TRUE' || v === 'FALSE' ? v : '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'   // bare TRUE/FALSE so spreadsheets read them as true/false
+  // One column per session already held, oldest first: TRUE if they attended, FALSE if not.
+  const cols = [...(d.sessions || [])].filter((x: any) => x.held).sort((a: any, b: any) => +new Date(a.starts_at) - +new Date(b.starts_at))
+  const head = ['Member', 'Email', 'Attended', 'Sessions held', 'Rate', ...cols.map((x: any) => `${x.week_number ? `W${x.week_number} ` : ''}${x.title} (${fmtDate(x.starts_at)})`)]
+  const rows = d.people.map((p: any) => { const at = new Set(p.present || []); return [p.name, p.email, p.attended, p.held, p.held ? rate(p) + '%' : '', ...cols.map((x: any) => at.has(x.id) ? 'TRUE' : 'FALSE')] })
+  const csv = [head, ...rows].map(r => r.map(q).join(',')).join('\n')
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `attendance-${(d.cohort || 'cohort').replace(/\W+/g, '-')}.csv`; a.click(); URL.revokeObjectURL(a.href)
 }
 

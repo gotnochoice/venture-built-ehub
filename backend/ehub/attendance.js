@@ -200,7 +200,8 @@ async function handle(req, res) {
       return respondSuccess(res, 200, { data: {
         cohort: co.name, members: members.length, held: held.length,
         sessions: sessions.map(x => ({ ...x, held: heldSet.has(x.id), open_until: openUntil.get(x.id) || null })),
-        people: members.map(m => ({ id: m.id, name: `${m.first_name} ${m.last_name}`.trim(), email: m.email, attended: perMember.get(m.id) || 0, held: held.length })),
+        people: members.map(m => ({ id: m.id, name: `${m.first_name} ${m.last_name}`.trim(), email: m.email, attended: perMember.get(m.id) || 0, held: held.length,
+          present: att.filter(a => a.user_id === m.id).map(a => a.session_id) })),   // the sessions they were at, for the CSV
       } });
     }
 
