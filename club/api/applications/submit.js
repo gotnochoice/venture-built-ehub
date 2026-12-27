@@ -9,6 +9,45 @@ module.exports = async (req, res) => {
     return respondError(res, 405, 'Method not allowed');
   }
 
+  // Campus Ambassador is also a short, no-CV form - shares this endpoint and
+  // the Vercel function slot it uses, same reason as the Club branch below
+  // (the project is already at the free-tier 12-function cap).
+  if (req.body && req.body.kind === 'campus-ambassador') {
+    try {
+      const { fullName, email, phone, university, department, level, whyYou, growthPlan, reach, referredBy, linkedin, followedSocials } = req.body;
+      if (!fullName || !email || !phone || !university || !department || !level || !whyYou || !growthPlan) {
+        return respondError(res, 400, 'Please fill in all required fields');
+      }
+      if (!followedSocials) {
+        return respondError(res, 400, 'Please confirm you have followed Venture Built on social media');
+      }
+
+      const countWords = (text) => text.trim().split(/\s+/).filter(Boolean).length;
+      if (countWords(whyYou) < 25 || countWords(growthPlan) < 25) {
+        return respondError(res, 400, 'Please write at least 25 words for each question');
+      }
+
+      const applicationId = uuidv4();
+      const pool = getPool();
+      await pool.query(
+        `INSERT INTO campus_ambassador_applications (
+          id, full_name, email, phone, university, department, level,
+          why_you, growth_plan, reach, referred_by, linkedin_url, followed_socials
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+        [applicationId, fullName, email, phone, university, department, level,
+         whyYou, growthPlan, reach || null, referredBy || null, linkedin || null, !!followedSocials]
+      );
+
+      return respondSuccess(res, 201, {
+        message: 'Application submitted successfully',
+        applicationId
+      });
+    } catch (error) {
+      console.error(error);
+      return respondError(res, 500, 'Failed to submit application');
+    }
+  }
+
   // The Club application is a shorter form than the Cohort one below (no
   // CV/deck) - shares this endpoint and the Vercel function slot it uses
   // rather than adding a new function (the project is already near the

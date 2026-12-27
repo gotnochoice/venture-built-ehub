@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campus Ambassador | Venture Built</title>
+<meta name="description" content="Bring Venture Built to your campus. Apply to become a Campus Ambassador and help us open a new chapter where you study.">
+<meta property="og:title" content="Become a Venture Built Campus Ambassador">
+<meta property="og:description" content="Bring Venture Built to your campus. Apply to become a Campus Ambassador.">
+<meta property="og:url" content="https://venturebuiltclub.com/campus-ambassador">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/images/favicon/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/images/favicon/favicon-16.png">
+<link rel="apple-touch-icon" href="/images/favicon/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0A0A0A;
+    --forest: #0F3D2E;
+    --white: #FFFFFF;
+    --steel: rgba(255,255,255,0.6);
+    --bright: #3EBD79;
+    --bright-dark: #2DA863;
+    --border: rgba(255,255,255,0.14);
+    --font: 'Montserrat', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: #04140E; color: var(--white); line-height: 1.6; }
+
+  .wrap { max-width: 640px; margin: 0 auto; padding: 64px 24px 100px; }
+
+  .page-head { text-align: center; margin-bottom: 40px; }
+  .page-kicker {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--bright); background: rgba(62,189,121,0.14); padding: 6px 16px; border-radius: 999px; margin-bottom: 18px;
+  }
+  h1 { font-size: clamp(30px, 5vw, 42px); font-weight: 800; color: var(--white); line-height: 1.15; margin-bottom: 14px; letter-spacing: -0.02em; }
+  .lede { font-size: 15.5px; color: var(--steel); max-width: 480px; margin: 0 auto; }
+
+  .notice-card {
+    background: linear-gradient(160deg, var(--forest) 0%, #04140E 100%); color: var(--white); border: 1px solid rgba(62,189,121,0.2);
+    border-radius: 12px; padding: 28px 32px; margin-bottom: 32px; box-shadow: 0 12px 32px rgba(4,20,14,0.3);
+  }
+  .notice-card .notice-title { font-weight: 800; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--bright); margin-bottom: 14px; }
+  .notice-card p { font-size: 14px; color: rgba(255,255,255,0.88); line-height: 1.65; }
+  .notice-points { list-style: none; margin: 20px 0 0; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.14); display: flex; flex-direction: column; gap: 13px; }
+  .notice-points li { display: flex; align-items: flex-start; gap: 11px; font-size: 13.5px; color: rgba(255,255,255,0.82); line-height: 1.6; }
+  .notice-points .check { flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; background: rgba(62,189,121,0.16); color: var(--bright); display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .notice-points strong { color: var(--white); font-weight: 700; }
+  .notice-link-row { text-align: center; margin-top: 22px; }
+  .notice-link { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; color: var(--bright); text-decoration: underline; text-underline-offset: 3px; transition: color 0.15s; }
+  .notice-link:hover { color: var(--bright-dark); }
+
+  .card {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2); margin-bottom: 20px;
+  }
+
+  .field-group { margin-bottom: 20px; }
+  .field-group:last-child { margin-bottom: 0; }
+  .field-group label, .field-group .q-label { display: block; font-size: 14px; font-weight: 700; color: var(--white); margin-bottom: 8px; line-height: 1.45; }
+  .field-group .hint { font-weight: 400; color: rgba(255,255,255,0.45); font-size: 12.5px; }
+  .checkbox-item { display: flex; align-items: flex-start; gap: 9px; font-size: 13.5px; color: rgba(255,255,255,0.75); cursor: pointer; }
+  .checkbox-item input { margin-top: 3px; accent-color: var(--bright); width: 16px; height: 16px; flex-shrink: 0; cursor: pointer; }
+  .follow-links { font-size: 13.5px; margin-bottom: 10px; }
+  .follow-links a { color: var(--bright); text-decoration: none; font-weight: 600; }
+  .follow-links a:hover { text-decoration: underline; }
+  .field-group input[type="text"], .field-group input[type="email"], .field-group input[type="tel"],
+  .field-group select, .field-group textarea {
+    width: 100%; padding: 12px 14px; border: 1.5px solid rgba(255,255,255,0.16); border-radius: 8px;
+    font-size: 14.5px; font-family: var(--font); background: rgba(255,255,255,0.05); color: var(--white);
+  }
+  .field-group input::placeholder, .field-group textarea::placeholder { color: rgba(255,255,255,0.35); }
+  .field-group textarea { min-height: 90px; resize: vertical; }
+  .word-count { margin-top: 6px; font-size: 12.5px; color: rgba(255,255,255,0.4); text-align: right; }
+  .word-count.ok { color: var(--bright); font-weight: 600; }
+  .field-group input:focus, .field-group select:focus, .field-group textarea:focus {
+    outline: none; border-color: var(--bright); background: rgba(255,255,255,0.08); box-shadow: 0 0 0 3px rgba(62,189,121,0.15);
+  }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .btn-submit {
+    width: 100%; padding: 16px; background: var(--bright); color: var(--black); border: none; border-radius: 4px;
+    font-weight: 700; font-size: 15.5px; cursor: pointer; font-family: var(--font);
+    transition: background 0.15s, transform 0.1s, box-shadow 0.15s; box-shadow: 0 8px 20px rgba(62,189,121,0.3);
+  }
+  .btn-submit:hover { background: var(--bright-dark); box-shadow: 0 10px 24px rgba(62,189,121,0.4); }
+  .btn-submit:active { transform: scale(0.99); }
+  .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .btn-submit-link {
+    display: inline-block; margin-top: 24px; padding: 14px 28px; background: var(--bright); color: var(--black);
+    border-radius: 4px; font-weight: 700; font-size: 14.5px; text-decoration: none; font-family: var(--font);
+    transition: background 0.15s, transform 0.1s, box-shadow 0.15s; box-shadow: 0 8px 20px rgba(62,189,121,0.3);
+  }
+  .btn-submit-link:hover { background: var(--bright-dark); box-shadow: 0 10px 24px rgba(62,189,121,0.4); }
+
+  .form-error {
+    background: rgba(248,113,113,0.12); color: #FCA5A5; border: 1px solid rgba(248,113,113,0.35); border-radius: 8px;
+    padding: 12px 16px; font-size: 13.5px; margin-bottom: 20px;
+  }
+
+  .success-card { text-align: center; padding: 56px 40px; }
+  .success-icon {
+    width: 60px; height: 60px; border-radius: 50%; background: rgba(62,189,121,0.14); color: var(--bright);
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 24px;
+  }
+  .success-card h2 { font-size: 22px; font-weight: 800; color: var(--white); margin-bottom: 10px; }
+  .success-card p { color: var(--steel); font-size: 14.5px; max-width: 380px; margin: 0 auto; }
+
+  .back-link { display: block; text-align: center; margin-top: 24px; font-size: 13.5px; color: rgba(255,255,255,0.5); text-decoration: none; }
+  .back-link:hover { color: var(--bright); text-decoration: underline; }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 40px 16px 72px; }
+    .card { padding: 20px; }
+    .field-row { grid-template-columns: 1fr; }
+    .notice-card { padding: 22px 20px; }
+    .field-group input[type="text"], .field-group input[type="email"], .field-group input[type="tel"],
+    .field-group select, .field-group textarea { font-size: 16px; }
+  }
+
+  /* Dropdown lists: dark background so options are readable (Windows/Chrome draws them on white) */
+  select { color-scheme: dark; }
+  select option { background: #0F1F18; color: #FFFFFF; }
+  select option:disabled { color: rgba(255,255,255,0.5); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="page-head">
+    <span class="page-kicker">Applications Open</span>
+    <h1>Bring Venture Built to your campus</h1>
+    <p class="lede">We're starting at Obafemi Awolowo University, and the fastest way to the next campus is one person on the ground who wants it there. That could be you.</p>
+  </div>
+
+  <div class="notice-card">
+    <div class="notice-title">What a Campus Ambassador does</div>
+    <p>You're our first person on your campus: introducing Venture Built to students, running the first meetups, and finding the early builders who'll form your campus's Club. It's hands-on, it's early, and it's yours to shape.</p>
+    <ul class="notice-points">
+      <li><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span><span><strong>Who it's for:</strong> any student outside OAU who wants Venture Built where they study, and is willing to do the work of starting it.</span></li>
+      <li><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span><span><strong>What you get:</strong> direct support from the Venture Built team, full access to the Hub, and recognition as the founding ambassador for your campus.</span></li>
+      <li><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span><span><strong>Review time:</strong> within a week of applying.</span></li>
+    </ul>
+    <div class="notice-link-row">
+      <a href="/how-it-works" class="notice-link">Read more about Venture Built &rarr;</a>
+    </div>
+  </div>
+
+  <div id="formWrap">
+    <div id="formError" class="form-error hidden"></div>
+
+    <form id="ambassadorApplyForm">
+      <div class="card">
+        <div class="field-row">
+          <div class="field-group">
+            <label for="fullName">Name</label>
+            <input type="text" id="fullName" required>
+          </div>
+          <div class="field-group">
+            <label for="email">Email (one you actively check)</label>
+            <input type="email" id="email" required>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label for="phone">Phone Number</label>
+            <input type="tel" id="phone" placeholder="+234..." required>
+          </div>
+          <div class="field-group">
+            <label for="university">University</label>
+            <input type="text" id="university" placeholder="e.g. University of Lagos" required>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label for="department">Department</label>
+            <input type="text" id="department" required>
+          </div>
+          <div class="field-group">
+            <label for="level">Level</label>
+            <select id="level" required>
+              <option value="" disabled selected>Select your level</option>
+              <option value="100L">100L</option>
+              <option value="200L">200L</option>
+              <option value="300L">300L</option>
+              <option value="400L">400L</option>
+              <option value="500L">500L</option>
+              <option value="Masters">Masters</option>
+              <option value="PhD">PhD</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="whyYou" class="q-label">Why do you want to be the Campus Ambassador for your school?</label>
+          <textarea id="whyYou" required></textarea>
+          <div class="word-count" id="whyYouCount">0 / 25 words minimum</div>
+        </div>
+
+        <div class="field-group">
+          <label for="growthPlan" class="q-label">How would you introduce Venture Built and start building a community there?</label>
+          <textarea id="growthPlan" required></textarea>
+          <div class="word-count" id="growthPlanCount">0 / 25 words minimum</div>
+        </div>
+
+        <div class="field-group">
+          <label for="reach">Communities, groups or socials you can tap into <span class="hint">optional</span></label>
+          <textarea id="reach" placeholder="e.g. a hackathon club, a WhatsApp group, a large following..."></textarea>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label for="linkedin">LinkedIn <span class="hint">optional</span></label>
+            <input type="text" id="linkedin" placeholder="https://linkedin.com/in/...">
+          </div>
+          <div class="field-group">
+            <label for="referredBy">Referred by <span class="hint">optional</span></label>
+            <input type="text" id="referredBy">
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>Follow Venture Built on social media <span class="hint">required</span></label>
+          <p class="follow-links">
+            <a href="https://x.com/thevbclub?s=11" target="_blank" rel="noopener">X (Twitter)</a> ·
+            <a href="https://www.instagram.com/venturebuiltclub/" target="_blank" rel="noopener">Instagram</a> ·
+            <a href="https://www.linkedin.com/company/venturebuiltclub" target="_blank" rel="noopener">LinkedIn</a>
+          </p>
+          <label class="checkbox-item"><input type="checkbox" id="followedSocials" required> I've followed Venture Built on social media</label>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit" id="submitBtn">Submit Application</button>
+    </form>
+
+    <a href="/" class="back-link">Back to the homepage</a>
+  </div>
+
+  <div class="card success-card hidden" id="successCard">
+    <div class="success-icon">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+    </div>
+    <h2>Application received</h2>
+    <p>We review every Campus Ambassador application within a week. You'll hear from us soon.</p>
+    <a href="/community" target="_blank" rel="noopener" class="btn-submit-link">Join our Community on WhatsApp</a>
+  </div>
+</div>
+
+<script>
+  const API_URL = '/api';
+  const MIN_WORDS = 25;
+
+  function wordCount(text) {
+    return (text || '').trim().split(/\s+/).filter(Boolean).length;
+  }
+
+  function wireWordCount(textareaId, countId) {
+    const textarea = document.getElementById(textareaId);
+    const countEl = document.getElementById(countId);
+    textarea.addEventListener('input', () => {
+      const count = wordCount(textarea.value);
+      const ok = count >= MIN_WORDS;
+      countEl.textContent = `${count} / ${MIN_WORDS} words minimum`;
+      countEl.classList.toggle('ok', ok);
+    });
+  }
+  wireWordCount('whyYou', 'whyYouCount');
+  wireWordCount('growthPlan', 'growthPlanCount');
+
+  document.getElementById('ambassadorApplyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    const errEl = document.getElementById('formError');
+    errEl.classList.add('hidden');
+
+    const whyYouVal = document.getElementById('whyYou').value;
+    const growthPlanVal = document.getElementById('growthPlan').value;
+    if (wordCount(whyYouVal) < MIN_WORDS || wordCount(growthPlanVal) < MIN_WORDS) {
+      errEl.textContent = `Please write at least ${MIN_WORDS} words for each question so we can properly review your application.`;
+      errEl.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (!document.getElementById('followedSocials').checked) {
+      errEl.textContent = 'Please confirm you\'ve followed Venture Built on social media.';
+      errEl.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+
+    try {
+      const payload = {
+        kind: 'campus-ambassador',
+        fullName: document.getElementById('fullName').value,
+        email: document.getElementById('email').value,
+        phone: document.getElementById('phone').value,
+        university: document.getElementById('university').value,
+        department: document.getElementById('department').value,
+        level: document.getElementById('level').value,
+        whyYou: whyYouVal,
+        growthPlan: growthPlanVal,
+        reach: document.getElementById('reach').value,
+        linkedin: document.getElementById('linkedin').value,
+        referredBy: document.getElementById('referredBy').value,
+        followedSocials: document.getElementById('followedSocials').checked,
+      };
+
+      const response = await fetch(`${API_URL}/applications/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+
+      if (response.ok) {
+        document.getElementById('formWrap').classList.add('hidden');
+        document.getElementById('successCard').classList.remove('hidden');
+      } else {
+        throw new Error(data.error || 'Something went wrong. Please try again.');
+      }
+    } catch (error) {
+      errEl.textContent = error.message || 'Could not reach the server. Please try again.';
+      errEl.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Submit Application';
+    }
+  });
+</script>
+
+</body>
+</html>
