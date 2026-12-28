@@ -73,9 +73,11 @@ async function submit() {
 </script>
 
 <template>
-  <form novalidate class="grid gap-6 md:grid-cols-[26%_1fr] md:gap-[3vw]" @submit.prevent="last ? submit() : go(1)">
-    <!-- step rail -->
-    <ol class="flex gap-1 md:sticky md:top-[18vh] md:flex-col md:self-start" :class="sections.length < 2 && 'hidden'">
+  <form novalidate class="grid gap-6 md:gap-[3vw]" :class="sections.length > 1 ? 'md:grid-cols-[26%_1fr]' : 'md:grid-cols-1'" @submit.prevent="last ? submit() : go(1)">
+    <!-- step rail: only taking part in the grid when there's more than one step, so a single-section
+         form (Club, Campus Ambassador) doesn't get stranded in this column's 26% width with the rest
+         of the row empty -->
+    <ol v-if="sections.length > 1" class="flex gap-1 md:sticky md:top-[18vh] md:flex-col md:self-start">
       <li v-for="(l, i) in labels" :key="l" class="flex flex-1 items-center gap-3 md:flex-none">
         <span class="grid size-9 shrink-0 place-items-center rounded-full text-xs font-medium transition-colors duration-500"
           :class="i < step ? 'bg-brand text-ink' : i === step ? 'bg-ink text-white' : 'border border-ink/20 text-ink/50'">{{ i < step ? '✓' : String(i + 1).padStart(2, '0') }}</span>
