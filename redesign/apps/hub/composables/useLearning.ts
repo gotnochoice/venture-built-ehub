@@ -39,7 +39,7 @@ export function useLearning() {
   const { user } = useAuth()
   const club = computed(() => user.value?.role === 'club_member')
   const unlocked = (_i: number) => true   // nothing is locked: every module is open (going in order is suggested)
-  const skipped = (i: number) => !club.value && i < start.value && !lib.data.value[i]?.completed
+  const skipped = (_i: number) => false   // no level check any more: nothing is skipped
 
   const points = computed(() => {
     let p = 0

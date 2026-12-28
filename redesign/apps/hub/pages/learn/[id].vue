@@ -47,7 +47,7 @@ const related = computed(() => {
 
 <template>
   <div ref="root">
-    <NuxtLink to="/learn" class="mb-4 inline-flex items-center gap-1 text-sm text-ink/55 hover:text-ink"><HubIcon name="arrow" :size="14" class="rotate-180" /> {{ club ? 'Learn more' : 'Founder basics' }}</NuxtLink>
+    <NuxtLink to="/learn" class="mb-4 inline-flex items-center gap-1 text-sm text-ink/55 hover:text-ink"><HubIcon name="arrow" :size="14" class="rotate-180" /> {{ club ? 'Learn more' : 'Learning materials' }}</NuxtLink>
     <HubState skeleton="list" :status="lib.status.value" :error="lib.error.value" :rows="3" @retry="lib.refresh()">
       <template v-if="m && !unlocked(idx)">
         <div class="card p-10 text-center">

@@ -53,7 +53,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => cls.status.value)
 
 <template>
   <div ref="root">
-    <HubHead eyebrow="Club class" :title="d?.cohort?.name ?? 'Club class'" lede="9 modules, one step at a time. Watch each lesson, take its class test, then do the module's assignment. Everything is open: going in order works best.">
+    <HubHead eyebrow="Club class" :title="d?.cohort?.name ?? 'Club class'" lede="9 modules, one step at a time. Watch each lesson, take its class test, then do the module's assignment. The next lesson opens when you finish the one before.">
       <NuxtLink to="/curriculum" class="btn btn-sm btn-line">Module guide</NuxtLink>
     </HubHead>
     <HubState skeleton="list" :status="cls.status.value" :error="cls.error.value" :empty="!d" empty-text="The Club class is for Club members." :rows="3" @retry="cls.refresh()">

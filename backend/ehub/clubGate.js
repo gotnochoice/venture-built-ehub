@@ -1,12 +1,13 @@
-// The Club class is suggested in order, but nothing is locked: every module, lesson and assignment is open to every member
-// (the team decided the locks were a mistake, Dec 2026). Set LOCK_IN_ORDER to true to bring the old locks back: then a lesson
-// opens once the lesson before it has been handed in, and a module's assignment once every lesson up to it has.
+// The Club class runs in order. Members can see every module, lesson and assignment (title, what it is about, how long the
+// video is), but a lesson's video and test only open once the lesson before it has been handed in (its class test passed), and
+// a module's assignment opens once every lesson up to and including that module has been handed in. Admins can open anything.
+// (Only the Cohort's learning materials are fully open; see useLearning.ts.) LOCK_IN_ORDER = false would open everything.
 //
 // "Handed in" means any hand-in at all: passed and approved, waiting for the team, or sent back to fix. Waiting for the
 // team never holds a member up.
 
 const ADMIN_ROLES = ['chapter_admin', 'super_admin'];
-const LOCK_IN_ORDER = false;
+const LOCK_IN_ORDER = true;
 
 // Course order: by module, lessons before assignments, lessons in the order of the starter course (clubLessonsSeed.js), then
 // anything the team added, oldest first. Rows need week_number, kind, title and created_at.

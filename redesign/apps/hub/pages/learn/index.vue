@@ -25,7 +25,6 @@ const groups = computed(() => {
 })
 const Link = resolveComponent('NuxtLink')
 const tab = ref<'track' | 'tests'>('track')
-const placing = ref(false)
 const root = ref<HTMLElement>(); useReveal(root, () => [tab.value, lib.status.value])
 const open = ref<string | null>(null)
 const nextIdx = computed(() => lib.data.value.findIndex((m: any, i: number) => !m.completed && !skipped(i) && unlocked(i)))
@@ -37,19 +36,14 @@ const doneIn = (m: any) => required(m).filter((r: any) => r.my_done).length
     <HubHead v-if="club" eyebrow="Learn more" title="Go deeper" lede="Optional videos and readings to go further than the Club class. Nothing here is required and nothing is locked: pick what helps.">
       <NuxtLink to="/class" class="btn btn-line">Back to the Club class</NuxtLink>
     </HubHead>
-    <HubHead v-else eyebrow="Learn" title="Founder basics" lede="Step by step, from a problem worth solving to a pitch. Every module is open: going in order works best.">
-      <button class="btn btn-ink" @click="placing = true">{{ level ? 'Retake level check' : 'Find my level' }}</button>
+    <HubHead v-else eyebrow="Learn" title="Learning materials" lede="Videos, readings and lessons for every stage of building, from a problem worth solving to a pitch. Everything is open: pick what you need.">
+      <NuxtLink to="/resources" class="btn btn-line">Resource library</NuxtLink>
     </HubHead>
 
-    <!-- You: level, points, progress -->
-    <section v-if="!club" class="mb-6 grid gap-3 md:grid-cols-3">
-      <div class="card flex items-center gap-4 p-5">
-        <span v-if="level" class="chip text-sm" :class="LEVEL_TONE[level]">{{ LEVEL_LABEL[level] }}</span>
-        <span v-else class="chip bg-paper text-sm">No level yet</span>
-        <p class="text-sm text-ink/60">{{ level ? (placement?.placed === placement?.chosen ? 'Level confirmed by your check.' : `Placed here from your ${LEVEL_LABEL[placement!.chosen]} check.`) : 'Take the 2-minute check to start at the right place.' }}</p>
-      </div>
+    <!-- You: points and progress -->
+    <section v-if="!club" class="mb-6 grid gap-3 md:grid-cols-2">
       <div class="card p-5"><p class="text-[11px] font-medium uppercase tracking-[.14em] text-ink/40">Learning points</p><p class="mt-1 text-3xl font-semibold tracking-tight">{{ points }}</p><p class="text-xs text-ink/50">+{{ POINTS.lesson }} a lesson · +{{ POINTS.module }} a module · +{{ POINTS.track }} the track</p></div>
-      <div class="card p-5"><p class="text-[11px] font-medium uppercase tracking-[.14em] text-ink/40">Track</p><p class="mt-1 text-3xl font-semibold tracking-tight">{{ doneCount }}<span class="text-lg text-ink/40"> / {{ lib.data.value.length }}</span></p><p class="text-xs text-ink/50">modules complete</p></div>
+      <div class="card p-5"><p class="text-[11px] font-medium uppercase tracking-[.14em] text-ink/40">Modules done</p><p class="mt-1 text-3xl font-semibold tracking-tight">{{ doneCount }}<span class="text-lg text-ink/40"> / {{ lib.data.value.length }}</span></p><p class="text-xs text-ink/50">modules complete</p></div>
     </section>
 
     <div class="mb-6 tabs" role="tablist">
@@ -97,6 +91,5 @@ const doneIn = (m: any) => required(m).filter((r: any) => r.my_done).length
       </ol>
       </section>
     </HubState>
-    <HubPlacement v-model="placing" />
   </div>
 </template>

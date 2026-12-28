@@ -15,7 +15,7 @@ export const home: NavItem = { to: '/', label: 'Dashboard', icon: 'home' }
 const CLUB: NavGroup[] = [
   { id: 'learn', label: 'Learn', icon: 'book', tone: 'brand', items: [
     { to: '/class', label: 'Club class', icon: 'play', roles: ['club_member'] },
-    { to: '/learn', label: 'Learning paths', icon: 'star' },
+    { to: '/learn', label: 'Learn more', icon: 'star' },
     { to: '/resources', label: 'Resource library', icon: 'library' },
     { to: '/journey', label: 'My journey', icon: 'route' },
   ] },
