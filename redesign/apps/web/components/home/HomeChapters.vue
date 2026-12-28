@@ -3,7 +3,7 @@ import { gsap } from 'gsap'
 
 const chapters = [
   { n: '01', name: 'Obafemi Awolowo University', status: 'Live', c: 'bg-brand', t: 'text-brand', lines: ['Community, Club and Cohort', 'Founding chapter, Ile-Ife'], to: '/location/oau' },
-  { n: '02', name: 'Your campus', status: 'Up next', c: 'bg-sand', t: 'text-sand', lines: ['Student-led chapter', 'Bring Venture Built to your school'], to: '/join-team' },
+  { n: '02', name: 'Your campus', status: 'Up next', c: 'bg-sand', t: 'text-sand', lines: ['Student-led chapter', 'Bring Venture Built to your school'], to: '/campus-ambassador' },
   { n: '03', name: 'Across Nigeria', status: 'Up next', c: 'bg-sky', t: 'text-[#7fb9d1]', lines: ['More campuses, one network', 'Shared Hub and investor access'], to: '/join-us' },
   { n: '04', name: "Africa's top campuses", status: 'Up next', c: 'bg-coral', t: 'text-coral', lines: ['Connecting student talent', 'across the continent'], to: '/join-us' },
 ]
