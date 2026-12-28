@@ -9,6 +9,7 @@ const groups = computed(() => !d.value ? [] : [
   { title: 'Habits', items: d.value.badges.filter((b: any) => b.group === 'skill') },
 ])
 const open = ref<string | null>(null)
+const { level } = useLearning()
 </script>
 
 <template>
@@ -39,6 +40,8 @@ const open = ref<string | null>(null)
       <p class="lbl">Badges</p>
       <p class="mt-3 text-4xl font-semibold tracking-tight">{{ d.earnedCount }}<span class="text-lg font-normal text-ink/45"> / {{ d.badges.length }}</span></p>
       <p class="mt-2 text-sm text-ink/60">Earn them by finishing modules, keeping your streak and showing up. Tap one to see how.</p>
+      <p v-if="level" class="mt-3 text-sm">Founder level: <span class="chip" :class="LEVEL_TONE[level]">{{ LEVEL_LABEL[level] }}</span></p>
+      <NuxtLink v-else to="/class" class="mt-3 inline-block text-sm font-medium text-deep underline underline-offset-4">Find your founder level</NuxtLink>
     </section>
     <!-- All badges -->
     <section data-r class="card p-6 lg:col-span-3">

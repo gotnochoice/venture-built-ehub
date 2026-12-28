@@ -213,6 +213,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
       </div>
     </main>
     <HubToast />
+    <HubCelebrate />
     <HubSearch />
     <HubWelcome />
   </div>
