@@ -2,7 +2,7 @@ import { canOpen, homeFor } from '~/data/nav'
 
 // Every Hub page needs a signed-in member. Each role only opens the pages in its own sidebar.
 // The pages that need no sign-in: log in, create an account, forgot and reset password, confirm email.
-const OPEN = ['/login', '/join', '/forgot', '/reset', '/verify']
+const OPEN = ['/login', '/join', '/forgot', '/reset', '/verify', '/privacy', '/terms']
 export default defineNuxtRouteMiddleware(async to => {
   const { token, user } = useAuth()
   const q = to.query
