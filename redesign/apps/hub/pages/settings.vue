@@ -41,6 +41,15 @@ async function send() {
 }
 const partner = computed(() => ['mentor', 'investor'].includes(user.value?.role ?? ''))
 const root = ref<HTMLElement>(); useReveal(root, () => n.status.value)
+
+// #feedback (e.g. the checklist's "Need help?" link) arrives before the section it
+// points to has rendered - notifications/privacy load async, so a plain in-page anchor
+// scroll fires too early and lands nowhere. Scroll to it ourselves once it's ready.
+watch(() => n.status.value, async (status) => {
+  if (status !== 'ready' || route.hash !== '#feedback') return
+  await nextTick()
+  document.getElementById('feedback')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}, { immediate: true })
 </script>
 
 <template>
