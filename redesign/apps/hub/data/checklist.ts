@@ -12,11 +12,7 @@ export const COMMIT_COHORT = [
   'I agree that the club may show my photo and product details on the hub and at the summit.',
 ]
 export const COMMIT_CLUB = [
-  'I will finish every weekly lesson by its due date: watch the video, answer the questions and write my summary.',
-  'I will write my answers and summaries in my own words. I understand copied or empty work is sent back.',
-  'I understand a lesson handed in after its due date is marked late, and that my progress is visible to the team.',
-  'I have joined the Club WhatsApp group.',
-  'I agree that the club may show my photo and what I am building on the hub.',
+  'I will do my lessons in my own words, keep up with the class, and follow the Community Guidelines.',
 ]
 export const Q_COHORT: [string, string][] = [
   ['q1', 'What do you expect to get from the 12 weeks?'],

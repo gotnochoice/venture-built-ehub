@@ -71,7 +71,7 @@ async function submit() {
   catch (e: any) { toast(e.message) } finally { submitting.value = false }
 }
 const done = computed(() => parts.value.filter(p => p.done).length)
-const TITLES = computed<Record<string, string>>(() => ({ profile: 'Account and profile', product: club.value ? 'What you are building' : 'Your idea', commitments: 'Commitments', expectations: club.value ? 'About you and the Club' : 'Expectation sheet' }))
+const TITLES = computed<Record<string, string>>(() => ({ profile: club.value ? 'Your details' : 'Account and profile', product: club.value ? 'What you are building' : 'Your idea', commitments: 'Commitments', expectations: club.value ? 'You and the Club' : 'Expectation sheet' }))
 </script>
 
 <template>
@@ -83,7 +83,7 @@ const TITLES = computed<Record<string, string>>(() => ({ profile: 'Account and p
       <section class="mb-4 rounded-[28px] bg-ink p-6 text-white md:p-8">
         <p class="lbl text-white/50">{{ st.cohort?.name }} · onboarding</p>
         <h1 class="mt-2 text-3xl font-semibold tracking-tight">{{ locked ? 'Finish your checklist to open the Hub' : 'Your onboarding answers' }}</h1>
-        <p class="mt-2 text-white/65">Answers save as you type, so you can stop and come back. {{ club ? 'It takes about two minutes.' : '' }}</p>
+        <p class="mt-2 text-white/65">Answers save as you type, so you can stop and come back. {{ club ? 'It takes under a minute.' : '' }}</p>
         <div class="mt-5 flex flex-wrap items-center gap-3">
           <div class="h-2 w-48 overflow-hidden rounded-full bg-white/15"><div class="h-full rounded-full bg-brand transition-all" :style="{ width: `${done / parts.length * 100}%` }" /></div>
           <span class="text-sm text-white/70">{{ done }} of {{ parts.length }} parts done</span>
@@ -111,12 +111,14 @@ const TITLES = computed<Record<string, string>>(() => ({ profile: 'Account and p
                 <label class="fld">School<input v-model="pf.school" maxlength="120"></label>
                 <label class="fld">Department<input v-model="pf.department" maxlength="100"></label>
                 <label class="fld">Level<select v-model="pf.yearLevel"><option value="">—</option><option v-for="y in YEARS" :key="y">{{ y }}</option></select></label>
+                <template v-if="!club">
                 <label class="fld">LinkedIn<input v-model="pf.linkedinUrl" type="url" placeholder="https://linkedin.com/in/…"></label>
                 <label class="fld">Other link (optional)<input v-model="pf.websiteUrl" type="url" placeholder="https://"></label>
+                </template>
               </div>
-              <div class="flex items-center gap-3"><HubAvatar :initials="initialsOf(`${st.profile.firstName} ${st.profile.lastName}`)" :src="pf.photo" />
+              <div v-if="!club" class="flex items-center gap-3"><HubAvatar :initials="initialsOf(`${st.profile.firstName} ${st.profile.lastName}`)" :src="pf.photo" />
                 <label class="btn btn-sm btn-line cursor-pointer">{{ photoBusy ? 'Uploading…' : pf.photo ? 'Change photo' : 'Add a profile photo' }}<input type="file" accept="image/*" class="hidden" @change="photo"></label></div>
-              <div class="grid gap-2"><p class="lbl">Follow Venture Built</p>
+              <div v-if="!club" class="grid gap-2"><p class="lbl">Follow Venture Built</p>
                 <label v-for="[k, n, url] in C.SOCIALS" :key="k" class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="com[k] === true" @change="tick(k)"> I follow Venture Built on {{ n }} <a :href="url" target="_blank" rel="noopener" class="text-deep underline">Open {{ n }} ↗</a></label></div>
             </template>
 
@@ -142,14 +144,13 @@ const TITLES = computed<Record<string, string>>(() => ({ profile: 'Account and p
             <!-- Expectations -->
             <template v-else-if="p.key === 'expectations'">
               <template v-if="club">
-                <p class="lbl">Commitments</p>
+                <p class="lbl">Commitment</p>
                 <label v-for="[k, t] in commitKeys" :key="k" class="flex items-start gap-3 rounded-2xl p-3 text-sm ring-1 ring-ink/10" :class="com[k] && 'bg-mint/40 ring-brand'"><input type="checkbox" class="mt-0.5" :checked="com[k] === true" @change="tick(k)">{{ t }}</label>
-                <a :href="C.WHATSAPP.club" target="_blank" rel="noopener" class="btn btn-sm btn-line w-fit">Join the Club WhatsApp group ↗</a>
-                <fieldset v-for="[label, key, opts, multi] in ([['Where are you with building?', 'where', C.WHERE, false], ['What do you want from the Club?', 'goals', C.GOALS, true], ['Hours a week you can give', 'study_hours', C.HOURS, false], ['When do you usually study? (optional)', 'study', C.STUDY, true], ['Can you watch videos online with enough data? (optional)', 'net', C.NET, false], ['Want a shot at pitching? (optional)', 'pitch', C.PITCH, false], ['What might slow you down? (optional)', 'slow', C.SLOW, true], ['How did you hear about us? (optional)', 'heard', C.HEARD, false]] as any[])" :key="key">
+                <a :href="C.WHATSAPP.club" target="_blank" rel="noopener" class="btn btn-sm btn-line w-fit">Join the Club WhatsApp group (optional) ↗</a>
+                <fieldset v-for="[label, key, opts, multi] in ([['What do you want from the Club?', 'goals', C.GOALS, true], ['Hours a week you can give', 'study_hours', C.HOURS, false]] as any[])" :key="key">
                   <legend class="lbl">{{ label }}</legend>
                   <div class="mt-2 flex flex-wrap gap-1.5"><button v-for="[k, l] in opts" :key="k" type="button" class="chip" :class="(multi ? ex[key]?.includes(k) : ex[key] === k) && 'chip-on'" @click="multi ? tog(ex[key], k) : ex[key] = k">{{ l }}</button></div>
                 </fieldset>
-                <label v-for="[k, q, opt] in C.Q_CLUB" :key="k" class="fld">{{ q }}<span v-if="opt" class="text-ink/40">(optional)</span><textarea v-model="ex[k]" rows="2" maxlength="1500" /></label>
               </template>
               <template v-else>
                 <fieldset><legend class="lbl">Times that work for the physical classes (pick at least 2)</legend><div class="mt-2 flex flex-wrap gap-1.5"><button v-for="[k, l] in C.TIMES" :key="k" type="button" class="chip" :class="ex.times.includes(k) && 'chip-on'" @click="tog(ex.times, k)">{{ l }}</button></div></fieldset>
