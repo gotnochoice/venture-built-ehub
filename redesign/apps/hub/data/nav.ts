@@ -15,7 +15,8 @@ export const home: NavItem = { to: '/', label: 'Dashboard', icon: 'home' }
 const CLUB: NavGroup[] = [
   { id: 'learn', label: 'Learn', icon: 'book', tone: 'brand', items: [
     { to: '/class', label: 'Club class', icon: 'play', roles: ['club_member'] },
-    { to: '/learn', label: 'Learning paths', icon: 'star' },
+    { to: '/progress', label: 'My progress & badges', icon: 'chart', roles: ['club_member'] },
+    { to: '/learn', label: 'Learn more', icon: 'star' },
     { to: '/resources', label: 'Resource library', icon: 'library' },
     { to: '/journey', label: 'My journey', icon: 'route' },
   ] },
@@ -52,7 +53,7 @@ const COMMUNITY: NavGroup = { id: 'community', label: 'Community', icon: 'users'
   { to: '/directory', label: 'Member directory', icon: 'users' },
   { to: '/cofounders', label: 'Find a co-founder', icon: 'handshake', roles: 'cohort' },
   { to: '/messages', label: 'Messages', icon: 'mail' },
-  { to: '/leaderboard', label: 'Leaderboard', icon: 'trophy', roles: 'cohort' },
+  { to: '/leaderboard', label: 'Leaderboard', icon: 'trophy' },
   { to: 'https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS?mode=gi_t', label: 'WhatsApp Community', icon: 'chat' },
 ] }
 const CLUB_TIER = ['club_member', 'community_member']

@@ -50,6 +50,7 @@ const notifications = require('../../backend/ehub/notifications');
 const analytics = require('../../backend/ehub/analytics');
 const search = require('../../backend/ehub/search');
 const badges = require('../../backend/ehub/badges');
+const awards = require('../../backend/ehub/awards');
 const privacyApi = require('../../backend/ehub/privacy');
 const activity = require('../../backend/ehub/activity');
 const partners = require('../../backend/ehub/partners');
@@ -84,7 +85,7 @@ const resourceHandlers = {
   assignments, submissions, profile, directory, connections, reviews,
   ventures, attendance, resources: resourceLibrary,
   'builder-log': builderLog, leaderboard, spotlights, pods,
-  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, tools, cofounders, 'cofounder-team': cofounderTeam, forum, notifications, analytics, search, badges, privacy: privacyApi, activity, partners, weekly, engagement, pulse, growth, roster, feedback, cohortob,
+  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, tools, cofounders, 'cofounder-team': cofounderTeam, forum, notifications, analytics, search, badges, awards, privacy: privacyApi, activity, partners, weekly, engagement, pulse, growth, roster, feedback, cohortob,
 };
 
 const _existsCache = new Map();    // user id -> { ok, at }

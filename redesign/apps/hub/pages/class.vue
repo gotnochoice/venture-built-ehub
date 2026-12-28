@@ -28,6 +28,21 @@ const nextModule = computed(() => modules.value.find(m => [...m.lessons, ...m.as
 const complete = (m: any) => m.total > 0 && m.done === m.total
 const modulesDone = computed(() => modules.value.filter(complete).length)
 
+// Your founder level (the 2-minute check). It pops up by itself the first time a member opens the Club class.
+const { level, placement } = useLearning()
+const { user } = useAuth()
+const placing = ref(false)
+const LEVEL_ICON: Record<string, string> = { beginner: '🌱', intermediate: '🚀', expert: '🦅' }
+const LEVEL_TIP: Record<string, string> = {
+  beginner: 'Start at Module 1 and take it one lesson at a time.',
+  intermediate: 'Modules 1 to 3 will go fast. Put your energy into users, market and first customers.',
+  expert: 'Move quickly through Modules 1 to 5, then dig into customers, business model, team and pitching.',
+}
+onMounted(() => {
+  const k = `vb-level-asked:${user.value?.id}`
+  if (!level.value && !localStorage.getItem(k)) setTimeout(() => { if (!level.value && !route.query.lesson) { localStorage.setItem(k, '1'); placing.value = true } }, 1200)
+})
+
 // Opening a lesson loads its module to get the video, the class test and your last hand-in.
 const openId = computed(() => route.query.lesson as string | undefined)
 const lesson = ref<any>(null); const loading = ref(false)
@@ -72,6 +87,16 @@ const root = ref<HTMLElement>(); useReveal(root, () => cls.status.value)
       </div>
 
       <template v-else>
+        <section data-r class="card mb-4 flex flex-wrap items-center gap-4 p-5" :class="level ? '' : 'bg-sand'">
+          <span class="grid size-14 shrink-0 place-items-center rounded-full bg-white text-3xl ring-4 ring-mint">{{ level ? LEVEL_ICON[level] : '🧭' }}</span>
+          <div class="min-w-0 flex-1">
+            <p class="lbl">Your founder level</p>
+            <p v-if="level" class="mt-1 text-lg font-semibold">{{ LEVEL_LABEL[level] }}<span v-if="placement && placement.placed === placement.chosen" class="ml-2 text-sm font-normal text-ink/50">confirmed ✓</span></p>
+            <p v-else class="mt-1 text-lg font-semibold">Find your level in 2 minutes</p>
+            <p class="text-sm text-ink/60">{{ level ? LEVEL_TIP[level] : 'Answer 5 quick questions so you know where to put your energy in the 9 modules.' }}</p>
+          </div>
+          <button class="btn btn-sm" :class="level ? 'btn-line' : 'btn-ink'" @click="placing = true">{{ level ? 'Retake' : 'Find my level' }}</button>
+        </section>
         <section data-r class="card mb-4 grid gap-5 p-6 md:grid-cols-[1fr_320px]">
           <div>
             <p class="lbl">Your progress</p>
@@ -136,5 +161,6 @@ const root = ref<HTMLElement>(); useReveal(root, () => cls.status.value)
       </template>
     </HubState>
     <HubPlayer v-model="at" :items="list" title="Want more?" @toggle="done" />
+    <HubPlacement v-model="placing" club />
   </div>
 </template>

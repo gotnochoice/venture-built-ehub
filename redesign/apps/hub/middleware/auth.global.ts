@@ -2,7 +2,7 @@ import { canOpen, homeFor } from '~/data/nav'
 
 // Every Hub page needs a signed-in member. Each role only opens the pages in its own sidebar.
 // The pages that need no sign-in: log in, create an account, forgot and reset password, confirm email.
-const OPEN = ['/login', '/join', '/forgot', '/reset', '/verify']
+const OPEN = ['/login', '/join', '/forgot', '/reset', '/verify', '/privacy', '/terms']
 export default defineNuxtRouteMiddleware(async to => {
   const { token, user } = useAuth()
   const q = to.query
@@ -15,6 +15,7 @@ export default defineNuxtRouteMiddleware(async to => {
   }
   // A friend's invite link (?ref=): remember who invited this person until they sign up.
   if (import.meta.client && typeof q.ref === 'string' && /^[0-9a-f]{12}$/i.test(q.ref)) { try { localStorage.setItem('vb_ref', q.ref.toLowerCase()) } catch { /* private mode */ } }
+  if (to.path.startsWith('/certificate/')) return   // a shared Club certificate: open to anyone
   if (OPEN.includes(to.path)) {
     if (token.value && ['/login', '/join', '/forgot'].includes(to.path)) return navigateTo((to.query.next as string) || homeFor(user.value?.role))
     return

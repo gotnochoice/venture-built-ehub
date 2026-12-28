@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // The Privacy Notice and Community Guidelines, word for word from the current Hub, shown in a panel over the page.
-defineProps<{ kind: 'privacy' | 'guidelines' | null }>()
+defineProps<{ kind: 'privacy' | 'guidelines' | null; inline?: boolean }>()   // inline: as a page (/privacy, /terms), not a panel
 defineEmits<{ close: [] }>()
 </script>
 <template>
-  <div v-if="kind" class="fixed inset-0 z-[90] grid place-items-center bg-ink/60 p-4" @click.self="$emit('close')" @keydown.esc="$emit('close')">
-    <div class="legal max-h-[85dvh] w-full max-w-[640px] overflow-y-auto rounded-3xl bg-white p-7 text-[14.5px] leading-relaxed text-ink md:p-9" role="dialog" aria-modal="true">
-      <button type="button" class="float-right -mt-2 text-3xl leading-none text-ink/50 hover:text-ink" aria-label="Close" @click="$emit('close')">&times;</button>
+  <div v-if="kind" :class="inline ? 'px-4 py-8 md:py-14' : 'fixed inset-0 z-[90] grid place-items-center bg-ink/60 p-4'" @click.self="!inline && $emit('close')" @keydown.esc="$emit('close')">
+    <div class="legal w-full max-w-[640px] rounded-3xl bg-white p-7 text-[14.5px] leading-relaxed text-ink md:p-9" :class="inline ? 'mx-auto' : 'max-h-[85dvh] overflow-y-auto'" :role="inline ? undefined : 'dialog'" :aria-modal="inline ? undefined : 'true'">
+      <button v-if="!inline" type="button" class="float-right -mt-2 text-3xl leading-none text-ink/50 hover:text-ink" aria-label="Close" @click="$emit('close')">&times;</button>
       <template v-if="kind === 'privacy'">
         <h2 class="text-2xl font-medium tracking-tight">Privacy Notice</h2>
         <p class="mt-1.5 text-ink/60">How Venture Built uses your information, in plain language. Last updated November 2026.</p>
@@ -17,6 +17,7 @@ defineEmits<{ close: [] }>()
       <h3>What we collect</h3>
       <ul>
         <li><b>Your account:</b> your name, email address and a password (we store it scrambled, never in plain text).</li>
+        <li><b>If you sign in with Google:</b> Google tells us your name and your verified email address, and nothing else. We use them only to create your account and sign you in. We never see your Google password.</li>
         <li><b>Your profile, if you add one:</b> photo, short bio, department and year, skills, interests, links, and what you&rsquo;re building or looking for. All of it is optional.</li>
         <li><b>What you do in the hub:</b> modules you complete, sessions you attend, My Journey entries, assignments you submit, projects you add, problems you&rsquo;re interested in, and applications to Club or Cohort programmes.</li>
         <li><b>What you post:</b> Community room posts, messages to people you&rsquo;re connected with, and connection requests.</li>

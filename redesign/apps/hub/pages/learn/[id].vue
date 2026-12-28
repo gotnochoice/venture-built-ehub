@@ -9,9 +9,9 @@ const next = computed(() => lib.data.value[idx.value + 1])
 watch(() => lib.status.value, s => { if (s === 'ready' && !m.value) showError({ statusCode: 404, statusMessage: 'Module not found' }) }, { immediate: true })
 const root = ref<HTMLElement>(); useReveal(root, () => lib.status.value)
 
-// Lessons run in order: one opens when the one before it is done. Extras never block anything.
+// Lessons are suggested in order, but every one is open. Extras never block anything.
 const lessons = computed(() => m.value ? required(m.value) : [])
-const lessonOpen = (i: number) => i === 0 || !!lessons.value[i - 1]?.my_done
+const lessonOpen = (_i: number) => true
 const current = ref<string | null>(null)
 watch(lessons, ls => { if (!current.value || !ls.some((r: any) => r.id === current.value)) current.value = (ls.find((r: any, i: number) => !r.my_done && lessonOpen(i)) ?? ls[0])?.id ?? null }, { immediate: true })
 const active = computed(() => m.value?.resources.find((r: any) => r.id === current.value))
@@ -47,7 +47,7 @@ const related = computed(() => {
 
 <template>
   <div ref="root">
-    <NuxtLink to="/learn" class="mb-4 inline-flex items-center gap-1 text-sm text-ink/55 hover:text-ink"><HubIcon name="arrow" :size="14" class="rotate-180" /> The Club track</NuxtLink>
+    <NuxtLink to="/learn" class="mb-4 inline-flex items-center gap-1 text-sm text-ink/55 hover:text-ink"><HubIcon name="arrow" :size="14" class="rotate-180" /> {{ club ? 'Learn more' : 'Learning materials' }}</NuxtLink>
     <HubState skeleton="list" :status="lib.status.value" :error="lib.error.value" :rows="3" @retry="lib.refresh()">
       <template v-if="m && !unlocked(idx)">
         <div class="card p-10 text-center">
@@ -122,7 +122,7 @@ const related = computed(() => {
           <NuxtLink v-if="prev" :to="`/learn/${prev.id}`" class="card group p-5 transition hover:-translate-y-0.5"><span class="text-xs text-ink/45">← Previous</span><span class="mt-1 block font-semibold">{{ prev.title }}</span></NuxtLink>
           <span v-else />
           <NuxtLink v-if="next && m.completed" :to="`/learn/${next.id}`" class="card group p-5 text-right transition hover:-translate-y-0.5"><span class="text-xs text-ink/45">Next →</span><span class="mt-1 block font-semibold">{{ next.title }}</span></NuxtLink>
-          <div v-else-if="next" class="card p-5 text-right opacity-60"><span class="text-xs text-ink/45">Next · opens when you complete this one</span><span class="mt-1 block font-semibold">{{ next.title }}</span></div>
+          <div v-else-if="next" class="card p-5 text-right opacity-60"><span class="text-xs text-ink/45">Next</span><span class="mt-1 block font-semibold">{{ next.title }}</span></div>
           <NuxtLink v-else to="/learn" class="card p-5 text-right"><span class="text-xs text-ink/45">That’s the last one</span><span class="mt-1 block font-semibold">Back to the track</span></NuxtLink>
         </nav>
       </template>

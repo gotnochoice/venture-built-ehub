@@ -23,6 +23,15 @@ async function canSeeCohort(pool, user, cohortId) {
   return m.rows.length > 0;
 }
 
+// The registration link column (database/migrations/sessions_registration_v1.sql). Until it exists, the link is not saved.
+let regOn = null;
+async function regReady(pool) {
+  if (regOn) return true;
+  try { regOn = (await pool.query(`SELECT 1 FROM information_schema.columns WHERE table_name = 'sessions' AND column_name = 'registration_url'`)).rows.length > 0; } catch (e) { regOn = false; }
+  return regOn;
+}
+const linkOk = (v) => !v || (/^https?:\/\/[^\s<>"']+$/i.test(v) && v.length <= 500);
+
 async function handle(req, res, { id }) {
   const pool = getPool();
 
@@ -72,6 +81,7 @@ async function handle(req, res, { id }) {
         `SELECT s.id, s.week_id, s.chapter_id, s.cohort_id, s.format, s.scope, s.title, s.starts_at, s.ends_at, s.location,
                 CASE WHEN s.scope = 'network' THEN s.meeting_link END AS meeting_link,
                 CASE WHEN s.scope = 'network' THEN s.recording_url END AS recording_url,
+                ${(await regReady(pool)) ? 's.registration_url,' : ''}
                 (s.scope <> 'network') AS locked,
                 w.week_number, w.title AS week_title,
                 CASE WHEN s.scope = 'network' THEN r.status END AS my_rsvp_status, (a.user_id IS NOT NULL) AS my_checked_in
@@ -124,7 +134,10 @@ async function handle(req, res, { id }) {
     if ('startsAt' in b) { const d = new Date(b.startsAt); if (isNaN(d)) return respondError(res, 400, 'That start time is not valid.'); put('starts_at', d.toISOString()); }
     if ('endsAt' in b) { if (!b.endsAt) put('ends_at', null); else { const d = new Date(b.endsAt); if (isNaN(d)) return respondError(res, 400, 'That end time is not valid.'); put('ends_at', d.toISOString()); } }
     if ('location' in b) { const l = String(b.location || '').trim(); if (l.length > 200) return respondError(res, 400, 'Keep the location under 200 characters.'); put('location', l || null); }
-    for (const [key, col, label] of [['meetingLink', 'meeting_link', 'meeting link'], ['recordingUrl', 'recording_url', 'recording link']]) {
+    const linkCols = [['meetingLink', 'meeting_link', 'meeting link'], ['recordingUrl', 'recording_url', 'recording link']];
+    if (await regReady(pool)) linkCols.push(['registrationUrl', 'registration_url', 'registration link']);
+    else if (b.registrationUrl) return respondError(res, 503, 'Registration links are not switched on yet. Run the Setup check ("Fix it for me") in the classic admin, then try again.');
+    for (const [key, col, label] of linkCols) {
       if (!(key in b)) continue;
       const v = String(b[key] || '').trim();
       if (v && (!/^https?:\/\/[^\s<>"']+$/i.test(v) || v.length > 500)) return respondError(res, 400, `That ${label} does not look right. It should start with https://`);
@@ -140,7 +153,7 @@ async function handle(req, res, { id }) {
     }
     if (!sets.length) return respondError(res, 400, 'Nothing to change.');
     params.push(ses.id);
-    const r = await pool.query(`UPDATE sessions SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING id, title, starts_at, ends_at, location, meeting_link, recording_url, scope`, params);
+    const r = await pool.query(`UPDATE sessions SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING *`, params);
     return respondSuccess(res, 200, { data: r.rows[0] });
   }
 
@@ -148,8 +161,11 @@ async function handle(req, res, { id }) {
     const admin = requireRole(req, res, ['super_admin', 'chapter_admin']);
     if (!admin) return;
 
-    const { weekId, title, startsAt, endsAt, location, meetingLink, scope } = req.body || {};
+    const { weekId, title, startsAt, endsAt, location, meetingLink, scope, registrationUrl } = req.body || {};
     if (scope && !['chapter', 'network'].includes(scope)) return respondError(res, 400, 'Pick cohort only or open to everyone.');
+    const reg = String(registrationUrl || '').trim();
+    if (!linkOk(reg)) return respondError(res, 400, 'That registration link does not look right. It should start with https://');
+    if (reg && !(await regReady(pool))) return respondError(res, 503, 'Registration links are not switched on yet. Run the Setup check ("Fix it for me") in the classic admin, then try again.');
     if (!weekId || !title || !startsAt) {
       return respondError(res, 400, 'weekId, title, and startsAt are required');
     }
@@ -178,6 +194,7 @@ async function handle(req, res, { id }) {
       [sessionId, weekId, week.chapter_id, week.cohort_id, week.format, sessionScope,
        title, startsAt, endsAt || null, location || null, meetingLink || null]
     );
+    if (reg) await pool.query('UPDATE sessions SET registration_url = $1 WHERE id = $2', [reg, sessionId]);
 
     // A catchy "new session" post and email: to the whole chapter for an open webinar, otherwise to that cohort only.
     await postUpdate(pool, { type: 'session', refId: sessionId, chapterId: week.chapter_id, authorId: admin.id,
