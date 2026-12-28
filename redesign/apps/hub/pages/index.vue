@@ -238,6 +238,13 @@ onMounted(async () => {
           </ul>
         </section>
 
+        <!-- The WhatsApp Community, for everyone -->
+        <a data-r href="https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS?mode=gi_t" target="_blank" rel="noopener" class="card flex flex-wrap items-center gap-4 p-5 transition hover:-translate-y-0.5 lg:col-span-12">
+          <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#25D366] text-2xl text-white">💬</span>
+          <span class="min-w-0 flex-1"><span class="block text-lg font-medium">Join the Venture Built WhatsApp Community</span><span class="block text-sm text-ink/55">Announcements, events and other builders, all in one place.</span></span>
+          <span class="btn btn-ink">Join on WhatsApp ↗</span>
+        </a>
+
         <!-- Cohort pathway teaser (low pressure, driven by the chapter's cohort status flag) -->
         <section v-if="cohortState && cohortState !== 'declined'" data-r class="relative overflow-hidden rounded-[22px] bg-ink p-6 text-white lg:col-span-12">
           <div class="bg-grid-dark pointer-events-none absolute inset-0 opacity-60" />
