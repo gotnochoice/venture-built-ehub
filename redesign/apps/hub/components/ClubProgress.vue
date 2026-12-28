@@ -107,6 +107,9 @@ const root = ref<HTMLElement>(); useReveal(root, () => cls.status.value)
         </section>
       </div>
 
+      <!-- Badges, streak and certificate -->
+      <HubBadges />
+
       <!-- Module by module -->
       <section data-r class="card mt-4 overflow-hidden p-0">
         <p class="lbl px-6 pt-5">Module by module</p>

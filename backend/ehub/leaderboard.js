@@ -220,13 +220,15 @@ async function handle(req, res) {
         const b = await pool.query('SELECT blocker_id, blocked_id FROM member_blocks WHERE blocker_id = $1 OR blocked_id = $1', [user.id]);
         b.rows.forEach(x => { hiddenK.add(x.blocker_id); hiddenK.add(x.blocked_id); }); hiddenK.delete(user.id);
       }
-      const { start, rows } = await clubScores(pool, cc);
+      // ?period=week: the weekly board, from Monday 00:00 Lagos time (resets every Monday so anyone can top it).
+      const weekly = req.query && req.query.period === 'week';
+      const { start, rows } = await clubScores(pool, cc, weekly ? { since: new Date(require('./awards').lagosWeek(Date.now())) } : {});
       const board = rows.filter(x => !out.has(x.userId));
       board.forEach((x, i) => { x.rank = i > 0 && board[i - 1].total === x.total ? board[i - 1].rank : i + 1; });
       const pub = (x) => ({ rank: x.rank, userId: x.userId, firstName: x.firstName, lastName: x.lastName, score: x.total });
       const me = rows.find(x => x.userId === user.id);
       const meOnBoard = board.find(x => x.userId === user.id);
-      return respondSuccess(res, 200, { data: { ...boardFlags, board: 'club', seesCohort, ranking: true, scoring: 'club', since: start, weights: CLUB_WEIGHTS,
+      return respondSuccess(res, 200, { data: { ...boardFlags, board: 'club', period: weekly ? 'week' : 'all', seesCohort, ranking: true, scoring: 'club', since: start, weights: CLUB_WEIGHTS,
         top: board.filter(x => !hiddenK.has(x.userId)).slice(0, 10).map(pub),
         mine: me ? { ...pub(me), rank: meOnBoard ? meOnBoard.rank : null, of: board.length,
           breakdown: { tests: me.tests, written: me.written, assignments: me.assignments, log: me.log, bonus: me.bonus, lessons: me.counts.lessons } } : null } });

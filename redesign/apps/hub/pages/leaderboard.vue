@@ -3,8 +3,9 @@ const { user } = useAuth()
 const toast = useToast()
 // Everyone sees the Club board. Cohort members (and mentors and admins) see their Cohort board first and can switch.
 const board = ref<'' | 'club' | 'cohort'>('')
-const lb = useHubData('leaderboard', () => api('leaderboard', { query: board.value ? { board: board.value } : {} }).then(r => r.data), null as any)
-watch(board, () => lb.refresh())
+const period = ref<'all' | 'week'>('week')   // Club board: this week (resets every Monday) or all time
+const lb = useHubData('leaderboard', () => api('leaderboard', { query: { ...(board.value ? { board: board.value } : {}), period: period.value } }).then(r => r.data), null as any)
+watch([board, period], () => lb.refresh())
 const root = ref<HTMLElement>(); useReveal(root, () => lb.status.value)
 
 const d = computed<any>(() => lb.data.value)
@@ -33,6 +34,11 @@ const parts = computed<[string, number][]>(() => {
       <button role="tab" class="tab" :aria-selected="!isClub" @click="board = 'cohort'">Cohort board</button>
       <button role="tab" class="tab" :aria-selected="isClub" @click="board = 'club'">Club board</button>
     </div>
+    <div v-if="isClub && d?.ranking" class="mb-4 tabs" role="tablist">
+      <button role="tab" class="tab" :aria-selected="period === 'week'" @click="period = 'week'">This week</button>
+      <button role="tab" class="tab" :aria-selected="period === 'all'" @click="period = 'all'">All time</button>
+    </div>
+    <p v-if="isClub && d?.ranking && period === 'week'" class="mb-4 text-sm text-ink/60">Points earned since Monday. It starts again every Monday, so anyone can top it.</p>
     <p v-if="isClub && !onBoard && d" data-r class="card mb-4 p-5 text-sm text-ink/65">This is the Club class leaderboard.{{ user?.role === 'cohort_member' ? ' Your own points are on the Cohort board.' : ' Join the Club class to get on it.' }}</p>
 
     <HubState skeleton="list" :status="lb.status.value" :error="lb.error.value" :empty="!d?.top?.length" empty-text="No one on the board yet." @retry="lb.refresh()">

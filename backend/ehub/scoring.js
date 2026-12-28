@@ -139,8 +139,9 @@ const CLUB_AWARD_KINDS = { bonus: 'Bonus' };
 function clubStart(cohort) { return new Date(cohort.starts_on || cohort.created_at || 0); }
 
 // Every Club member in the Club class, with a breakdown and a total. Ties share a rank.
-async function clubScores(pool, cohort) {
-  const start = clubStart(cohort);
+// opts.since: count only from this time (the weekly board), never before the class start.
+async function clubScores(pool, cohort, opts = {}) {
+  const start = opts.since && new Date(opts.since) > clubStart(cohort) ? new Date(opts.since) : clubStart(cohort);
   const hasSusp = await safe(async () => (await pool.query(`SELECT 1 FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'suspended_at'`)).rows.length > 0, false);
   const members = (await pool.query(
     `SELECT DISTINCT u.id, u.first_name, u.last_name, u.email FROM memberships m JOIN users u ON u.id = m.user_id
