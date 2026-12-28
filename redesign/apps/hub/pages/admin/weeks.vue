@@ -243,7 +243,6 @@ async function toggleSubs(id: string) {
 }
 
 // ---- video lesson builder ----
-const STAGES: Record<string, string> = { ideation: '1. Ideation', problem: '2. Problem', solution: '3. Solution', validation: '4. Validation', market: '5. Market and basics', pitching: '6. Pitching and storytelling' }
 const lessons = reactive<Record<string, any>>({}); const lessonOpen = reactive<Record<string, boolean>>({})
 const lessonOf = (id: string) => (lessons[id] ??= { title: '', video: '', brief: '', opens: '', due: '', watch: '', stage: '', words: 60, pass: 60, auto: true, questions: [] as any[], paste: '', showPaste: false, msg: '' })
 const optList = (q: any) => String(q.opts || '').split('\n').map((x: string) => x.trim()).filter(Boolean)
@@ -569,7 +568,6 @@ watch(cohortId, () => { weeks.value = []; open.value = ''; prep.value = null; su
                       <label class="fld">Opens (Lagos time, optional)<input v-model="lessonOf(w.id).opens" type="datetime-local"></label>
                       <label class="fld">Due (Lagos time, optional)<input v-model="lessonOf(w.id).due" type="datetime-local"></label>
                       <label class="fld">Video length, minutes<input v-model="lessonOf(w.id).watch" type="number" min="0" max="600" placeholder="e.g. 12"></label>
-                      <label class="fld">Learning path stage (Club, optional)<select v-model="lessonOf(w.id).stage"><option value="">None</option><option v-for="(l, k) in STAGES" :key="k" :value="k">{{ l }}</option></select></label>
                       <label class="fld">Summary: at least this many words<input v-model="lessonOf(w.id).words" type="number" min="20" max="400"></label>
                       <label class="fld">Pass mark on the multiple choice, %<input v-model="lessonOf(w.id).pass" type="number" min="0" max="100"></label>
                     </div>
