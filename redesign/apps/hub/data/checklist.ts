@@ -45,7 +45,7 @@ export const TIMES: Opt = [['fri-3', 'Friday 3pm'], ['fri-4', 'Friday 4pm'], ['f
 export const VOL_SKILLS: Opt = [['design', 'Graphic design'], ['social', 'Social media'], ['video', 'Video & photography'], ['writing', 'Writing & content'], ['events', 'Events & logistics'], ['ushering', 'Registration & ushering'], ['speaking', 'MC & public speaking'], ['tech', 'Tech & web development'], ['research', 'Research'], ['partners', 'Partnerships & sponsors'], ['finance', 'Finance & budgeting'], ['outreach', 'Community & outreach']]
 export const VOL_RES: Opt = [['venue', 'A venue or space'], ['equipment', 'Projector or equipment'], ['speakers', 'Speakers or guests'], ['sponsors', 'Sponsors or funding'], ['transport', 'Transport'], ['contacts', 'Useful contacts'], ['other', 'Something else']]
 export const SOCIALS: [string, string, string][] = [['f_linkedin', 'LinkedIn', 'https://www.linkedin.com/company/venturebuiltclub'], ['f_instagram', 'Instagram', 'https://www.instagram.com/venturebuiltclub/'], ['f_x', 'X', 'https://x.com/thevbclub']]
-export const WHATSAPP = { cohort: 'https://chat.whatsapp.com/GZBrJ0ER6kQ2WTbHUSkuni', club: 'https://chat.whatsapp.com/IdQwSrBuZwS52TVP84r94Z' }
+export const WHATSAPP = { cohort: 'https://chat.whatsapp.com/GZBrJ0ER6kQ2WTbHUSkuni', club: 'https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS?mode=gi_t' }
 export const PRODUCT_COHORT: [string, string, boolean, number][] = [
   ['product_name', 'A name for your idea', false, 100], ['one_liner', 'One line: what it is', false, 200], ['problem', 'The problem you are solving', true, 600],
   ['solution', 'Your solution', true, 600], ['target_market', 'Who it is for', true, 400], ['competitors', 'Who else solves this (optional)', true, 600],

@@ -21,7 +21,7 @@ const open = ref('profile')
 const pf = reactive<any>({}); const prod = reactive<any>({}); const com = reactive<any>({}); const ex = reactive<any>({})
 watch(st, s => {
   if (!s?.profile) return
-  Object.assign(pf, { phone: s.profile.phone, school: s.profile.school, department: s.profile.department, yearLevel: s.profile.level, linkedinUrl: s.profile.linkedin, websiteUrl: s.profile.other, photo: s.profile.photo })
+  Object.assign(pf, { firstName: s.profile.firstName ?? '', lastName: s.profile.lastName ?? '', phone: s.profile.phone, school: s.profile.school, department: s.profile.department, yearLevel: s.profile.level, linkedinUrl: s.profile.linkedin, websiteUrl: s.profile.other, photo: s.profile.photo })
   Object.assign(prod, s.product ?? {}); Object.assign(com, s.commitments ?? {})
   Object.assign(ex, { times: [], vol_skills: [], vol_resources: [], study: [], goals: [], slow: [], ...(s.expectations ?? {}) })
   const first = (s.parts ?? []).find((p: any) => !p.done && !p.optional); if (first) open.value = first.key
@@ -34,7 +34,7 @@ async function save(part: string) {
   saving.value = true
   try {
     if (part === 'profile') {
-      await api('profile', { method: 'PATCH', body: { phone: pf.phone, school: pf.school, department: pf.department, yearLevel: pf.yearLevel, linkedinUrl: pf.linkedinUrl, websiteUrl: pf.websiteUrl } })
+      await api('profile', { method: 'PATCH', body: { ...(pf.firstName?.trim() && pf.lastName?.trim() ? { firstName: pf.firstName, lastName: pf.lastName } : {}), phone: pf.phone, school: pf.school, department: pf.department, yearLevel: pf.yearLevel, linkedinUrl: pf.linkedinUrl, websiteUrl: pf.websiteUrl } })
       const s = (await api('cohortob', { query: { status: 1, edit: 1 } })).data; st.value = { ...st.value, parts: s.parts, complete: s.complete }
       return
     }
@@ -105,7 +105,10 @@ const TITLES = computed<Record<string, string>>(() => ({ profile: club.value ? '
           <div v-if="open === p.key" class="grid gap-4 border-t border-ink/[.06] p-5">
             <!-- Part 1: profile -->
             <template v-if="p.key === 'profile'">
-              <p class="text-sm text-ink/60">Name: <b>{{ st.profile.firstName }} {{ st.profile.lastName }}</b></p>
+              <div class="grid gap-4 sm:grid-cols-2">
+                <label class="fld">First name<input v-model="pf.firstName" autocomplete="given-name" maxlength="100"></label>
+                <label class="fld">Last name<input v-model="pf.lastName" autocomplete="family-name" maxlength="100"></label>
+              </div>
               <div class="grid gap-4 sm:grid-cols-2">
                 <label class="fld">Phone or WhatsApp<input v-model="pf.phone" type="tel" maxlength="40"></label>
                 <label class="fld">School<input v-model="pf.school" maxlength="120"></label>
@@ -146,7 +149,7 @@ const TITLES = computed<Record<string, string>>(() => ({ profile: club.value ? '
               <template v-if="club">
                 <p class="lbl">Commitment</p>
                 <label v-for="[k, t] in commitKeys" :key="k" class="flex items-start gap-3 rounded-2xl p-3 text-sm ring-1 ring-ink/10" :class="com[k] && 'bg-mint/40 ring-brand'"><input type="checkbox" class="mt-0.5" :checked="com[k] === true" @change="tick(k)">{{ t }}</label>
-                <a :href="C.WHATSAPP.club" target="_blank" rel="noopener" class="btn btn-sm btn-line w-fit">Join the Club WhatsApp group (optional) ↗</a>
+                <a :href="C.WHATSAPP.club" target="_blank" rel="noopener" class="btn btn-sm btn-line w-fit">Join the Venture Built WhatsApp Community (optional) ↗</a>
                 <fieldset v-for="[label, key, opts, multi] in ([['What do you want from the Club?', 'goals', C.GOALS, true], ['Hours a week you can give', 'study_hours', C.HOURS, false]] as any[])" :key="key">
                   <legend class="lbl">{{ label }}</legend>
                   <div class="mt-2 flex flex-wrap gap-1.5"><button v-for="[k, l] in opts" :key="k" type="button" class="chip" :class="(multi ? ex[key]?.includes(k) : ex[key] === k) && 'chip-on'" @click="multi ? tog(ex[key], k) : ex[key] = k">{{ l }}</button></div>

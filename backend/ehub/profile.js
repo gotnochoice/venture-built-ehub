@@ -316,6 +316,13 @@ async function handle(req, res) {
       return respondError(res, 400, err.message);
     }
 
+    // Your own name (the onboarding checklist asks for it when it is missing, e.g. a Google account with no last name).
+    for (const [key, col] of [['firstName', 'first_name'], ['lastName', 'last_name']]) {
+      if (!Object.prototype.hasOwnProperty.call(body, key)) continue;
+      const v = String(body[key] || '').trim().replace(/\s+/g, ' ');
+      if (!v || v.length > 100 || /[<>]/.test(v)) return respondError(res, 400, 'Please enter your first and last name.');
+      await pool.query(`UPDATE users SET ${col} = $1 WHERE id = $2`, [v, user.id]);
+    }
     // Make sure the row exists, then update only what was sent.
     await pool.query('INSERT INTO profiles (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING', [user.id]);
     let row;
