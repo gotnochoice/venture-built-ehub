@@ -36,8 +36,6 @@
     { "source": "/templates/:path*", "destination": "https://venture-built-club.vercel.app/templates/:path*" },
     { "source": "/welcome-banner", "destination": "https://venture-built-club.vercel.app/welcome-banner" },
     { "source": "/welcome-banner/:path*", "destination": "https://venture-built-club.vercel.app/welcome-banner" },
-    { "source": "/brand", "destination": "https://venture-built-club.vercel.app/brand" },
-    { "source": "/brand/:path*", "destination": "https://venture-built-club.vercel.app/brand" },
     { "source": "/mentor", "destination": "https://venture-built-club.vercel.app/mentor" },
     { "source": "/mentor/:path*", "destination": "https://venture-built-club.vercel.app/mentor" },
     { "source": "/founders", "destination": "https://venture-built-club.vercel.app/founders" },
