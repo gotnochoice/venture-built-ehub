@@ -2724,3 +2724,7 @@ CREATE TABLE IF NOT EXISTS submission_versions (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS submission_versions_submission_idx ON submission_versions (submission_id, created_at);
+-- Sessions registration v1: a registration link (for example a Luma event page) for a session or event, so members
+-- and guests can register. Shown as a Register button on Events & sessions. Safe to run again.
+
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS registration_url TEXT;

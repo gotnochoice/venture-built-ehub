@@ -72,18 +72,18 @@ onBeforeUnmount(() => Object.keys(notes).forEach(saveNote))
 // ---- sessions ----
 const sessions = reactive<Record<string, any[] | string>>({})
 async function loadSessions(weekId: string) { try { sessions[weekId] = (await api('sessions', { query: { weekId } })).data ?? [] } catch (e: any) { sessions[weekId] = e.message } }
-const newSes = reactive<Record<string, any>>({}); const ns = (id: string) => (newSes[id] ??= { title: '', starts: '', location: '', link: '', scope: '' })
+const newSes = reactive<Record<string, any>>({}); const ns = (id: string) => (newSes[id] ??= { title: '', starts: '', location: '', link: '', scope: '', reg: '' })
 async function addSession(weekId: string) {
   const f = ns(weekId); busy.value = `s-${weekId}`
-  try { await api('sessions', { method: 'POST', body: { weekId, title: f.title, startsAt: toIso(f.starts), location: f.location || null, meetingLink: f.link || null, scope: f.scope || undefined } }); toast('Session added'); newSes[weekId] = null; ns(weekId); loadSessions(weekId) }
+  try { await api('sessions', { method: 'POST', body: { weekId, title: f.title, startsAt: toIso(f.starts), location: f.location || null, meetingLink: f.link || null, scope: f.scope || undefined, registrationUrl: f.reg || undefined } }); toast('Session added'); newSes[weekId] = null; ns(weekId); loadSessions(weekId) }
   catch (e: any) { toast(e.message) } finally { busy.value = '' }
 }
 const sesEdit = ref<any>(null)
-const editSession = (s: any, weekId: string) => { sesEdit.value = sesEdit.value?.id === s.id ? null : { id: s.id, from: weekId, title: s.title, weekId, starts: toInput(s.starts_at), ends: toInput(s.ends_at), location: s.location || '', link: s.meeting_link || '', scope: s.scope === 'network' ? 'network' : 'chapter', rec: s.recording_url || '' } }
+const editSession = (s: any, weekId: string) => { sesEdit.value = sesEdit.value?.id === s.id ? null : { id: s.id, from: weekId, title: s.title, weekId, starts: toInput(s.starts_at), ends: toInput(s.ends_at), location: s.location || '', link: s.meeting_link || '', scope: s.scope === 'network' ? 'network' : 'chapter', rec: s.recording_url || '', reg: s.registration_url || '', origReg: s.registration_url || '' } }
 async function saveSession() {
   const f = sesEdit.value; busy.value = `se-${f.id}`
   try {
-    await api('sessions', { method: 'POST', body: { action: 'update', id: f.id, title: f.title, startsAt: toIso(f.starts), endsAt: toIso(f.ends), location: f.location, meetingLink: f.link, recordingUrl: f.rec, weekId: f.weekId, scope: f.scope } })
+    await api('sessions', { method: 'POST', body: { action: 'update', id: f.id, title: f.title, startsAt: toIso(f.starts), endsAt: toIso(f.ends), location: f.location, meetingLink: f.link, recordingUrl: f.rec, ...(f.reg !== (f.origReg ?? '') ? { registrationUrl: f.reg } : {}), weekId: f.weekId, scope: f.scope } })
     toast('Session saved'); sesEdit.value = null; loadSessions(f.from); if (f.weekId !== f.from) loadSessions(f.weekId)
   } catch (e: any) { toast(e.message) } finally { busy.value = '' }
 }
@@ -440,6 +440,8 @@ watch(cohortId, () => { weeks.value = []; open.value = ''; prep.value = null; su
                   <div class="flex flex-wrap items-center gap-2">
                     <div class="min-w-0 flex-1"><p class="font-medium">{{ s.title }}</p><p class="text-xs text-ink/55">{{ lagos(s.starts_at) }}<template v-if="s.location"> · {{ s.location }}</template> · <b>{{ s.scope === 'network' ? 'Open to everyone' : 'Cohort only' }}</b></p></div>
                     <a v-if="s.meeting_link" :href="s.meeting_link" target="_blank" rel="noopener" class="btn btn-sm btn-line">Join link ↗</a>
+                    <a v-if="s.registration_url" :href="s.registration_url" target="_blank" rel="noopener" class="btn btn-sm btn-line">Luma ↗</a>
+                    <a v-if="s.recording_url" :href="s.recording_url" target="_blank" rel="noopener" class="btn btn-sm btn-line">Recording ↗</a>
                     <button class="btn btn-sm btn-line" @click="toggleRoster(s.id)">RSVPs</button>
                     <button class="btn btn-sm btn-line" @click="toggleQr(s.id)">Check-in QR</button>
                     <button class="btn btn-sm btn-line" @click="editSession(s, w.id)">Edit</button>
@@ -454,6 +456,7 @@ watch(cohortId, () => { weeks.value = []; open.value = ''; prep.value = null; su
                     <label class="fld">Meeting link<input v-model="sesEdit.link" type="url" maxlength="500" placeholder="https://"></label>
                     <label class="fld">Who can see it<select v-model="sesEdit.scope"><option value="network">Open to everyone</option><option value="chapter">Cohort only</option></select></label>
                     <label class="fld">Recording link<input v-model="sesEdit.rec" type="url" maxlength="500" placeholder="https://"></label>
+                    <label class="fld">Registration link (Luma) <small class="font-normal text-ink/45">(optional)</small><input v-model="sesEdit.reg" type="url" maxlength="500" placeholder="https://lu.ma/..."></label>
                     <div class="flex gap-2 md:col-span-2"><button class="btn btn-sm btn-ink" :disabled="busy === `se-${s.id}`">Save changes</button><button type="button" class="btn btn-sm btn-line" @click="sesEdit = null">Cancel</button></div>
                   </form>
                   <p v-if="s.id in roster" class="mt-2 text-sm text-ink/70">
@@ -485,6 +488,7 @@ watch(cohortId, () => { weeks.value = []; open.value = ''; prep.value = null; su
                   <label class="fld">Starts (Lagos time)<input v-model="ns(w.id).starts" type="datetime-local" required></label>
                   <label class="fld">Location <small class="font-normal text-ink/45">(optional)</small><input v-model="ns(w.id).location" placeholder="In person / Online"></label>
                   <label class="fld">Meeting link <small class="font-normal text-ink/45">(optional)</small><input v-model="ns(w.id).link" type="url" placeholder="https://"></label>
+                  <label class="fld">Registration link (Luma) <small class="font-normal text-ink/45">(optional)</small><input v-model="ns(w.id).reg" type="url" placeholder="https://lu.ma/..."></label>
                   <label class="fld">Who can see it<select v-model="ns(w.id).scope"><option value="">Automatic (webinars open to all, masterclasses cohort only)</option><option value="network">Open to everyone</option><option value="chapter">Cohort only</option></select></label>
                   <button class="btn btn-sm btn-ink w-fit" :disabled="busy === `s-${w.id}`">Add session</button>
                 </form>
