@@ -10,7 +10,7 @@ async function send(m: Record<string, any>) {
     kind: 'campus-ambassador',
     fullName: m.fullName, email: m.email, phone: m.phone, university: m.university,
     department: m.department, level: m.level, whyYou: m.whyYou, growthPlan: m.growthPlan,
-    reach: m.reach, linkedin: m.linkedin, referredBy: m.referredBy,
+    linkedin: m.linkedin, referredBy: m.referredBy,
     followedSocials: !!m.followedSocials,
   })
 }

@@ -15,7 +15,7 @@ export default {
     heading: 'What a Campus Ambassador does',
     body: [
       "You're our first person on your campus: introducing Venture Built to students, running the first meetups, and finding the early builders who'll form your campus's Club.",
-      '25 words minimum on each open question, and answers in your own words. We review every application within a week.',
+      'Answers in your own words. We review every application within a week.',
     ],
   },
   submitLabel: 'Submit Application',
@@ -33,18 +33,8 @@ export default {
           id: 'level', label: 'Level', type: 'select', required: true, placeholder: 'Select your level',
           options: ['100L', '200L', '300L', '400L', '500L', 'Masters', 'PhD'],
         },
-        {
-          id: 'whyYou', label: 'Why do you want to be the Campus Ambassador for your school?', type: 'textarea', required: true,
-          helper: '25 words minimum',
-        },
-        {
-          id: 'growthPlan', label: 'How would you introduce Venture Built and start building a community there?', type: 'textarea', required: true,
-          helper: '25 words minimum',
-        },
-        {
-          id: 'reach', label: 'Communities, groups or socials you can tap into', tag: 'optional', type: 'textarea', required: false,
-          placeholder: 'e.g. a hackathon club, a WhatsApp group, a large following...',
-        },
+        { id: 'whyYou', label: 'Why do you want to be the Campus Ambassador for your school?', type: 'textarea', required: true },
+        { id: 'growthPlan', label: 'How would you introduce Venture Built and start building a community there?', type: 'textarea', required: true },
         { id: 'linkedin', label: 'LinkedIn', tag: 'optional', type: 'text', placeholder: 'https://linkedin.com/in/...', required: false },
         { id: 'referredBy', label: 'Referred by', tag: 'optional', type: 'text', required: false },
         {

@@ -203,18 +203,11 @@
         <div class="field-group">
           <label for="whyYou" class="q-label">Why do you want to be the Campus Ambassador for your school?</label>
           <textarea id="whyYou" required></textarea>
-          <div class="word-count" id="whyYouCount">0 / 25 words minimum</div>
         </div>
 
         <div class="field-group">
           <label for="growthPlan" class="q-label">How would you introduce Venture Built and start building a community there?</label>
           <textarea id="growthPlan" required></textarea>
-          <div class="word-count" id="growthPlanCount">0 / 25 words minimum</div>
-        </div>
-
-        <div class="field-group">
-          <label for="reach">Communities, groups or socials you can tap into <span class="hint">optional</span></label>
-          <textarea id="reach" placeholder="e.g. a hackathon club, a WhatsApp group, a large following..."></textarea>
         </div>
 
         <div class="field-row">
@@ -258,24 +251,6 @@
 
 <script>
   const API_URL = '/api';
-  const MIN_WORDS = 25;
-
-  function wordCount(text) {
-    return (text || '').trim().split(/\s+/).filter(Boolean).length;
-  }
-
-  function wireWordCount(textareaId, countId) {
-    const textarea = document.getElementById(textareaId);
-    const countEl = document.getElementById(countId);
-    textarea.addEventListener('input', () => {
-      const count = wordCount(textarea.value);
-      const ok = count >= MIN_WORDS;
-      countEl.textContent = `${count} / ${MIN_WORDS} words minimum`;
-      countEl.classList.toggle('ok', ok);
-    });
-  }
-  wireWordCount('whyYou', 'whyYouCount');
-  wireWordCount('growthPlan', 'growthPlanCount');
 
   document.getElementById('ambassadorApplyForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -285,12 +260,6 @@
 
     const whyYouVal = document.getElementById('whyYou').value;
     const growthPlanVal = document.getElementById('growthPlan').value;
-    if (wordCount(whyYouVal) < MIN_WORDS || wordCount(growthPlanVal) < MIN_WORDS) {
-      errEl.textContent = `Please write at least ${MIN_WORDS} words for each question so we can properly review your application.`;
-      errEl.classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
     if (!document.getElementById('followedSocials').checked) {
       errEl.textContent = 'Please confirm you\'ve followed Venture Built on social media.';
       errEl.classList.remove('hidden');
@@ -312,7 +281,6 @@
         level: document.getElementById('level').value,
         whyYou: whyYouVal,
         growthPlan: growthPlanVal,
-        reach: document.getElementById('reach').value,
         linkedin: document.getElementById('linkedin').value,
         referredBy: document.getElementById('referredBy').value,
         followedSocials: document.getElementById('followedSocials').checked,
