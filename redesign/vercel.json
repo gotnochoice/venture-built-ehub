@@ -15,8 +15,10 @@
     }
   ],
   "redirects": [
-    { "source": "/whatsapp", "destination": "https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS", "permanent": false },
-    { "source": "/whatsapp/:path*", "destination": "https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS", "permanent": false },
+    { "source": "/whatsapp", "destination": "https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS?mode=gi_t", "permanent": false },
+    { "source": "/whatsapp/:path*", "destination": "https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS?mode=gi_t", "permanent": false },
+    { "source": "/community", "destination": "https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS?mode=gi_t", "permanent": false },
+    { "source": "/community/:path*", "destination": "https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS?mode=gi_t", "permanent": false },
     { "source": "/portal", "destination": "https://hub.venturebuiltclub.com", "permanent": false },
     { "source": "/portal/:path*", "destination": "https://hub.venturebuiltclub.com", "permanent": false },
     { "source": "/apply-club", "destination": "/apply/club", "permanent": true },

@@ -24,6 +24,7 @@ const sendError = ref('')
 const busy = ref(false)
 const body = ref<HTMLElement | null>(null)
 const nuxt = useNuxtApp()
+const hubUrl = useRuntimeConfig().public.hubUrl as string
 const labels = computed(() => props.steps ?? props.sections.map(s => s.title))
 
 const fileFields = (f: any) => (f.type === 'file-group' ? f.files : f.type === 'file' ? [f] : [])
@@ -106,7 +107,8 @@ async function submit() {
         </button>
       </div>
       <p v-if="sent" class="mt-4 rounded-[14px] bg-mint/60 p-4 text-sm font-medium" role="status" aria-live="polite">
-        Application submitted. You'll get a confirmation from the team — <NuxtLink to="/tracker" class="underline underline-offset-4">track it here</NuxtLink>.
+        Application submitted. You'll get a confirmation from the team. Meanwhile, <NuxtLink to="/community" class="underline underline-offset-4">join our Community on WhatsApp</NuxtLink>,
+        and if you're already a member, head into <a :href="hubUrl" class="underline underline-offset-4">the Hub</a>.
       </p>
       <p v-else-if="sendError" class="mt-4 rounded-[14px] bg-coral/25 p-4 text-sm font-medium" role="alert" aria-live="polite">{{ sendError }}</p>
     </div>
