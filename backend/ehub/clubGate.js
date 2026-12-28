@@ -1,11 +1,12 @@
-// The Club class runs in order. Members can see every module, lesson and assignment (title, what it is about, how long the
-// video is), but a lesson only opens once the lesson before it has been handed in (its class test passed), and a module's
-// assignment opens once every lesson up to and including that module has been handed in. Admins can open anything.
+// The Club class is suggested in order, but nothing is locked: every module, lesson and assignment is open to every member
+// (the team decided the locks were a mistake, Dec 2026). Set LOCK_IN_ORDER to true to bring the old locks back: then a lesson
+// opens once the lesson before it has been handed in, and a module's assignment once every lesson up to it has.
 //
 // "Handed in" means any hand-in at all: passed and approved, waiting for the team, or sent back to fix. Waiting for the
 // team never holds a member up.
 
 const ADMIN_ROLES = ['chapter_admin', 'super_admin'];
+const LOCK_IN_ORDER = false;
 
 // Course order: by module, lessons before assignments, lessons in the order of the starter course (clubLessonsSeed.js), then
 // anything the team added, oldest first. Rows need week_number, kind, title and created_at.
@@ -27,7 +28,7 @@ async function clubLocks(pool, cohortId, userId, role) {
   const admin = ADMIN_ROLES.includes(role);
   const items = rows.map(r => ({ id: r.id, kind: r.kind, weekId: r.week_id, weekNumber: r.week_number, title: r.title, handedIn: !!r.my_status,
     status: r.my_status === 'approved' ? 'done' : r.my_status === 'needs_revision' ? 'sent_back' : r.my_status ? 'submitted' : 'todo', locked: false, lockedBy: null }));
-  if (!admin) {
+  if (!admin && LOCK_IN_ORDER) {
     const lessons = items.filter(i => i.kind === 'lesson');
     let waitingOn = null;   // the first lesson not handed in yet: everything after it stays locked
     for (const l of lessons) {

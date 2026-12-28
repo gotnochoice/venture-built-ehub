@@ -38,7 +38,7 @@ export function useLearning() {
   // For Club members this is "Learn more": optional material next to the Club class, so nothing in it is locked.
   const { user } = useAuth()
   const club = computed(() => user.value?.role === 'club_member')
-  const unlocked = (i: number) => club.value || i <= start.value || i === 0 || !!lib.data.value[i - 1]?.completed
+  const unlocked = (_i: number) => true   // nothing is locked: every module is open (going in order is suggested)
   const skipped = (i: number) => !club.value && i < start.value && !lib.data.value[i]?.completed
 
   const points = computed(() => {

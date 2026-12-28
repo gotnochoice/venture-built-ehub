@@ -31,8 +31,11 @@ async function rankingOn(pool) {
 // The Club board is a choice for people moved across from the Community: they start hidden and switch themselves on.
 // Anyone with no row in leaderboard_optin (or before community_merge_v1.sql has run) is shown, as before.
 async function optInReady(pool) { return hasColumns(pool, 'leaderboard_optin', ['user_id', 'opted_in']); }
+// Nobody can hide from the board any more (decided Dec 2026): everyone in the Club class is shown. The old choices are kept
+// in leaderboard_optin but no longer used; set HONOUR_OPTOUT to true to bring the choice back.
+const HONOUR_OPTOUT = false;
 async function optedOutSet(pool) {
-  if (!(await optInReady(pool))) return new Set();
+  if (!HONOUR_OPTOUT || !(await optInReady(pool))) return new Set();
   const r = await pool.query('SELECT user_id FROM leaderboard_optin WHERE opted_in = false');
   return new Set(r.rows.map(x => x.user_id));
 }
@@ -137,9 +140,11 @@ async function handle(req, res) {
 
   if (req.method !== 'GET') return respondError(res, 404, 'Not found');
   // A mentor looks at one board at a time (?board=club or cohort) and is not ranked on it.
-  const asMentor = user.role === 'mentor';
-  const boardRole = asMentor ? (req.query && req.query.board === 'club' ? 'club_member' : 'cohort_member') : user.role;
-  if (!asMentor && !RANKED_ROLES.includes(user.role)) return respondSuccess(res, 200, { data: { top: [], mine: null } });
+  // Everyone can see the Club board (Club, Community and Cohort members, mentors, admins); only Club class members are on it.
+  // The Cohort board stays separate, with its own scoring: Cohort members see it first, and can switch to the Club board.
+  const seesCohort = ['cohort_member', 'mentor', 'chapter_admin', 'super_admin'].includes(user.role);
+  const boardRole = seesCohort && !(req.query && req.query.board === 'club') ? 'cohort_member' : 'club_member';
+  if (!['community_member', 'member', 'mentor', 'chapter_admin', 'super_admin', ...RANKED_ROLES].includes(user.role)) return respondSuccess(res, 200, { data: { top: [], mine: null } });
   if (!user.chapterId) return respondSuccess(res, 200, { data: { top: [], mine: null } });
 
   const ranking = await rankingOn(pool);
@@ -160,7 +165,7 @@ async function handle(req, res) {
   // Club board: leave out people who have chosen (or been moved across as) not shown.
   let optedIn = true, optInOn = false;
   if (boardRole === 'club_member') {
-    optInOn = await optInReady(pool);
+    optInOn = HONOUR_OPTOUT && await optInReady(pool);
     const out = await optedOutSet(pool);
     optedIn = !out.has(user.id);
     scored.rows = scored.rows.filter(r => !out.has(r.id));
@@ -176,7 +181,7 @@ async function handle(req, res) {
       hide.delete(user.id);
     }
     const everyone = scored.rows.filter(r => !hide.has(r.id)).sort((a, b) => `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`));
-    return respondSuccess(res, 200, { data: { ...boardFlags, ranking: false, mine: null, count: everyone.length, top: everyone.slice(0, 300).map(r => ({ userId: r.id, firstName: r.first_name, lastName: r.last_name })) } });
+    return respondSuccess(res, 200, { data: { ...boardFlags, board: boardRole === 'club_member' ? 'club' : 'cohort', seesCohort, ranking: false, mine: null, count: everyone.length, top: everyone.slice(0, 300).map(r => ({ userId: r.id, firstName: r.first_name, lastName: r.last_name })) } });
   }
 
   // The Cohort board is scored from the cohort start (see scoring.js); the Club board from the Club class start (below).
@@ -194,7 +199,7 @@ async function handle(req, res) {
       }
       const pub = (x) => ({ rank: x.rank, userId: x.userId, firstName: x.firstName, lastName: x.lastName, score: x.total });
       const me = rows.find(x => x.userId === user.id);
-      return respondSuccess(res, 200, { data: { ranking: true, scoring: 'cohort', since: undefined, weights: WEIGHTS,
+      return respondSuccess(res, 200, { data: { board: 'cohort', seesCohort, ranking: true, scoring: 'cohort', since: undefined, weights: WEIGHTS,
         top: rows.filter(x => !hiddenC.has(x.userId)).slice(0, 10).map(pub),
         mine: me ? { ...pub(me), of: rows.length, breakdown: { sessions: me.sessions, assignments: me.assignments, strategy: me.strategy, pitched: me.pitches, qa: me.qa, log: me.log, extras: me.bonus } } : null } });
     }
@@ -205,7 +210,8 @@ async function handle(req, res) {
   if (boardRole === 'club_member') {
     const cc = (await pool.query(
       `SELECT c.id, c.name, c.starts_on, c.created_at FROM cohorts c WHERE c.kind = 'club_track' AND c.chapter_id = $1
-       ORDER BY (c.id IN (SELECT m.cohort_id FROM memberships m WHERE m.user_id = $2 AND m.status IN ('admitted', 'graduated'))) DESC, c.created_at ASC LIMIT 1`,
+       ORDER BY (c.id IN (SELECT m.cohort_id FROM memberships m WHERE m.user_id = $2 AND m.status IN ('admitted', 'graduated'))) DESC,
+                (SELECT COUNT(*) FROM memberships m2 WHERE m2.cohort_id = c.id AND m2.status IN ('admitted', 'graduated')) DESC, c.created_at ASC LIMIT 1`,
       [user.chapterId, user.id])).rows[0];
     if (cc) {
       const out = await optedOutSet(pool);
@@ -220,7 +226,7 @@ async function handle(req, res) {
       const pub = (x) => ({ rank: x.rank, userId: x.userId, firstName: x.firstName, lastName: x.lastName, score: x.total });
       const me = rows.find(x => x.userId === user.id);
       const meOnBoard = board.find(x => x.userId === user.id);
-      return respondSuccess(res, 200, { data: { ...boardFlags, ranking: true, scoring: 'club', since: start, weights: CLUB_WEIGHTS,
+      return respondSuccess(res, 200, { data: { ...boardFlags, board: 'club', seesCohort, ranking: true, scoring: 'club', since: start, weights: CLUB_WEIGHTS,
         top: board.filter(x => !hiddenK.has(x.userId)).slice(0, 10).map(pub),
         mine: me ? { ...pub(me), rank: meOnBoard ? meOnBoard.rank : null, of: board.length,
           breakdown: { tests: me.tests, written: me.written, assignments: me.assignments, log: me.log, bonus: me.bonus, lessons: me.counts.lessons } } : null } });

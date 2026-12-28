@@ -37,7 +37,7 @@ const doneIn = (m: any) => required(m).filter((r: any) => r.my_done).length
     <HubHead v-if="club" eyebrow="Learn more" title="Go deeper" lede="Optional videos and readings to go further than the Club class. Nothing here is required and nothing is locked: pick what helps.">
       <NuxtLink to="/class" class="btn btn-line">Back to the Club class</NuxtLink>
     </HubHead>
-    <HubHead v-else eyebrow="Learn" title="Founder basics" lede="Step by step, from a problem worth solving to a pitch. Each module opens when you finish the one before.">
+    <HubHead v-else eyebrow="Learn" title="Founder basics" lede="Step by step, from a problem worth solving to a pitch. Every module is open: going in order works best.">
       <button class="btn btn-ink" @click="placing = true">{{ level ? 'Retake level check' : 'Find my level' }}</button>
     </HubHead>
 

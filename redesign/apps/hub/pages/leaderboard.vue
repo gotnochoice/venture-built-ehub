@@ -1,11 +1,15 @@
 <script setup lang="ts">
 const { user } = useAuth()
 const toast = useToast()
-const lb = useHubData('leaderboard', () => api('leaderboard').then(r => r.data), null as any)
+// Everyone sees the Club board. Cohort members (and mentors and admins) see their Cohort board first and can switch.
+const board = ref<'' | 'club' | 'cohort'>('')
+const lb = useHubData('leaderboard', () => api('leaderboard', { query: board.value ? { board: board.value } : {} }).then(r => r.data), null as any)
+watch(board, () => lb.refresh())
 const root = ref<HTMLElement>(); useReveal(root, () => lb.status.value)
 
 const d = computed<any>(() => lb.data.value)
-const isClub = computed(() => d.value?.scoring === 'club' || user.value?.role === 'club_member')
+const isClub = computed(() => d.value?.board === 'club' || d.value?.scoring === 'club')
+const onBoard = computed(() => !isClub.value || user.value?.role === 'club_member')
 const pts = (p: any) => p?.score ?? p?.points
 const since = computed(() => d.value?.since ? new Date(d.value.since).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) : '')
 
@@ -18,13 +22,6 @@ const parts = computed<[string, number][]>(() => {
   return all.filter(([, n]) => n)
 })
 
-// A Club member chooses whether other members see them on the board.
-const saving = ref(false)
-async function setShown(on: boolean) {
-  saving.value = true
-  try { await api('leaderboard', { method: 'POST', body: { action: 'board-optin', on } }); toast(on ? 'You’re on the Club board.' : 'You’re hidden from the Club board.'); await lb.refresh() }
-  catch (e: any) { toast(e.message) } finally { saving.value = false }
-}
 </script>
 
 <template>
@@ -32,10 +29,11 @@ async function setShown(on: boolean) {
     <HubHead eyebrow="Leaderboard" :title="d?.ranking ? 'Who’s showing up' : 'Everyone building this term'"
       :lede="d?.ranking ? (isClub ? 'Points for your lesson tests, written answers, assignments and Builder Log, plus bonuses from the team.' : 'Points for hand-ins, check-ins and helping others.') : 'Ranking is off for now, so here’s everyone taking part. Points come back when the team turns ranking on.'" />
 
-    <p v-if="isClub && d?.optInReady && d.optedIn === false" data-r class="card mb-4 flex flex-wrap items-center gap-3 p-5 text-sm">
-      <span class="flex-1">You’re hidden from the Club board, so other members don’t see you. Your points still count.</span>
-      <button class="btn btn-sm btn-ink" :disabled="saving" @click="setShown(true)">Show me on the board</button>
-    </p>
+    <div v-if="d?.seesCohort" class="mb-4 tabs" role="tablist">
+      <button role="tab" class="tab" :aria-selected="!isClub" @click="board = 'cohort'">Cohort board</button>
+      <button role="tab" class="tab" :aria-selected="isClub" @click="board = 'club'">Club board</button>
+    </div>
+    <p v-if="isClub && !onBoard && d" data-r class="card mb-4 p-5 text-sm text-ink/65">This is the Club class leaderboard.{{ user?.role === 'cohort_member' ? ' Your own points are on the Cohort board.' : ' Join the Club class to get on it.' }}</p>
 
     <HubState skeleton="list" :status="lb.status.value" :error="lb.error.value" :empty="!d?.top?.length" empty-text="No one on the board yet." @retry="lb.refresh()">
       <div v-if="d.mine && d.ranking" data-r class="card mb-4 p-5 text-sm">
@@ -54,8 +52,6 @@ async function setShown(on: boolean) {
           <span v-if="pts(p) != null" class="chip">{{ pts(p) }} pts</span>
         </li>
       </ol>
-      <p v-if="isClub && d.optInReady && d.optedIn !== false" class="mt-4 text-xs text-ink/50">Rather not be shown to other members?
-        <button class="underline underline-offset-2" :disabled="saving" @click="setShown(false)">Hide me from the board</button></p>
     </HubState>
   </div>
 </template>
