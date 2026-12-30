@@ -20,6 +20,21 @@ async function interest() {
   try { await api('cofounders', { method: 'POST', body: { action: 'interest', id: asking.value.id, message: msg.value.trim() || undefined } }); toast(`${asking.value.first_name} will see you’re interested`); asking.value = null; msg.value = ''; cf.refresh() } catch (e: any) { toast(e.message) }
 }
 async function withdraw(p: any) { try { await api('cofounders', { method: 'POST', body: { action: 'withdraw', id: p.id } }); toast('Taken down'); cf.refresh() } catch (e: any) { toast(e.message) } }
+
+// Recommended for you: the matching engine's suggestions, from your open-to-co-build profile.
+const matches = useHubData('cofounder-matches', () => api('matches').then(r => r.data), null as any)
+const sentTo = ref<string[]>([])
+const whyLine = (m: any) => (m.reasons || []).join(' · ')
+async function connect(m: any) {
+  try {
+    await api('connections', { method: 'POST', body: { recipientId: m.peer_id, message: 'Suggested by the Hub — let\'s build together.' } })
+    sentTo.value.push(m.peer_id); toast('Connect request sent')
+  } catch (e: any) { toast(e.message) }
+}
+async function optin(on: boolean) {
+  try { await api('matches', { method: 'POST', body: { action: 'optin', on } }); matches.refresh(); toast(on ? 'We\'ll tell you about new matches by email' : 'Match emails off') }
+  catch (e: any) { toast(e.message) }
+}
 </script>
 
 <template>
@@ -28,6 +43,38 @@ async function withdraw(p: any) { try { await api('cofounders', { method: 'POST'
       <button class="btn btn-ink" @click="posting = true"><HubIcon name="plus" :size="16" /> Post a request</button>
     </HubHead>
     <HubFilterBar v-model:q="q" v-model:active="need" :chips="chips" placeholder="Search ideas" :count="list.length" noun="requests" />
+
+    <!-- Recommended for you (the matching engine): a prompt when the profile says nothing about intent. -->
+    <section v-if="matches.data.value && !matches.data.value.me?.hasIntent" data-r class="mb-5 flex flex-wrap items-center gap-4 rounded-[22px] bg-sand p-5">
+      <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/70 font-mono text-sm">%</span>
+      <span class="min-w-0 flex-1"><span class="block font-semibold">Tell the Hub what you're building and what you need</span>
+        <span class="block text-sm text-ink/60">Fill in what you're working on, what you offer, and that you're open to co-building — the matching engine then suggests members who fit.</span></span>
+      <NuxtLink to="/profile" class="btn btn-sm btn-ink">Update my profile</NuxtLink>
+    </section>
+    <section v-else-if="matches.data.value?.data?.length" data-r class="mb-8">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-baseline gap-3"><h2 class="text-lg font-medium">Recommended for you</h2><span class="label-mono text-ink/45">from your profile's open-to-co-build answers</span></div>
+        <button class="chip transition hover:bg-mint" :class="matches.data.value.me?.wantsEmail && 'chip-on'" @click="optin(!matches.data.value.me?.wantsEmail)">
+          <HubIcon name="bell" :size="13" /> {{ matches.data.value.me?.wantsEmail ? 'Match emails on' : 'Email me new matches' }}
+        </button>
+      </div>
+      <div class="mt-3 grid gap-3 lg:grid-cols-3">
+        <article v-for="m in matches.data.value.data" :key="m.peer_id" data-r class="card flex flex-col gap-3 p-5">
+          <div class="flex items-center gap-3">
+            <HubAvatar :initials="initialsOf([m.first_name, m.last_name].filter(Boolean).join(' '))" :hue="hueOf(m.peer_id)" :src="m.profile_image_url" size="lg" />
+            <div class="min-w-0 flex-1"><p class="truncate font-medium">{{ [m.first_name, m.last_name].filter(Boolean).join(' ') }}</p><p class="text-xs text-ink/50">{{ m.what_building ? m.what_building : STAGE[m.stage] ?? m.stage }}</p></div>
+            <span class="chip" :class="m.score >= 60 ? 'bg-brand' : 'bg-mint'">{{ Math.round(m.score) }}% match</span>
+          </div>
+          <p v-if="whyLine(m)" class="text-sm text-ink/60">{{ whyLine(m) }}</p>
+          <div class="mt-auto flex items-center gap-2">
+            <button v-if="!sentTo.includes(m.peer_id)" class="btn btn-sm btn-ink" @click="connect(m)">Connect</button>
+            <span v-else class="chip bg-mint">Request sent</span>
+            <span v-if="m.open_to_co_build" class="chip bg-paper">Open to co-building</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <HubState :status="cf.status.value" :error="cf.error.value" :empty="!list.length" empty-text="No requests yet. Be the first to post one." @retry="cf.refresh()">
       <div class="grid gap-3 lg:grid-cols-2">
         <article v-for="p in list" :key="p.id" data-r class="card flex flex-col p-6">

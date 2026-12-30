@@ -1,5 +1,4 @@
--- =====================================================================
--- Venture Built eHub: ALL new migrations, in the right order.
+-- ==============================================================-- Venture Built eHub: ALL new migrations, in the right order.
 -- Paste this whole file into the Supabase SQL editor and run it once.
 -- Safe to run again later: every step skips what already exists.
 -- Needs your original tables (users, chapters, cohorts, messages,
@@ -1101,3 +1100,30 @@ CREATE INDEX IF NOT EXISTS submission_versions_submission_idx ON submission_vers
 -- and guests can register. Shown as a Register button on Events & sessions. Safe to run again.
 
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS registration_url TEXT;
+=======
+
+-- Forum v2: users can edit their own messages (within 24 hours, see forum.js edit rule).
+-- Adds the marker so the UI can show "edited".
+
+ALTER TABLE forum_messages ADD COLUMN IF NOT EXISTS edited_at timestamptz;
+-- Co-builder matching (Member Connections & Co-Founder Matching):
+-- the engine's suggestions, and each member's opt-in for match emails.
+
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS match_emails boolean;
+
+CREATE TABLE IF NOT EXISTS match_suggestions (
+  id UUID PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  peer_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  score INTEGER NOT NULL,
+  reasons TEXT[] NOT NULL DEFAULT '{}',
+  shown_at TIMESTAMPTZ,
+  emailed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- One suggestion per pair, so re-running the engine never spams a member.
+CREATE UNIQUE INDEX IF NOT EXISTS match_suggestions_pair
+  ON match_suggestions (user_id, peer_id);
+CREATE INDEX IF NOT EXISTS match_suggestions_fresh
+  ON match_suggestions (user_id, created_at DESC);

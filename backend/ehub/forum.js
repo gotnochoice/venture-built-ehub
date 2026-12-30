@@ -1,6 +1,7 @@
 const { getPool } = require('../db');
 const { respondError, respondSuccess } = require('../auth');
 const { requireAuth, requireRole, canActOnChapter } = require('./access');
+const { hasColumns } = require('./schemaCheck');
 const { randomUUID: uuidv4 } = require('crypto');   // Node's built-in
 const privacy = require('./privacy');
 
@@ -116,6 +117,7 @@ async function handle(req, res, { id } = {}) {
       const room = await loadVisibleRoom(pool, req.query.roomId, user);
       if (!room || room.archived) return respondError(res, 404, 'Room not found');
       const hideBlocked = await privacy.ready(pool);
+      const editCol = await hasColumns(pool, 'forum_messages', ['edited_at']);
       const ver = await pool.query(`SELECT ${VERSION_SQL} AS v FROM forum_messages WHERE room_id = $1`, [room.id]);
       const v = ver.rows[0].v || '';
       if (req.query.v && req.query.v === v) return respondSuccess(res, 200, { unchanged: true, v });
@@ -124,7 +126,7 @@ async function handle(req, res, { id } = {}) {
            SELECT m.id, m.sender_id, m.created_at, m.reply_to_id,
                   CASE WHEN m.deleted_at IS NULL THEN m.body END AS body,
                   (m.deleted_at IS NOT NULL) AS removed,
-                  u.first_name, u.last_name, u.role AS author_role,
+                  u.first_name, u.last_name, u.role AS author_role${editCol ? ', m.edited_at' : ''},
                   CASE WHEN p.deleted_at IS NULL THEN LEFT(p.body, 140) END AS reply_body,
                   pu.first_name AS reply_first
            FROM forum_messages m
@@ -135,16 +137,40 @@ async function handle(req, res, { id } = {}) {
            ORDER BY m.created_at DESC LIMIT ${LIMIT}
          ) latest ORDER BY created_at ASC`,
         hideBlocked ? [room.id, user.id] : [room.id]
-      );
+      ).then(rs => rs.rows.map(m => ({ ...m, edited: !!m.edited_at })));
       await pool.query(
         `INSERT INTO forum_reads (user_id, room_id, last_read_at) VALUES ($1, $2, NOW())
          ON CONFLICT (user_id, room_id) DO UPDATE SET last_read_at = NOW()`,
         [user.id, room.id]
       );
-      return respondSuccess(res, 200, { data: r.rows, v, room: { id: room.id, name: room.name } });
+      return respondSuccess(res, 200, { data: r, v, room: { id: room.id, name: room.name } });
     }
 
     // ---- member: post ----
+    if (req.method === 'POST' && (body.action === 'edit-message')) {
+      const text = typeof body.body === 'string' ? body.body.trim() : '';
+      if (!text) return respondError(res, 400, 'Please write something first.');
+      if (text.length > MAX_CHARS) return respondError(res, 400, `Messages can be up to ${MAX_CHARS} characters.`);
+      const m = await pool.query(
+        `SELECT m.id, m.sender_id, m.deleted_at, m.created_at, r.archived AS room_archived
+         FROM forum_messages m JOIN forum_rooms r ON r.id = m.room_id WHERE m.id = $1`,
+        [body.id]
+      );
+      const msg = m.rows[0];
+      if (!msg) return respondError(res, 404, 'Message not found');
+      if (msg.sender_id !== user.id) return respondError(res, 403, 'You can only edit your own messages');
+      if (msg.deleted_at || msg.room_archived) return respondError(res, 409, "This message can't be edited.");
+      const hasEdit = await hasColumns(pool, 'forum_messages', ['edited_at']);
+      if (Date.now() - new Date(msg.created_at).getTime() > 24 * 3600e3) {
+        return respondError(res, 409, 'Edits close 24 hours after posting.');
+      }
+      await pool.query(
+        `UPDATE forum_messages SET body = $2${hasEdit ? ', edited_at = NOW()' : ''}, updated_at = NOW() WHERE id = $1`,
+        [body.id, text]
+      );
+      return respondSuccess(res, 200, { ok: true });
+    }
+
     if (req.method === 'POST' && !body.action) {
       const text = typeof body.body === 'string' ? body.body.trim() : '';
       if (!text) return respondError(res, 400, 'Please write something first.');

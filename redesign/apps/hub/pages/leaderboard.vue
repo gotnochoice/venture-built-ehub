@@ -50,7 +50,29 @@ const parts = computed<[string, number][]>(() => {
           <span v-for="[l, n] in parts" :key="l" class="chip">{{ l }}: {{ n }}</span>
         </div>
       </div>
-      <ol class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      <!-- Podium: the top 3 on the sand band, then the ordered Top 10 (like the reference). -->
+      <template v-if="d.ranking && d.top?.length >= 3">
+        <div data-r class="mb-6 overflow-hidden rounded-[22px] bg-sand p-5 md:p-7">
+          <div class="mx-auto grid max-w-xl grid-cols-[1fr_1.15fr_1fr] items-end gap-2.5 md:gap-4">
+            <div v-for="(pos, i) in [d.top[1], d.top[0], d.top[2]]" :key="i" class="card flex flex-col items-center p-3 text-center md:p-5" :class="i === 1 && 'ring-2 ring-brand'">
+              <span class="label-mono mb-2" :class="i === 1 ? 'text-deep' : 'text-ink/45'">#{{ pos.rank }}</span>
+              <HubAvatar :initials="initialsOf(fullName(pos))" :hue="hueOf(pos.userId)" :src="pos.profile_image_url" size="lg" />
+              <p class="mt-3 w-full truncate text-sm font-semibold md:text-base">{{ fullName(pos) }}</p>
+              <p class="text-xs text-ink/55"><span class="font-semibold text-ink">{{ pts(pos) }}</span> points</p>
+            </div>
+          </div>
+        </div>
+        <p class="label-mono mb-2 mt-6 text-ink/45">Top {{ d.top.length }}</p>
+        <ol class="overflow-hidden rounded-[22px] bg-white shadow-[0_0_0_1px_rgb(10_31_20/.07)]">
+          <li v-for="p in d.top" :key="p.userId" data-r class="flex items-center gap-3 border-b border-ink/[.06] px-4 py-3 last:border-b-0 md:px-6" :class="p.userId === user?.id && 'bg-mint/40'">
+            <span class="w-10 text-center label-mono text-ink/40">#{{ p.rank }}</span>
+            <HubAvatar :initials="initialsOf(fullName(p))" :hue="hueOf(p.userId)" :src="p.profile_image_url" size="sm" />
+            <span class="min-w-0 flex-1 truncate text-sm font-medium">{{ fullName(p) }}<span v-if="p.userId === user?.id" class="text-ink/45"> (you)</span></span>
+            <span class="chip shrink-0">{{ pts(p) }} pts</span>
+          </li>
+        </ol>
+      </template>
+      <ol v-else class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         <li v-for="p in d.top" :key="p.userId" data-r class="card flex items-center gap-3 p-4" :class="p.userId === user?.id && 'ring-2 ring-brand'">
           <span v-if="d.ranking" class="w-8 text-center text-lg font-semibold" :class="(p.rank ?? 99) <= 3 ? 'text-deep' : 'text-ink/35'">{{ p.rank }}</span>
           <HubAvatar :initials="initialsOf(fullName(p))" :hue="hueOf(p.userId)" size="sm" />

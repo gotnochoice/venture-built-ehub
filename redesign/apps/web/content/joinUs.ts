@@ -83,7 +83,8 @@ const joinUs = {
         body: 'Community is also where OAU students test the waters before applying to the Club or Cohort.',
       },
     ] as Card[],
-    cta: { label: 'Join the Community on WhatsApp', href: '/community' },
+    // Straight to the invite: the /community rewrite lands back on this very page, which is why the button went nowhere.
+    cta: { label: 'Join the Community on WhatsApp', href: 'https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS' },
   },
 
   club: {
