@@ -212,11 +212,15 @@ async function handle(req, res, { id } = {}) {
     }
 
     // ---- remove a message ----
-    if (req.method === 'DELETE' && id) {
+    // The id may arrive as a path segment or a query param: Vercel's routing on the Hub's
+    // deployment only ever reaches this function at /api/v1/<one-segment>, so path ids
+    // silently 404 at the edge. Query ids keep every method on the working shape.
+    if (req.method === 'DELETE' && (id || req.query.id)) {
+      const msgId = id || req.query.id;
       const m = await pool.query(
         `SELECT m.id, m.sender_id, m.deleted_at, r.chapter_id AS room_chapter_id
          FROM forum_messages m JOIN forum_rooms r ON r.id = m.room_id WHERE m.id = $1`,
-        [id]
+        [msgId]
       );
       const msg = m.rows[0];
       if (!msg) return respondError(res, 404, 'Message not found');
@@ -227,7 +231,7 @@ async function handle(req, res, { id } = {}) {
       if (!msg.deleted_at) {
         await pool.query(
           'UPDATE forum_messages SET deleted_at = NOW(), deleted_by = $2, updated_at = NOW() WHERE id = $1',
-          [id, user.id]
+          [msgId, user.id]
         );
         if (!own) {
           try {

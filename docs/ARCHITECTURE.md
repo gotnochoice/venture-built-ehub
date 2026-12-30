@@ -22,6 +22,8 @@ venture-built-ehub/
 ## The API: one function, many modules
 `api/v1/[...route].js` is the **only** eHub function (the free plan caps a project at 12). It reads `/api/v1/<resource>/<id>/<action>` and hands the request to a module in `backend/ehub/`. To add an endpoint: write `backend/ehub/<thing>.js` that exports `handle(req, res)`, then register it in the router's resource map. Other entry points: `api/auth/*` (login, register, forgot/reset password, verify email), `api/cron/digest.js` (daily email, scheduled in `vercel.json`), `api/upload.js` (file upload to Vercel Blob), `api/mcp.js` (the Claude connector, `backend/mcp/`).
 
+> **Deployment quirk:** on the current Vercel build, the routing only ever reaches the function at `/api/v1/<one-segment>` — a path with an id or sub-action (`/api/v1/forum/<id>`) misses at the edge with a bare 404, on every deployment since the redesign cutover. Keep member-facing calls single-segment and carry ids as query params (see `forum.js` DELETE, which accepts both); path ids still work anywhere the platform routing lets them through.
+
 ## `backend/` map
 | File or folder | What it does |
 |---|---|

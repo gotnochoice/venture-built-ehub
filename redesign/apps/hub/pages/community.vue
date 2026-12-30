@@ -59,7 +59,9 @@ async function saveEdit() {
 }
 async function removeMsg(p: any) {
   try {
-    await api('forum/' + p.id, { method: 'DELETE' })
+    // Path ids don't reach the function on this deployment (Vercel edge misses /api/v1/<a>/<b>),
+    // so the id rides as a query param on the one-segment shape that works.
+    await api('forum', { method: 'DELETE', query: { id: p.id } })
     posts.value = posts.value.filter(x => x.id !== p.id)
     toast('Removed')
   } catch (e: any) { toast(e.message) }
