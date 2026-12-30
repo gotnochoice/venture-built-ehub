@@ -84,7 +84,7 @@ const joinUs = {
       },
     ] as Card[],
     // Straight to the invite: the /community rewrite lands back on this very page, which is why the button went nowhere.
-    cta: { label: 'Join the Community on WhatsApp', href: 'https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS' },
+    cta: { label: 'Join the Community on WhatsApp', href: 'https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS?mode=gi_t' },
   },
 
   club: {
