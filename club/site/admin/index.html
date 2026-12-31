@@ -94,6 +94,7 @@
   .scores-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   .scores-table tr:last-child td { border-bottom: none; }
   .scores-table tr:hover td { background: var(--paper-2); }
+  .btn-link { background: none; border: none; padding: 0; color: var(--forest); font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; }
   .building-cell { max-width: 260px; color: var(--slate); cursor: pointer; }
   .building-cell .building-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
   .building-cell.expanded { max-width: 360px; }
@@ -199,6 +200,7 @@
       <button class="view-tab" data-view="mentor" id="tabMentor">Mentor Applications</button>
       <button class="view-tab" data-view="club" id="tabClub">Club Applications</button>
       <button class="view-tab" data-view="campus-ambassador" id="tabCampusAmbassador">Campus Ambassador</button>
+      <button class="view-tab" data-view="failed" id="tabFailed">Failed Submissions</button>
       <button class="view-tab" data-view="scores" id="tabScores">Cohort Score Sheet</button>
     </div>
 
@@ -448,6 +450,28 @@
           </button>
         </div>
         <div id="col-campus-ambassador-rejected"></div>
+      </div>
+    </div>
+
+    <!-- FAILED SUBMISSIONS: applications whose INSERT threw (e.g. code shipped ahead of its
+         own migration) - the raw payload the applicant sent, kept here instead of lost. -->
+    <div id="failedBoard" class="scores-wrap hidden">
+      <div class="scores-toolbar">
+        <p class="sub">Submissions that failed to save because of a server error. Nothing here reached the applicant's actual application table - recover their details below, reach out, and mark resolved once handled.</p>
+      </div>
+      <div class="scores-table-wrap">
+        <table class="scores-table">
+          <thead>
+            <tr>
+              <th>Form</th>
+              <th>Error</th>
+              <th>Submitted</th>
+              <th>Details</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="failedTableBody"></tbody>
+        </table>
       </div>
     </div>
 
@@ -866,6 +890,9 @@
   let currentCampusAmbassadorAppId = null;
   let currentCampusAmbassadorStage = null;
   let campusAmbassadorLoaded = false;
+  let failedSubmissions = [];
+  let failedLoaded = false;
+  const FORM_LABEL = { 'campus-ambassador': 'Campus Ambassador', club: 'Club', cohort: 'Cohort' };
   const HOW_HEARD_LABEL = {
     whatsapp_community: 'Our WhatsApp Community',
     linkedin: 'LinkedIn',
@@ -1333,6 +1360,7 @@
   document.getElementById('tabMentor').addEventListener('click', () => switchView('mentor'));
   document.getElementById('tabClub').addEventListener('click', () => switchView('club'));
   document.getElementById('tabCampusAmbassador').addEventListener('click', () => switchView('campus-ambassador'));
+  document.getElementById('tabFailed').addEventListener('click', () => switchView('failed'));
   document.getElementById('tabScores').addEventListener('click', () => switchView('scores'));
 
   let currentView = 'cohort';
@@ -1343,12 +1371,14 @@
     document.getElementById('tabMentor').classList.toggle('active', view === 'mentor');
     document.getElementById('tabClub').classList.toggle('active', view === 'club');
     document.getElementById('tabCampusAmbassador').classList.toggle('active', view === 'campus-ambassador');
+    document.getElementById('tabFailed').classList.toggle('active', view === 'failed');
     document.getElementById('tabScores').classList.toggle('active', view === 'scores');
     document.getElementById('cohortBoard').classList.toggle('hidden', view !== 'cohort');
     document.getElementById('teamBoard').classList.toggle('hidden', view !== 'team');
     document.getElementById('mentorBoard').classList.toggle('hidden', view !== 'mentor');
     document.getElementById('clubBoard').classList.toggle('hidden', view !== 'club');
     document.getElementById('campusAmbassadorBoard').classList.toggle('hidden', view !== 'campus-ambassador');
+    document.getElementById('failedBoard').classList.toggle('hidden', view !== 'failed');
     document.getElementById('scoresBoard').classList.toggle('hidden', view !== 'scores');
     if (view === 'team' && !teamLoaded) {
       loadTeamApplications();
@@ -1361,6 +1391,9 @@
     }
     if (view === 'campus-ambassador' && !campusAmbassadorLoaded) {
       loadCampusAmbassadorApplications();
+    }
+    if (view === 'failed' && !failedLoaded) {
+      loadFailedSubmissions();
     }
     if (view === 'scores') {
       renderScoresTable();
@@ -1845,6 +1878,81 @@
       console.error('Failed to save', error);
     }
   });
+
+  /* ---------- Failed Submissions (safety net for applications whose INSERT threw) ---------- */
+  async function loadFailedSubmissions() {
+    const token = localStorage.getItem('adminToken');
+    try {
+      const response = await fetch(`${API_URL}/admin/applications?kind=failed`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        failedSubmissions = data.data;
+        failedLoaded = true;
+        renderFailedBoard();
+      }
+    } catch (error) {
+      console.error('Failed to load failed submissions', error);
+    }
+  }
+
+  function renderFailedBoard() {
+    const tbody = document.getElementById('failedTableBody');
+    if (failedSubmissions.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-column">None - every submission has saved cleanly.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = failedSubmissions.map(f => `
+      <tr data-id="${f.id}">
+        <td>${escapeHtml(FORM_LABEL[f.kind] || f.kind)}</td>
+        <td>${escapeHtml(f.error_message || '—')}</td>
+        <td>${formatAppliedDate(f.created_at) || '—'}</td>
+        <td><button type="button" class="btn-link failed-view-btn" data-id="${f.id}">View submitted details</button></td>
+        <td>
+          ${f.stage === 'accepted'
+            ? '<span class="chip yes">Resolved</span>'
+            : `<button type="button" class="btn-primary-sm failed-resolve-btn" data-id="${f.id}">Mark resolved</button>`}
+        </td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('.failed-view-btn').forEach(btn => {
+      btn.addEventListener('click', () => viewFailedPayload(btn.dataset.id));
+    });
+    tbody.querySelectorAll('.failed-resolve-btn').forEach(btn => {
+      btn.addEventListener('click', () => resolveFailedSubmission(btn.dataset.id));
+    });
+  }
+
+  function viewFailedPayload(id) {
+    const f = failedSubmissions.find(x => x.id === id);
+    if (!f) return;
+    // A plain, unstyled window is fine here - this is an internal recovery
+    // tool for a rare failure path, not a page worth its own modal markup.
+    const w = window.open('', '_blank', 'width=560,height=640');
+    w.document.title = 'Submitted details';
+    const pre = w.document.createElement('pre');
+    pre.style.cssText = 'white-space: pre-wrap; word-break: break-word; font: 13px/1.5 monospace; padding: 20px;';
+    pre.textContent = JSON.stringify(f.payload, null, 2);
+    w.document.body.appendChild(pre);
+  }
+
+  async function resolveFailedSubmission(id) {
+    const token = localStorage.getItem('adminToken');
+    try {
+      const response = await fetch(`${API_URL}/admin/applications?kind=failed`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ id, stage: 'accepted' })
+      });
+      if (response.ok) {
+        loadFailedSubmissions();
+      }
+    } catch (error) {
+      console.error('Failed to mark submission resolved', error);
+    }
+  }
 
   /* ---------- Export to CSV / Google Sheets (runs in the browser on the already-loaded admin data) ---------- */
   const EXPORT_SOURCES = {

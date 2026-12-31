@@ -2,6 +2,27 @@ const { getPool } = require('../../lib/db');
 const { respondError, respondSuccess, applyCors } = require('../../lib/auth');
 const { v4: uuidv4 } = require('uuid');
 
+// Safety net: an application's INSERT can throw for reasons that have nothing
+// to do with what the applicant typed (e.g. code shipped ahead of its own
+// migration, so a column the query references doesn't exist yet). Without
+// this, that failure would just discard the submission - this keeps the raw
+// payload so the team can recover and manually process it. Swallows its own
+// errors: a broken safety net must never turn into a second failure response,
+// so if this insert itself fails, at minimum the payload still reaches the
+// function's logs via console.error.
+async function logSubmissionFailure(kind, body, error) {
+  try {
+    const pool = getPool();
+    await pool.query(
+      `INSERT INTO application_submission_failures (kind, payload, error_message) VALUES ($1, $2, $3)`,
+      [kind, JSON.stringify(body), String(error && error.message || error)]
+    );
+  } catch (loggingError) {
+    console.error('Failed to log submission failure, dumping payload instead:', kind, JSON.stringify(body));
+    console.error(loggingError);
+  }
+}
+
 module.exports = async (req, res) => {
   if (applyCors(req, res)) return;
 
@@ -39,6 +60,7 @@ module.exports = async (req, res) => {
       });
     } catch (error) {
       console.error(error);
+      await logSubmissionFailure('campus-ambassador', req.body, error);
       return respondError(res, 500, 'Failed to submit application');
     }
   }
@@ -76,6 +98,7 @@ module.exports = async (req, res) => {
       });
     } catch (error) {
       console.error(error);
+      await logSubmissionFailure('club', req.body, error);
       return respondError(res, 500, 'Failed to submit application');
     }
   }
@@ -139,6 +162,7 @@ module.exports = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
+    await logSubmissionFailure('cohort', req.body, error);
     respondError(res, 500, 'Failed to submit application');
   }
 };

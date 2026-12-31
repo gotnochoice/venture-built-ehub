@@ -310,6 +310,23 @@ CREATE TABLE IF NOT EXISTS campus_ambassador_applications (
 CREATE INDEX IF NOT EXISTS idx_campus_ambassador_applications_stage ON campus_ambassador_applications(stage);
 CREATE INDEX IF NOT EXISTS idx_campus_ambassador_applications_email ON campus_ambassador_applications(email);
 
+-- Safety net: whenever an application's INSERT throws (e.g. a column the
+-- deployed code expects doesn't exist in the database yet), the raw
+-- submitted payload lands here instead of being lost, so a schema mismatch
+-- costs a delay, not an applicant's data. stage reuses the admin board
+-- convention: 'applied' = unreviewed, 'accepted' = resolved/recovered.
+CREATE TABLE IF NOT EXISTS application_submission_failures (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind VARCHAR(50) NOT NULL, -- campus-ambassador, club, cohort
+  payload JSONB NOT NULL,
+  error_message TEXT,
+  stage VARCHAR(50) DEFAULT 'applied',
+  internal_notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_application_submission_failures_stage ON application_submission_failures(stage);
+
 -- Create indexes for performance
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_profiles_user_id ON profiles(user_id);
