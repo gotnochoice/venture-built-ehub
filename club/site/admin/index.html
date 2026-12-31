@@ -808,6 +808,10 @@
       <div class="detail-value" id="campusAmbassadorModalGrowthPlan">—</div>
     </div>
     <div class="detail-row">
+      <div class="detail-label">Where they heard about this</div>
+      <div class="detail-value" id="campusAmbassadorModalHowHeard">—</div>
+    </div>
+    <div class="detail-row">
       <div class="detail-label">Reach (communities, groups, socials)</div>
       <div class="detail-value" id="campusAmbassadorModalReach">—</div>
     </div>
@@ -862,6 +866,14 @@
   let currentCampusAmbassadorAppId = null;
   let currentCampusAmbassadorStage = null;
   let campusAmbassadorLoaded = false;
+  const HOW_HEARD_LABEL = {
+    whatsapp_community: 'Our WhatsApp Community',
+    linkedin: 'LinkedIn',
+    instagram: 'Instagram',
+    x: 'X (Twitter)',
+    friend: 'A friend or referral',
+    other: 'Other',
+  };
 
   function showError(id, msg) {
     const el = document.getElementById(id);
@@ -1785,6 +1797,7 @@
     document.getElementById('campusAmbassadorModalDeptLevel').textContent = [app.department, app.level].filter(Boolean).join(' · ') || '—';
     document.getElementById('campusAmbassadorModalWhyYou').textContent = app.why_you || '—';
     document.getElementById('campusAmbassadorModalGrowthPlan').textContent = app.growth_plan || '—';
+    document.getElementById('campusAmbassadorModalHowHeard').textContent = HOW_HEARD_LABEL[app.how_heard] || app.how_heard || '—';
     document.getElementById('campusAmbassadorModalReach').textContent = app.reach || '—';
     const links = [];
     if (app.linkedin_url) links.push(`<a href="${escapeHtml(app.linkedin_url)}" target="_blank" rel="noopener">LinkedIn</a>`);

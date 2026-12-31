@@ -35,6 +35,17 @@ export default {
         },
         { id: 'whyYou', label: 'Why do you want to be the Campus Ambassador for your school?', type: 'textarea', required: true },
         { id: 'growthPlan', label: 'How would you introduce Venture Built and start building a community there?', type: 'textarea', required: true },
+        {
+          id: 'howHeard', label: 'Where did you hear about this?', type: 'select', required: true, placeholder: 'Select one',
+          options: [
+            { value: 'whatsapp_community', label: 'Our WhatsApp Community' },
+            { value: 'linkedin', label: 'LinkedIn' },
+            { value: 'instagram', label: 'Instagram' },
+            { value: 'x', label: 'X (Twitter)' },
+            { value: 'friend', label: 'A friend or referral' },
+            { value: 'other', label: 'Other' },
+          ],
+        },
         { id: 'linkedin', label: 'LinkedIn', tag: 'optional', type: 'text', placeholder: 'https://linkedin.com/in/...', required: false },
         { id: 'referredBy', label: 'Referred by', tag: 'optional', type: 'text', required: false },
         {

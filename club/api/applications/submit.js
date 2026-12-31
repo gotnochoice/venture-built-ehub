@@ -14,8 +14,8 @@ module.exports = async (req, res) => {
   // (the project is already at the free-tier 12-function cap).
   if (req.body && req.body.kind === 'campus-ambassador') {
     try {
-      const { fullName, email, phone, university, department, level, whyYou, growthPlan, referredBy, linkedin, followedSocials } = req.body;
-      if (!fullName || !email || !phone || !university || !department || !level || !whyYou || !growthPlan) {
+      const { fullName, email, phone, university, department, level, whyYou, growthPlan, howHeard, referredBy, linkedin, followedSocials } = req.body;
+      if (!fullName || !email || !phone || !university || !department || !level || !whyYou || !growthPlan || !howHeard) {
         return respondError(res, 400, 'Please fill in all required fields');
       }
       if (!followedSocials) {
@@ -27,10 +27,10 @@ module.exports = async (req, res) => {
       await pool.query(
         `INSERT INTO campus_ambassador_applications (
           id, full_name, email, phone, university, department, level,
-          why_you, growth_plan, referred_by, linkedin_url, followed_socials
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+          why_you, growth_plan, how_heard, referred_by, linkedin_url, followed_socials
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
         [applicationId, fullName, email, phone, university, department, level,
-         whyYou, growthPlan, referredBy || null, linkedin || null, !!followedSocials]
+         whyYou, growthPlan, howHeard, referredBy || null, linkedin || null, !!followedSocials]
       );
 
       return respondSuccess(res, 201, {

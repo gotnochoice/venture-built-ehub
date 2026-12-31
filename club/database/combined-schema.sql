@@ -310,6 +310,7 @@ CREATE TABLE IF NOT EXISTS campus_ambassador_applications (
 
   why_you TEXT NOT NULL,
   growth_plan TEXT NOT NULL, -- how they'd bring/grow Venture Built on their campus
+  how_heard VARCHAR(50), -- whatsapp_community, linkedin, instagram, x, friend, other
   reach TEXT, -- optional: communities, groups or socials they can tap into
   referred_by VARCHAR(255),
   linkedin_url VARCHAR(500),

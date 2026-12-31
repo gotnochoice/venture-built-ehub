@@ -210,6 +210,19 @@
           <textarea id="growthPlan" required></textarea>
         </div>
 
+        <div class="field-group">
+          <label for="howHeard">Where did you hear about this?</label>
+          <select id="howHeard" required>
+            <option value="" disabled selected>Select one</option>
+            <option value="whatsapp_community">Our WhatsApp Community</option>
+            <option value="linkedin">LinkedIn</option>
+            <option value="instagram">Instagram</option>
+            <option value="x">X (Twitter)</option>
+            <option value="friend">A friend or referral</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
         <div class="field-row">
           <div class="field-group">
             <label for="linkedin">LinkedIn <span class="hint">optional</span></label>
@@ -281,6 +294,7 @@
         level: document.getElementById('level').value,
         whyYou: whyYouVal,
         growthPlan: growthPlanVal,
+        howHeard: document.getElementById('howHeard').value,
         linkedin: document.getElementById('linkedin').value,
         referredBy: document.getElementById('referredBy').value,
         followedSocials: document.getElementById('followedSocials').checked,
