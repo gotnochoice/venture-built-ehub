@@ -51,14 +51,14 @@ async function optin(on: boolean) {
         <span class="block text-sm text-ink/60">Fill in what you're working on, what you offer, and that you're open to co-building — the matching engine then suggests members who fit.</span></span>
       <NuxtLink to="/profile" class="btn btn-sm btn-ink">Update my profile</NuxtLink>
     </section>
-    <section v-else-if="matches.data.value?.data?.length" data-r class="mb-8">
+    <section v-else-if="matches.data.value?.me" data-r class="mb-8">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-baseline gap-3"><h2 class="text-lg font-medium">Recommended for you</h2><span class="label-mono text-ink/45">from your profile's open-to-co-build answers</span></div>
         <button class="chip transition hover:bg-mint" :class="matches.data.value.me?.wantsEmail && 'chip-on'" @click="optin(!matches.data.value.me?.wantsEmail)">
           <HubIcon name="bell" :size="13" /> {{ matches.data.value.me?.wantsEmail ? 'Match emails on' : 'Email me new matches' }}
         </button>
       </div>
-      <div class="mt-3 grid gap-3 lg:grid-cols-3">
+      <div v-if="matches.data.value.data?.length" class="mt-3 grid gap-3 lg:grid-cols-3">
         <article v-for="m in matches.data.value.data" :key="m.peer_id" data-r class="card flex flex-col gap-3 p-5">
           <div class="flex items-center gap-3">
             <HubAvatar :initials="initialsOf([m.first_name, m.last_name].filter(Boolean).join(' '))" :hue="hueOf(m.peer_id)" :src="m.profile_image_url" size="lg" />
@@ -73,6 +73,7 @@ async function optin(on: boolean) {
           </div>
         </article>
       </div>
+      <p v-else class="mt-3 text-sm text-ink/55">No suggestions yet — they appear as members fill in what they're building and what they need. The email switch above stays on either way.</p>
     </section>
 
     <HubState :status="cf.status.value" :error="cf.error.value" :empty="!list.length" empty-text="No requests yet. Be the first to post one." @retry="cf.refresh()">

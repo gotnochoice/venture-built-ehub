@@ -63,6 +63,26 @@ async function photo(e: Event) {
 
 // 24 hours from when you were admitted.
 const now = ref(Date.now()); let tk: any; onMounted(() => { tk = setInterval(() => now.value = Date.now(), 30e3) }); onBeforeUnmount(() => clearInterval(tk))
+
+// The accountability-buddy question, on the checklist once: answered here or any time on /buddy.
+type BuddyAsk = 'pending' | 'queued' | 'paired' | 'already'
+const buddyAsk = ref<BuddyAsk>('pending'); const pairedName = ref(''); const busyBuddy = ref(false)
+onMounted(async () => {
+  try {
+    const s = (await api('buddies')).data as any
+    if (s.paired) { buddyAsk.value = 'paired'; pairedName.value = [s.paired.partner.first_name, s.paired.partner.last_name].filter(Boolean).join(' ') || 'your buddy' }
+    else if (s.optedIn) buddyAsk.value = 'queued'
+  } catch (e: any) { buddyAsk.value = 'already' }   // endpoint unavailable (migration pending): never nag
+})
+async function answerBuddy(on: boolean) {
+  busyBuddy.value = true
+  try {
+    const r = await api('buddies', { method: 'POST', body: { action: 'optin', on } })
+    if (r.paired) { buddyAsk.value = 'paired'; pairedName.value = [r.partner.first_name, r.partner.last_name].filter(Boolean).join(' ') || 'your buddy'; useCelebrate().show({ icon: '🤝', title: 'Buddy matched', text: `${pairedName.value} is keeping you on track.`, to: '/buddy', cta: 'Meet your buddy' }) }
+    else { buddyAsk.value = on ? 'queued' : 'already'; if (on) toast('In the queue — you\'ll be paired soon') }
+  } catch (e: any) { toast(e.message); buddyAsk.value = 'already' } finally { busyBuddy.value = false }
+}
+
 const left = computed(() => { const ms = +new Date(st.value?.dueAt) - now.value; return ms > 0 ? `${Math.floor(ms / 36e5)}h ${Math.floor(ms % 36e5 / 6e4)}m left of your 24 hours` : 'Past the 24 hours: please finish now' })
 const submitting = ref(false)
 async function submit() {
@@ -91,6 +111,19 @@ const TITLES = computed<Record<string, string>>(() => ({ profile: club.value ? '
           <span v-if="saving" class="text-xs text-white/50">Saving…</span>
         </div>
       </section>
+
+      <!-- Accountability buddy: asked exactly once, before the checklist parts; answered here or any time on /buddy. -->
+      <section v-if="buddyAsk === 'pending'" class="card mb-3 flex flex-wrap items-center gap-4 p-5">
+        <span class="grid size-10 shrink-0 place-items-center rounded-2xl bg-mint font-mono text-sm">☺</span>
+        <span class="min-w-0 flex-1"><span class="block font-semibold">One question before the checklist — do you want an accountability buddy?</span>
+          <span class="block text-sm text-ink/55">You're paired with a member on similar work; you both see each other's progress on /buddy and can nudge each other to keep moving.</span></span>
+        <span class="flex gap-2">
+          <button class="btn btn-sm btn-ink" :disabled="busyBuddy" @click="answerBuddy(true)">Yes, pair me</button>
+          <button class="btn btn-sm btn-line" :disabled="busyBuddy" @click="answerBuddy(false)">Not now</button>
+        </span>
+      </section>
+      <p v-else-if="buddyAsk === 'queued'" class="card mb-3 p-4 text-sm"><b>Buddy matching on.</b> You'll be paired with the next member whose profile fits — usually within a week. <NuxtLink to="/buddy" class="underline">Your buddy page</NuxtLink>.</p>
+      <p v-else-if="buddyAsk === 'paired'" class="card mb-3 flex items-center gap-3 p-4 text-sm"><HubIcon name="handshake" :size="16" /> <span>Matched with {{ pairedName }} — say hi on <NuxtLink to="/buddy" class="underline">your buddy page</NuxtLink>.</span></p>
 
       <div class="grid gap-3">
         <section v-for="(p, i) in parts" :key="p.key" class="card p-0">

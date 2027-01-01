@@ -2,7 +2,7 @@
 // basics) until they finish it. Checked against the database on every request (cached for 20 seconds),
 // so an old login cannot get around it. Never throws: if the tables are missing, nobody is locked.
 
-const ALLOWED_WHILE_GATED = ['cohortob', 'profile', 'feedback', 'memberships', 'notifications', 'privacy', 'chapters'];
+const ALLOWED_WHILE_GATED = ['cohortob', 'profile', 'feedback', 'memberships', 'notifications', 'privacy', 'chapters', 'buddies', 'learn'];
 const cache = new Map();
 const TTL_MS = 20 * 1000;
 

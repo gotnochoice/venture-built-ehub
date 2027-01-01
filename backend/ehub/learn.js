@@ -51,6 +51,10 @@ async function handle(req, res) {
       [user.id]
     );
     const completedIds = new Set(completionsResult.rows.map(r => r.learn_module_id));
+    // Placement is server-side now (needs database/migrations/learn_v2.sql): the level follows the member everywhere.
+    const levelRow = (await hasColumns(pool, 'profiles', ['learn_level']))
+      ? await pool.query('SELECT learn_level AS level, learn_placed_at AS placed_at FROM profiles WHERE user_id = $1', [user.id])
+      : { rows: [] };
 
     const modules = modulesResult.rows.map(m => ({
       id: m.id,
@@ -62,7 +66,50 @@ async function handle(req, res) {
         .map(r => ({ id: r.id, title: r.title, description: r.description, resourceType: r.resource_type, fileUrl: r.file_url, myDone: !!r.my_done })),
       completed: completedIds.has(m.id),
     }));
-    return respondSuccess(res, 200, { data: modules });
+    return respondSuccess(res, 200, { data: modules, level: levelRow.rows[0]?.level ?? null, placedAt: levelRow.rows[0]?.placed_at ?? null });
+  }
+
+  // Placement check result: the level a member was placed at (chosen or one step down).
+  if (req.method === 'POST' && (req.body || {}).action === 'place') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    const level = String((req.body || {}).level || '').toLowerCase();
+    if (!['beginner', 'intermediate', 'expert'].includes(level)) {
+      return respondError(res, 400, 'Level must be beginner, intermediate or expert');
+    }
+    if (!(await hasColumns(pool, 'profiles', ['learn_level']))) {
+      return respondError(res, 409, 'Placement needs database/migrations/learn_v2.sql to run.');
+    }
+    await pool.query(
+      `UPDATE profiles SET learn_level = $2, learn_placed_at = NOW()${(await hasColumns(pool, 'profiles', ['updated_at'])) ? ', updated_at = NOW()' : ''} WHERE user_id = $1`,
+      [user.id, level]
+    );
+    return respondSuccess(res, 200, { level });
+  }
+
+  // Moving up: the Hub verifies on the client that the modules up to the next tier are complete;
+  // this endpoint only stores the new level (members are trusted for their own self-paced tier).
+  if (req.method === 'POST' && (req.body || {}).action === 'promote') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    const LEVELS = ['beginner', 'intermediate', 'expert'];
+    const next = String((req.body || {}).to || '').toLowerCase();
+    const current = (await pool.query('SELECT learn_level FROM profiles WHERE user_id = $1', [user.id])).rows[0]?.learn_level || 'beginner';
+    if (!LEVELS.includes(next) || LEVELS.indexOf(next) !== LEVELS.indexOf(current) + 1) {
+      return respondError(res, 409, `You move from ${current} to ${LEVELS[LEVELS.indexOf(current) + 1] ?? 'expert (already there)'}.`);
+    }
+    if (!(await hasColumns(pool, 'profiles', ['learn_level']))) {
+      return respondError(res, 409, 'Placement needs database/migrations/learn_v2.sql to run.');
+    }
+    await pool.query('UPDATE profiles SET learn_level = $2, learn_placed_at = NOW() WHERE user_id = $1', [user.id, next]);
+    try {
+      await require('./push').notify(pool, [user.id], {
+        title: `Level up — ${next[0].toUpperCase() + next.slice(1)}`,
+        body: 'You completed every module up to this tier. New ground unlocked on Learn.',
+        url: '/learn', tag: 'level', category: 'learning',
+      });
+    } catch (e) { /* alerts never block this */ }
+    return respondSuccess(res, 200, { level: next });
   }
 
   if (req.method === 'POST' && (req.body || {}).action === 'create-module') {

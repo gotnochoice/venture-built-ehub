@@ -23,23 +23,35 @@ export function useWatchLog() {
 }
 
 export function useLearning() {
-  // The learn endpoint speaks camelCase for resources; the rest of the Hub uses the API's usual snake_case.
-  const lib = useHubData('learn', () => api('learn').then(r => r.data.map((m: any) => ({
-    ...m, resources: m.resources.map((x: any) => ({ id: x.id, title: x.title, description: x.description, resource_type: x.resourceType ?? x.resource_type, file_url: x.fileUrl ?? x.file_url, my_done: x.myDone ?? x.my_done ?? false })),
-  }))), [] as any[])
-  const { state: placement, save: savePlacement } = stored<Placement | null>('placement', null)
-  const level = computed(() => placement.value?.placed)
+  // The placement level now lives server-side (learn_v2.sql), so it follows the member to any device.
+  // The response carries it back on every fetch; localStorage keeps the pre-migration placement as a fallback.
+  const serverLevel = useState<Placement['placed'] | null>('learn-level', () => null)
+  const lib = useHubData('learn', () => api('learn').then((r: any) => { serverLevel.value = (r.level ?? null) as Placement['placed'] | null; return r.data }), [] as any[])
+  const { state: placement, save: savePlacementRaw } = stored<Placement | null>('placement', null)
+  const level = computed(() => serverLevel.value ?? placement.value?.placed ?? undefined)
   const start = computed(() => startIndex(level.value, lib.data.value.length))
+  const savePlacement = (p: Placement) => {
+    placement.value = p
+    localStorage.setItem(`vb-placement:${useAuth().user.value?.id ?? 'anon'}`, JSON.stringify(p))
+    serverLevel.value = p.placed
+    // Mirror to the profile; failure never blocks the quiz itself.
+    api('learn', { method: 'POST', body: { action: 'place', level: p.placed } }).catch(() => {})
+  }
+  const promoteTo = async (next: Placement['placed']) => {
+    serverLevel.value = next
+    placement.value = { ...(placement.value ?? {}) as Placement, placed: next, chosen: next, at: new Date().toISOString() }
+    await api('learn', { method: 'POST', body: { action: 'promote', to: next } })
+  }
 
   const required = (m: any) => m.resources.filter((r: any) => !isOptional(r))
   const extras = (m: any) => m.resources.filter((r: any) => isOptional(r))
   const requiredDone = (m: any) => required(m).every((r: any) => r.my_done)
-  /** Step-by-step: a module opens once the one before it is complete. Placement opens everything before your start. */
+  /** Everything stays open to click into; your level marks the ground behind you as skipped. */
   // For Club members this is "Learn more": optional material next to the Club class, so nothing in it is locked.
   const { user } = useAuth()
   const club = computed(() => user.value?.role === 'club_member')
   const unlocked = (_i: number) => true   // nothing is locked: every module is open (going in order is suggested)
-  const skipped = (_i: number) => false   // no level check any more: nothing is skipped
+  const skipped = (i: number) => !club.value && !!level.value && i < startIndex(level.value, lib.data.value.length)
 
   const points = computed(() => {
     let p = 0
@@ -53,5 +65,5 @@ export function useLearning() {
     return p
   })
   const doneCount = computed(() => lib.data.value.filter((m: any) => m.completed).length)
-  return { lib, placement, savePlacement, level, start, required, extras, requiredDone, unlocked, skipped, points, doneCount, club }
+  return { lib, placement, savePlacement, promoteTo, level, start, required, extras, requiredDone, unlocked, skipped, points, doneCount, club }
 }

@@ -50,8 +50,9 @@ const COHORT: NavGroup[] = [
 // The one bridge (audit §2): the identical social layer in both portals.
 const COMMUNITY: NavGroup = { id: 'community', label: 'Community', icon: 'users', tone: 'coral', items: [
   { to: '/community', label: 'Conversations', icon: 'chat' },
+  { to: '/buddy', label: 'Accountability buddy', icon: 'handshake' },
   { to: '/directory', label: 'Member directory', icon: 'users' },
-  { to: '/cofounders', label: 'Find a co-founder', icon: 'handshake', roles: 'cohort' },
+  { to: '/cofounders', label: 'Find a co-founder', icon: 'spark' },
   { to: '/messages', label: 'Messages', icon: 'mail' },
   { to: '/leaderboard', label: 'Leaderboard', icon: 'trophy' },
   { to: 'https://chat.whatsapp.com/BmixBvnCCSBAoOxffSxVVS?mode=gi_t', label: 'WhatsApp Community', icon: 'chat' },

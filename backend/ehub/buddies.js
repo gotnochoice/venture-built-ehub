@@ -1,0 +1,208 @@
+// Accountability buddies: two members paired to keep each other on track.
+// A member opts in (the onboarding checklist asks, and /buddy offers it any time); the engine
+// pairs them with an existing opted-in member of the same chapter by profile fit — stage,
+// interests, and how close their learning progress sits. Both can see each other's progress
+// on /buddy and nudge each other (one nudge per day, phone alert if it's on).
+
+const { getPool } = require('../db');
+const { respondError, respondSuccess } = require('../auth');
+const { requireAuth } = require('./access');
+const { hasColumns } = require('./schemaCheck');
+const { randomUUID: uuidv4 } = require('crypto');
+const privacy = require('./privacy');
+
+const STUDENT_ROLES = ['club_member', 'community_member', 'member', 'cohort_member', 'cofounder', 'chapter_admin', 'super_admin'];
+let readyCache = null;
+// Are the tables in place? Checked once per instance; migrations may land anytime.
+async function ready() {
+  if (!readyCache) {
+    const pool = getPool();
+    readyCache = (await hasColumns(pool, 'profiles', ['buddy_optin'])) && (await hasColumns(pool, 'accountability_buddies', ['a_id']));
+  }
+  return readyCache;
+}
+
+// Profile fit for pairing: matching stage, shared interests, and learning progress not too far apart.
+function fit(mine, theirs) {
+  if (mine.stage && theirs.stage && String(mine.stage).toLowerCase() === String(theirs.stage).toLowerCase()) score += 6;
+  const shared = (mine.interests || []).filter(i => (theirs.interests || []).some(t => String(t).toLowerCase().trim() === String(i).toLowerCase().trim()));
+  score += Math.min(12, shared.length * 3);
+  const gap = Math.abs((mine.done || 0) - (theirs.done || 0));
+  if (gap <= 1) score += 6; else if (gap <= 3) score += 3;
+  return { score, shared };
+}
+
+
+async function progressOf(pool, userId) {
+  // Learning modules completed, Club class lessons done, assignments handed in, streak in the last week.
+  let modulesCount = null, lessons = null, submissions = null;
+  try {
+    modulesCount = (await pool.query('SELECT COUNT(*)::int AS n FROM learn_completions WHERE user_id = $1', [userId])).rows[0].n;
+  } catch (e) { /* learn tables may not exist in ancient databases */ }
+  try {
+    lessons = (await pool.query('SELECT COUNT(*)::int AS n FROM resource_progress WHERE user_id = $1', [userId])).rows[0].n;
+  } catch (e) {}
+  try {
+    submissions = (await pool.query(`SELECT COUNT(*)::int AS n FROM submissions WHERE submitted_by = $1 AND status = ANY($2)`, [userId, ['submitted', 'approved']])).rows[0].n;
+  } catch (e) {}
+  let streak = 0;
+  try {
+    streak = (await pool.query(`SELECT COUNT(*)::int AS n FROM member_days WHERE user_id = $1 AND day > CURRENT_DATE - 7`, [userId])).rows[0].n;
+  } catch (e) {}
+  return { modulesCount: modulesCount ?? 0, lessons: lessons ?? 0, submissions: submissions ?? 0, activeDays: streak };
+}
+
+// Find the best unpaired opted-in member of the same chapter. Keeps a small profile
+// load so the pairing stays a cheap query, not a full-directory scan.
+async function bestPartner(pool, user) {
+  const blocked = await privacy.ready(pool);
+  const me = (await pool.query(
+    `SELECT p.stage, p.interests FROM profiles p WHERE p.user_id = $1`, [user.id]
+  )).rows[0] || {};
+  const mine = { ...me, done: (await pool.query('SELECT COUNT(*)::int AS n FROM learn_completions WHERE user_id = $1', [user.id])).rows[0].n };
+  const cands = (await pool.query(
+    `SELECT u.id AS user_id, u.first_name, u.last_name, p.stage, p.interests
+     FROM users u JOIN profiles p ON p.user_id = u.id
+     WHERE u.chapter_id = $1 AND u.id <> $2 AND p.buddy_optin = TRUE AND u.role = ANY($3::text[]) AND u.suspended_at IS NULL
+       AND NOT EXISTS (SELECT 1 FROM accountability_buddies b WHERE b.status = 'active' AND (b.a_id = u.id OR b.b_id = u.id))
+       AND NOT EXISTS (SELECT 1 FROM member_blocks mb WHERE (mb.blocker_id = u.id AND mb.blocked_id = $2) OR (mb.blocked_id = u.id AND mb.blocker_id = $2))
+       ${blocked ? privacy.notBlockedSql('$2', 'u.id') : ''}
+     LIMIT 40`,
+    [user.chapterId, user.id, STUDENT_ROLES]
+  )).rows;
+  let best = null;
+  for (const c of cands) {
+    const theirs = { ...c, done: (await pool.query('SELECT COUNT(*)::int AS n FROM learn_completions WHERE user_id = $1', [c.user_id])).rows[0].n };
+    const f = fit(mine, theirs);
+    if (!best || f.score > best.f.score) best = { peer: c, f };
+  }
+  return best;
+}
+
+// Pair the member if an opted-in unpaired partner exists. Returns {paired, partner} | {queued}.
+async function tryPairWithOptIns(pool, user) {
+  const best = await bestPartner(pool, user);
+  if (!best) return { queued: true };
+  const pairId = uuidv4();
+  const a = user.id < best.peer.user_id ? user.id : best.peer.user_id;
+  const b = user.id < best.peer.user_id ? best.peer.user_id : user.id;
+  await pool.query(
+    `INSERT INTO accountability_buddies (id, a_id, b_id) VALUES ($1, $2, $3)`,
+    [pairId, a, b]
+  );
+  const who = best.peer.first_name || best.peer.last_name || 'a member';
+  try {
+    await require('./push').notify(pool, [user.id], {
+      title: 'Accountability buddy matched',
+      body: `${who} is keeping you on track. Find your buddy on /buddy.`,
+      url: '/buddy', tag: 'buddy', category: 'buddy',
+    });
+    await require('./push').notify(pool, [best.peer.user_id], {
+      title: 'New accountability buddy',
+      body: `${user.firstName || user.email} just joined to keep each other on track. Say hi on /buddy.`,
+      url: '/buddy', tag: 'buddy', category: 'buddy',
+    });
+  } catch (e) { /* alerts never block pairing */ }
+  return { paired: true, partner: best.peer };
+}
+
+async function handle(req, res) {
+  const pool = getPool();
+  try {
+    const user = requireAuth(req, res);
+    if (!user) return;
+
+    if (!(await ready())) {
+      return respondError(res, 409, 'Accountability buddies need database/migrations/buddies_v1.sql to run.');
+    }
+
+    // My pairing: partner identity + both progress summaries, or the opt-in/queue state.
+    if (req.method === 'GET') {
+      const optRow = await pool.query('SELECT buddy_optin FROM profiles WHERE user_id = $1', [user.id]);
+      const optedIn = !!optRow.rows[0] && !!optRow.rows[0].buddy_optin;
+      const pair = (await pool.query(
+        `SELECT id, a_id, b_id, nudged_at, created_at FROM accountability_buddies
+         WHERE status = 'active' AND (a_id = $1 OR b_id = $1) LIMIT 1`,
+        [user.id]
+      )).rows[0] ?? null;
+      if (!pair) return respondSuccess(res, 200, { paired: null, optedIn });
+      const partnerId = pair.a_id === user.id ? pair.b_id : pair.a_id;
+      const partner = (await pool.query(
+        `SELECT u.id, u.first_name, u.last_name, u.last_seen_at, p.stage, p.profile_image_url
+         FROM users u JOIN profiles p ON p.user_id = u.id WHERE u.id = $1`,
+        [partnerId]
+      )).rows[0] ?? null;
+      return respondSuccess(res, 200, {
+        paired: {
+          partner,
+          since: pair.created_at,
+          nudges: pair.nudged_at,
+          partnerProgress: await progressOf(pool, partnerId),
+          myProgress: await progressOf(pool, user.id),
+        },
+        optedIn,
+      });
+    }
+
+    // Opt in (asked during onboarding; /buddy offers it any time) — pairs immediately when someone is waiting.
+    if (req.method === 'POST' && (req.body || {}).action === 'optin') {
+      const on = !!(req.body || {}).on;
+      await pool.query('UPDATE profiles SET buddy_optin = $2, updated_at = NOW() WHERE user_id = $1', [user.id, on]);
+      if (!user.chapterId) return respondSuccess(res, 200, { queued: true, reason: 'no-chapter' });
+      if (!on) return respondSuccess(res, 200, { optedIn: false });
+      const result = await tryPairWithOptIns(pool, user);
+      return respondSuccess(res, 200, { optedIn: true, ...result });
+    }
+
+    // One nudge per day per pair.
+    if (req.method === 'POST' && (req.body || {}).action === 'nudge') {
+      const pair = (await pool.query(
+        `SELECT id, a_id, b_id, nudged_at FROM accountability_buddies
+         WHERE status = 'active' AND (a_id = $1 OR b_id = $1) LIMIT 1`,
+        [user.id]
+      )).rows[0];
+      if (!pair) return respondError(res, 409, "You don't have a buddy yet.");
+      const partnerId = pair.a_id === user.id ? pair.b_id : pair.a_id;
+      if (pair.nudged_at && (Date.now() - new Date(pair.nudged_at).getTime()) < 20 * 3600e3) {
+        return respondError(res, 429, 'You nudged them today. Let the message land before the next one.');
+      }
+      await pool.query('UPDATE accountability_buddies SET nudged_at = NOW() WHERE id = $1', [pair.id]);
+      const first = user.firstName || user.email.split('@')[0];
+      try {
+        await require('./push').notify(pool, [partnerId], {
+          title: 'Your accountability buddy checked in',
+          body: `${first} is on it — open /buddy to show your progress.`,
+          url: '/buddy', tag: 'buddy-nudge', category: 'buddy',
+        });
+      } catch (e) { /* alerts never block a nudge */ }
+      return respondSuccess(res, 200, { ok: true });
+    }
+
+    // Ending the pairing: it closes for both; the other member stays opted in and re-enters the queue.
+    if (req.method === 'POST' && (req.body || {}).action === 'end') {
+      const pair = (await pool.query(
+        `SELECT id, a_id, b_id FROM accountability_buddies WHERE status = 'active' AND (a_id = $1 OR b_id = $1) LIMIT 1`,
+        [user.id]
+      )).rows[0];
+      if (!pair) return respondError(res, 409, "You don't have a buddy yet.");
+      const partnerId = pair.a_id === user.id ? pair.b_id : pair.a_id;
+      await pool.query(`UPDATE accountability_buddies SET status = 'ended', ended_by = $2 WHERE id = $1`, [pair.id, user.id]);
+      await pool.query(`UPDATE profiles SET buddy_paired_at = NULL WHERE user_id = ANY($1::uuid[])`, [[user.id, partnerId]]).catch(() => {});
+      const partnerProfile = (await pool.query('SELECT buddy_optin FROM profiles WHERE user_id = $1', [partnerId])).rows[0];
+      if (partnerProfile && partnerProfile.buddy_optin) {
+        await pool.query(`UPDATE users SET id = id WHERE id = $1`, [partnerId]); // no-op touch
+        const partnerName = (await pool.query('SELECT first_name, email FROM users WHERE id = $1', [partnerId])).rows[0] || {};
+        const again = await tryPairWithOptIns(pool, { id: partnerId, chapterId: user.chapterId, firstName: partnerName.first_name, email: partnerName.email || '' });
+        return respondSuccess(res, 200, { ended: true, partnerRematched: !again.queued });
+      }
+      return respondSuccess(res, 200, { ended: true, partnerRematched: false });
+    }
+
+    return respondError(res, 405, 'Method not allowed');
+  } catch (e) {
+    console.error('[buddies]', e && e.message);
+    return respondError(res, 500, 'Accountability buddies could not run right now. Try again in a moment.');
+  }
+}
+
+module.exports = { handle };

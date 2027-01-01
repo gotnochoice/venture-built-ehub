@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { founderTests } from '~/data/resources'
 import { STAGE_MODULES, STAGE_LABEL, MODULE_LIBRARY, MODULE_NAMES } from '~/data/clubStages'
-const { lib, placement, level, unlocked, skipped, required, points, doneCount, club } = useLearning()
+import { LEVELS, LEVEL_LABEL, LEVEL_TONE, startIndex } from '~/utils/learning'
+const { lib, placement, savePlacement, promoteTo, level, unlocked, skipped, required, points, doneCount, club } = useLearning()
 // Club members arrive from a Club class module (?stage=...): show the material for that part first, with a way to see it all.
 const route = useRoute(); const router = useRouter()
 // ?module=N (a Club class module) or the older ?stage=... link.
@@ -29,6 +30,31 @@ const root = ref<HTMLElement>(); useReveal(root, () => [tab.value, lib.status.va
 const open = ref<string | null>(null)
 const nextIdx = computed(() => lib.data.value.findIndex((m: any, i: number) => !m.completed && !skipped(i) && unlocked(i)))
 const doneIn = (m: any) => required(m).filter((r: any) => r.my_done).length
+
+// The level check: asked once (on Learn), re-runnable any time; the result lives on the profile.
+const placing = ref(false)
+onMounted(() => {
+  if (club.value) return
+  const k = 'vb-learn-prompted'
+  // One nudge to take the check, then never again unless a member asks for it.
+  setTimeout(() => {
+    if (!level.value && !localStorage.getItem(k) && lib.status.value === 'ready') {
+      localStorage.setItem(k, '1')
+      placing.value = true
+    }
+  }, 1200)
+})
+// Moving up: complete every module up to the next tier's boundary and the tier follows.
+watch(() => doneCount.value, () => {
+  if (club.value || !level.value || level.value === 'expert') return
+  const next = LEVELS[LEVELS.indexOf(level.value as any) + 1]
+  const boundary = startIndex(next, lib.data.value.length)
+  if (boundary <= startIndex(level.value as any, lib.data.value.length)) return
+  if (!lib.data.value.slice(0, boundary).every(m => m.completed)) return
+  promoteTo(next).then(() => {
+    useCelebrate().show({ icon: '🚀', title: `You're ${next} now`, text: 'Every module up to this tier is complete. The track grows with you.', to: '/learn', cta: 'Keep going' })
+  }).catch(() => {})
+}, { immediate: true })
 </script>
 
 <template>
@@ -37,7 +63,10 @@ const doneIn = (m: any) => required(m).filter((r: any) => r.my_done).length
       <NuxtLink to="/class" class="btn btn-line">Back to the Club class</NuxtLink>
     </HubHead>
     <HubHead v-else eyebrow="Learn" title="Learning materials" lede="Videos, readings and lessons for every stage of building, from a problem worth solving to a pitch. Everything is open: pick what you need.">
-      <NuxtLink to="/resources" class="btn btn-line">Resource library</NuxtLink>
+      <div class="flex flex-wrap items-center gap-2">
+        <span v-if="level" class="chip" :class="LEVEL_TONE[level as any]">{{ LEVEL_LABEL[level as any] }}<template v-if="placement?.placed !== level"> · moved up</template></span>
+        <button class="btn btn-line" @click="placing = true">{{ level ? 'Retake the check' : 'Find my level' }}</button>
+      </div>
     </HubHead>
 
     <!-- You: points and progress -->
@@ -91,5 +120,6 @@ const doneIn = (m: any) => required(m).filter((r: any) => r.my_done).length
       </ol>
       </section>
     </HubState>
+    <HubPlacement v-model="placing" />
   </div>
 </template>

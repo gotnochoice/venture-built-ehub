@@ -25,7 +25,7 @@ export default defineNuxtRouteMiddleware(async to => {
   // Cohort members whose cohort turns the checklist on can only reach the checklist until it is done (like the current Hub).
   if (['cohort_member', 'club_member'].includes(role)) {
     const g = await useChecklist().check()
-    if (g?.required && !['/checklist', '/settings', '/checkin'].includes(to.path)) return navigateTo('/checklist')
+    if (g?.required && !['/checklist', '/settings', '/checkin', '/buddy', '/learn'].includes(to.path)) return navigateTo('/checklist')
   }
   if (to.path === '/checklist') return
   if (to.path === '/' && homeFor(role) !== '/') return navigateTo(homeFor(role))

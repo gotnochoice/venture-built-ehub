@@ -17,7 +17,9 @@ function answer(k: number) {
   picks.value[i.value] = k
   if (i.value < qs.value.length - 1) setTimeout(() => i.value++, 250)
   else setTimeout(() => { step.value = 'done'; savePlacement({ chosen: chosen.value, placed: placed.value, score: score.value, at: new Date().toISOString() })
-    if (props.club) { open.value = false; show({ icon: LEVEL_ICON[placed.value], title: placed.value === chosen.value ? `You’re ${placed.value === 'expert' ? 'an' : 'a'} ${LEVEL_LABEL[placed.value]}!` : `You’re starting as ${placed.value === 'expert' ? 'an' : 'a'} ${LEVEL_LABEL[placed.value]}`, text: `${score.value} of ${qs.value.length} right. ${CLUB_ADVICE[placed.value]}`, to: '/class', cta: 'Go to the Club class' }) } }, 250)
+    // The level follows the member on any device: mirrored to their profile (learn_v2.sql), silently on failure.
+    api('learn', { method: 'POST', body: { action: 'place', level: placed.value } }).catch(() => {})
+    if (props.club) { open.value = false; show({ icon: LEVEL_ICON[placed.value], title: placed.value === chosen.value ? `You're ${placed.value === 'expert' ? 'an' : 'a'} ${LEVEL_LABEL[placed.value]}!` : `You're starting as ${placed.value === 'expert' ? 'an' : 'a'} ${LEVEL_LABEL[placed.value]}`, text: `${score.value} of ${qs.value.length} right. ${CLUB_ADVICE[placed.value]}`, to: '/class', cta: 'Go to the Club class' }) } }, 250)
 }
 const LEVEL_ICON: Record<Level, string> = { beginner: '🌱', intermediate: '🚀', expert: '🦅' }
 const CLUB_ADVICE: Record<Level, string> = {
@@ -25,10 +27,10 @@ const CLUB_ADVICE: Record<Level, string> = {
   intermediate: 'You know the basics: Modules 1 to 3 will go fast. Put your energy into users, market and first customers.',
   expert: 'Move quickly through Modules 1 to 5 and dig into first customers, business model, team and pitching.',
 }
-const blurb: Record<Level, string> = { beginner: 'New to startups. You want the basics done right.', intermediate: 'You’ve talked to users and know words like CAC and churn.', expert: 'You’ve built or raised before and want the hard parts.' }
+const blurb: Record<Level, string> = { beginner: 'New to startups. You want the basics done right.', intermediate: 'You\'ve talked to users and know words like CAC and churn.', expert: 'You\'ve built or raised before and want the hard parts.' }
 </script>
 <template>
-  <HubModal v-model="open" :title="step === 'pick' ? 'What level are you?' : step === 'quiz' ? `${LEVEL_LABEL[chosen]} check` : 'You’re placed'">
+  <HubModal v-model="open" :title="step === 'pick' ? 'What level are you?' : step === 'quiz' ? `${LEVEL_LABEL[chosen]} check` : 'You\'re placed'">
     <div v-if="step === 'pick'" class="space-y-2">
       <p class="mb-3 text-sm text-ink/60">Pick the level you think fits. Then answer {{ PLACEMENT.beginner.length }} quick questions at that level, so you {{ club ? 'know where to put your energy in the Club class' : 'start at the right place' }}.</p>
       <button v-for="l in LEVELS" :key="l" class="flex w-full items-center gap-4 rounded-2xl bg-paper p-4 text-left transition hover:bg-mint/60" @click="choose(l)">
@@ -45,7 +47,7 @@ const blurb: Record<Level, string> = { beginner: 'New to startups. You want the 
     </div>
     <div v-else class="text-center">
       <span class="chip mx-auto text-base" :class="LEVEL_TONE[placed]">{{ LEVEL_LABEL[placed] }}</span>
-      <p class="mt-4 text-lg font-medium">{{ placed === chosen ? `Confirmed: you’re ${LEVEL_LABEL[placed]}.` : `We’ll start you at ${LEVEL_LABEL[placed]}.` }}</p>
+      <p class="mt-4 text-lg font-medium">{{ placed === chosen ? `Confirmed: you're ${LEVEL_LABEL[placed]}.` : `We'll start you at ${LEVEL_LABEL[placed]}.` }}</p>
       <p class="mt-1 text-sm text-ink/60">{{ score }} of {{ qs.length }} right{{ placed === chosen ? ` · +${POINTS.level} points` : '. You need ' + PASS + ' to confirm ' + LEVEL_LABEL[chosen] + '. You can try again any time.' }}</p>
       <p v-if="startMod" class="mt-4 rounded-2xl bg-paper p-4 text-sm">Your starting point: <span class="font-medium">Module {{ startMod.moduleNumber }}, {{ startMod.title }}</span></p>
       <div class="mt-5 flex justify-center gap-2">
