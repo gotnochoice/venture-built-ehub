@@ -103,7 +103,7 @@
   ],
   "functions": {
     "api/v1/[...route].js": {
-      "includeFiles": "database/migrations/*.sql"
+      "includeFiles": ["database/migrations/*.sql", "api/fonts/*.ttf", "api/fonts/*"]
     }
   }
 }

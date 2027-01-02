@@ -10,6 +10,7 @@
     "build:frontend": "bash scripts/build-frontend.sh"
   },
   "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@vercel/blob": "^2.8.0",
     "bcryptjs": "^2.4.3",
     "jsonwebtoken": "^9.0.2",

@@ -62,6 +62,7 @@ const roster = require('../../backend/ehub/roster');
 const feedback = require('../../backend/ehub/feedback');
 const matches = require('../../backend/ehub/matches');
 const buddies = require('../../backend/ehub/buddies');
+const community = require('../../backend/ehub/community');
 const cohortob = require('../../backend/ehub/cohortob');
 const { ALLOWED_WHILE_GATED, isGated } = require('../../backend/ehub/onboardingGate');
 const { COFOUNDER_ROLES, ALLOWED_FOR_COFOUNDERS, EMPLOYER_ROLES, ALLOWED_FOR_EMPLOYERS, PARTNER_ROLES, ALLOWED_FOR_PARTNERS, READ_ONLY_FOR_PARTNERS, OPEN_BEFORE_APPROVAL, currentRole, isApproved } = require('../../backend/ehub/partnerGuard');
@@ -87,7 +88,7 @@ const resourceHandlers = {
   assignments, submissions, profile, directory, connections, reviews,
   ventures, attendance, resources: resourceLibrary,
   'builder-log': builderLog, leaderboard, spotlights, pods,
-  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, tools, cofounders, 'cofounder-team': cofounderTeam, forum, notifications, analytics, search, badges, awards, privacy: privacyApi, activity, partners, weekly, engagement, pulse, growth, roster, feedback, matches, buddies, cohortob,
+  members, announcements, messages, learn, investors, problems, reports, projects, opportunities, tools, cofounders, 'cofounder-team': cofounderTeam, forum, notifications, analytics, search, badges, awards, privacy: privacyApi, activity, partners, weekly, engagement, pulse, growth, roster, feedback, matches, buddies, community, cohortob,
 
   members, announcements, messages, learn, investors, problems, reports, projects, opportunities, tools, cofounders, 'cofounder-team': cofounderTeam, forum, notifications, analytics, search, badges, privacy: privacyApi, activity, partners, weekly, engagement, pulse, growth, roster, feedback, matches, cohortob,
 };
