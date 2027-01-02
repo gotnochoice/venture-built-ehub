@@ -60,8 +60,20 @@ const P = computed(() => {
     since: p.since ?? null, stage: p.partner?.stage ?? '', lastSeen: p.partner?.last_seen_at ?? null,
     image: p.partner?.profile_image_url ?? null,
     theirs: p.partnerProgress ?? null, mine: p.myProgress ?? null, nudges: p.nudges ?? null,
+    conn: p.connectionStatus ?? null,
   }
 })
+// Buddies talk directly once paired - pairing accepts the connection between them; older
+// pairs predating that connect with one tap here (declined stays declined).
+const connectBusy = ref(false)
+async function connect() {
+  connectBusy.value = true
+  try {
+    await api('connections', { method: 'POST', body: { recipientId: P.value.id, message: 'From your accountability buddy — open the line so we can check in.' } })
+    toast('Connect request sent — messaging opens when they accept')
+    await partner.refresh()
+  } catch (e: any) { toast(e.message) } finally { connectBusy.value = false }
+}
 </script>
 
 <template>
@@ -107,7 +119,9 @@ const P = computed(() => {
             <p class="text-sm text-ink/55">{{ P.since ? `Paired ${new Date(P.since).toLocaleDateString()}` : 'Paired' }}{{ P.stage ? ` · working on ${P.stage}` : '' }}{{ P.lastSeen ? ` · last seen ${ago(P.lastSeen)}` : '' }}</p>
           </div>
           <div class="flex gap-2">
-            <NuxtLink class="btn btn-sm btn-brand" :to="`/messages?with=${P.id}`"><HubIcon name="chat" :size="15" /> Message</NuxtLink>
+            <button v-if="!P.conn || P.conn === 'declined'" class="btn btn-sm btn-brand" :disabled="connectBusy" @click="connect()"><HubIcon name="handshake" :size="15" /> Connect</button>
+            <span v-else-if="P.conn === 'pending'" class="chip" style="align-self:center">Connect pending — messaging opens when they accept</span>
+            <NuxtLink v-if="P.conn === 'accepted'" class="btn btn-sm btn-brand" :to="`/messages?with=${P.id}`"><HubIcon name="chat" :size="15" /> Message</NuxtLink>
             <button class="btn btn-sm btn-ink" :disabled="nudgeBusy" @click="nudge()"><HubIcon name="bell" :size="15" /> Nudge</button>
           </div>
         </div>

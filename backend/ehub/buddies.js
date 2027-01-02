@@ -112,6 +112,27 @@ async function tryPairWithOptIns(pool, user) {
       [pairId, a, b, [user.id, best.peer.user_id]]
     );
     inserted = !!ins.rowCount;
+    // Buddies can update each other, so pairing establishes the connection messaging needs
+    // (DMs only work between accepted connections). Both opted in, so accepted is mutual by
+    // construction. A previous 'pending' request between them is accepted; an explicit
+    // 'declined' stays declined - nobody is reconnected past an earlier no.
+    if (inserted) {
+      const upd = await client.query(
+        `UPDATE connections SET status = 'accepted'
+         WHERE status = 'pending' AND ((requester_id = $1 AND recipient_id = $2) OR (requester_id = $2 AND recipient_id = $1))`,
+        [a, b]
+      );
+      if (!upd.rowCount) {
+        await client.query(
+          `INSERT INTO connections (id, requester_id, recipient_id, message, status)
+           SELECT gen_random_uuid(), $1, $2, 'Accountability buddy pairing', 'accepted'
+           WHERE NOT EXISTS (
+             SELECT 1 FROM connections c
+             WHERE (c.requester_id = $1 AND c.recipient_id = $2) OR (c.requester_id = $2 AND c.recipient_id = $1))`,
+          [a, b]
+        );
+      }
+    }
     await client.query('COMMIT');
   } catch (e) {
     try { await client.query('ROLLBACK'); } catch (e2) {}
@@ -166,10 +187,18 @@ async function handle(req, res) {
          FROM users u JOIN profiles p ON p.user_id = u.id WHERE u.id = $1`,
         [partnerId]
       )).rows[0] ?? null;
+      // Messaging opens through a connection; report the pair's so the page can offer it if missing.
+      const conn = (await pool.query(
+        `SELECT status FROM connections
+         WHERE (requester_id = $1 AND recipient_id = $2) OR (requester_id = $2 AND recipient_id = $1)
+         LIMIT 1`,
+        [user.id, partnerId]
+      )).rows[0] ?? null;
       return respondSuccess(res, 200, {
         data: {
           paired: {
             partner,
+            connectionStatus: conn?.status ?? null,
             since: pair.created_at,
             nudges: pair.nudged_at,
             partnerProgress: await progressOf(pool, partnerId),
