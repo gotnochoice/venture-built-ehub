@@ -46,7 +46,7 @@ const root = ref<HTMLElement>(); useReveal(root, () => v.status.value)
           <template v-for="[label, list] in [['Interests', p.interests], ['Skills', p.skills], ['Here for', p.looking_for_options], ['Can offer', p.offering_options]]" :key="label as string">
             <div v-if="(list as string[])?.length"><p class="lbl">{{ label }}</p><div class="mt-1.5 flex flex-wrap gap-1.5"><span v-for="x in list as string[]" :key="x" class="chip">{{ x }}</span></div></div>
           </template>
-          <div v-if="v.data.value?.badges?.length"><p class="lbl">Badges</p><div class="mt-1.5 flex flex-wrap gap-1.5"><span v-for="b in v.data.value.badges" :key="b.key ?? b.label ?? b" class="chip bg-mint">{{ b.label ?? b.name ?? b }}</span></div></div>
+          <div v-if="v.data.value?.badges?.length"><p class="lbl">Badges</p><div class="mt-1.5 flex flex-wrap gap-1.5"><span v-for="b in v.data.value.badges" :key="b.key ?? b.title ?? b" class="chip bg-mint" :title="b.desc ?? b.how ?? ''">{{ typeof b === 'string' ? b : (b.title ?? b.label ?? b.name ?? '') }}</span></div></div>
           <div v-if="v.data.value?.projects?.length"><p class="lbl">Projects</p>
             <div class="mt-2 grid gap-2 sm:grid-cols-2"><div v-for="pr in v.data.value.projects" :key="pr.id" class="rounded-2xl bg-paper p-4"><p class="font-medium">{{ pr.name }}</p><p class="text-sm text-ink/60">{{ pr.summary }}</p></div></div></div>
           <div v-if="a.recentJourney?.length"><p class="lbl">Recent journey</p>

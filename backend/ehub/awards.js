@@ -125,4 +125,4 @@ async function handle(req, res) {
   return respondSuccess(res, 200, { data: await awardsFor(pool, club, who) });
 }
 
-module.exports = { handle, awardsFor, BADGES, MODULE_NAMES, lagosWeek };
+module.exports = { handle, awardsFor, clubOf, BADGES, MODULE_NAMES, lagosWeek };

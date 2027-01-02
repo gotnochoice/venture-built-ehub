@@ -2728,3 +2728,56 @@ CREATE INDEX IF NOT EXISTS submission_versions_submission_idx ON submission_vers
 -- and guests can register. Shown as a Register button on Events & sessions. Safe to run again.
 
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS registration_url TEXT;
+
+
+-- =====================================================================
+-- buddies_v1.sql
+-- =====================================================================
+-- Accountability buddies: two members paired to keep each other on track.
+-- Opt-in lives on profiles; the pairing itself is one row for the pair.
+
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS buddy_optin boolean;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS buddy_paired_at timestamptz;
+
+CREATE TABLE IF NOT EXISTS accountability_buddies (
+  id UUID PRIMARY KEY,
+  a_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  b_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'active',        -- active | ended
+  nudged_at TIMESTAMPTZ,                        -- last nudge (one per day per pair)
+  ended_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- One active pair per member, from either side.
+CREATE UNIQUE INDEX IF NOT EXISTS buddy_active_a ON accountability_buddies (a_id) WHERE status = 'active';
+CREATE UNIQUE INDEX IF NOT EXISTS buddy_active_b ON accountability_buddies (b_id) WHERE status = 'active';
+-- Never the same two people twice at once.
+CREATE UNIQUE INDEX IF NOT EXISTS buddy_pair_unique
+  ON accountability_buddies (LEAST(a_id, b_id), GREATEST(a_id, b_id)) WHERE status = 'active';
+
+
+-- =====================================================================
+-- matches_v1.sql
+-- =====================================================================
+-- Co-builder matching (Member Connections & Co-Founder Matching):
+-- the engine's suggestions, and each member's opt-in for match emails.
+
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS match_emails boolean;
+
+CREATE TABLE IF NOT EXISTS match_suggestions (
+  id UUID PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  peer_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  score INTEGER NOT NULL,
+  reasons TEXT[] NOT NULL DEFAULT '{}',
+  shown_at TIMESTAMPTZ,
+  emailed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- One suggestion per pair, so re-running the engine never spams a member.
+CREATE UNIQUE INDEX IF NOT EXISTS match_suggestions_pair
+  ON match_suggestions (user_id, peer_id);
+CREATE INDEX IF NOT EXISTS match_suggestions_fresh
+  ON match_suggestions (user_id, created_at DESC);

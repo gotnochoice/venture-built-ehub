@@ -222,20 +222,29 @@ async function handle(req, res) {
       if (await hasColumns(pool, 'projects', ['id', 'hidden_at'])) {
         try { projects = await listProjects(pool, targetUserId, isSelf); } catch (e) { projects = []; }
       }
+      // Club members: modules are the Club class's 9 modules, and their Club badges show next to the community ones.
+      let club = null;
+      try {
+        const aw = require('./awards');
+        const c = await aw.clubOf(pool, targetUserId);
+        if (c) club = await aw.awardsFor(pool, c, targetUserId);
+      } catch (e) { club = null; }
+      const clubBadges = club ? club.badges.filter(b => b.earned).map(b => ({
+        key: `club-${b.key}`, title: b.group === 'module' ? `Module ${b.key.split('-')[1]}: ${b.name}` : `${b.icon} ${b.name}`, desc: b.how })) : [];
       return respondSuccess(res, 200, {
         data: {
           projects,
           user: who[0] || null,
           profile,
           activity: {
-            modulesDone: learnDone[0] ? learnDone[0].n : 0,
+            modulesDone: club ? club.modulesDone : (learnDone[0] ? learnDone[0].n : 0),
             sessionsAttended: attended[0] ? attended[0].n : 0,
             journeyEntries: journeyCount[0] ? journeyCount[0].n : 0,
             recentJourney: recent,
             venture: venture[0] || null,
           },
           isSelf,
-          badges: achievements.earned(await achievements.compute(pool, targetUserId)),
+          badges: [...clubBadges, ...achievements.earned(await achievements.compute(pool, targetUserId))],
         },
       });
     }
