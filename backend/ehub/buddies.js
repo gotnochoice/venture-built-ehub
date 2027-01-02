@@ -24,6 +24,7 @@ async function ready() {
 
 // Profile fit for pairing: matching stage, shared interests, and learning progress not too far apart.
 function fit(mine, theirs) {
+  let score = 0;
   if (mine.stage && theirs.stage && String(mine.stage).toLowerCase() === String(theirs.stage).toLowerCase()) score += 6;
   const shared = (mine.interests || []).filter(i => (theirs.interests || []).some(t => String(t).toLowerCase().trim() === String(i).toLowerCase().trim()));
   score += Math.min(12, shared.length * 3);
