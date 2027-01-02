@@ -159,7 +159,7 @@ async function handle(req, res) {
          WHERE status = 'active' AND (a_id = $1 OR b_id = $1) LIMIT 1`,
         [user.id]
       )).rows[0] ?? null;
-      if (!pair) return respondSuccess(res, 200, { paired: null, optedIn });
+      if (!pair) return respondSuccess(res, 200, { data: { paired: null, optedIn } });
       const partnerId = pair.a_id === user.id ? pair.b_id : pair.a_id;
       const partner = (await pool.query(
         `SELECT u.id, u.first_name, u.last_name, u.last_seen_at, p.stage, p.profile_image_url
@@ -167,14 +167,16 @@ async function handle(req, res) {
         [partnerId]
       )).rows[0] ?? null;
       return respondSuccess(res, 200, {
-        paired: {
-          partner,
-          since: pair.created_at,
-          nudges: pair.nudged_at,
-          partnerProgress: await progressOf(pool, partnerId),
-          myProgress: await progressOf(pool, user.id),
+        data: {
+          paired: {
+            partner,
+            since: pair.created_at,
+            nudges: pair.nudged_at,
+            partnerProgress: await progressOf(pool, partnerId),
+            myProgress: await progressOf(pool, user.id),
+          },
+          optedIn,
         },
-        optedIn,
       });
     }
 
