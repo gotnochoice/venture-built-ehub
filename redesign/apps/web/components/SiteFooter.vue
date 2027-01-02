@@ -7,6 +7,7 @@ const overview = [
   { label: 'Join Us', to: '/join-us' },
   { label: 'Join the Team', to: '/join-team' },
   { label: 'Campus Ambassador', to: '/campus-ambassador' },
+  { label: 'Creatives', to: '/creatives' },
   { label: 'Problems', to: '/problems-to-solve' },
   { label: 'Investors', to: '/investor-network' },
   { label: 'Partners', to: '/partners' },

@@ -200,6 +200,7 @@
       <button class="view-tab" data-view="mentor" id="tabMentor">Mentor Applications</button>
       <button class="view-tab" data-view="club" id="tabClub">Club Applications</button>
       <button class="view-tab" data-view="campus-ambassador" id="tabCampusAmbassador">Campus Ambassador</button>
+      <button class="view-tab" data-view="creative" id="tabCreative">Creatives</button>
       <button class="view-tab" data-view="failed" id="tabFailed">Failed Submissions</button>
       <button class="view-tab" data-view="scores" id="tabScores">Cohort Score Sheet</button>
     </div>
@@ -450,6 +451,54 @@
           </button>
         </div>
         <div id="col-campus-ambassador-rejected"></div>
+      </div>
+    </div>
+
+
+    <div id="creativeBoard" class="board hidden">
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">01</span>
+          <span class="column-title">Applied</span>
+          <span class="column-count" id="count-creative-applied">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="applied" data-board="creative" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-creative-applied"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">02</span>
+          <span class="column-title">Interview</span>
+          <span class="column-count" id="count-creative-interview">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="interview" data-board="creative" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-creative-interview"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">03</span>
+          <span class="column-title">Accepted</span>
+          <span class="column-count" id="count-creative-accepted">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="accepted" data-board="creative" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-creative-accepted"></div>
+      </div>
+      <div class="column">
+        <div class="column-header">
+          <span class="column-step">04</span>
+          <span class="column-title">Rejected</span>
+          <span class="column-count" id="count-creative-rejected">0</span>
+          <button type="button" class="copy-btn copy-stage-btn" data-stage="rejected" data-board="creative" title="Copy all emails in this stage">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+        <div id="col-creative-rejected"></div>
       </div>
     </div>
 
@@ -858,6 +907,51 @@
   </div>
 </div>
 
+<div id="creativeModalBackdrop" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-top">
+      <h2 id="creativeModalName">—</h2>
+      <button class="modal-close" id="creativeModalClose">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="detail-row">
+      <div class="detail-label">Contact</div>
+      <div class="detail-value contact-row">
+        <span id="creativeModalContact">—</span>
+        <button type="button" class="copy-btn" id="creativeModalCopyEmailBtn" title="Copy email">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Applied</div>
+      <div class="detail-value"><span id="creativeModalAppliedDate">—</span></div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Type of creative</div>
+      <div class="detail-value" id="creativeModalTypes">—</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Portfolio</div>
+      <div class="detail-value" id="creativeModalPortfolio">—</div>
+    </div>
+
+    <div class="detail-label">Move to stage</div>
+    <div class="stage-buttons" id="creativeStageButtons">
+      <button class="stage-btn" data-stage="applied">Applied</button>
+      <button class="stage-btn" data-stage="interview">Interview</button>
+      <button class="stage-btn" data-stage="accepted">Accepted</button>
+      <button class="stage-btn" data-stage="rejected">Rejected</button>
+    </div>
+
+    <div class="detail-label">Internal Notes</div>
+    <textarea class="notes-textarea" id="creativeModalNotes" placeholder="Notes visible only to admins..."></textarea>
+    <button class="btn-save" id="creativeSaveBtn">Save Changes</button>
+  </div>
+</div>
+
 <script>
   const API_URL = '/api';
   let applications = [];
@@ -890,9 +984,20 @@
   let currentCampusAmbassadorAppId = null;
   let currentCampusAmbassadorStage = null;
   let campusAmbassadorLoaded = false;
+  let creativeApplications = [];
+  let currentCreativeAppId = null;
+  let currentCreativeStage = null;
+  let creativeLoaded = false;
+  const CREATIVE_TYPE_LABEL = {
+    videography: 'Videographer',
+    graphic_design: 'Graphic Designer',
+    motion_design: 'Motion Designer',
+    photography: 'Photographer',
+    other: 'Other',
+  };
   let failedSubmissions = [];
   let failedLoaded = false;
-  const FORM_LABEL = { 'campus-ambassador': 'Campus Ambassador', club: 'Club', cohort: 'Cohort' };
+  const FORM_LABEL = { 'campus-ambassador': 'Campus Ambassador', club: 'Club', cohort: 'Cohort', creative: 'Creatives' };
   const HOW_HEARD_LABEL = {
     whatsapp_community: 'Our WhatsApp Community',
     linkedin: 'LinkedIn',
@@ -1251,6 +1356,7 @@
         : this.dataset.board === 'mentor' ? mentorApplications
         : this.dataset.board === 'club' ? clubApplications
         : this.dataset.board === 'campus-ambassador' ? campusAmbassadorApplications
+        : this.dataset.board === 'creative' ? creativeApplications
         : applications;
       const emails = source.filter(a => a.stage === stage).map(a => a.email);
       copyToClipboard(emails.join(', '), this);
@@ -1360,6 +1466,7 @@
   document.getElementById('tabMentor').addEventListener('click', () => switchView('mentor'));
   document.getElementById('tabClub').addEventListener('click', () => switchView('club'));
   document.getElementById('tabCampusAmbassador').addEventListener('click', () => switchView('campus-ambassador'));
+  document.getElementById('tabCreative').addEventListener('click', () => switchView('creative'));
   document.getElementById('tabFailed').addEventListener('click', () => switchView('failed'));
   document.getElementById('tabScores').addEventListener('click', () => switchView('scores'));
 
@@ -1371,6 +1478,7 @@
     document.getElementById('tabMentor').classList.toggle('active', view === 'mentor');
     document.getElementById('tabClub').classList.toggle('active', view === 'club');
     document.getElementById('tabCampusAmbassador').classList.toggle('active', view === 'campus-ambassador');
+    document.getElementById('tabCreative').classList.toggle('active', view === 'creative');
     document.getElementById('tabFailed').classList.toggle('active', view === 'failed');
     document.getElementById('tabScores').classList.toggle('active', view === 'scores');
     document.getElementById('cohortBoard').classList.toggle('hidden', view !== 'cohort');
@@ -1378,6 +1486,7 @@
     document.getElementById('mentorBoard').classList.toggle('hidden', view !== 'mentor');
     document.getElementById('clubBoard').classList.toggle('hidden', view !== 'club');
     document.getElementById('campusAmbassadorBoard').classList.toggle('hidden', view !== 'campus-ambassador');
+    document.getElementById('creativeBoard').classList.toggle('hidden', view !== 'creative');
     document.getElementById('failedBoard').classList.toggle('hidden', view !== 'failed');
     document.getElementById('scoresBoard').classList.toggle('hidden', view !== 'scores');
     if (view === 'team' && !teamLoaded) {
@@ -1391,6 +1500,9 @@
     }
     if (view === 'campus-ambassador' && !campusAmbassadorLoaded) {
       loadCampusAmbassadorApplications();
+    }
+    if (view === 'creative' && !creativeLoaded) {
+      loadCreativeApplications();
     }
     if (view === 'failed' && !failedLoaded) {
       loadFailedSubmissions();
@@ -1879,6 +1991,126 @@
     }
   });
 
+  async function loadCreativeApplications() {
+    const token = localStorage.getItem('adminToken');
+    try {
+      const response = await fetch(`${API_URL}/admin/applications?kind=creative`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        creativeApplications = data.data;
+        creativeLoaded = true;
+        renderCreativeBoard();
+      }
+    } catch (error) {
+      console.error('Failed to load creative applications', error);
+    }
+  }
+
+  function creativeTypeLabels(app) {
+    const labels = (app.creative_types || []).map(t => CREATIVE_TYPE_LABEL[t] || t);
+    if (app.creative_types_other) labels.push(app.creative_types_other);
+    return labels;
+  }
+
+  function renderCreativeBoard() {
+    const stages = ['applied', 'interview', 'accepted', 'rejected'];
+    stages.forEach(stage => {
+      const col = document.getElementById(`col-creative-${stage}`);
+      const items = creativeApplications.filter(a => a.stage === stage);
+      document.getElementById(`count-creative-${stage}`).textContent = items.length;
+
+      if (items.length === 0) {
+        col.innerHTML = '<div class="empty-column">No applications</div>';
+        return;
+      }
+
+      col.innerHTML = items.map(app => `
+        <div class="app-card" data-id="${app.id}">
+          <button type="button" class="copy-btn card-copy-btn" data-email="${escapeHtml(app.email)}" title="Copy email">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+          <h3>${escapeHtml(app.full_name)}</h3>
+          <div class="meta">${escapeHtml(creativeTypeLabels(app).join(', '))}</div>
+          <div class="snippet">${escapeHtml(app.portfolio_url)}</div>
+          <div class="applied-date">${formatAppliedDate(app.created_at)}</div>
+        </div>
+      `).join('');
+    });
+
+    document.querySelectorAll('#creativeBoard .app-card').forEach(card => {
+      card.addEventListener('click', () => openCreativeModal(card.dataset.id));
+    });
+    document.querySelectorAll('#creativeBoard .card-copy-btn').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        copyToClipboard(this.dataset.email || '', this);
+      });
+    });
+  }
+
+  function openCreativeModal(id) {
+    const app = creativeApplications.find(a => a.id === id);
+    if (!app) return;
+    currentCreativeAppId = id;
+    currentCreativeStage = app.stage;
+
+    document.getElementById('creativeModalName').textContent = app.full_name;
+    document.getElementById('creativeModalContact').textContent = `${app.email}${app.phone ? ' · ' + app.phone : ''}`;
+    document.getElementById('creativeModalAppliedDate').textContent = formatAppliedDate(app.created_at) || '—';
+    document.getElementById('creativeModalCopyEmailBtn').dataset.email = app.email;
+    document.getElementById('creativeModalTypes').textContent = creativeTypeLabels(app).join(', ') || '—';
+    document.getElementById('creativeModalPortfolio').innerHTML = app.portfolio_url
+      ? `<a href="${escapeHtml(app.portfolio_url)}" target="_blank" rel="noopener">${escapeHtml(app.portfolio_url)}</a>`
+      : '—';
+    document.getElementById('creativeModalNotes').value = app.internal_notes || '';
+
+    document.querySelectorAll('#creativeStageButtons .stage-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.stage === app.stage);
+    });
+
+    document.getElementById('creativeModalBackdrop').classList.remove('hidden');
+  }
+
+  document.getElementById('creativeModalClose').addEventListener('click', () => {
+    document.getElementById('creativeModalBackdrop').classList.add('hidden');
+  });
+
+  document.getElementById('creativeModalCopyEmailBtn').addEventListener('click', function() {
+    copyToClipboard(this.dataset.email || '', this);
+  });
+
+  document.querySelectorAll('#creativeStageButtons .stage-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentCreativeStage = btn.dataset.stage;
+      document.querySelectorAll('#creativeStageButtons .stage-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  document.getElementById('creativeSaveBtn').addEventListener('click', async () => {
+    const token = localStorage.getItem('adminToken');
+    const notes = document.getElementById('creativeModalNotes').value;
+
+    try {
+      const response = await fetch(`${API_URL}/admin/applications?kind=creative`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ id: currentCreativeAppId, stage: currentCreativeStage, internalNotes: notes })
+      });
+
+      if (response.ok) {
+        document.getElementById('creativeModalBackdrop').classList.add('hidden');
+        loadCreativeApplications();
+      }
+    } catch (error) {
+      console.error('Failed to save', error);
+    }
+  });
+
   /* ---------- Failed Submissions (safety net for applications whose INSERT threw) ---------- */
   async function loadFailedSubmissions() {
     const token = localStorage.getItem('adminToken');
@@ -1961,6 +2193,7 @@
     team: { label: 'team-applications', rows: () => teamApplications },
     mentor: { label: 'mentor-applications', rows: () => mentorApplications },
     'campus-ambassador': { label: 'campus-ambassador-applications', rows: () => campusAmbassadorApplications },
+    creative: { label: 'creative-applications', rows: () => creativeApplications },
   };
   const EXPORT_FIRST = ['created_at', 'stage', 'cohort_pick', 'full_name', 'email', 'phone', 'department', 'level'];
   const EXPORT_LAST = ['internal_notes', 'updated_at', 'id'];

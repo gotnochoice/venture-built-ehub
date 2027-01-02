@@ -30,6 +30,36 @@ module.exports = async (req, res) => {
     return respondError(res, 405, 'Method not allowed');
   }
 
+  // Creatives is also a short, no-CV form - shares this endpoint and the
+  // Vercel function slot it uses, same reason as the Club branch below (the
+  // project is already at the free-tier 12-function cap).
+  if (req.body && req.body.kind === 'creative') {
+    try {
+      const { fullName, email, phone, creativeTypes, creativeTypesOther, portfolioUrl } = req.body;
+      if (!fullName || !email || !phone || !portfolioUrl || !Array.isArray(creativeTypes) || creativeTypes.length === 0) {
+        return respondError(res, 400, 'Please fill in all required fields');
+      }
+
+      const applicationId = uuidv4();
+      const pool = getPool();
+      await pool.query(
+        `INSERT INTO creative_applications (
+          id, full_name, email, phone, creative_types, creative_types_other, portfolio_url
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [applicationId, fullName, email, phone, creativeTypes, creativeTypesOther || null, portfolioUrl]
+      );
+
+      return respondSuccess(res, 201, {
+        message: 'Application submitted successfully',
+        applicationId
+      });
+    } catch (error) {
+      console.error(error);
+      await logSubmissionFailure('creative', req.body, error);
+      return respondError(res, 500, 'Failed to submit application');
+    }
+  }
+
   // Campus Ambassador is also a short, no-CV form - shares this endpoint and
   // the Vercel function slot it uses, same reason as the Club branch below
   // (the project is already at the free-tier 12-function cap).

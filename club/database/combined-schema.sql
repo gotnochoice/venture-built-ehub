@@ -338,6 +338,22 @@ CREATE TABLE IF NOT EXISTS application_submission_failures (
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS creative_applications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  full_name VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  phone VARCHAR(50) NOT NULL,
+
+  creative_types TEXT[] NOT NULL, -- videography, graphic_design, motion_design, photography, other
+  creative_types_other VARCHAR(255),
+  portfolio_url VARCHAR(500) NOT NULL,
+
+  stage VARCHAR(50) DEFAULT 'applied', -- applied, interview, accepted, rejected
+  internal_notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Indexes for performance (all safe to re-run)
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_profiles_user_id ON profiles(user_id);
@@ -360,5 +376,7 @@ CREATE INDEX IF NOT EXISTS idx_mentor_applications_email ON mentor_applications(
 CREATE INDEX IF NOT EXISTS idx_campus_ambassador_applications_stage ON campus_ambassador_applications(stage);
 CREATE INDEX IF NOT EXISTS idx_campus_ambassador_applications_email ON campus_ambassador_applications(email);
 CREATE INDEX IF NOT EXISTS idx_application_submission_failures_stage ON application_submission_failures(stage);
+CREATE INDEX IF NOT EXISTS idx_creative_applications_stage ON creative_applications(stage);
+CREATE INDEX IF NOT EXISTS idx_creative_applications_email ON creative_applications(email);
 CREATE INDEX IF NOT EXISTS idx_club_applications_stage ON club_applications(stage);
 CREATE INDEX IF NOT EXISTS idx_club_applications_email ON club_applications(email);

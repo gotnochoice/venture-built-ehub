@@ -327,6 +327,24 @@ CREATE TABLE IF NOT EXISTS application_submission_failures (
 );
 CREATE INDEX IF NOT EXISTS idx_application_submission_failures_stage ON application_submission_failures(stage);
 
+CREATE TABLE IF NOT EXISTS creative_applications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  full_name VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  phone VARCHAR(50) NOT NULL,
+
+  creative_types TEXT[] NOT NULL, -- videography, graphic_design, motion_design, photography, other
+  creative_types_other VARCHAR(255),
+  portfolio_url VARCHAR(500) NOT NULL,
+
+  stage VARCHAR(50) DEFAULT 'applied', -- applied, interview, accepted, rejected
+  internal_notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_creative_applications_stage ON creative_applications(stage);
+CREATE INDEX IF NOT EXISTS idx_creative_applications_email ON creative_applications(email);
+
 -- Create indexes for performance
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_profiles_user_id ON profiles(user_id);
