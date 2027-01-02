@@ -7,15 +7,21 @@ const busy = ref(false)
 // Freshly matched members may not be in the page data yet (a refresh race), so the
 // celebrate response itself keeps the pairing on screen.
 const fresh = ref<any>(null)
+const ask = ref<'undecided' | 'searching' | 'off'>('undecided')
 const paired = computed(() => partner.data.value?.paired ?? (fresh.value ? { partner: fresh.value } : null))
-// Step state for the progression: asked you → searching → paired. The page never shows
-// the ask again once someone answered, and never re-asks an answered question.
-const ask = ref<'undecided' | 'searching' | 'done' | 'off'>(paired.value ? 'done' : 'undecided')
-watch(paired, (p) => {
-  if (p) ask.value = 'done'
-  else if (partner.data.value?.optedIn) ask.value = 'searching'
+// The view follows the SERVER, never the session cache: hub data loads once per session,
+// so a stale "not paired yet" snapshot from yesterday must never reshown the ask. Any
+// pairing on file wins, then the queue, then the local ask (used only for what they
+// decided within this visit). Returning to the page always re-asks the server.
+const view = computed(() => {
+  if (paired.value) return 'paired'
+  if (fresh.value) return 'searching'
+  if (partner.data.value?.optedIn) return ask.value === 'off' ? 'off' : 'searching'
+  return ask.value === 'off' ? 'off' : 'undecided'
 })
-onMounted(() => { if (partner.data.value) ask.value = paired.value ? 'done' : (partner.data.value.optedIn ? 'searching' : 'off') })
+onMounted(async () => {
+  try { await partner.refresh() } catch { /* the page renders from cache when offline */ }
+})
 
 async function optin(on: boolean) {
   busy.value = true
@@ -24,17 +30,12 @@ async function optin(on: boolean) {
     if (r.paired) {
       const nameP = [r.partner?.first_name, r.partner?.last_name].filter(Boolean).join(' ') || 'a member'
       fresh.value = r.partner
-      if (!r.already?.length && !r.raced) {
-        useCelebrate().show({ icon: '🤝', title: 'You’re paired', text: `${nameP} is keeping you on track — and you them. Your scoreboards now live side by side on this page, and you can message each other from here.`, to: '/buddy', cta: 'Open the buddy page' })
-      }
-      ask.value = 'done'
+      useCelebrate().show({ icon: '🤝', title: 'You’re paired', text: `${nameP} is keeping you on track — and you them. Your scoreboards now live side by side on this page, and you can message each other from here.`, to: '/buddy', cta: 'Open the buddy page' })
       try { await partner.refresh() } catch { /* the fresh partner stays on screen either way */ }
     } else if (on) {
       toast('You’re in the queue — you’ll be paired the moment a fit opens up')
-      ask.value = 'searching'
     } else {
       toast('Buddy matching off')
-      ask.value = 'off'
       await partner.refresh()
     }
   } catch (e: any) { toast(e.message) } finally { busy.value = false }
@@ -47,7 +48,7 @@ async function nudge() {
 }
 async function end() {
   busy.value = true
-  try { await api('buddies', { method: 'POST', body: { action: 'end' } }); fresh.value = null; toast('Pairing ended — both of you go back to the queue'); await partner.refresh(); ask.value = 'off' }
+  try { await api('buddies', { method: 'POST', body: { action: 'end' } }); fresh.value = null; toast('Pairing ended — both of you go back to the queue'); await partner.refresh() }
   catch (e: any) { toast(e.message) } finally { busy.value = false }
 }
 const P = computed(() => {
@@ -69,7 +70,7 @@ const P = computed(() => {
     <HubState :status="partner.status.value" :error="partner.error.value" :rows="3" @retry="partner.refresh()">
 
       <!-- 1. The ask -->
-      <section v-if="ask === 'undecided'" data-r class="mx-auto max-w-2xl rounded-[22px] bg-brand p-6 md:p-8">
+      <section v-if="view === 'undecided'" data-r class="mx-auto max-w-2xl rounded-[22px] bg-brand p-6 md:p-8">
         <h2 class="text-2xl font-medium tracking-tight md:text-[30px]">Will you keep a buddy accountable — and be kept?</h2>
         <p class="mt-3 max-w-[46ch] text-[15px] text-ink/70">Say yes and the Hub pairs you with a member working on similar things. You both get a page where each other's progress is visible: modules completed, lessons watched, tasks handed in, days active — and you can message each other from here.</p>
         <div class="mt-6 flex flex-wrap gap-3">
@@ -80,7 +81,7 @@ const P = computed(() => {
       </section>
 
       <!-- 2. Searching: visible, honest queue with the steps -->
-      <section v-else-if="ask === 'searching' && !paired" data-r class="mx-auto max-w-2xl rounded-[22px] bg-white p-6 md:p-8 shadow-[0_0_0_1px_rgb(10_31_20/.07)]">
+      <section v-else-if="view === 'searching'" data-r class="mx-auto max-w-2xl rounded-[22px] bg-white p-6 md:p-8 shadow-[0_0_0_1px_rgb(10_31_20/.07)]">
         <div class="flex items-center gap-3">
           <span class="relative grid size-3 place-items-center">
             <span class="absolute size-3 animate-ping rounded-full bg-brand opacity-60" aria-hidden="true"></span>
