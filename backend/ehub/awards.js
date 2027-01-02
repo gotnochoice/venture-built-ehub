@@ -43,7 +43,13 @@ async function awardsFor(pool, club, userId) {
   const { items } = await clubLocks(pool, club.id, userId, 'club_member');
   const byWeek = new Map();
   items.forEach(i => { const w = byWeek.get(i.weekNumber) || []; w.push(i); byWeek.set(i.weekNumber, w); });
-  const moduleDone = (n) => { const w = byWeek.get(n) || []; return w.length > 0 && w.every(i => i.status === 'done'); };
+  // When they handed in their last piece of work in each module. Lessons or assignments the team adds to a module AFTER that
+  // are not needed for the badge, so a new lesson never takes away a badge or a certificate someone already earned.
+  const handedAt = new Map((await safe(async () => (await pool.query(
+    `SELECT w.week_number AS n, MAX(s.created_at) AS at FROM submissions s JOIN assignments a ON a.id = s.assignment_id JOIN weeks w ON w.id = a.week_id
+      WHERE w.cohort_id = $1 AND s.submitted_by = $2 AND s.status = 'approved' GROUP BY w.week_number`, [club.id, userId])).rows, [])).map(r => [Number(r.n), new Date(r.at).getTime()]));
+  const needed = (n) => { const at = handedAt.get(n); return (byWeek.get(n) || []).filter(i => i.status === 'done' || !at || !i.createdAt || new Date(i.createdAt).getTime() <= at); };
+  const moduleDone = (n) => { const w = needed(n); return w.length > 0 && w.every(i => i.status === 'done'); };
   const modulesDone = MODULE_NAMES.filter((_, i) => moduleDone(i + 1)).length;
   const lessonsPassed = items.filter(i => i.kind === 'lesson' && i.status === 'done').length;
 
@@ -76,7 +82,7 @@ async function awardsFor(pool, club, userId) {
     'events-3': [events >= 3, `${Math.min(events, 3)}/3 events`],
   };
   const badges = BADGES.map(b => {
-    if (b.group === 'module') { const n = Number(b.key.split('-')[1]); const w = byWeek.get(n) || []; return { ...b, earned: moduleDone(n), progress: `${w.filter(i => i.status === 'done').length}/${w.length}` }; }
+    if (b.group === 'module') { const n = Number(b.key.split('-')[1]); const w = needed(n); return { ...b, earned: moduleDone(n), progress: `${w.filter(i => i.status === 'done').length}/${w.length}` }; }
     const [ok, progress] = earned[b.key]; return { ...b, earned: !!ok, progress };
   });
 

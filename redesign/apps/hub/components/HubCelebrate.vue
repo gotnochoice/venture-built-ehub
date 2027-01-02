@@ -22,7 +22,7 @@ async function check() {
   const raw = localStorage.getItem(key)
   localStorage.setItem(key, JSON.stringify(earned.map(b => b.key)))
   if (raw === null) {   // first time on this device: one welcome for everything already earned
-    if (earned.length) show({ icon: '🏅', title: `You’ve earned ${earned.length} badge${earned.length === 1 ? '' : 's'}!`, text: earned.slice(0, 6).map(b => `${b.icon.length > 2 ? '' : b.icon + ' '}${b.name}`).join(' · '), to: '/progress', cta: 'See your badges' })
+    if (earned.length) show({ icon: '🏅', title: `You’ve earned ${earned.length} badge${earned.length === 1 ? '' : 's'}!`, text: earned.slice(0, 6).map(b => `${b.group === 'module' ? '' : b.icon + ' '}${b.name}`).join(' · '), to: '/progress', cta: 'See your badges' })
     return
   }
   const seen = new Set<string>(JSON.parse(raw || '[]'))

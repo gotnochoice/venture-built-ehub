@@ -27,7 +27,7 @@ async function clubLocks(pool, cohortId, userId, role) {
        FROM assignments a JOIN weeks w ON w.id = a.week_id
       WHERE w.cohort_id = $1 ORDER BY w.week_number, (COALESCE(a.kind, 'task') <> 'lesson'), a.created_at`, [cohortId, userId])).rows);
   const admin = ADMIN_ROLES.includes(role);
-  const items = rows.map(r => ({ id: r.id, kind: r.kind, weekId: r.week_id, weekNumber: r.week_number, title: r.title, handedIn: !!r.my_status,
+  const items = rows.map(r => ({ id: r.id, kind: r.kind, weekId: r.week_id, weekNumber: r.week_number, title: r.title, createdAt: r.created_at, handedIn: !!r.my_status,
     status: r.my_status === 'approved' ? 'done' : r.my_status === 'needs_revision' ? 'sent_back' : r.my_status ? 'submitted' : 'todo', locked: false, lockedBy: null }));
   if (!admin && LOCK_IN_ORDER) {
     const lessons = items.filter(i => i.kind === 'lesson');
