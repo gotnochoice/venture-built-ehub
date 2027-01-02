@@ -82,15 +82,48 @@ async function bestPartner(pool, user) {
 
 // Pair the member if an opted-in unpaired partner exists. Returns {paired, partner} | {queued}.
 async function tryPairWithOptIns(pool, user) {
+  // Defensive: never let a member hold two active pairs (one row per member is a database rule too).
+  const already = (await pool.query(
+    `SELECT id, a_id, b_id FROM accountability_buddies WHERE status = 'active' AND (a_id = $1 OR b_id = $1) LIMIT 1`,
+    [user.id]
+  )).rows[0];
+  if (already) {
+    const partnerId = already.a_id === user.id ? already.b_id : already.a_id;
+    const p = (await pool.query('SELECT u.id AS user_id, u.first_name, u.last_name FROM users u WHERE u.id = $1', [partnerId])).rows[0]
+      ?? { user_id: partnerId, first_name: null, last_name: null };
+    return { paired: true, partner: p };
+  }
   const best = await bestPartner(pool, user);
   if (!best) return { queued: true };
   const pairId = uuidv4();
   const a = user.id < best.peer.user_id ? user.id : best.peer.user_id;
   const b = user.id < best.peer.user_id ? best.peer.user_id : user.id;
-  await pool.query(
-    `INSERT INTO accountability_buddies (id, a_id, b_id) VALUES ($1, $2, $3)`,
-    [pairId, a, b]
-  );
+  const client = await pool.connect();
+  let inserted = false;
+  try {
+    await client.query('BEGIN');
+    // Insert only while NEITHER member already has an active pair (two racing requests land here at once).
+    const ins = await client.query(
+      `INSERT INTO accountability_buddies (id, a_id, b_id)
+       SELECT $1, $2, $3
+       WHERE NOT EXISTS (
+         SELECT 1 FROM accountability_buddies
+         WHERE status = 'active' AND (a_id = ANY($4::uuid[]) OR b_id = ANY($4::uuid[])))`,
+      [pairId, a, b, [user.id, best.peer.user_id]]
+    );
+    inserted = !!ins.rowCount;
+    await client.query('COMMIT');
+  } catch (e) {
+    try { await client.query('ROLLBACK'); } catch (e2) {}
+    throw e;
+  } finally { client.release(); }
+  if (!inserted) {
+    // Someone else paired with them in the same breath: report the existing pair.
+    const partnerId = a === user.id ? b : a;
+    const p = (await pool.query('SELECT u.id AS user_id, u.first_name, u.last_name FROM users u WHERE u.id = $1', [partnerId])).rows[0]
+      ?? { user_id: partnerId, first_name: null, last_name: null };
+    return { paired: true, partner: p, raced: true };
+  }
   const who = best.peer.first_name || best.peer.last_name || 'a member';
   try {
     await require('./push').notify(pool, [user.id], {
@@ -100,11 +133,11 @@ async function tryPairWithOptIns(pool, user) {
     });
     await require('./push').notify(pool, [best.peer.user_id], {
       title: 'New accountability buddy',
-      body: `${user.firstName || user.email} just joined to keep each other on track. Say hi on /buddy.`,
+      body: `${(user.firstName || user.email.split('@')[0])} just joined to keep each other on track. Say hi on /buddy.`,
       url: '/buddy', tag: 'buddy', category: 'buddy',
     });
   } catch (e) { /* alerts never block pairing */ }
-  return { paired: true, partner: best.peer };
+  return { paired: true, partner: { user_id: best.peer.user_id, first_name: best.peer.first_name, last_name: best.peer.last_name } };
 }
 
 async function handle(req, res) {
